@@ -29,16 +29,23 @@ export function pelt(x: ArrayLike<number>, penalty: number, minSize: number): nu
   const best = new Float64Array(n + 1).fill(Infinity);
   const prev = new Int32Array(n + 1);
   best[0] = -penalty;
-  let candidates: number[] = [0];
+  // Candidate starts and their totals at the current t, kept in place (no allocation per step).
+  const candidates = new Int32Array(n + 1);
+  const totals = new Float64Array(n + 1);
+  let count = 1;
+  candidates[0] = 0;
   for (let t = min; t <= n; t += 1) {
     // A new start becomes usable once it is `min` points behind.
-    if (t - min >= min) candidates.push(t - min);
+    if (t - min >= min) {
+      candidates[count] = t - min;
+      count += 1;
+    }
     let f = Infinity;
     let arg = 0;
-    const totals: number[] = [];
-    for (const s of candidates) {
+    for (let k = 0; k < count; k += 1) {
+      const s = candidates[k] as number;
       const v = (best[s] as number) + cost(s, t) + penalty;
-      totals.push(v);
+      totals[k] = v;
       if (v < f) {
         f = v;
         arg = s;
@@ -47,7 +54,14 @@ export function pelt(x: ArrayLike<number>, penalty: number, minSize: number): nu
     best[t] = f;
     prev[t] = arg;
     // Pruning: a start that cannot win now (even without the penalty) never will.
-    candidates = candidates.filter((_, i) => (totals[i] as number) - penalty <= f);
+    let kept = 0;
+    for (let k = 0; k < count; k += 1) {
+      if ((totals[k] as number) - penalty <= f) {
+        candidates[kept] = candidates[k] as number;
+        kept += 1;
+      }
+    }
+    count = kept;
   }
 
   const cuts: number[] = [];

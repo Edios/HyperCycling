@@ -4,7 +4,8 @@
  *
  * 1. The signal: power, else heart rate (read 20 s late), else power estimated from speed and
  *    grade, as %FTP per second (`signal.ts`). "Shorten to" first squeezes the ride in time.
- * 2. Smoothing by the detail level (60 s ... 10 s), then change points on 5 s bins: PELT with a
+ * 2. Smoothing by the detail level (60 s ... 10 s), then change points on 5 s bins (wider on
+ *    rides over 1 h, at most 720 bins): PELT with a
  *    penalty from the detail level (or the zone-band fallback).
  * 3. Each stretch: steady, or a ramp when a straight line explains it (rise over 15 pp, R² > 0.6).
  * 4. Effort from the user's effort table (plus %FTP from power), cadence from the file or the
@@ -107,7 +108,18 @@ export type SegmentResult =
 
 export const DEFAULT_MAX_BLOCKS = 40;
 const MAX_BLOCK_SEC = 14_400;
-const BIN_SEC = 5;
+/** Change points are looked for on bins of at least 5 s ... */
+const MIN_BIN_SEC = 5;
+/**
+ * ... and at most this many bins: a ride over 1 h gets wider bins (4 h -> 20 s, 12 h -> 60 s),
+ * so the slider stays fast (PELT at a high penalty is close to quadratic in the bins).
+ */
+const MAX_BINS = 720;
+/** Most top-level repeats of one work/rest pair (the workout schema). */
+const MAX_REPEAT = 50;
+/** Rounds of the search for a penalty that fits the block limit. */
+const MAX_DOUBLINGS = 40;
+const BISECT_ROUNDS = 4;
 const SMOOTH_SEC: Record<DetailLevel, number> = { 1: 60, 2: 45, 3: 30, 4: 20, 5: 10 };
 /** Smallest change (pp of FTP) worth a new block, per detail level (sets the PELT penalty). */
 const STEP_PCT: Record<DetailLevel, number> = { 1: 25, 2: 18, 3: 12, 4: 8, 5: 5 };
@@ -248,6 +260,8 @@ interface Context {
   detail: DetailLevel;
   lang: 'pl' | 'en';
   hasCadence: boolean;
+  /** Seconds per bin for the change points (5 s, wider on long rides). */
+  binSec: number;
   /** Smoothed cadence per second (coasting zeros left out), when the file has cadence. */
   cadence: Float64Array | undefined;
 }
@@ -405,7 +419,7 @@ function snap(list: Stretch[], step: number, total: number): Stretch[] {
     const start = out.length === 0 ? 0 : (out[out.length - 1] as Stretch).end;
     const end = s.end >= total ? total : Math.round(s.end / step) * step;
     if (end <= start) {
-      // Snapped away: its time goes to the stretch before.
+      // Snapped away: the next stretch starts where the last one ended, so it takes this time.
       const last = out[out.length - 1];
       if (last) last.end = Math.max(last.end, end);
       continue;
@@ -455,7 +469,9 @@ function foldRepeats(ctx: Context, list: Stretch[]): Item[] {
     const r = list[i + 1];
     let k = 0;
     if (r && effortOf(w.mean, ctx.table) > effortOf(r.mean, ctx.table)) {
+      // At most 50 pairs: the pairs after the 50th start a new repeat (no ride time is lost).
       while (
+        k < MAX_REPEAT &&
         i + 2 * k + 1 < list.length &&
         similar(ctx, w, list[i + 2 * k] as Stretch) &&
         similar(ctx, r, list[i + 2 * k + 1] as Stretch)
@@ -472,7 +488,7 @@ function foldRepeats(ctx: Context, list: Stretch[]): Item[] {
       }
       items.push({
         repeat: {
-          times: Math.min(50, k),
+          times: k,
           work: { ...average(works), role: 'work' },
           rest: { ...average(rests), role: 'rest' },
         },
@@ -551,21 +567,28 @@ function toBlocks(
  * Cuts inside [a, b) where the cadence changes a lot at the same power (seated climb -> standing,
  * standing -> a fast interval): the change points of the cadence, on 5 s bins.
  */
-function cadenceCuts(ctx: Context, a: number, b: number, minBins: number): number[] {
+function cadenceCuts(
+  ctx: Context,
+  a: number,
+  b: number,
+  minBins: number,
+  factor: number,
+): number[] {
   if (!ctx.cadence) return [];
-  const part = bins(ctx.cadence.subarray(a, b));
-  const min = Math.max(minBins, Math.ceil(CADENCE_MIN_SEC / BIN_SEC));
-  const penalty = (CADENCE_STEP_RPM ** 2 * min) / 2;
-  return pelt(part, penalty, min).map((c) => a + c * BIN_SEC);
+  const part = bins(ctx.cadence.subarray(a, b), ctx.binSec);
+  const min = Math.max(minBins, Math.ceil(CADENCE_MIN_SEC / ctx.binSec));
+  // Grows with the power penalty, so raising it to meet the block limit removes these cuts too.
+  const penalty = ((CADENCE_STEP_RPM ** 2 * min) / 2) * factor;
+  return pelt(part, penalty, min).map((c) => a + c * ctx.binSec);
 }
 
-function stretchesFor(ctx: Context, cuts: number[], minBins: number): Stretch[] {
-  const outer = [0, ...cuts.map((c) => c * BIN_SEC), ctx.series.durationSec];
+function stretchesFor(ctx: Context, cuts: number[], minBins: number, factor: number): Stretch[] {
+  const outer = [0, ...cuts.map((c) => c * ctx.binSec), ctx.series.durationSec];
   const bounds: number[] = [0];
   for (let k = 0; k + 1 < outer.length; k += 1) {
     const a = outer[k] as number;
     const b = outer[k + 1] as number;
-    bounds.push(...cadenceCuts(ctx, a, b, minBins), b);
+    bounds.push(...cadenceCuts(ctx, a, b, minBins, factor), b);
   }
   const out: Stretch[] = [];
   for (let k = 0; k + 1 < bounds.length; k += 1) {
@@ -574,13 +597,13 @@ function stretchesFor(ctx: Context, cuts: number[], minBins: number): Stretch[] 
   return out;
 }
 
-function bins(a: Float64Array): Float64Array {
-  const m = Math.ceil(a.length / BIN_SEC);
+function bins(a: Float64Array, size: number): Float64Array {
+  const m = Math.ceil(a.length / size);
   const out = new Float64Array(m);
   for (let j = 0; j < m; j += 1) {
     let sum = 0;
     let count = 0;
-    for (let i = j * BIN_SEC; i < Math.min(a.length, (j + 1) * BIN_SEC); i += 1) {
+    for (let i = j * size; i < Math.min(a.length, (j + 1) * size); i += 1) {
       sum += a[i] as number;
       count += 1;
     }
@@ -628,6 +651,7 @@ export function segmentRide(
     lang: opts.lang ?? 'en',
     hasCadence: series.coverage.cadence >= 0.5,
     cadence: undefined,
+    binSec: Math.max(MIN_BIN_SEC, Math.ceil(series.durationSec / MAX_BINS / 5) * 5),
   };
   if (ctx.hasCadence) {
     // Zeros are coasting, not a cadence: they take the last pedalling value.
@@ -635,32 +659,69 @@ export function segmentRide(
     ctx.cadence = movingAverage(movingMedian(fillGaps(pedalling), 5), SMOOTH_SEC[detail]);
   }
   const maxBlocks = Math.max(1, opts.maxBlocks ?? DEFAULT_MAX_BLOCKS);
-  const minBins = Math.ceil(MIN_SEC[sig.source] / BIN_SEC);
-  const binned = bins(smooth);
+  const binSec = ctx.binSec;
+  const minBins = Math.max(1, Math.ceil(MIN_SEC[sig.source] / binSec));
+  const binned = bins(smooth, binSec);
   const step = detail <= 3 ? 15 : 5;
+  const basePenalty = (STEP_PCT[detail] ** 2 * minBins) / 2;
+  const baseBand = STEP_PCT[detail] / 2;
 
-  let penalty = (STEP_PCT[detail] ** 2 * minBins) / 2;
-  let band = STEP_PCT[detail] / 2;
-  let items: Item[] = [];
-  // The penalty grows until the ride fits the limit; 40 rounds always end at one stretch.
-  for (let attempt = 0; attempt < 40; attempt += 1) {
+  /** The ride as items with every penalty (power and cadence) times `factor`. */
+  const attempt = (factor: number): Item[] => {
     const cuts =
       opts.method === 'zones'
-        ? zoneSplits(binned, band, Math.ceil(20 / BIN_SEC)).filter(
+        ? zoneSplits(binned, baseBand * Math.sqrt(factor), Math.ceil(20 / binSec)).filter(
             (c, i, all) => c - (all[i - 1] ?? 0) >= minBins,
           )
-        : pelt(binned, penalty, minBins);
-    let list = stretchesFor(ctx, cuts, minBins);
+        : pelt(binned, basePenalty * factor, minBins);
+    let list = stretchesFor(ctx, cuts, minBins, factor);
     if (opts.rampWarmCool !== false) {
       list = warmCool(ctx, list, 'warmup');
       list = warmCool(ctx, list, 'cooldown');
     }
     list = snap(mergeSameLevel(ctx, list), step, series.durationSec);
-    items =
-      opts.mergeRepeats === false ? list.map((stretch) => ({ stretch })) : foldRepeats(ctx, list);
-    if (items.length <= maxBlocks) break;
-    penalty *= 1.6;
-    band *= 1.25;
+    return opts.mergeRepeats === false
+      ? list.map((stretch) => ({ stretch }))
+      : foldRepeats(ctx, list);
+  };
+  // Top-level blocks the items make (a steady stretch over 4 h becomes several).
+  const count = (list: Item[]) =>
+    list.reduce(
+      (n, it) =>
+        n + ('stretch' in it ? Math.ceil((it.stretch.end - it.stretch.start) / MAX_BLOCK_SEC) : 1),
+      0,
+    );
+
+  // The penalty that fits the block limit (spec §2.8.5): double it until the ride fits, then
+  // halve the gap a few times to keep as much detail as the limit allows.
+  let items = attempt(1);
+  if (count(items) > maxBlocks) {
+    let lo = 1;
+    let hi = 2;
+    let fitting: Item[] | undefined;
+    for (let k = 0; k < MAX_DOUBLINGS; k += 1, lo = hi, hi *= 2) {
+      const next = attempt(hi);
+      if (count(next) <= maxBlocks) {
+        fitting = next;
+        break;
+      }
+    }
+    if (fitting) {
+      for (let k = 0; k < BISECT_ROUNDS; k += 1) {
+        const mid = Math.sqrt(lo * hi);
+        const next = attempt(mid);
+        if (count(next) <= maxBlocks) {
+          fitting = next;
+          hi = mid;
+        } else {
+          lo = mid;
+        }
+      }
+      items = fitting;
+    } else {
+      // Nothing fits (a limit smaller than warm-up + cool-down): one block for the whole ride.
+      items = [{ stretch: toStretch(ctx, 0, series.durationSec) }];
+    }
   }
 
   const built: Built = { blocks: [], clamped: false };
