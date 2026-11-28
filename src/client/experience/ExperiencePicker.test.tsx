@@ -24,64 +24,93 @@ function renderPicker() {
   );
 }
 
-const card = (): HTMLElement => screen.getByTestId('experience-card');
+const tiles = (): HTMLElement[] => screen.queryAllByTestId('experience-card');
+const ids = (): (string | null)[] => tiles().map((c) => c.getAttribute('data-experience'));
+const tile = (id: string): HTMLElement =>
+  tiles().find((c) => c.getAttribute('data-experience') === id)!;
 
 describe('ExperiencePicker', () => {
-  it('shows the Neon Grid rides as one series card with a variant switch', () => {
+  it('promotes one ride on top with its series, effort, songs, length and Start', () => {
     renderPicker();
-    expect(screen.getAllByTestId('experience-card')).toHaveLength(1);
-    expect(card().getAttribute('data-experience')).toBe('neon-grid-30'); // shortest first
-    const variants = within(screen.getByRole('radiogroup', { name: 'Length and variant' }));
-    expect(variants.getAllByRole('radio').map((r) => r.parentElement?.textContent)).toEqual([
-      '30 min',
-      'Light 45',
-      '45 min',
+    const hero = screen.getByTestId('experience-featured');
+    expect(hero.getAttribute('data-experience')).toBe('neon-grid-45');
+    expect(hero).toHaveTextContent('Neon Grid · series');
+    expect(screen.getByTestId('experience-featured-facts')).toHaveTextContent(
+      'effort up to 9/10 · 11 songs · 45 min',
+    );
+    fireEvent.click(within(hero).getByTestId('experience-featured-start'));
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/setup/class-neon-grid-45?exp=neon-grid-45',
+    );
+  });
+
+  it('shows every scenario in the grid, the coming-soon ones dimmed after the rides', () => {
+    renderPicker();
+    expect(ids()).toEqual([
+      'neon-grid-30',
+      'neon-grid-45-light',
+      'neon-grid-45',
+      'dawn',
+      'storm',
+      'city',
     ]);
+    expect(screen.getByText('All scenarios · 6')).toBeInTheDocument();
+    expect(tile('storm')).toHaveAttribute('data-soon', 'true');
+    expect(tile('storm')).toHaveTextContent('coming soon · 35 min · effort up to 8/10');
+    expect(tile('neon-grid-30')).not.toHaveAttribute('data-soon');
+    expect(tile('neon-grid-30')).toHaveTextContent('30 min · effort up to 9/10');
   });
 
-  it('has no tags and no song count in a sentence; level, effort and songs are chips', () => {
+  it('filters with chips: world, up to 30 min, lighter, coming soon', () => {
     renderPicker();
-    expect(card()).not.toHaveTextContent('electronic');
-    const facts = within(card())
-      .getAllByRole('listitem')
-      .map((li) => li.textContent);
-    expect(facts).toEqual(['Medium', 'effort 3–9', '7 songs']);
+    const chips = within(screen.getByRole('group', { name: 'Filter the scenarios' }));
+    expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'All',
+      'Neon Grid',
+      'Up to 30 min',
+      'Lighter',
+      'Coming soon',
+    ]);
+    fireEvent.click(chips.getByRole('button', { name: 'Neon Grid' }));
+    expect(ids()).toEqual(['neon-grid-30', 'neon-grid-45-light', 'neon-grid-45']);
+    fireEvent.click(chips.getByRole('button', { name: 'Up to 30 min' }));
+    expect(ids()).toEqual(['neon-grid-30', 'city']);
+    fireEvent.click(chips.getByRole('button', { name: 'Lighter' }));
+    expect(ids()).toEqual(['neon-grid-30', 'neon-grid-45-light']);
+    fireEvent.click(chips.getByRole('button', { name: 'Coming soon' }));
+    expect(ids()).toEqual(['dawn', 'storm', 'city']);
+    expect(chips.getByRole('button', { name: 'Coming soon' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(chips.getByRole('button', { name: 'All' }));
+    expect(tiles()).toHaveLength(6);
   });
 
-  it('picking a variant changes the card to that ride', () => {
+  it('the selected scenario opens on the featured ride, its details folded with a telling header', () => {
     renderPicker();
-    fireEvent.click(screen.getByRole('radio', { name: '45 min' }));
-    expect(card().getAttribute('data-experience')).toBe('neon-grid-45');
-    expect(card()).toHaveTextContent('Hard');
-    expect(card()).toHaveTextContent('11 songs');
-  });
-
-  it('filters by level: a series stays while one of its variants fits, opening on it', () => {
-    renderPicker();
-    fireEvent.click(screen.getByRole('button', { name: 'Easy' }));
-    expect(screen.queryAllByTestId('experience-card')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
-    expect(card().getAttribute('data-experience')).toBe('neon-grid-45');
-    fireEvent.click(screen.getByRole('button', { name: 'Medium' }));
-    expect(card().getAttribute('data-experience')).toBe('neon-grid-30');
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(screen.getAllByTestId('experience-card')).toHaveLength(1);
-  });
-
-  it('shows the scenario on request, with a summary line and one row per song', () => {
-    renderPicker();
-    expect(screen.queryByTestId('experience-scenario')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: '45 min' }));
-    fireEvent.click(within(card()).getByRole('button', { name: 'Show scenario' }));
+    expect(tile('neon-grid-45')).toHaveAttribute('aria-pressed', 'true');
+    const selected = screen.getByTestId('experience-selected');
+    expect(selected).toHaveTextContent('Selected: Neon Grid 45');
+    const details = screen.getByTestId('experience-details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
     expect(screen.getByTestId('experience-scenario-summary')).toHaveTextContent(
       '45 min · 11 songs · peak 9',
     );
+    expect(details.querySelector('summary')).toHaveTextContent(
+      'Inside: chapters, songs, effort and coach cues',
+    );
+  });
+
+  it('the scenario lists chapter, song, coach cue, effort and m:ss per song', () => {
+    renderPicker();
     const rows = screen.getByTestId('experience-scenario').children;
     expect(rows.length).toBe(11);
-    // m:ss, so the rows add up to the 45 minutes of the class
     expect(rows[0]).toHaveTextContent('5:00');
-    expect(rows[0]).toHaveTextContent(/effort \d/);
-    expect(rows[3]).toHaveTextContent('2:30');
+    expect(rows[0]).toHaveTextContent(/\d(–\d+)?\/10/);
+    expect(within(rows[0] as HTMLElement).getByTestId('scenario-cue').textContent).not.toMatch(
+      /^@/,
+    );
     let sec = 0;
     for (const r of Array.from(rows)) {
       const [m, s] = (
@@ -95,20 +124,27 @@ describe('ExperiencePicker', () => {
     expect(sec).toBe(45 * 60);
   });
 
-  it('switching the variant folds the scenario away', () => {
+  it('picking a tile selects it; Start opens Setup for that ride', () => {
     renderPicker();
-    fireEvent.click(within(card()).getByRole('button', { name: 'Show scenario' }));
-    expect(screen.getByTestId('experience-scenario')).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Light 45' }));
-    expect(screen.queryByTestId('experience-scenario')).toBeNull();
+    fireEvent.click(tile('neon-grid-30'));
+    expect(tile('neon-grid-30')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('neon-grid-45')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('experience-scenario-summary')).toHaveTextContent('30 min · 7 songs');
+    fireEvent.click(screen.getByTestId('experience-start'));
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/setup/class-neon-grid-30?exp=neon-grid-30',
+    );
   });
 
-  it('Start opens Setup with the workout and the experience id of the chosen variant', () => {
+  it('a coming-soon scenario has no Start, only a note', () => {
     renderPicker();
-    fireEvent.click(screen.getByRole('radio', { name: '45 min' }));
-    fireEvent.click(within(card()).getByTestId('experience-start'));
-    expect(screen.getByTestId('where')).toHaveTextContent(
-      '/setup/class-neon-grid-45?exp=neon-grid-45',
+    fireEvent.click(tile('dawn'));
+    expect(screen.getByTestId('experience-selected')).toHaveTextContent(
+      'Selected: Dawn over the Valley 40',
     );
+    expect(screen.getByTestId('experience-soon-note')).toHaveTextContent(
+      'This scenario is in the making.',
+    );
+    expect(screen.queryByTestId('experience-start')).toBeNull();
   });
 });

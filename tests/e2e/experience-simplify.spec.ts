@@ -41,22 +41,18 @@ for (const [name, size] of [
     await page.setViewportSize(size);
     await seedSettings(page, info, null, { bikeSetupDone: true });
 
-    // One card for the whole Neon Grid series; its variants are one tap apart.
+    // Every ride is a tile; the full 45 shows its scenario in the folded details.
     await page.goto('./#/experiences');
-    await expect(page.getByTestId('experience-card')).toHaveCount(1);
-    const variants = page.getByRole('radiogroup', { name: 'Length and variant' });
-    await expect(variants.getByRole('radio')).toHaveCount(3);
-    await expect(page.getByTestId('experience-card')).not.toContainText('electronic');
-    await variants.getByText('45 min', { exact: true }).click();
-    await expect(page.getByTestId('experience-card')).toHaveAttribute(
+    await expect(page.getByTestId('experience-card')).toHaveCount(6);
+    await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
+    await expect(page.getByTestId('experience-selected')).toHaveAttribute(
       'data-experience',
       'neon-grid-45',
     );
-    // A wide screen shows the scenario beside the card; narrower ones open it with the toggle.
-    if (size.width < 1024) await page.getByRole('button', { name: 'Show scenario' }).click();
     await expect(page.getByTestId('experience-scenario-summary')).toHaveText(
       '45 min · 11 songs · peak 9',
     );
+    await page.getByTestId('experience-details').locator('summary').click();
     await expect(page.getByTestId('experience-scenario').locator('li')).toHaveCount(11);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-picker-${name}.png` });

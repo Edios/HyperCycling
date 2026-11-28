@@ -1,202 +1,330 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { flattenWorkout } from '../../domain/segments';
 import { experienceText, type Experience } from '../../domain/experience';
+import { flattenWorkout } from '../../domain/segments';
+import type { Workout } from '../../domain/workout';
 import { builtinExperiences } from '../data/builtin';
 import { useLibrary } from '../data/useLibrary';
 import { useSettings } from '../data/useSettings';
 import { useLang, useT, type MessageKey } from '../i18n';
+import { translateContentText } from '../training/content-text';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { ProfileChart } from '../ui/ProfileChart';
-import { Segmented } from '../ui/Segmented';
-import { useMediaQuery } from '../training/useMediaQuery';
+import { COMING_SOON } from './coming-soon';
 import {
-  defaultVariant,
+  catalogFilters,
+  catalogItems,
   effortRange,
-  groupSeries,
-  matchesLevel,
+  featuredExperience,
+  itemId,
+  matchesFilter,
   scenarioRows,
-  variantLabel,
-  type ExperienceSeries,
-  type LevelFilter,
+  type CatalogFilter,
+  type CatalogItem,
+  type SoonScenario,
 } from './model';
 import { useSongsLabel } from './useSongsLabel';
 import styles from './ExperiencePicker.module.css';
-
-const FILTERS: readonly LevelFilter[] = ['all', 'easy', 'medium', 'hard'];
-/** From this width a card shows its scenario beside it. */
-const WIDE = '(min-width: 64rem)';
 
 export function experienceSetupUrl(e: Experience): string {
   return `/setup/${encodeURIComponent(e.workoutRef.id)}?exp=${encodeURIComponent(e.id)}`;
 }
 
-/** Experience catalogue: one card per world (its variants one tap apart), with a scenario preview. */
-export function ExperiencePicker() {
-  const t = useT();
-  const [filter, setFilter] = useState<LevelFilter>('all');
+type Art = 'grid' | 'abstract' | SoonScenario['art'];
 
-  const visible = useMemo(
-    () =>
-      groupSeries(builtinExperiences).filter((s) =>
-        s.variants.some((e) => matchesLevel(e, filter)),
-      ),
-    [filter],
-  );
+function artOf(item: CatalogItem): Art {
+  if (item.kind === 'soon') return item.scenario.art;
+  return item.experience.worldTheme.theme === 'neon-grid' ? 'grid' : 'abstract';
+}
 
+/** Card art: CSS only (a sun over a lit grid for Neon Grid, a gradient for the others). */
+function ExperienceArt({ art, big = false }: { art: Art; big?: boolean }) {
   return (
-    <div className={styles.page} data-testid="experience-picker">
-      <div className={styles.head}>
-        <h1>{t('experience.title')}</h1>
-        <div role="group" aria-label={t('experience.filterLabel')} className={styles.chips}>
-          {FILTERS.map((f) => (
-            <Chip key={f} on={f === filter} onClick={() => setFilter(f)}>
-              {t(`experience.filters.${f}` as MessageKey)}
-            </Chip>
-          ))}
-        </div>
-      </div>
-      <p className={styles.intro}>{t('experience.intro')}</p>
-
-      <div className={styles.grid}>
-        {visible.map((s) => (
-          <SeriesCard key={s.key} series={s} filter={filter} />
-        ))}
-      </div>
+    <div className={`${styles.art} ${big ? styles.artBig : ''}`} data-art={art} aria-hidden="true">
+      {art === 'grid' && (
+        <>
+          <span className={styles.sun} />
+          <span className={styles.floor} />
+        </>
+      )}
     </div>
   );
 }
 
-function SeriesCard({ series, filter }: { series: ExperienceSeries; filter: LevelFilter }) {
+function filterLabel(f: CatalogFilter, t: ReturnType<typeof useT>): string {
+  if (f.startsWith('theme:')) return t(`experience.theme.${f.slice(6)}` as MessageKey);
+  return t(`experience.filters.${f}` as MessageKey);
+}
+
+/**
+ * Experience tab: one promoted ride on top, a grid of every scenario under filter chips (ones
+ * coming soon dimmed), and the chosen scenario's details in a collapsible section with Start.
+ */
+export function ExperiencePicker() {
+  const t = useT();
+  const items = useMemo(() => catalogItems(builtinExperiences, COMING_SOON), []);
+  const filters = useMemo(() => catalogFilters(items), [items]);
+  const featured = useMemo(() => featuredExperience(builtinExperiences), []);
+  const [filter, setFilter] = useState<CatalogFilter>('all');
+  const [selectedId, setSelectedId] = useState<string | undefined>(featured?.id);
+  const detailsRef = useRef<HTMLElement>(null);
+
+  const visible = items.filter((i) => matchesFilter(i, filter));
+  const selected = items.find((i) => itemId(i) === selectedId) ?? items[0];
+
+  return (
+    <div className={styles.page} data-testid="experience-picker">
+      <h1 className={styles.title}>{t('experience.title')}</h1>
+      <p className={styles.intro}>{t('experience.intro')}</p>
+
+      {featured && <FeaturedCard e={featured} />}
+
+      <section className={styles.catalog} aria-labelledby="experience-all">
+        <div className={styles.catalogHead}>
+          <h2 id="experience-all" className={styles.eyebrow}>
+            {t('experience.all', { n: items.length })}
+          </h2>
+        </div>
+        <div role="group" aria-label={t('experience.filterLabel')} className={styles.chips}>
+          {filters.map((f) => (
+            <Chip key={f} on={f === filter} onClick={() => setFilter(f)} data-filter={f}>
+              {filterLabel(f, t)}
+            </Chip>
+          ))}
+        </div>
+        <div className={styles.grid} data-testid="experience-grid">
+          {visible.map((item) => (
+            <Tile
+              key={itemId(item)}
+              item={item}
+              on={selected !== undefined && itemId(item) === itemId(selected)}
+              onPick={() => {
+                setSelectedId(itemId(item));
+                detailsRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      {selected && (
+        <section
+          ref={detailsRef}
+          className={styles.selected}
+          data-testid="experience-selected"
+          data-experience={itemId(selected)}
+        >
+          {selected.kind === 'ride' ? (
+            <RideDetails key={selected.experience.id} e={selected.experience} />
+          ) : (
+            <SoonDetails s={selected.scenario} />
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function useWorkoutOf(e: Experience): Workout | undefined {
+  const { workouts } = useLibrary();
+  return workouts.find((w) => w.id === e.workoutRef.id);
+}
+
+function FeaturedCard({ e }: { e: Experience }) {
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
   const songsLabel = useSongsLabel();
-  const { workouts } = useLibrary();
   const { settings } = useSettings();
-  const [pickedId, setPickedId] = useState<string | undefined>();
-  const [expanded, setExpanded] = useState(false);
-  // Wide screens: the card and its scenario side by side, the scenario always shown (like the
-  // Freestyle preview); narrow screens keep the toggle.
-  const wide = useMediaQuery(WIDE);
-  const showScenario = wide || expanded;
-
-  const e = series.variants.find((v) => v.id === pickedId) ?? defaultVariant(series, filter);
+  const workout = useWorkoutOf(e);
   const text = experienceText(e, lang);
-  const seriesTitle = series.theme
-    ? t(`experience.theme.${series.theme}` as MessageKey)
-    : text.title;
-  const workout = workouts.find((w) => w.id === e.workoutRef.id);
-  const rows = workout ? scenarioRows(workout, e, settings.effortTable) : [];
+  const segments = useMemo(
+    () => (workout ? flattenWorkout(workout, settings.effortTable) : []),
+    [workout, settings.effortTable],
+  );
   const range = workout ? effortRange(workout, settings.effortTable) : undefined;
-  const segments = workout ? flattenWorkout(workout, settings.effortTable) : [];
-  const heading = `${e.lengthMin} ${t('common.min')}${range ? ` · ${songsLabel(rows.length)} · ${t('experience.peak', { n: range.max })}` : ''}`;
-
+  const songs = workout?.songs?.length ?? 0;
+  const theme = e.worldTheme.theme;
   return (
-    <Card
-      className={`${styles.card} ${wide ? styles.wide : ''}`}
-      data-testid="experience-card"
-      data-experience={e.id}
-    >
-      <div className={styles.main}>
+    <Card className={styles.featured} data-testid="experience-featured" data-experience={e.id}>
+      <div className={styles.featuredArt}>
+        <ExperienceArt art={theme === 'neon-grid' ? 'grid' : 'abstract'} big />
+        <span className={styles.badge}>{t('experience.featured')}</span>
+      </div>
+      <div className={styles.featuredBody}>
         <p className={styles.kicker}>
-          {series.theme
-            ? t('experience.seriesKicker', { title: seriesTitle })
-            : t('experience.kicker')}
+          {theme === 'abstract'
+            ? t('experience.kicker')
+            : t('experience.seriesKicker', {
+                title: t(`experience.theme.${theme}` as MessageKey),
+              })}
         </p>
-        <h2>{seriesTitle}</h2>
-        {series.variants.length > 1 && (
-          <div className={styles.variants}>
-            <Segmented
-              label={t('experience.variantLabel')}
-              value={e.id}
-              options={series.variants.map((v) => ({
-                value: v.id,
-                label: variantLabel(experienceText(v, lang).title, seriesTitle, t('common.min')),
-              }))}
-              onChange={(id) => {
-                setPickedId(id);
-                setExpanded(false);
-              }}
-            />
-          </div>
-        )}
+        <h2 className={styles.name}>{text.title}</h2>
         <p className={styles.desc}>{text.description}</p>
         {segments.length > 0 && (
-          <div className={styles.chart} aria-hidden="true">
+          <div className={styles.chart}>
             <ProfileChart segments={segments} height="3.25rem" />
           </div>
         )}
-        <ul className={styles.facts}>
-          <li>{t(`experience.level.${e.level}` as MessageKey)}</li>
-          {range && <li>{t('experience.cardEffort', { ...range })}</li>}
-          <li>{songsLabel(rows.length)}</li>
-        </ul>
-        <div className={styles.actions}>
-          <Button
-            variant="primary"
-            data-testid="experience-start"
-            onClick={() => navigate(experienceSetupUrl(e))}
-            disabled={!workout}
-          >
-            <Icon name="play" size={18} />
-            {t('experience.start')}
-          </Button>
-          {!wide && (
-            <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {t(expanded ? 'experience.hideScenario' : 'experience.showScenario')}
-            </Button>
-          )}
-        </div>
+        <p className={styles.facts} data-testid="experience-featured-facts">
+          {[
+            range ? t('experience.upTo', { n: range.max }) : undefined,
+            songsLabel(songs),
+            `${e.lengthMin} ${t('common.min')}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <Button
+          variant="primary"
+          className={styles.startBtn}
+          data-testid="experience-featured-start"
+          disabled={!workout}
+          onClick={() => navigate(experienceSetupUrl(e))}
+        >
+          <Icon name="play" size={18} />
+          {t('experience.start')}
+        </Button>
       </div>
-      {showScenario && (
-        <section className={styles.scenarioBox} aria-label={t('experience.scenarioTitle')}>
-          <h3 className={styles.scenarioHead}>{t('experience.scenarioTitle')}</h3>
-          <p className={styles.scenarioSum} data-testid="experience-scenario-summary">
-            {heading}
-          </p>
-          <ol className={styles.scenario} data-testid="experience-scenario">
-            {rows.map((r, i) => {
-              const song = r.title ? (r.artist ? `${r.artist} – ${r.title}` : r.title) : undefined;
-              const effort =
-                r.minEffort === r.maxEffort ? String(r.maxEffort) : `${r.minEffort}–${r.maxEffort}`;
-              return (
-                <li key={r.id} className={styles.slot}>
-                  <span className={styles.slotNum}>{i + 1}</span>
-                  <span className={styles.slotMain}>
-                    <span className={styles.slotTitle}>
-                      {r.look
-                        ? t(`experience.looks.${r.look}` as MessageKey)
-                        : t('experience.slotUnnamed', { n: i + 1 })}
-                    </span>
-                    <span className={styles.slotSub}>
-                      <Icon name="music" size={13} />
-                      <span className={styles.slotSong} title={song}>
-                        {song ?? t('experience.noSong')}
-                      </span>
-                    </span>
-                  </span>
-                  <span className={styles.slotBar} aria-hidden="true">
-                    <span
-                      style={{
-                        width: `${Math.max(10, r.maxEffort * 10)}%`,
-                        background: `var(--z${Math.min(10, Math.max(1, r.maxEffort))})`,
-                      }}
-                    />
-                  </span>
-                  <span className={styles.srOnly}>{t('experience.slotEffort', { effort })}</span>
-                  <span className={styles.slotTime} data-testid="scenario-time">
-                    {r.time}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
     </Card>
+  );
+}
+
+function Tile({ item, on, onPick }: { item: CatalogItem; on: boolean; onPick: () => void }) {
+  const t = useT();
+  const [lang] = useLang();
+  const { workouts } = useLibrary();
+  const { settings } = useSettings();
+  let title: string;
+  let meta: string;
+  if (item.kind === 'ride') {
+    const e = item.experience;
+    const w = workouts.find((x) => x.id === e.workoutRef.id);
+    const range = w ? effortRange(w, settings.effortTable) : undefined;
+    title = experienceText(e, lang).title;
+    meta = [`${e.lengthMin} ${t('common.min')}`, range && t('experience.upTo', { n: range.max })]
+      .filter(Boolean)
+      .join(' · ');
+  } else {
+    const s = item.scenario;
+    title = t(`experience.soon.${s.id}.title` as MessageKey);
+    meta = [
+      t('experience.soonTag'),
+      `${s.lengthMin} ${t('common.min')}`,
+      t('experience.upTo', { n: s.peak }),
+    ].join(' · ');
+  }
+  return (
+    <button
+      type="button"
+      className={`${styles.tile} ${item.kind === 'soon' ? styles.soon : ''}`}
+      aria-pressed={on}
+      onClick={onPick}
+      data-testid="experience-card"
+      data-experience={itemId(item)}
+      data-soon={item.kind === 'soon' || undefined}
+    >
+      <ExperienceArt art={artOf(item)} />
+      <span className={styles.tileText}>
+        <b>{title}</b>
+        <span>{meta}</span>
+      </span>
+    </button>
+  );
+}
+
+function RideDetails({ e }: { e: Experience }) {
+  const t = useT();
+  const [lang] = useLang();
+  const navigate = useNavigate();
+  const songsLabel = useSongsLabel();
+  const { settings } = useSettings();
+  const workout = useWorkoutOf(e);
+  const rows = workout ? scenarioRows(workout, e, settings.effortTable) : [];
+  const range = workout ? effortRange(workout, settings.effortTable) : undefined;
+  const title = experienceText(e, lang).title;
+  const summary = `${e.lengthMin} ${t('common.min')}${range ? ` · ${songsLabel(rows.length)} · ${t('experience.peak', { n: range.max })}` : ''}`;
+
+  return (
+    <>
+      <p className={styles.eyebrow}>{t('experience.selected', { title })}</p>
+      <details className={styles.acc} data-testid="experience-details">
+        <summary>
+          <span className={styles.accMain}>
+            <span className={styles.accTitle} data-testid="experience-scenario-summary">
+              {summary}
+            </span>
+            <span className={styles.accSub}>{t('experience.inside')}</span>
+          </span>
+          <span className={styles.chev}>
+            <Icon name="chevron" size={22} />
+          </span>
+        </summary>
+        <ol className={styles.scenario} data-testid="experience-scenario">
+          {rows.map((r, i) => {
+            const song = r.title ? (r.artist ? `${r.artist} – ${r.title}` : r.title) : undefined;
+            const effort =
+              r.minEffort === r.maxEffort ? String(r.maxEffort) : `${r.minEffort}–${r.maxEffort}`;
+            return (
+              <li key={r.id} className={styles.slot}>
+                <span className={styles.slotNum}>{i + 1}</span>
+                <span className={styles.slotMain}>
+                  <span className={styles.slotTitle}>
+                    {r.look
+                      ? t(`experience.looks.${r.look}` as MessageKey)
+                      : t('experience.slotUnnamed', { n: i + 1 })}
+                  </span>
+                  <span className={styles.slotSub}>
+                    <Icon name="music" size={13} />
+                    <span className={styles.slotSong} title={song}>
+                      {song ?? t('experience.noSong')}
+                    </span>
+                  </span>
+                  {r.cue && (
+                    <span className={styles.slotCue} data-testid="scenario-cue">
+                      {translateContentText(r.cue, 'cue')}
+                    </span>
+                  )}
+                </span>
+                <span className={styles.slotEffort}>{effort}/10</span>
+                <span className={styles.slotTime} data-testid="scenario-time">
+                  {r.time}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
+      <Button
+        variant="primary"
+        className={styles.startBtn}
+        data-testid="experience-start"
+        onClick={() => navigate(experienceSetupUrl(e))}
+        disabled={!workout}
+      >
+        <Icon name="play" size={18} />
+        {t('experience.startNamed', { title })}
+      </Button>
+    </>
+  );
+}
+
+function SoonDetails({ s }: { s: SoonScenario }) {
+  const t = useT();
+  return (
+    <>
+      <p className={styles.eyebrow}>
+        {t('experience.selected', { title: t(`experience.soon.${s.id}.title` as MessageKey) })}
+      </p>
+      <Card className={styles.soonCard}>
+        <p className={styles.desc}>{t(`experience.soon.${s.id}.description` as MessageKey)}</p>
+        <p className={styles.soonNote} data-testid="experience-soon-note">
+          {t('experience.soonNote')}
+        </p>
+      </Card>
+    </>
   );
 }

@@ -28,6 +28,8 @@ export interface ScenarioRow {
   /** Lowest and highest effort level (1..10) in the slot. */
   minEffort: number;
   maxEffort: number;
+  /** First coach cue in the slot (raw content text, may be an `@key` token). */
+  cue?: string;
 }
 
 /** Lowest and highest effort level of the top-level blocks of a slot (repeats expanded once). */
@@ -72,6 +74,7 @@ export function scenarioRows(w: Workout, e: Experience, table: EffortTable): Sce
       artist: hint?.artist,
       minEffort: min,
       maxEffort: max,
+      cue: slotCue(w, s),
     };
   });
 }
@@ -151,4 +154,78 @@ export function variantLabel(title: string, seriesTitle: string, minLabel = 'min
 /** The variant to open on: the first that fits the level filter, else the first. */
 export function defaultVariant(series: ExperienceSeries, f: LevelFilter): Experience {
   return series.variants.find((e) => matchesLevel(e, f)) ?? series.variants[0]!;
+}
+
+/** First coach cue of the top-level blocks of a slot (repeats looked into), if any. */
+export function slotCue(w: Workout, song: SongSlot): string | undefined {
+  const a = w.blocks.findIndex((b) => b.id === song.firstBlockId);
+  const z = w.blocks.findIndex((b) => b.id === song.lastBlockId);
+  if (a < 0 || z < a) return undefined;
+  for (const b of w.blocks.slice(a, z + 1)) {
+    for (const leaf of b.kind === 'repeat' ? b.blocks : [b]) {
+      if (leaf.cue) return leaf.cue;
+    }
+  }
+  return undefined;
+}
+
+/** A scenario that is announced but not ridable yet (shown dimmed in the catalogue). */
+export interface SoonScenario {
+  id: string;
+  lengthMin: number;
+  /** Highest effort (1..10). */
+  peak: number;
+  /** Look of the card art. */
+  art: 'dawn' | 'storm' | 'city';
+}
+
+/** One tile of the catalogue grid: a ride, or a scenario coming soon. */
+export type CatalogItem =
+  { kind: 'ride'; experience: Experience } | { kind: 'soon'; scenario: SoonScenario };
+
+/** Catalogue filter: everything, one world, rides up to 30 minutes, lighter ones, or coming soon. */
+export type CatalogFilter = 'all' | 'short' | 'lighter' | 'soon' | `theme:${string}`;
+
+export function itemId(item: CatalogItem): string {
+  return item.kind === 'ride' ? item.experience.id : item.scenario.id;
+}
+
+/**
+ * The grid: every ride (series together, shortest and easiest first, as `groupSeries` orders
+ * them) followed by the scenarios coming soon.
+ */
+export function catalogItems(
+  rides: readonly Experience[],
+  soon: readonly SoonScenario[],
+): CatalogItem[] {
+  return [
+    ...groupSeries(rides).flatMap((s) =>
+      s.variants.map((experience): CatalogItem => ({ kind: 'ride', experience })),
+    ),
+    ...soon.map((scenario): CatalogItem => ({ kind: 'soon', scenario })),
+  ];
+}
+
+export function matchesFilter(item: CatalogItem, f: CatalogFilter): boolean {
+  if (f === 'all') return true;
+  if (f === 'soon') return item.kind === 'soon';
+  const length = item.kind === 'ride' ? item.experience.lengthMin : item.scenario.lengthMin;
+  if (f === 'short') return length <= 30;
+  if (item.kind === 'soon') return false;
+  // Lighter: anything but the hard level.
+  if (f === 'lighter') return item.experience.level !== 'hard';
+  return `theme:${item.experience.worldTheme.theme}` === f;
+}
+
+/**
+ * The chips over the grid: All, one per world with more than one ride (an abstract ride is no
+ * world), Up to 30 min, Lighter, Coming soon. Chips that would show nothing are left out.
+ */
+export function catalogFilters(items: readonly CatalogItem[]): CatalogFilter[] {
+  const themes: CatalogFilter[] = [];
+  for (const s of groupSeries(items.flatMap((i) => (i.kind === 'ride' ? [i.experience] : [])))) {
+    if (s.theme && s.theme !== 'abstract' && s.variants.length > 1) themes.push(`theme:${s.theme}`);
+  }
+  const all: CatalogFilter[] = ['all', ...themes, 'short', 'lighter', 'soon'];
+  return all.filter((f) => f === 'all' || items.some((i) => matchesFilter(i, f)));
 }
