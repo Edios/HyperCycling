@@ -8,6 +8,8 @@ export interface MePlayer {
   loaded: boolean;
   /** Stores the new FTP on the "me" player; resolves false when there is none or the write failed. */
   saveFtp: (ftp: number) => Promise<boolean>;
+  /** Stores a change of the "me" player (FTP, weight, max heart rate); false when there is none. */
+  saveMe: (patch: Partial<Pick<Player, 'ftp' | 'weightKg' | 'hrMax'>>) => Promise<boolean>;
 }
 
 /** The player marked `isMe`, whose FTP the settings screen shows and edits. */
@@ -34,16 +36,20 @@ export function useMePlayer(): MePlayer {
     };
   }, []);
 
-  const saveFtp = useCallback(
-    async (ftp: number): Promise<boolean> => {
+  const saveMe = useCallback(
+    async (patch: Partial<Pick<Player, 'ftp' | 'weightKg' | 'hrMax'>>): Promise<boolean> => {
       const me = state.me;
       if (!me) return false;
-      const next = { ...me, ftp };
+      const next: Player = { ...me, ...patch };
+      // An emptied optional field is removed, not stored as undefined.
+      for (const key of ['weightKg', 'hrMax'] as const) {
+        if (key in patch && patch[key] === undefined) delete next[key];
+      }
       try {
         const repos = await getRepositories();
         await repos.players.put(next);
       } catch (err) {
-        console.warn('Saving FTP failed', err);
+        console.warn('Saving my data failed', err);
         return false;
       }
       setState({ me: next, loaded: true });
@@ -51,6 +57,7 @@ export function useMePlayer(): MePlayer {
     },
     [state.me],
   );
+  const saveFtp = useCallback((ftp: number) => saveMe({ ftp }), [saveMe]);
 
-  return { me: state.me, loaded: state.loaded, saveFtp };
+  return { me: state.me, loaded: state.loaded, saveFtp, saveMe };
 }

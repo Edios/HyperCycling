@@ -22,6 +22,7 @@ import { PlanGallery } from './plans/PlanGallery';
 import { PlanWizard } from './plans/PlanWizard';
 import { FreestyleTab } from './select/FreestyleTab';
 import { PlanTab } from './select/PlanTab';
+import { ProfileScreen } from './profile/ProfileScreen';
 import { SelectShell } from './select/SelectShell';
 import { DevWorld } from './screens/DevWorld';
 import { PlaceholderPage } from './screens/PlaceholderPage';
@@ -108,6 +109,7 @@ function routes(): RouteObject[] {
             },
             { path: '/editor/:workoutId', element: <EditorScreen /> },
             { path: '/settings', element: <SettingsScreen /> },
+            { path: '/profile', element: <ProfileScreen /> },
             { path: '/how-it-works', element: <HowItWorks /> },
             { path: '/whats-new', element: <WhatsNew /> },
             {

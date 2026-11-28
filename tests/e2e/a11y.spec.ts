@@ -19,6 +19,7 @@ const ROUTES = [
   '#/freestyle',
   '#/players',
   '#/settings',
+  '#/profile',
   '#/how-it-works',
   '#/whats-new',
   '#/setup/demo-mixed',
@@ -65,7 +66,7 @@ for (const vp of VIEWPORTS) {
         test.skip(info.project.name !== 'pages', 'runs on the pages build only');
         test.setTimeout(60_000);
         if (theme === 'light') {
-          await page.goto('./#/settings');
+          await page.goto('./#/settings?section=general');
           await page.getByText(/^(Jasny|Light)$/).click();
         }
         await page.goto('./#/setup/demo-mixed');

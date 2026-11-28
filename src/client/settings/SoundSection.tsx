@@ -1,0 +1,26 @@
+import { useSettings } from '../data/useSettings';
+import { useT } from '../i18n';
+import { Toggle } from '../ui/Toggle';
+import { useSave } from './save';
+import styles from './Settings.module.css';
+
+/** Beeps before a block change and the coach's calls on screen. */
+export function SoundSection() {
+  const t = useT();
+  const save = useSave();
+  const { settings } = useSettings();
+  return (
+    <div className={styles.toggles}>
+      <Toggle
+        label={t('settings.training.sounds')}
+        checked={settings.sounds}
+        onChange={(sounds) => void save({ sounds })}
+      />
+      <Toggle
+        label={t('settings.training.coach')}
+        checked={settings.coach}
+        onChange={(coach) => void save({ coach })}
+      />
+    </div>
+  );
+}

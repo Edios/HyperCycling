@@ -44,13 +44,12 @@ export function AppBar() {
         <GuideIcon name="help" />
         <NewDot />
       </NavLink>
-      {/* The profile screen arrives with the Profile / Settings split; until then the avatar opens the riders. */}
       <NavLink
-        to="/players"
+        to="/profile"
         className={({ isActive }) => `${styles.avatar} ${isActive ? styles.on : ''}`}
         data-testid="nav-profile"
-        aria-label={t('nav.players')}
-        title={t('nav.players')}
+        aria-label={t('nav.profile')}
+        title={t('nav.profile')}
       >
         <Icon name="profile" size={20} />
       </NavLink>

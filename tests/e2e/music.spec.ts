@@ -86,7 +86,7 @@ async function mockSpotify(page: Page, devices: SpotifyMock['devices']): Promise
 }
 
 async function connectSpotify(page: Page): Promise<void> {
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   await page.getByLabel('Spotify Client ID').fill('e2eclientid');
   await page.getByTestId('spotify-connect').click();
   // The mocked consent page sends the browser straight back to the settings screen.
@@ -245,7 +245,7 @@ test('Polish: settings and the editor search hint are translated', async ({ page
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'language', { value: 'pl-PL', configurable: true });
   });
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   await expect(page.getByRole('heading', { name: 'Muzyka', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Client ID Spotify')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Połącz Spotify' })).toBeVisible();

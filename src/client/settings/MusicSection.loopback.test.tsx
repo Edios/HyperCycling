@@ -42,7 +42,7 @@ const connected: Settings = {
 
 function renderScreen() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/settings?section=music']}>
       <SettingsScreen />
     </MemoryRouter>,
   );

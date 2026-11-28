@@ -10,7 +10,7 @@ test('the page policy has no Deezer, and the lookup is off until the rider turns
   page.on('request', (r) => {
     if (r.url().startsWith('https://api.deezer.com')) deezer.push(r.url());
   });
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   const csp = await page
     .locator('meta[http-equiv="Content-Security-Policy"]')
     .getAttribute('content');
@@ -33,7 +33,7 @@ test('the sandboxed bridge answers JSONP and cannot reach the app origin', async
       body: `${callback}({"data":[{"id":1,"title":"Song","artist":{"name":"Band"}}]});`,
     });
   });
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   const result = await page.evaluate(
     () =>
       new Promise<{ ok: boolean; data: unknown; sandboxed: boolean }>((resolve) => {
@@ -68,7 +68,7 @@ test('the sandboxed bridge answers JSONP and cannot reach the app origin', async
 });
 
 test('the bridge refuses a URL outside api.deezer.com', async ({ page }) => {
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   const ok = await page.evaluate(
     () =>
       new Promise<boolean>((resolve) => {
