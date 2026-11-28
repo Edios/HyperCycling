@@ -34,10 +34,25 @@ describe.each([
   ['light', light],
 ] as const)('%s theme text contrast', (_name, tokens) => {
   for (const text of ['fg', 'mut', 'dim']) {
-    for (const surface of ['bg', 's1', 's2']) {
+    for (const surface of ['bg', 's1', 's2', 's3']) {
       it(`--${text} on --${surface} is at least 4.5:1`, () => {
         expect(ratio(tokens[text]!, tokens[surface]!)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }
+});
+
+describe('mode accents (dark theme)', () => {
+  it('Plan is the logo green and the app accent', () => {
+    expect(dark.plan).toBe('#35d07f');
+    expect(css).toMatch(/--acc:\s*var\(--plan\)/);
+  });
+  it.each(['plan', 'free', 'exp'])('text on a --%s button is at least 4.5:1', (accent) => {
+    expect(ratio(dark['on-acc']!, dark[accent]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(['plan', 'free', 'exp'])('--%s reads as a mark on every surface (3:1)', (accent) => {
+    for (const surface of ['bg', 's1', 's2', 's3']) {
+      expect(ratio(dark[accent]!, dark[surface]!)).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

@@ -32,7 +32,7 @@
 
 .tile {
   --acc: var(--plan);
-  --on-acc: #0b1206;
+  --on-acc: #03140a;
   position: relative;
   overflow: hidden;
   display: flex;

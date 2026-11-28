@@ -1,11 +1,47 @@
-/** Small inline icon set: outline, 24x24 grid, currentColor. Decorative unless a `label` is given. */
+/**
+ * The app's one icon set: outline, 24x24 grid, 1.9 stroke, round caps and joins, currentColor.
+ * Every icon in the UI comes from here (ModeIcon reuses the mode glyphs). Decorative unless a
+ * `label` is given.
+ *
+ * Ride metrics: power = `bolt`, cadence = `cadence` (chainring with crank), heart rate = `heart`.
+ */
+
+/** One stroke of a glyph that needs its own dash, width or cap (the chainring teeth). */
+interface GlyphPart {
+  readonly d: string;
+  readonly dash?: string;
+  readonly width?: number;
+  readonly cap?: 'butt' | 'round';
+}
+
+/** A single path, or several parts drawn in order. */
+export type Glyph = string | readonly GlyphPart[];
+
+/** Default stroke width of the set. */
+export const ICON_STROKE = 1.9;
+
+/**
+ * A cog with real, blocky teeth (the earlier gear read as a sun or "brightness"): `teeth` flat
+ * teeth between radius 7.9 and 10.6 around (12, 12), plus the hub.
+ */
+export function cogPath(teeth = 8): string {
+  const pt = (radius: number, deg: number): string => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return `${(12 + radius * Math.cos(a)).toFixed(2)} ${(12 + radius * Math.sin(a)).toFixed(2)}`;
+  };
+  const points: string[] = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = (i * 360) / teeth;
+    points.push(pt(7.9, a - 14), pt(10.6, a - 9), pt(10.6, a + 9), pt(7.9, a + 14));
+  }
+  return `M${points.join('L')}ZM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0z`;
+}
+
 const PATHS = {
+  settings: cogPath(),
   edit: 'M4 20l4-1 11-11-3-3L5 16z',
   players:
     'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M17.5 11.5a2.5 2.5 0 1 0 0-5M17 14c2.5 0 4 1.5 4.5 5',
-  // A gear: toothed outline plus the hub (the old sun read as "brightness", not "settings").
-  settings:
-    'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   prev: 'M6 5v14M18 5L9 12l9 7z',
   next: 'M18 5v14M6 5l9 7-9 7z',
   play: 'M7 4.5v15l12-7.5z',
@@ -41,9 +77,45 @@ const PATHS = {
   bluetooth: 'M7 7.5l10 9-5 4.5V3l5 4.5-10 9',
   // Lightning bolt: smart trainer mode (ERG).
   bolt: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
-} as const;
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  // Calendar page with two rings.
+  plan: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4',
+  // Three lines of uneven length: ride as you like.
+  freestyle: 'M4 6h16M4 12h16M4 18h10',
+  experience: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
+  // Pencil with the ferrule line (the Editor tab; `edit` stays the small inline action).
+  editor: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  // Chainring (teeth = a thick dashed ring), the spider and the crank arm with its pedal.
+  cadence: [
+    { d: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z', dash: '2.2 1.47', width: 2.6, cap: 'butt' },
+    { d: 'M13.7 10.5a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0zM10.5 10.5l7.5 7.5M15.5 20.5h5' },
+  ],
+} as const satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof PATHS;
+
+/** Every glyph by name (read-only; for tests and for ModeIcon). */
+export const ICON_GLYPHS = PATHS;
+
+/** Icons of the six main tabs plus the top bar, in menu order. */
+export const NAV_ICONS = {
+  home: 'home',
+  plan: 'plan',
+  freestyle: 'freestyle',
+  experience: 'experience',
+  music: 'music',
+  editor: 'editor',
+  profile: 'profile',
+  settings: 'settings',
+} as const satisfies Record<string, IconName>;
+
+/** Icons of the live ride metrics. */
+export const METRIC_ICONS = {
+  power: 'bolt',
+  cadence: 'cadence',
+  heartRate: 'heart',
+} as const satisfies Record<string, IconName>;
 
 export function Icon({
   name,
@@ -63,14 +135,26 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.9}
+      strokeWidth={ICON_STROKE}
       strokeLinecap="round"
       strokeLinejoin="round"
       focusable="false"
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       style={{ flex: 'none', verticalAlign: '-0.15em' }}
     >
-      <path d={PATHS[name]} />
+      {glyphParts(PATHS[name]).map((p) => (
+        <path
+          key={p.d}
+          d={p.d}
+          strokeDasharray={p.dash}
+          strokeWidth={p.width}
+          strokeLinecap={p.cap}
+        />
+      ))}
     </svg>
   );
+}
+
+function glyphParts(glyph: Glyph): readonly GlyphPart[] {
+  return typeof glyph === 'string' ? [{ d: glyph }] : glyph;
 }

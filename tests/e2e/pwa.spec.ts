@@ -30,8 +30,8 @@ test('the manifest makes the app installable: standalone, colours, 192/512 and m
   // Relative: the same manifest works under any base path (GitHub Pages).
   expect(manifest.start_url).toBe('.');
   expect(manifest.scope).toBe('.');
-  expect(manifest.theme_color).toBe('#070a12');
-  expect(manifest.background_color).toBe('#070a12');
+  expect(manifest.theme_color).toBe('#05070c');
+  expect(manifest.background_color).toBe('#05070c');
   const sizes = manifest.icons.map((i) => `${i.sizes}${i.purpose ? ` ${i.purpose}` : ''}`);
   expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512', '512x512 maskable']));
   for (const icon of manifest.icons) {
