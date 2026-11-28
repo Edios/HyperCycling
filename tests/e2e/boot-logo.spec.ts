@@ -31,7 +31,9 @@ test('before React starts: the still logo, not the fallback text', async ({ page
 
 test('React replaces the still logo when it starts', async ({ page }) => {
   await page.goto('./#/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('How do you want to ride');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /^Good (morning|afternoon|evening)$/,
+  );
   await expect(page.locator('#boot-logo')).toHaveCount(0);
   await expect(page.locator('.boot-seo')).toHaveCount(0);
 });

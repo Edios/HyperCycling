@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { loadSettings } from './data/useSettings';
+import { applyLaunchRule } from './home/launch';
 import { completeSpotifyCallbackOnLoad, settingsSpotifyStore } from './music/spotify';
 import { listenForInstallPrompt, registerServiceWorker } from './pwa/pwa-store';
 import './theme/tokens.css';
@@ -24,6 +25,12 @@ async function bootstrap(container: HTMLElement): Promise<void> {
     } catch {
       // The app must still start; the settings screen shows the Spotify state.
     }
+  }
+  // Opens on Start, or on the last tab when the app was in use under 30 minutes ago.
+  try {
+    applyLaunchRule(location, history, localStorage, Date.now());
+  } catch {
+    // No storage: Start.
   }
   createRoot(container).render(
     <StrictMode>

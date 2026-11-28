@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AppShell } from './AppShell';
 import { activeTab, TABS } from './nav-tabs';
+import { LAST_TAB_KEY, readLastTab } from '../home/launch';
 
 describe('activeTab', () => {
   it.each([
@@ -120,5 +121,18 @@ describe('AppShell', () => {
         .getAllByRole('link')
         .some((l) => l.hasAttribute('aria-current')),
     ).toBe(false);
+  });
+
+  it('remembers the last main tab for the launch rule; the logo leads to Start', async () => {
+    localStorage.removeItem(LAST_TAB_KEY);
+    renderShell('/settings');
+    expect(readLastTab(localStorage)).toBeUndefined();
+    fireEvent.click(screen.getByTestId('nav-freestyle'));
+    expect(await screen.findByText('freestyle page')).toBeInTheDocument();
+    expect(readLastTab(localStorage)?.path).toBe('/freestyle');
+    expect(screen.getByTestId('app-logo')).toHaveAttribute('href', '/');
+    fireEvent.click(screen.getByTestId('app-logo'));
+    expect(await screen.findByText('start page')).toBeInTheDocument();
+    expect(readLastTab(localStorage)?.path).toBe('/');
   });
 });

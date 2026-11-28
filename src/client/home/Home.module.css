@@ -4,175 +4,211 @@
   min-height: var(--shell-avail, 100vh);
 }
 
-.intro {
-  padding: 2rem 2.75rem 1.25rem;
+.hello {
+  padding: 1.75rem 2.75rem 0.5rem;
   max-width: 60rem;
 }
 
-.intro h1 {
-  margin: 0;
-  font: 800 italic clamp(34px, 3.4rem, 56px) / 1 var(--font-display);
+.hello h1 {
+  margin: 0.125rem 0 0;
+  font: 800 italic clamp(30px, 2.8rem, 48px) / 1.05 var(--font-display);
   text-wrap: balance;
 }
 
-.intro p {
-  margin: 0.75rem 0 0;
-  max-width: 44rem;
-  font: 400 max(16px, 1.1rem) / 1.5 var(--font-body);
+.eyebrow {
+  margin: 0;
+  font: 600 max(14px, 0.9rem) var(--font-body);
+  letter-spacing: 0.02em;
   color: var(--mut);
 }
 
-.tiles {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  padding: 0.5rem 2.75rem 2rem;
+.lead {
+  margin: 0.375rem 0 0;
+  font: 400 max(15px, 1rem) / 1.45 var(--font-body);
+  color: var(--mut);
 }
 
-.tile {
-  --acc: var(--plan);
-  --on-acc: #03140a;
-  position: relative;
+.week {
+  max-width: 26rem;
+}
+
+.bar {
+  height: 6px;
+  margin-top: 0.5rem;
+  border-radius: 3px;
+  background: var(--s2);
   overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  background: var(--plan);
+}
+
+.split {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 2.75rem 2rem;
+}
+
+.mainCol,
+.aside {
   display: flex;
-  align-items: flex-end;
-  min-height: 20rem;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
-  background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 16%, #0b101c), #0b101c 65%);
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.today,
+.newExp,
+.month {
+  --mc: var(--plan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-left: 4px solid var(--mc);
+}
+
+.newExp {
+  --mc: var(--exp);
+}
+
+.month {
+  border-left-color: var(--line);
+}
+
+.today h2,
+.newExp h2 {
+  margin: 0.375rem 0 0;
+  font: 800 italic max(26px, 1.9rem) / 1.1 var(--font-display);
+}
+
+.newExp h2 {
+  font-size: max(22px, 1.5rem);
+}
+
+.today[aria-busy='true'] {
+  min-height: 12rem;
+}
+
+.tag {
+  font: 700 max(14px, 0.9rem) var(--font-body);
+  color: var(--mc);
+}
+
+.chart {
+  align-self: stretch;
+  margin: 0.875rem 0 1rem;
+}
+
+.ride {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  --acc: var(--plan);
+}
+
+.doneLine {
+  margin: 0.25rem 0 0;
+  font: 700 max(18px, 1.25rem) var(--font-body);
+  color: var(--plan);
+}
+
+.num {
+  margin-top: 0.25rem;
+  font: 800 max(22px, 1.6rem) / 1.15 var(--font-display);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 0.625rem;
+  font: 600 max(15px, 1rem) var(--font-body);
+  color: var(--mc, var(--fg));
+  text-decoration: none;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pathMain,
+.path {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line2);
+  font: 700 max(16px, 1.05rem) var(--font-body);
   color: var(--fg);
   text-decoration: none;
 }
 
-.tile[data-mode='free'] {
-  --acc: var(--free);
-  --on-acc: #04141a;
-}
-.tile[data-mode='world'] {
-  --acc: var(--world);
-  --on-acc: #1a0415;
+.pathMain {
+  background: var(--plan);
+  border-color: var(--plan);
+  color: #03140a;
 }
 
-.tile:hover {
-  border-color: var(--acc);
+.modesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.tile:focus-visible {
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--mc) 45%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--mc) 14%, var(--s1)), var(--s1) 70%);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.mode:hover {
+  border-color: var(--mc);
+}
+
+.mode:focus-visible,
+.more:focus-visible,
+.path:focus-visible,
+.pathMain:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
 }
 
-.tile :global(.art) {
-  position: absolute;
-  right: -1.25rem;
-  top: -0.5rem;
-  width: 58%;
-  height: 120%;
-  color: var(--acc);
-  opacity: 0.6;
+.mode b {
+  font: 800 italic max(20px, 1.35rem) / 1.1 var(--font-display);
+  color: var(--mc);
 }
 
-.inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-}
-
-.eyebrow {
-  font: 600 max(14px, 0.95rem) var(--font-body);
-  color: var(--acc);
-}
-
-.name {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--acc);
-}
-
-.name b {
-  font: 800 italic max(32px, 2.4rem) / 1 var(--font-display);
-  color: var(--fg);
-}
-
-/* the art sits behind the text on narrow tiles */
-.tagline {
-  max-width: 62%;
-  font: 700 max(16px, 1.1rem) var(--font-body);
-  color: var(--acc);
-}
-
-.body {
-  max-width: 62%;
-  font: 400 max(15px, 1rem) / 1.4 var(--font-body);
-  color: #b4bcc9;
-}
-
-/* Motion: the art comes alive on hover / keyboard focus. Plan is calm, Freestyle quick,
-   Experience slow and cinematic. Only transform and opacity animate. */
-@media (prefers-reduced-motion: no-preference) {
-  .tile :global(.part),
-  .tile :global(.sun),
-  .tile :global(.floor) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-
-  .tile[data-mode='plan']:is(:hover, :focus-visible) :global(.part) {
-    animation: ring 2.4s ease-in-out infinite;
-    animation-delay: calc(var(--i) * 0.18s);
-  }
-
-  .tile[data-mode='free'] :global(.part) {
-    transform-origin: 50% 100%;
-  }
-
-  .tile[data-mode='free']:is(:hover, :focus-visible) :global(.part) {
-    animation: bar 0.7s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i) * -0.13s);
-  }
-
-  .tile[data-mode='world']:is(:hover, :focus-visible) :global(.floor) {
-    animation: drift 4s linear infinite;
-  }
-
-  .tile[data-mode='world']:is(:hover, :focus-visible) :global(.sun) {
-    animation: sun 4s ease-in-out infinite;
-  }
-}
-
-@keyframes ring {
-  50% {
-    transform: scale(1.07);
-  }
-}
-
-@keyframes bar {
-  from {
-    transform: scaleY(0.55);
-  }
-  to {
-    transform: scaleY(1.12);
-  }
-}
-
-@keyframes drift {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(14px);
-  }
-}
-
-@keyframes sun {
-  50% {
-    transform: scale(1.12);
-    opacity: 0.4;
-  }
+.mode span {
+  font: 400 max(14px, 0.9rem) / 1.35 var(--font-body);
+  color: var(--mut);
 }
 
 @media (max-width: 759.98px) {
@@ -180,18 +216,23 @@
     min-height: 0;
   }
 
-  .intro {
-    padding: 1.25rem 16px 0.75rem;
+  .hello {
+    padding: 1.25rem 16px 0.25rem;
   }
 
-  .tiles {
+  .split {
     grid-template-columns: 1fr;
-    gap: 0.75rem;
-    padding: 0.5rem 16px 1.5rem;
+    padding: 0.75rem 16px 1.5rem;
   }
 
-  .tile {
-    min-height: 11.5rem;
+  .modes {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .ride {
+    align-self: stretch;
+    justify-content: center;
   }
 }
 
@@ -247,33 +288,55 @@
   }
 }
 
-/* Phone in landscape: the title and the three modes on one screen, no lead paragraph. */
+/* Phone in landscape: the greeting stays one line, no lead under the cards. */
 @media (orientation: landscape) and (max-height: 500px) {
   .home {
     min-height: 0;
   }
 
-  .intro {
+  .hello {
     padding: 0.625rem 1.5rem 0.25rem;
   }
 
-  .intro h1 {
+  .hello h1 {
     font-size: 1.75rem;
   }
 
-  .intro p {
+  .week .lead {
+    margin-top: 0.125rem;
+  }
+
+  .bar {
+    margin-top: 0.25rem;
+  }
+
+  .split {
+    padding-top: 0.625rem;
+  }
+
+  /* "For today" and its Ride fit the first screen: no description, a lower profile. */
+  .today {
+    padding: 0.75rem 1.25rem 1rem;
+  }
+
+  .today .lead {
     display: none;
   }
 
-  .tiles {
-    padding: 0.5rem 1.5rem 1rem;
+  .today h2 {
+    font-size: 1.5rem;
   }
 
-  .tile {
-    min-height: 10.5rem;
+  .chart {
+    margin: 0.5rem 0 0.625rem;
   }
 
-  .body {
-    display: none;
+  .chart > * {
+    height: 2rem !important;
+  }
+
+  .ride {
+    height: 3rem;
+    font-size: 1.375rem;
   }
 }
