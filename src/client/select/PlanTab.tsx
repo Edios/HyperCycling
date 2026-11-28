@@ -21,7 +21,11 @@ import { ProfileChart } from '../ui/ProfileChart';
 import { effectiveSession, swapAlternativeId } from '../plans/effective-session';
 import { minutesOf } from './model';
 import { SwapModal } from './SwapModal';
-import { useActivePlan, useLastSession } from './useActivePlan';
+import { useActivePlan } from './useActivePlan';
+import { buildWeek, shownWeek, weekTotals, type WeekDay } from './plan-week';
+import { PlanWeek, type SessionInfo } from './PlanWeek';
+import { WeekProgress } from './WeekProgress';
+import { rideDays, workoutPeakLevel } from '../plans/model';
 import styles from './PlanTab.module.css';
 
 const SLOTS: readonly PlanSlot[] = ['progres', 'freestyle'];
@@ -89,8 +93,8 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
   const navigate = useNavigate();
   const { settings } = useSettings();
   const { workouts, loaded: libraryLoaded } = useLibrary();
-  const last = useLastSession();
   const [swapping, setSwapping] = useState(false);
+  const [now] = useState(() => new Date());
 
   const byId = useMemo(() => new Map(workouts.map((w) => [w.id, w])), [workouts]);
   const equipment = settings.equipment;
@@ -154,10 +158,79 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
     [scaled, settings],
   );
 
-  const lastWorkout = last ? byId.get(last.workoutId) : undefined;
-  const lastDay = last
-    ? new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(last.endedAt))
-    : '';
+  // The plan week on this calendar week (a week closed earlier this week stays on screen).
+  const shownWeekNo = useMemo(
+    () => (next ? shownWeek(progress, next.cycle, next.week, now) : undefined),
+    [next, progress, now],
+  );
+  const days = useMemo<WeekDay[] | undefined>(() => {
+    if (!next || shownWeekNo === undefined) return undefined;
+    const week = shownWeekNo;
+    const st = weekStatus(plan, progress, week);
+    const serve = (slot: PlanSlot) =>
+      effectiveSession(
+        plan,
+        week,
+        slot,
+        equipment,
+        progress.settings.layout,
+        progress.settings.skipFirstTest,
+        next.cycle,
+      );
+    return buildWeek({
+      rideDays: rideDays(progress.settings.layout, progress.settings.trainingDays),
+      week,
+      status: (slot) => st[slot],
+      serve,
+      now,
+      startedAt: new Date(progress.startedAt),
+    });
+  }, [next, shownWeekNo, plan, progress, equipment, now]);
+  // The next plan week's sessions (for the week details).
+  const nextWeekIds = useMemo<string[]>(() => {
+    if (shownWeekNo === undefined || shownWeekNo >= plan.weeks.length) return [];
+    return SLOTS.flatMap((slot) => {
+      const id = effectiveSession(
+        plan,
+        shownWeekNo + 1,
+        slot,
+        equipment,
+        progress.settings.layout,
+        progress.settings.skipFirstTest,
+        next?.cycle,
+      );
+      return id === undefined ? [] : [id];
+    });
+  }, [shownWeekNo, plan, equipment, progress.settings, next]);
+
+  // Name, scaled minutes, peak effort and profile of each workout the calendar shows.
+  const planSettings = progress.settings;
+  const infoById = useMemo(() => {
+    const ids = new Set<string>(nextWeekIds);
+    for (const d of days ?? []) if (d.workoutId !== undefined) ids.add(d.workoutId);
+    const out = new Map<string, SessionInfo>();
+    for (const id of ids) {
+      const w = byId.get(id);
+      if (!w) continue;
+      let shown = w;
+      try {
+        shown = scaleForPlan(w, planSettings);
+      } catch (err) {
+        console.warn('Scaling a calendar session failed, showing it unscaled', err);
+      }
+      out.set(id, {
+        name: localizedText(w, lang).name,
+        minutes: minutesOf(shown),
+        level: workoutPeakLevel(shown),
+        segments: flattenWorkout(shown, settings.effortTable, resolveResistanceMode(settings)),
+      });
+    }
+    return out;
+  }, [days, nextWeekIds, byId, planSettings, settings, lang]);
+  const info = (id: string): SessionInfo | undefined => infoById.get(id);
+
+  const [picked, setPicked] = useState<number | undefined>();
+  const selectedDay = picked ?? days?.find((d) => d.isToday)?.index ?? 0;
 
   const swapOptions = useMemo<Workout[]>(() => {
     if (!next) return [];
@@ -171,7 +244,21 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
 
   if (!libraryLoaded) return <div className={styles.page} aria-busy="true" />;
 
-  const pct = counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0;
+  const totals = days ? weekTotals(days, (id) => info(id)?.minutes ?? 0) : undefined;
+  let hardest: { date: Date; name: string; level: number } | undefined;
+  for (const d of days ?? []) {
+    const s = d.workoutId ? info(d.workoutId) : undefined;
+    if (s && (!hardest || s.level > hardest.level)) {
+      hardest = { date: d.date, name: s.name, level: s.level };
+    }
+  }
+  const nextWeekTotals =
+    nextWeekIds.length > 0
+      ? {
+          rides: nextWeekIds.length,
+          minutes: nextWeekIds.reduce((m, id) => m + (info(id)?.minutes ?? 0), 0),
+        }
+      : undefined;
 
   return (
     <div className={styles.page}>
@@ -181,14 +268,6 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
             <h1>{planText.name}</h1>
             <div className={styles.mut}>
               {t('plan.summary', { weeks: plan.weeks.length, perWeek, minutes })}
-            </div>
-          </div>
-          <div className={styles.progress}>
-            <div data-testid="plan-done" className={styles.count}>
-              <b>{counts.done}</b> <span>{t('plan.doneOf', { total: counts.total })}</span>
-            </div>
-            <div className={styles.bar} role="presentation">
-              <div style={{ width: `${pct}%` }} />
             </div>
           </div>
         </div>
@@ -223,15 +302,6 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
               <p className={styles.mut}>{t('plan.missing')}</p>
             )}
             <div className={styles.foot}>
-              <div className={styles.mut}>
-                {last && lastWorkout
-                  ? t('plan.last', {
-                      kind: t(lastWorkout.category === 'progres' ? 'tag.progres' : 'tag.freestyle'),
-                      name: localizedText(lastWorkout, lang).name,
-                      day: lastDay,
-                    })
-                  : ''}
-              </div>
               <div className={styles.buttons}>
                 {swapOptions.length === 0 && (
                   <span className={styles.mut} data-testid="swap-hint">
@@ -255,70 +325,104 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
             </div>
           </Card>
         )}
+
+        {days && (
+          <PlanWeek
+            days={days}
+            selected={selectedDay}
+            onSelect={setPicked}
+            info={info}
+            onOpen={(d) => {
+              if (d.workoutId === undefined || d.slot === undefined || shownWeekNo === undefined)
+                return;
+              navigate(setupUrl(d.workoutId, plan.id, shownWeekNo, d.slot, next?.cycle ?? 1));
+            }}
+          />
+        )}
       </div>
 
-      <Card className={styles.weeks}>
-        <div className={styles.weeksHead}>
-          <h3>{t('plan.weeksTitle')}</h3>
-          <Link to="/plans" className={styles.mutLink}>
-            {t('plan.changePlan')}
-          </Link>
-        </div>
-        <ol data-testid="weeks-list" className={styles.weekList}>
-          {plan.weeks.map((_, i) => {
-            const week = i + 1;
-            const st = weekStatus(plan, progress, week);
-            return (
-              <li
-                key={week}
-                data-testid={`week-${week}`}
-                aria-current={week === currentWeek ? 'step' : undefined}
-                className={`${styles.week} ${week === currentWeek ? styles.current : ''}`}
-              >
-                <span className={styles.weekNo}>{t('plan.weekShort', { n: week })}</span>
-                {SLOTS.map((slot) => {
-                  const id = effectiveSession(
-                    plan,
-                    week,
-                    slot,
-                    equipment,
-                    progress.settings.layout,
-                    progress.settings.skipFirstTest,
-                    next?.cycle,
-                  );
-                  const w = id === undefined ? undefined : byId.get(id);
-                  return (
-                    <span
-                      key={slot}
-                      data-testid={`week-${week}-${slot}`}
-                      data-status={st[slot]}
-                      title={w ? localizedText(w, lang).name : undefined}
-                      className={`${styles.slot} ${styles[st[slot]] ?? ''}`}
-                    >
-                      <span aria-hidden="true" className={styles.mark}>
-                        {MARK[st[slot]]}
+      <div className={styles.aside}>
+        {totals && shownWeekNo !== undefined ? (
+          <WeekProgress
+            week={shownWeekNo}
+            weeks={plan.weeks.length}
+            totals={totals}
+            planDone={counts.done}
+            planTotal={counts.total}
+            light={plan.weeks[shownWeekNo - 1]?.light ?? false}
+            hardest={hardest}
+            nextWeek={nextWeekTotals}
+          />
+        ) : (
+          <Card className={styles.planCount}>
+            <div data-testid="plan-done" className={styles.count}>
+              <b>{counts.done}</b> <span>{t('plan.doneOf', { total: counts.total })}</span>
+            </div>
+          </Card>
+        )}
+        <Card className={styles.weeks}>
+          <div className={styles.weeksHead}>
+            <h3>{t('plan.weeksTitle')}</h3>
+            <Link to="/plans" className={styles.mutLink}>
+              {t('plan.changePlan')}
+            </Link>
+          </div>
+          <ol data-testid="weeks-list" className={styles.weekList}>
+            {plan.weeks.map((_, i) => {
+              const week = i + 1;
+              const st = weekStatus(plan, progress, week);
+              return (
+                <li
+                  key={week}
+                  data-testid={`week-${week}`}
+                  aria-current={week === currentWeek ? 'step' : undefined}
+                  className={`${styles.week} ${week === currentWeek ? styles.current : ''}`}
+                >
+                  <span className={styles.weekNo}>{t('plan.weekShort', { n: week })}</span>
+                  {SLOTS.map((slot) => {
+                    const id = effectiveSession(
+                      plan,
+                      week,
+                      slot,
+                      equipment,
+                      progress.settings.layout,
+                      progress.settings.skipFirstTest,
+                      next?.cycle,
+                    );
+                    const w = id === undefined ? undefined : byId.get(id);
+                    return (
+                      <span
+                        key={slot}
+                        data-testid={`week-${week}-${slot}`}
+                        data-status={st[slot]}
+                        title={w ? localizedText(w, lang).name : undefined}
+                        className={`${styles.slot} ${styles[st[slot]] ?? ''}`}
+                      >
+                        <span aria-hidden="true" className={styles.mark}>
+                          {MARK[st[slot]]}
+                        </span>
+                        {w ? localizedText(w, lang).name : ''}
+                        <span className={styles.sr}>
+                          {' '}
+                          (
+                          {t(
+                            st[slot] === 'done'
+                              ? 'plan.statusDone'
+                              : st[slot] === 'skipped'
+                                ? 'plan.statusSkipped'
+                                : 'plan.statusOpen',
+                          )}
+                          )
+                        </span>
                       </span>
-                      {w ? localizedText(w, lang).name : ''}
-                      <span className={styles.sr}>
-                        {' '}
-                        (
-                        {t(
-                          st[slot] === 'done'
-                            ? 'plan.statusDone'
-                            : st[slot] === 'skipped'
-                              ? 'plan.statusSkipped'
-                              : 'plan.statusOpen',
-                        )}
-                        )
-                      </span>
-                    </span>
-                  );
-                })}
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
+                    );
+                  })}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      </div>
 
       {swapping && next && (
         <SwapModal
