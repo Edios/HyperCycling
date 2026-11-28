@@ -58,7 +58,7 @@ async function startCountdown(page: Page): Promise<void> {
 test('Neon Grid 30: the drop of the summit song meets the stand, counted in on the beat', async ({
   page,
 }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.route('https://www.youtube.com/iframe_api', (route) =>
@@ -69,6 +69,11 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
   await page.goto('./#/setup/class-neon-grid-30?exp=neon-grid-30');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 30');
   await expect(page.getByRole('switch', { name: 'Music in this ride' })).toBeChecked();
+  // Lite: the plain screen instead of the Scenes world (same workout, music and HUD). The world is
+  // not under test here, and with the page clock every frame it draws is replayed: in software
+  // WebGL that is ~120 ms of real time per 16 ms frame, so the ride crawled (1-3 min per run) and
+  // the clock, which also runs on its own, drifted past the windows the test looks at.
+  await page.getByRole('switch', { name: 'Lite (weaker device)' }).setChecked(true);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await startCountdown(page);
