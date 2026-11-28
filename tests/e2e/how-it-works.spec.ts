@@ -55,7 +55,7 @@ test('page has no horizontal scroll on a phone, portrait and landscape', async (
   }
 });
 
-test('top bar keeps all four icon links on the logo row on small phones', async ({
+test('top bar keeps the logo and its three icon links on one row on small phones', async ({
   page,
 }, info) => {
   await seedSettings(page, info, null);
@@ -68,15 +68,17 @@ test('top bar keeps all four icon links on the logo row on small phones', async 
     await page.goto('./#/how-it-works');
     await expect(page.getByTestId('how-it-works')).toBeVisible();
     const label = `${size.width}x${size.height}`;
-    const logo = await page.locator('header:has(nav) > a').first().boundingBox();
+    const logo = await page.getByTestId('app-logo').boundingBox();
     const help = await page.getByTestId('nav-how-it-works').boundingBox();
-    const tabs = await page.locator('header:has(nav) > nav').boundingBox();
-    const bar = await page.locator('header:has(nav)').first().boundingBox();
+    const tabs = await page.getByTestId('app-tabs').boundingBox();
+    const bar = await page.getByTestId('app-bar').boundingBox();
     expect(logo && help && tabs && bar, label).toBeTruthy();
-    // The help link sits on the same row as the logo, above the tabs; the bar stays two rows (~96 px).
-    expect(Math.abs(help!.y - logo!.y), label).toBeLessThan(12);
-    expect(help!.y + help!.height, label).toBeLessThanOrEqual(tabs!.y + 1);
-    expect(bar!.height, label).toBeLessThan(110);
+    // The help link sits on the logo row in the one-row top bar; the tabs are at the bottom.
+    expect(Math.abs(help!.y + help!.height / 2 - (logo!.y + logo!.height / 2)), label).toBeLessThan(
+      4,
+    );
+    expect(bar!.height, label).toBeLessThan(70);
+    expect(tabs!.y, label).toBeGreaterThan(bar!.y + bar!.height);
     expect(help!.x + help!.width, label).toBeLessThanOrEqual(size.width);
   }
 });

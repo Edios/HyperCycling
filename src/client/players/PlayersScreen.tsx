@@ -5,7 +5,6 @@ import { DashLine } from '../brand';
 import { getRepositories } from '../data/repositories';
 import { useSettings } from '../data/useSettings';
 import { useT } from '../i18n';
-import { AppBar } from '../ui/AppBar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field } from '../ui/Field';
@@ -329,7 +328,6 @@ export function PlayersScreen() {
 
   return (
     <div data-testid="players-screen" className={styles.page}>
-      <AppBar />
       <main className={styles.main}>
         <div className={styles.head}>
           <h1>{t('players.title')}</h1>

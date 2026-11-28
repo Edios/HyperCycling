@@ -1,5 +1,5 @@
 .page {
-  min-height: 100vh;
+  min-height: var(--shell-avail, 100vh);
   position: relative;
   background:
     radial-gradient(circle at 50% 30%, rgb(53 208 127 / 0.16), transparent 60%), var(--bg);

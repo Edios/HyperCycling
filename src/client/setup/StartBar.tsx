@@ -90,7 +90,9 @@ function useKeepFocusClear(bar: React.RefObject<HTMLDivElement | null>, away: bo
     if (!el || away) return;
     const root = document.documentElement;
     const pad = (): void => {
-      root.style.scrollPaddingBottom = `${el.offsetHeight + 8}px`;
+      // The bar sticks above the app's tab bar on phones: its `bottom` offset is covered too.
+      const lift = parseFloat(getComputedStyle(el).bottom) || 0;
+      root.style.scrollPaddingBottom = `${el.offsetHeight + lift + 8}px`;
     };
     pad();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(pad);
