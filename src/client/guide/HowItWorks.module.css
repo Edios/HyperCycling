@@ -190,7 +190,7 @@
   padding: 0 2rem;
   border-radius: 0.75rem;
   background: var(--plan);
-  color: #0b1206;
+  color: var(--on-acc);
   font: 700 1.375rem var(--font-display);
   text-decoration: none;
 }
