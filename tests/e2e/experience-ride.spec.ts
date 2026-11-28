@@ -24,17 +24,14 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   // Home: the Experience tile opens the catalogue
   await page.goto('./#/');
   await page.locator('[data-tile="experience"]').click();
-  // One series card holds the 30-minute, the light 45 and the full 45; ride the full 45.
-  await expect(page.getByTestId('experience-card')).toHaveCount(1);
-  await page.getByRole('radio', { name: '45 min' }).check({ force: true });
-  const card = page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]');
-  await expect(card).toHaveCount(1);
-  await expect(card).toContainText('11 songs');
-  // A wide screen shows the scenario beside the card, no toggle.
+  // Every ride is a tile; pick the full 45 and read its scenario in the folded details.
+  await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
+  const selected = page.getByTestId('experience-selected');
+  await expect(selected).toHaveAttribute('data-experience', 'neon-grid-45');
+  await expect(page.getByTestId('experience-scenario-summary')).toContainText('11 songs');
+  await page.getByTestId('experience-details').locator('summary').click();
   await expect(page.getByTestId('experience-scenario').locator('li')).toHaveCount(11);
-
-  // Setup is preset for the Experience: the Scenes world
-  await card.getByTestId('experience-start').click();
+  await selected.getByTestId('experience-start').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
   // The Experience's music is on by default; this ride is about the chapters and must stay silent.
