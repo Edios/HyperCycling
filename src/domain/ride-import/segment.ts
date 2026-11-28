@@ -5,7 +5,7 @@
  * 1. The signal: power, else heart rate (read 20 s late), else power estimated from speed and
  *    grade, as %FTP per second (`signal.ts`). "Shorten to" first squeezes the ride in time.
  * 2. Smoothing by the detail level (60 s ... 10 s), then change points on 5 s bins (wider on
- *    rides over 1 h, at most 720 bins): PELT with a
+ *    rides over 4 h, at most 2880 bins): PELT with a
  *    penalty from the detail level (or the zone-band fallback).
  * 3. Each stretch: steady, or a ramp when a straight line explains it (rise over 15 pp, R² > 0.6).
  * 4. Effort from the user's effort table (plus %FTP from power), cadence from the file or the
@@ -111,10 +111,11 @@ const MAX_BLOCK_SEC = 14_400;
 /** Change points are looked for on bins of at least 5 s ... */
 const MIN_BIN_SEC = 5;
 /**
- * ... and at most this many bins: a ride over 1 h gets wider bins (4 h -> 20 s, 12 h -> 60 s),
+ * ... and at most this many bins: up to 4 h every bin is 5 s, so 30 s intervals and boundaries
+ * within 15 s survive (spec §6.2); a longer ride gets wider bins (12 h -> 15 s),
  * so the slider stays fast (PELT at a high penalty is close to quadratic in the bins).
  */
-const MAX_BINS = 720;
+const MAX_BINS = 2880;
 /** Most top-level repeats of one work/rest pair (the workout schema). */
 const MAX_REPEAT = 50;
 /** Rounds of the search for a penalty that fits the block limit. */

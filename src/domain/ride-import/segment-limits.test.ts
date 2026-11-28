@@ -7,6 +7,8 @@ import { segmentRide, type SegmentResult } from './segment';
 // 50 pairs, and the run time on long rides.
 
 const FTP = { ftpW: 250 };
+/** Long synthetic rides: the run time is checked inside the tests, this only stops a hang. */
+const LONG = { timeout: 30_000 };
 
 function ok(r: SegmentResult) {
   if (!r.ok) throw new Error(`expected blocks, need ${r.need}`);
@@ -37,7 +39,7 @@ function varied(sec: number, seed = 7): Piece[] {
 }
 
 describe('segmentRide limits', () => {
-  it('keeps to the 40 block cap when only the cadence changes', () => {
+  it('keeps to the 40 block cap when only the cadence changes', LONG, () => {
     const pieces: Piece[] = Array.from({ length: 60 }, (_, i) => ({
       sec: 120,
       from: 70,
@@ -49,7 +51,7 @@ describe('segmentRide limits', () => {
     expect(tight.blocks.length).toBeLessThanOrEqual(10);
   });
 
-  it('keeps to the cap on a 12 hour ride at every detail level', () => {
+  it('keeps to the cap on a 12 hour ride at every detail level', LONG, () => {
     const series = ride(varied(12 * 3600));
     for (const detail of [1, 3, 5] as const) {
       const r = ok(segmentRide(series, FTP, { detail }));
@@ -71,7 +73,33 @@ describe('segmentRide limits', () => {
     expect(Math.abs(total(r.blocks) - 4500)).toBeLessThanOrEqual(30);
   });
 
-  it('is fast enough for the slider: 4 h and 12 h rides with cadence', () => {
+  it('keeps short intervals inside a ride over 1 hour (detail 5 folds them into a repeat)', () => {
+    const pieces: Piece[] = [
+      { sec: 600, from: 45, to: 75 },
+      { sec: 6000, from: 70 },
+      ...Array.from({ length: 20 }, (): Piece[] => [
+        { sec: 30, from: 150 },
+        { sec: 30, from: 50 },
+      ]).flat(),
+      { sec: 6000, from: 70 },
+      { sec: 600, from: 70, to: 45 },
+    ];
+    const r = ok(segmentRide(ride(pieces, { noise: 0.04 }), FTP, { detail: 5 }));
+    const rep = r.blocks.find((b) => b.kind === 'repeat');
+    expect(rep).toMatchObject({ kind: 'repeat' });
+    expect(rep?.kind === 'repeat' ? rep.times : 0).toBeGreaterThanOrEqual(18);
+    const [work] = rep?.kind === 'repeat' ? rep.blocks : [];
+    expect(Math.abs((work?.durationSec ?? 0) - 30)).toBeLessThanOrEqual(5);
+    // The warm-up keeps its boundary within 15 s (spec §6.2).
+    expect(r.blocks[0]?.kind).toBe('ramp');
+    expect(
+      Math.abs((r.blocks[0]?.kind === 'ramp' ? r.blocks[0].durationSec : 0) - 600),
+    ).toBeLessThanOrEqual(15);
+    expect(r.diagnostics.rmsePct).toBeLessThan(8);
+    expect(total(r.blocks)).toBe(14_400); // 600 + 6000 + 20 x 60 + 6000 + 600
+  });
+
+  it('is fast enough for the slider: 4 h and 12 h rides with cadence', LONG, () => {
     const four = ride(varied(4 * 3600, 3));
     const twelve = ride(varied(12 * 3600, 5));
     // Generous bounds for a busy CI runner; the spec's goal is < 100 ms for 4 h on a phone.
