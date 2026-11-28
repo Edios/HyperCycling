@@ -183,6 +183,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
       status: (slot) => st[slot],
       serve,
       now,
+      startedAt: new Date(progress.startedAt),
     });
   }, [next, shownWeekNo, plan, progress, equipment, now]);
   // The next plan week's sessions (for the week details).

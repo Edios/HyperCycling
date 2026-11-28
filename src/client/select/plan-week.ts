@@ -16,6 +16,10 @@ export interface WeekDay {
   workoutId?: string;
   /** The third, never-blocking ride of the `plusFreestyle` layout. */
   free?: boolean;
+  /** A ride day before the plan was started: shown as a rest day, never missed or counted. */
+  beforeStart?: true;
+  /** The slot was skipped on purpose: closed, so it cannot be made up and is not counted missed. */
+  skipped?: true;
 }
 
 export interface WeekInput {
@@ -28,6 +32,8 @@ export interface WeekInput {
   /** Workout served by a slot in that week, or undefined when the week has none. */
   serve: (slot: PlanSlot) => string | undefined;
   now: Date;
+  /** When the plan was started; ride days before that day are not missed. */
+  startedAt?: Date;
 }
 
 const SLOTS: readonly PlanSlot[] = ['progres', 'freestyle'];
@@ -78,9 +84,14 @@ export function shownWeek(
 }
 
 /** The seven days of the current calendar week with the plan laid over them. */
-export function buildWeek({ rideDays, status, serve, now }: WeekInput): WeekDay[] {
+export function buildWeek({ rideDays, status, serve, now, startedAt }: WeekInput): WeekDay[] {
   const monday = mondayOf(now);
   const today = weekdayOf(now);
+  // Weekday the plan started on, when that was this week (-1: an earlier week, so no limit).
+  const start =
+    startedAt && !Number.isNaN(startedAt.getTime()) && startedAt >= monday
+      ? weekdayOf(startedAt)
+      : -1;
   const days: WeekDay[] = Array.from({ length: 7 }, (_, index) => ({
     index,
     date: addDays(monday, index),
@@ -104,9 +115,16 @@ export function buildWeek({ rideDays, status, serve, now }: WeekInput): WeekDay[
     day.workoutId = workoutId;
     const st = status(slot);
     if (st === 'done') day.state = 'done';
-    else if (st === 'skipped') day.state = 'missed';
-    else if (dayIndex === today) day.state = 'today';
-    else day.state = dayIndex > today ? 'planned' : 'missed';
+    else if (st === 'skipped') {
+      day.state = 'missed';
+      day.skipped = true;
+    } else if (dayIndex === today) day.state = 'today';
+    else if (dayIndex > today) day.state = 'planned';
+    else if (dayIndex < start) {
+      // The plan did not exist yet on that day.
+      day.state = 'rest';
+      day.beforeStart = true;
+    } else day.state = 'missed';
   });
   return days;
 }
@@ -126,7 +144,7 @@ export function weekTotals(
 ): WeekTotals {
   const out: WeekTotals = { rides: 0, ridesDone: 0, minutes: 0, minutesDone: 0, missed: 0 };
   for (const d of days) {
-    if (d.workoutId === undefined) continue;
+    if (d.workoutId === undefined || d.beforeStart) continue;
     const min = minutesOf(d.workoutId);
     out.rides++;
     out.minutes += min;
@@ -134,7 +152,7 @@ export function weekTotals(
       out.ridesDone++;
       out.minutesDone += min;
     }
-    if (d.state === 'missed') out.missed++;
+    if (d.state === 'missed' && !d.skipped) out.missed++;
   }
   return out;
 }

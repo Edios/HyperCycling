@@ -358,6 +358,8 @@ export const pl: Messages = {
       planned: 'w planie',
       rest: 'dzień wolny',
       missed: 'opuszczone, można nadrobić',
+      beforeStart: 'przed startem planu',
+      skipped: 'pominięte',
       restBody:
         'Regeneracja też jest treningiem. Jeśli masz ochotę, wybierz lekką jazdę we Freestyle.',
       freeTitle: 'Wolna jazda',

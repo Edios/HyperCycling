@@ -354,6 +354,8 @@ export const en = {
       planned: 'planned',
       rest: 'rest day',
       missed: 'missed, you can make it up',
+      beforeStart: 'before the plan started',
+      skipped: 'skipped',
       restBody: 'Recovery is training too. If you feel like riding, pick a light one in Freestyle.',
       freeTitle: 'Free ride',
       freeBody: 'An extra ride of your choice. It never holds the plan up.',

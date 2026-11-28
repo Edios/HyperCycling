@@ -34,6 +34,13 @@ const STATE_KEY: Record<DayState, MessageKey> = {
   missed: 'plan.week.missed',
 };
 
+/** Label of a day's state; a day before the plan start and a skipped slot say so. */
+function stateKey(d: WeekDay): MessageKey {
+  if (d.beforeStart) return 'plan.week.beforeStart';
+  if (d.skipped) return 'plan.week.skipped';
+  return STATE_KEY[d.state];
+}
+
 function useDayFormats() {
   const [lang] = useLang();
   return useMemo(
@@ -78,7 +85,7 @@ export function PlanWeek({ days, selected, onSelect, info, onOpen }: PlanWeekPro
                 day: fmt.long.format(d.date),
                 date: fmt.day.format(d.date),
                 name,
-                state: t(STATE_KEY[d.state]),
+                state: t(stateKey(d)),
               })}
               className={[styles.day, styles[d.state], d.isToday ? styles.isToday : ''].join(' ')}
               onClick={() => onSelect(d.index)}
@@ -131,7 +138,7 @@ function DayDetail({
 }) {
   const t = useT();
   const fmt = useDayFormats();
-  const eyebrow = `${fmt.long.format(day.date)}, ${fmt.dayMonth.format(day.date)} · ${t(STATE_KEY[day.state])}`;
+  const eyebrow = `${fmt.long.format(day.date)}, ${fmt.dayMonth.format(day.date)} · ${t(stateKey(day))}`;
 
   if (day.free) {
     return (

@@ -14,11 +14,12 @@ test('Plan tab: week calendar with day states, details and the week progress', a
 }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
+  // The plan is started now, on Thursday (no stored progress): Monday's ride was before it.
   await seedSettings(page, info, 'build-form');
 
   const cal = page.getByRole('group', { name: 'This week' });
   await expect(cal.getByRole('button')).toHaveCount(7);
-  await expect(page.getByTestId('plan-day-0')).toHaveAttribute('data-state', 'missed');
+  await expect(page.getByTestId('plan-day-0')).toHaveAttribute('data-state', 'rest');
   await expect(page.getByTestId('plan-day-3')).toHaveAttribute('data-state', 'today');
   await expect(page.getByTestId('plan-day-3')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('plan-day-6')).toHaveAttribute('data-state', 'rest');
@@ -27,8 +28,8 @@ test('Plan tab: week calendar with day states, details and the week progress', a
   await expect(page.getByText(/^Last:/)).toHaveCount(0);
 
   const progress = page.getByTestId('week-progress');
-  await expect(progress.getByTestId('week-rides')).toHaveText('0 of 2 rides');
-  await expect(progress.getByTestId('week-missed')).toBeVisible();
+  await expect(progress.getByTestId('week-rides')).toHaveText('0 of 1 rides');
+  await expect(progress.getByTestId('week-missed')).toHaveCount(0);
 
   // A rest day: no ride offered.
   await page.getByTestId('plan-day-6').click();
@@ -36,9 +37,10 @@ test('Plan tab: week calendar with day states, details and the week progress', a
   await expect(detail).toContainText('Recovery is training too');
   await expect(detail.getByRole('button')).toHaveCount(0);
 
-  // A missed day: View opens the setup for that slot.
+  // A ride day before the plan started: not missed; View still opens the setup for that slot.
   await page.getByTestId('plan-day-0').click();
-  await expect(detail).toContainText('missed, you can make it up');
+  await expect(detail).toContainText('before the plan started');
+  await expect(detail).not.toContainText('missed');
   await detail.getByTestId('plan-day-open').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page).toHaveURL(/slot=progres/);

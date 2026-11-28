@@ -11,6 +11,7 @@ function week(
   rideDays: number[] = [0, 3],
   now: Date = THU,
   serve: Partial<Record<PlanSlot, string>> = { progres: 'p1', freestyle: 'f1' },
+  startedAt?: Date,
 ) {
   return buildWeek({
     rideDays,
@@ -18,6 +19,7 @@ function week(
     status: (slot) => status[slot] ?? 'open',
     serve: (slot) => serve[slot],
     now,
+    ...(startedAt ? { startedAt } : {}),
   });
 }
 
@@ -104,6 +106,28 @@ describe('buildWeek', () => {
     expect(days[4]?.workoutId).toBeUndefined();
     const later = week({}, [0, 2, 4], new Date(2026, 10, 28, 10, 0));
     expect(later[4]).toMatchObject({ free: true, state: 'rest' });
+  });
+});
+
+describe('buildWeek before the plan started', () => {
+  it('plan started on Thursday: Monday is not missed', () => {
+    const days = week({}, [0, 3], THU, undefined, new Date(2026, 10, 26, 9, 0));
+    expect(days[0]?.state).not.toBe('missed');
+    expect(days[0]).toMatchObject({ state: 'rest', beforeStart: true, workoutId: 'p1' });
+    expect(days[3]?.state).toBe('today');
+    expect(weekTotals(days, () => 30)).toMatchObject({ rides: 1, missed: 0 });
+  });
+
+  it('a plan started in an earlier week leaves past open rides missed', () => {
+    const days = week({}, [0, 3], THU, undefined, new Date(2026, 10, 10, 9, 0));
+    expect(days[0]?.state).toBe('missed');
+    expect(days[0]?.beforeStart).toBeUndefined();
+  });
+
+  it('a skipped slot is skipped, not missed', () => {
+    const days = week({ progres: 'skipped' });
+    expect(days[0]).toMatchObject({ state: 'missed', skipped: true });
+    expect(weekTotals(days, () => 30).missed).toBe(0);
   });
 });
 

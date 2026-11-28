@@ -264,6 +264,8 @@ describe('PlanTab week calendar', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(THU);
     db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
+    // Started long before this week, so open rides earlier in the week are missed.
+    db.progress = [progressFor([])];
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -348,6 +350,26 @@ describe('PlanTab week calendar', () => {
     expect(screen.getByTestId('plan-day-0')).toHaveAttribute('data-state', 'done');
     expect(screen.getByTestId('plan-day-3')).toHaveAttribute('data-state', 'done');
     expect(screen.getByTestId('week-rides')).toHaveTextContent('2 of 2 rides');
+  });
+
+  it('a plan started today does not call the earlier ride days missed', async () => {
+    db.progress = []; // no stored progress: the plan starts now (Thursday)
+    renderTab();
+    expect(await screen.findByTestId('plan-day-0')).toHaveAttribute('data-state', 'rest');
+    expect(screen.getByTestId('plan-day-3')).toHaveAttribute('data-state', 'today');
+    expect(screen.getByTestId('week-rides')).toHaveTextContent('0 of 1 rides');
+    expect(screen.queryByTestId('week-missed')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('plan-day-0'));
+    expect(screen.getByTestId('plan-day-detail')).toHaveTextContent('before the plan started');
+  });
+
+  it('a skipped slot says skipped and is not counted as missed', async () => {
+    db.progress = [progressFor([entry(1, 'progres', 'skipped')])];
+    renderTab();
+    fireEvent.click(await screen.findByTestId('plan-day-0'));
+    expect(screen.getByTestId('plan-day-detail')).toHaveTextContent('skipped');
+    expect(screen.getByTestId('plan-day-detail')).not.toHaveTextContent('make it up');
+    expect(screen.queryByTestId('week-missed')).not.toBeInTheDocument();
   });
 
   it('week progress shows the rides, the missed ones and the whole plan', async () => {
