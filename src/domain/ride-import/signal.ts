@@ -5,6 +5,7 @@
  */
 
 import { DEFAULT_EFFORT_TABLE, type EffortTable } from '../effort';
+import { estimateHrMax } from '../hr-zones';
 import type { RideSeries } from './types';
 
 export type IntensitySource = 'power' | 'heartRate' | 'speed';
@@ -157,6 +158,8 @@ export function estimateFtp(series: RideSeries): number | undefined {
 export interface SignalProfile {
   ftpW?: number;
   hrMaxBpm?: number;
+  /** Rider's age: HR max by `estimateHrMax` when none is set (an input only, never stored). */
+  ageYears?: number;
   riderKg?: number;
   effortTable?: EffortTable;
 }
@@ -184,10 +187,18 @@ export function intensitySignal(series: RideSeries, profile: SignalProfile): Sig
   const table = profile.effortTable ?? DEFAULT_EFFORT_TABLE;
 
   if (source === 'heartRate') {
-    let hrMax = profile.hrMaxBpm ?? series.hints.hrMaxBpm;
+    let hrMax =
+      profile.hrMaxBpm ??
+      series.hints.hrMaxBpm ??
+      (profile.ageYears !== undefined && profile.ageYears > 0
+        ? estimateHrMax(profile.ageYears)
+        : undefined);
     let fromRide = false;
     if (hrMax === undefined) {
-      hrMax = Math.max(...Array.from(series.heartRate).filter((v) => !Number.isNaN(v)));
+      // A loop, not Math.max(...a): a 12 h ride is 43 200 arguments.
+      let top = 0;
+      for (const v of series.heartRate) if (v > top) top = v;
+      hrMax = top;
       fromRide = true;
     }
     for (let i = 0; i < n; i += 1) {

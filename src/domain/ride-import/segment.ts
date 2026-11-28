@@ -54,6 +54,8 @@ export interface SegmentOptions {
 export interface SegmentProfile {
   ftpW?: number;
   hrMaxBpm?: number;
+  /** HR max by age when none is set (never stored). */
+  ageYears?: number;
   riderKg?: number;
   effortTable?: EffortTable;
 }
@@ -112,8 +114,17 @@ const STEP_PCT: Record<DetailLevel, number> = { 1: 25, 2: 18, 3: 12, 4: 8, 5: 5 
 const MIN_SEC: Record<IntensitySource, number> = { power: 30, heartRate: 60, speed: 120 };
 const RAMP_RISE_PCT = 15;
 const RAMP_R2 = 0.6;
+/** Shorter stretches are steady: a 30 s "ramp" is the edge of the next block, not a ramp. */
+const RAMP_MIN_SEC = 60;
+/** A cadence split leaves at least this much on each side. */
+const CADENCE_MIN_SEC = 60;
 const VARIABLE_STD_PCT = 8;
 const WARM_COOL_MAX_EFFORT = 5;
+/** A level stretch this long at effort 4 or more is the main set, not part of a warm-up. */
+const PLATEAU_SEC = 240;
+const PLATEAU_MIN_EFFORT = 4;
+/** A cadence change this big (rpm) splits a stretch of the same power (seated -> standing). */
+const CADENCE_STEP_RPM = 15;
 const CADENCE = { steady: 90, work: 95, rest: 85, climbSeated: 75, climbStanding: 65 } as const;
 const LABELS = {
   pl: { climb: (g: number) => `Podjazd ${g}%`, descent: 'Zjazd / luz' },
@@ -237,6 +248,8 @@ interface Context {
   detail: DetailLevel;
   lang: 'pl' | 'en';
   hasCadence: boolean;
+  /** Smoothed cadence per second (coasting zeros left out), when the file has cadence. */
+  cadence: Float64Array | undefined;
 }
 
 const effortOf = (pct: number, table: EffortTable) =>
@@ -264,7 +277,8 @@ function gradeIn(ctx: Context, a: number, b: number): number | undefined {
 
 function toStretch(ctx: Context, start: number, end: number): Stretch {
   const f = fitLine(ctx.pct, start, end);
-  const isRamp = Math.abs(f.to - f.from) > RAMP_RISE_PCT && f.r2 > RAMP_R2;
+  const isRamp =
+    end - start >= RAMP_MIN_SEC && Math.abs(f.to - f.from) > RAMP_RISE_PCT && f.r2 > RAMP_R2;
   const s: Stretch = {
     start,
     end,
@@ -318,7 +332,10 @@ function warmCool(ctx: Context, list: Stretch[], which: 'warmup' | 'cooldown'): 
     const len = s.end - s.start;
     if (span + len > maxSec) break;
     // A warm-up or cool-down is easy riding: a hard stretch (above tempo) ends it.
-    if (effortOf(s.mean, ctx.table) > WARM_COOL_MAX_EFFORT) break;
+    const effort = effortOf(s.mean, ctx.table);
+    if (effort > WARM_COOL_MAX_EFFORT) break;
+    // So does a long, level stretch at a working level (a tempo block after the warm-up).
+    if (s.kind === 'steady' && len >= PLATEAU_SEC && effort >= PLATEAU_MIN_EFFORT) break;
     const before = ordered[k - 1];
     // Going in: never easier than the stretch before (with a little slack).
     if (before && s.mean < before.mean - 3) break;
@@ -530,13 +547,29 @@ function toBlocks(
   return out;
 }
 
-function stretchesFor(ctx: Context, cuts: number[]): Stretch[] {
-  const bounds = [0, ...cuts.map((c) => c * BIN_SEC), ctx.series.durationSec];
+/**
+ * Cuts inside [a, b) where the cadence changes a lot at the same power (seated climb -> standing,
+ * standing -> a fast interval): the change points of the cadence, on 5 s bins.
+ */
+function cadenceCuts(ctx: Context, a: number, b: number, minBins: number): number[] {
+  if (!ctx.cadence) return [];
+  const part = bins(ctx.cadence.subarray(a, b));
+  const min = Math.max(minBins, Math.ceil(CADENCE_MIN_SEC / BIN_SEC));
+  const penalty = (CADENCE_STEP_RPM ** 2 * min) / 2;
+  return pelt(part, penalty, min).map((c) => a + c * BIN_SEC);
+}
+
+function stretchesFor(ctx: Context, cuts: number[], minBins: number): Stretch[] {
+  const outer = [0, ...cuts.map((c) => c * BIN_SEC), ctx.series.durationSec];
+  const bounds: number[] = [0];
+  for (let k = 0; k + 1 < outer.length; k += 1) {
+    const a = outer[k] as number;
+    const b = outer[k + 1] as number;
+    bounds.push(...cadenceCuts(ctx, a, b, minBins), b);
+  }
   const out: Stretch[] = [];
   for (let k = 0; k + 1 < bounds.length; k += 1) {
-    const a = bounds[k] as number;
-    const b = bounds[k + 1] as number;
-    out.push(toStretch(ctx, a, b));
+    out.push(toStretch(ctx, bounds[k] as number, bounds[k + 1] as number));
   }
   return out;
 }
@@ -594,7 +627,13 @@ export function segmentRide(
     detail,
     lang: opts.lang ?? 'en',
     hasCadence: series.coverage.cadence >= 0.5,
+    cadence: undefined,
   };
+  if (ctx.hasCadence) {
+    // Zeros are coasting, not a cadence: they take the last pedalling value.
+    const pedalling = Float64Array.from(series.cadence, (v) => (v > 0 ? v : NaN));
+    ctx.cadence = movingAverage(movingMedian(fillGaps(pedalling), 5), SMOOTH_SEC[detail]);
+  }
   const maxBlocks = Math.max(1, opts.maxBlocks ?? DEFAULT_MAX_BLOCKS);
   const minBins = Math.ceil(MIN_SEC[sig.source] / BIN_SEC);
   const binned = bins(smooth);
@@ -611,7 +650,7 @@ export function segmentRide(
             (c, i, all) => c - (all[i - 1] ?? 0) >= minBins,
           )
         : pelt(binned, penalty, minBins);
-    let list = stretchesFor(ctx, cuts);
+    let list = stretchesFor(ctx, cuts, minBins);
     if (opts.rampWarmCool !== false) {
       list = warmCool(ctx, list, 'warmup');
       list = warmCool(ctx, list, 'cooldown');

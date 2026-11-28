@@ -188,6 +188,96 @@ describe('segmentRide on rides with a known answer', () => {
   });
 });
 
+describe('segmentRide edge cases', () => {
+  it('a warm-up ramp stops at a long tempo block; the cool-down stops at a long endurance block', () => {
+    const r = ok(
+      segmentRide(
+        ride([
+          { sec: 600, from: 40, to: 72 },
+          { sec: 600, from: 80 },
+          { sec: 300, from: 110 },
+          { sec: 300, from: 72 },
+          { sec: 480, from: 68, to: 40 },
+        ]),
+        FTP,
+      ),
+    );
+    const lengths = r.blocks.map((b) => (b.kind === 'repeat' ? 0 : b.durationSec));
+    expect(r.blocks[0]?.kind).toBe('ramp');
+    expect(Math.abs((lengths[0] as number) - 600)).toBeLessThanOrEqual(30);
+    expect(r.blocks[1]).toMatchObject({ kind: 'steady', intensity: { effort: 5 } });
+    expect(r.blocks[r.blocks.length - 1]?.kind).toBe('ramp');
+    expect(Math.abs((lengths[lengths.length - 1] as number) - 480)).toBeLessThanOrEqual(30);
+  });
+
+  it('splits one power level where the cadence changes (seated -> standing)', () => {
+    const r = ok(
+      segmentRide(
+        ride([
+          { sec: 300, from: 60, cadence: 90 },
+          { sec: 240, from: 105, cadence: 95 },
+          { sec: 120, from: 105, cadence: 60 },
+          { sec: 300, from: 60, cadence: 90 },
+        ]),
+        FTP,
+        { rampWarmCool: false },
+      ),
+    );
+    const hard = r.blocks.filter(
+      (b): b is SteadyBlock => b.kind === 'steady' && (b.intensity.effort ?? 0) >= 8,
+    );
+    expect(hard.map((b) => b.rpm)).toEqual([95, 60]);
+    expect(hard[1]?.position).toBe('standing');
+    expect(Math.abs((hard[1]?.durationSec ?? 0) - 120)).toBeLessThanOrEqual(15);
+  });
+
+  it('absorbs a blip shorter than the minimum block into its neighbours', () => {
+    const r = ok(
+      segmentRide(
+        ride([
+          { sec: 600, from: 70 },
+          { sec: 15, from: 130 },
+          { sec: 600, from: 70 },
+        ]),
+        FTP,
+        { detail: 5, rampWarmCool: false },
+      ),
+    );
+    for (const b of r.blocks)
+      if (b.kind !== 'repeat') expect(b.durationSec).toBeGreaterThanOrEqual(30);
+    expect(r.blocks.length).toBeLessThanOrEqual(3);
+  });
+
+  it('a short rise is a steady block, not a ramp', () => {
+    const r = ok(
+      segmentRide(
+        ride([
+          { sec: 600, from: 60 },
+          { sec: 40, from: 60, to: 120 },
+          { sec: 600, from: 120 },
+        ]),
+        FTP,
+        { detail: 5, rampWarmCool: false },
+      ),
+    );
+    for (const b of r.blocks)
+      if (b.kind === 'ramp') expect(b.durationSec).toBeGreaterThanOrEqual(60);
+  });
+
+  it('heart rate: HR max from the age when none is set (no warning)', () => {
+    const series = ride(
+      [
+        { sec: 600, from: 55 },
+        { sec: 600, from: 100 },
+      ],
+      { power: false, hrMax: 190 },
+    );
+    const r = ok(segmentRide(series, { ageYears: 40 }, { rampWarmCool: false }));
+    expect(r.diagnostics.hrMaxBpm).toBe(180); // 208 - 0.7 x 40
+    expect(r.warnings).not.toContain('hrMaxFromRide');
+  });
+});
+
 describe('segmentRide settings', () => {
   it('keeps to the block limit by raising the penalty', () => {
     const choppy: Piece[] = Array.from({ length: 60 }, (_, i) => ({
