@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { seedSettings } from './seed-settings';
 
 // Lighter phone layouts (UI audit N-01, N-03, N-04): the ride HUD in portrait, the fixed bars in
 // landscape and the editor header. Pages build only (rides autosave to the shared local database).
@@ -90,13 +91,28 @@ test.describe('fixed bars on a phone in landscape (844x390)', () => {
     expect(bar!.height + start!.height).toBeLessThanOrEqual(390 * 0.27);
   });
 
-  test('home shows the three modes without scrolling to them', async ({ page }, info) => {
+  test('Start shows the "For today" card and its action without scrolling', async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
     await page.goto('./#/');
-    for (const mode of ['plan', 'free', 'world']) {
-      const tile = page.locator(`[data-mode="${mode}"]`).first();
-      await expect(tile).toBeInViewport({ ratio: 0.9 });
-    }
+    // A fresh rider has no plan: the card offers to build one or pick one.
+    const today = page.getByTestId('home-today');
+    await expect(today).toHaveAttribute('data-state', 'none');
+    await expect(today.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 0.9 });
+    await expect(today.getByRole('link', { name: 'Build my plan' })).toBeInViewport({ ratio: 0.9 });
+    // The three ways to ride stay one short scroll below.
+    await expect(page.locator('a[data-tile]')).toHaveCount(3);
+  });
+
+  test('with a plan, Ride on the "For today" card is reachable without scrolling', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+    await seedSettings(page, info, 'build-form');
+    await page.goto('./#/');
+    await expect(page.getByTestId('home-today')).toHaveAttribute('data-state', 'next');
+    await expect(page.getByTestId('home-ride')).toBeInViewport({ ratio: 0.9 });
   });
 });
 
