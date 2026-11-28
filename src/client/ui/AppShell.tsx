@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { rememberTab, touchLastTab } from '../home/launch';
 import { useT } from '../i18n';
 import { AppBar } from './AppBar';
 import styles from './AppShell.module.css';
@@ -14,6 +15,7 @@ export function AppShell() {
   const t = useT();
   const { pathname } = useLocation();
   const current = activeTab(pathname);
+  useRememberTab(current);
   return (
     <div className={styles.frame} data-testid="app-frame">
       <AppBar />
@@ -40,4 +42,25 @@ export function AppShell() {
       </div>
     </div>
   );
+}
+
+/** Keeps the launch rule's "last tab" (see home/launch.ts) up to date. */
+function useRememberTab(current: ReturnType<typeof activeTab>): void {
+  const path = TABS.find((tab) => tab.id === current)?.to;
+  useEffect(() => {
+    if (path !== undefined) rememberTab(localStorage, path, Date.now());
+  }, [path]);
+  useEffect(() => {
+    // Leaving the app (switching away, closing) starts the 30-minute window.
+    const onLeave = (): void => touchLastTab(localStorage, Date.now());
+    const onHidden = (): void => {
+      if (document.visibilityState === 'hidden') onLeave();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, []);
 }

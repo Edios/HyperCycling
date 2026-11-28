@@ -1,62 +1,181 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { nextSession } from '../../domain/plan';
-import { type Mode } from '../brand';
-import { useT, type MessageKey } from '../i18n';
-import { useActivePlan } from '../select/useActivePlan';
-import { ModeIcon } from '../brand';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { experienceText } from '../../domain/experience';
+import type { Plan, PlanProgress } from '../../domain/plan';
+import { flattenWorkout } from '../../domain/segments';
+import type { SessionLog } from '../../domain/session-log';
+import { scaleForPlan } from '../../domain/scale';
+import { resolveResistanceMode } from '../../domain/settings';
+import type { Workout } from '../../domain/workout';
+import { builtinExperiences } from '../data/builtin';
+import { localizedText } from '../data/localized';
+import { getRepositories } from '../data/repositories';
+import { useLibrary } from '../data/useLibrary';
+import { useSettings } from '../data/useSettings';
+import { groupSeries } from '../experience/model';
 import { NewDot } from '../guide/NewDot';
-import { HomeArt } from './HomeArt';
+import { useLang, useT } from '../i18n';
+import { minutesOf } from '../select/model';
+import { useActivePlan } from '../select/useActivePlan';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Icon } from '../ui/Icon';
+import { ProfileChart } from '../ui/ProfileChart';
+import {
+  dayPart,
+  formatRidden,
+  monthSummary,
+  planSetupUrl,
+  todayState,
+  weekCounts,
+  type TodayState,
+} from './today';
 import styles from './Home.module.css';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? 'dev';
 
-type TileMode = Exclude<Mode, 'coach'>;
+const MODES = [
+  { id: 'plan', to: '/plan', color: 'var(--plan)', label: 'nav.plan', body: 'home.modePlan' },
+  {
+    id: 'free',
+    to: '/freestyle',
+    color: 'var(--free)',
+    label: 'nav.freestyle',
+    body: 'home.modeFree',
+  },
+  {
+    id: 'experience',
+    to: '/experiences',
+    color: 'var(--exp)',
+    label: 'nav.experience',
+    body: 'home.modeExperience',
+  },
+] as const;
 
-const TILES: readonly { id: 'plan' | 'free' | 'experience'; mode: TileMode; to: string }[] = [
-  { id: 'plan', mode: 'plan', to: '/plan' },
-  { id: 'free', mode: 'free', to: '/freestyle' },
-  { id: 'experience', mode: 'world', to: '/experiences' },
-];
+/** The Experience shown on Start: the shortest ride of the newest world. */
+const FEATURED = groupSeries(builtinExperiences).at(-1)?.variants[0];
 
-/** Start page: a short introduction and three big, differently coloured ways to ride. */
+function useSessionLogs(): SessionLog[] {
+  const [logs, setLogs] = useState<SessionLog[]>([]);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const repos = await getRepositories();
+        const list = await repos.sessionLogs.list();
+        if (live) setLogs(list);
+      } catch (err) {
+        console.warn('Loading session logs failed', err);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  return logs;
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toLocaleUpperCase() + s.slice(1);
+}
+
+/**
+ * Start tab: a greeting with the date and the week's progress, today's plan ride, shortcuts to
+ * the three ways to ride, what is new in Experience and the month so far.
+ */
 export function Home() {
   const t = useT();
+  const [lang] = useLang();
   const active = useActivePlan();
-  const next = useMemo(
-    () => (active.state === 'ready' ? nextSession(active.plan, active.progress) : null),
-    [active],
+  const { settings } = useSettings();
+  const logs = useSessionLogs();
+  // Fixed for the life of the screen, so the card does not change under the rider at midnight.
+  const [now] = useState(() => new Date());
+
+  const today = useMemo<TodayState | undefined>(
+    () =>
+      active.state === 'ready'
+        ? todayState(active.plan, active.progress, settings.equipment, now)
+        : undefined,
+    [active, settings.equipment, now],
   );
-  const weeks = active.state === 'ready' ? active.plan.weeks.length : 0;
+  const month = useMemo(() => monthSummary(logs, now), [logs, now]);
+
+  const dateLine = new Intl.DateTimeFormat(lang, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+  const monthName = new Intl.DateTimeFormat(lang, { month: 'long' }).format(now);
 
   return (
     <div className={styles.home} data-testid="home">
-      <section className={styles.intro} data-testid="home-hero">
-        <h1>{t('home.title')}</h1>
-        <p>{t('home.intro')}</p>
+      <section className={styles.hello} data-testid="home-hello">
+        <p className={styles.eyebrow}>{capitalize(dateLine)}</p>
+        <h1>{t(`home.greet.${dayPart(now)}`)}</h1>
+        {active.state === 'ready' && today && (
+          <WeekLine plan={active.plan} progress={active.progress} today={today} />
+        )}
       </section>
-      <div className={styles.tiles} role="group" aria-label={t('home.dockLabel')}>
-        {TILES.map(({ id, mode, to }) => (
-          <Link key={id} to={to} className={styles.tile} data-tile={id} data-mode={mode}>
-            <HomeArt mode={mode as Exclude<Mode, 'coach'>} />
-            <span className={styles.inner}>
-              <span className={styles.eyebrow}>
-                {id === 'plan' && next
-                  ? t('home.planNext', { week: next.week, weeks })
-                  : t(`home.${id}Eyebrow` as MessageKey)}
-              </span>
-              <span className={styles.name}>
-                <ModeIcon mode={mode} size={26} />
-                <b>{t(`home.${id}` as MessageKey)}</b>
-              </span>
-              {id === 'experience' && (
-                <span className={styles.tagline}>{t('experience.tagline')}</span>
-              )}
-              <span className={styles.body}>{t(`home.${id}Body` as MessageKey)}</span>
-            </span>
-          </Link>
-        ))}
+
+      <div className={styles.split}>
+        <div className={styles.mainCol}>
+          {active.state === 'ready' && today ? (
+            <TodayCard plan={active.plan} progress={active.progress} today={today} />
+          ) : active.state === 'none' ? (
+            <NoPlanCard />
+          ) : (
+            <Card hero className={styles.today} aria-busy="true" />
+          )}
+
+          <section className={styles.modesBlock}>
+            <p className={styles.eyebrow}>{t('home.orPick')}</p>
+            <div className={styles.modes} role="group" aria-label={t('home.modesLabel')}>
+              {MODES.map((m) => (
+                <Link
+                  key={m.id}
+                  to={m.to}
+                  className={styles.mode}
+                  style={{ '--mc': m.color } as CSSProperties}
+                  data-tile={m.id}
+                >
+                  <b>{t(m.label)}</b>
+                  <span>{t(m.body)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside className={styles.aside}>
+          {FEATURED && (
+            <Card className={styles.newExp} data-testid="home-new-experience">
+              <span className={styles.tag}>{t('home.newInExperience')}</span>
+              <h2>{experienceText(FEATURED, lang).title}</h2>
+              <p className={styles.lead}>{experienceText(FEATURED, lang).description}</p>
+              <Link to="/experiences" className={styles.more}>
+                {t('home.see')} ›
+              </Link>
+            </Card>
+          )}
+          <Card className={styles.month} data-testid="home-month">
+            <span className={styles.eyebrow}>{capitalize(monthName)}</span>
+            <div className={styles.num}>
+              {month.rides > 0
+                ? t('home.monthRides', {
+                    count: month.rides,
+                    time: formatRidden(month.riddenSec, t('common.min')),
+                  })
+                : t('home.monthNone')}
+            </div>
+            {/* History lives under the profile avatar, which opens the riders until Profile arrives. */}
+            <Link to="/players" className={styles.more}>
+              {t('home.history')} ›
+            </Link>
+          </Card>
+        </aside>
       </div>
+
       <footer className={styles.footer} data-testid="home-footer">
         <p className={styles.footerInfo}>{t('home.footerInfo')}</p>
         <nav className={styles.footerLinks} aria-label={t('home.footerInfo')}>
@@ -84,5 +203,138 @@ export function Home() {
         </p>
       </footer>
     </div>
+  );
+}
+
+function WeekLine({
+  plan,
+  progress,
+  today,
+}: {
+  plan: Plan;
+  progress: PlanProgress;
+  today: TodayState;
+}) {
+  const t = useT();
+  const { settings } = useSettings();
+  if (today.kind === 'complete') return <p className={styles.lead}>{t('plan.complete')}</p>;
+  const c = weekCounts(plan, progress, settings.equipment, today.week);
+  const pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : 0;
+  return (
+    <div className={styles.week} data-testid="home-week">
+      <p className={styles.lead}>
+        {t('home.weekLine', {
+          week: today.week,
+          weeks: plan.weeks.length,
+          done: c.done,
+          total: c.total,
+        })}
+      </p>
+      <div className={styles.bar} role="presentation">
+        <div style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function TodayCard({
+  plan,
+  progress,
+  today,
+}: {
+  plan: Plan;
+  progress: PlanProgress;
+  today: TodayState;
+}) {
+  const t = useT();
+  const [lang] = useLang();
+  const navigate = useNavigate();
+  const { settings } = useSettings();
+  const { workouts } = useLibrary();
+  const base =
+    today.kind === 'complete' ? undefined : workouts.find((w) => w.id === today.workoutId);
+  // Scaled to the plan's length and difficulty, as the Plan tab and the ride show it.
+  const workout = useMemo<Workout | undefined>(() => {
+    if (!base) return undefined;
+    try {
+      return scaleForPlan(base, progress.settings);
+    } catch (err) {
+      console.warn('Scaling the session for today failed, showing it unscaled', err);
+      return base;
+    }
+  }, [base, progress.settings]);
+  const segments = useMemo(
+    () =>
+      workout ? flattenWorkout(workout, settings.effortTable, resolveResistanceMode(settings)) : [],
+    [workout, settings],
+  );
+
+  if (today.kind === 'complete') {
+    return (
+      <Card hero className={styles.today} data-testid="home-today" data-state="complete">
+        <span className={styles.tag}>{t('home.todayTag')}</span>
+        <h2>{t('plan.complete')}</h2>
+        <p className={styles.lead}>{t('plan.completeBody')}</p>
+        <Link to="/plans" className={styles.more}>
+          {t('plan.choose')} ›
+        </Link>
+      </Card>
+    );
+  }
+
+  return (
+    <Card hero className={styles.today} data-testid="home-today" data-state={today.kind}>
+      <span className={styles.tag}>
+        {t('home.todayPlan', { week: today.week, weeks: plan.weeks.length })}
+      </span>
+      <h2>{workout ? localizedText(workout, lang).name : '…'}</h2>
+      {workout && (
+        <>
+          <p className={styles.lead}>
+            {minutesOf(workout)} {t('common.min')} · {localizedText(workout, lang).description}
+          </p>
+          <div className={styles.chart}>
+            <ProfileChart segments={segments} height="3rem" />
+          </div>
+        </>
+      )}
+      {today.kind === 'done' ? (
+        <p className={styles.doneLine} data-testid="home-done-today">
+          ✓ {t('home.doneToday')}
+        </p>
+      ) : (
+        <Button
+          variant="primary"
+          size="big"
+          className={styles.ride}
+          data-testid="home-ride"
+          disabled={!workout}
+          onClick={() =>
+            navigate(planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle))
+          }
+        >
+          <Icon name="play" size={24} /> {t('home.ride')}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function NoPlanCard() {
+  const t = useT();
+  return (
+    <Card hero className={styles.today} data-testid="home-today" data-state="none">
+      <span className={styles.tag}>{t('home.todayTag')}</span>
+      <h2>{t('home.noPlanTitle')}</h2>
+      <p className={styles.lead}>{t('home.noPlanBody')}</p>
+      <div className={styles.paths}>
+        <Link to="/plans/wizard" className={styles.pathMain}>
+          {t('plan.build')}
+        </Link>
+        <Link to="/plans" className={styles.path}>
+          {t('welcome.browse')}
+        </Link>
+      </div>
+    </Card>
   );
 }
