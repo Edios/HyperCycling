@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_PLAN_SETTINGS,
   type Plan,
@@ -176,7 +176,7 @@ describe('PlanTab', () => {
     }
   });
 
-  it('shows the last ridden session', async () => {
+  it('no longer shows the last ridden session line', async () => {
     db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
     const w = builtinWorkouts[0];
     if (!w) throw new Error('no workouts');
@@ -193,7 +193,8 @@ describe('PlanTab', () => {
       },
     ];
     renderTab();
-    expect(await screen.findByText(new RegExp(`Last: .*${w.name}`))).toBeInTheDocument();
+    await screen.findByTestId('next-session');
+    expect(screen.queryByText(/^Last:/)).not.toBeInTheDocument();
   });
 
   it('badge follows the slot, not the workout category', async () => {
@@ -253,5 +254,108 @@ describe('PlanTab', () => {
     expect(screen.queryByText('Plan complete')).not.toBeInTheDocument();
     expect(screen.getByTestId('week-1')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByTestId('plan-done')).toHaveTextContent(/^0 of \d+ sessions$/);
+  });
+});
+
+describe('PlanTab week calendar', () => {
+  // Thursday 26 November 2026: the default two-ride week rides Monday (progres) and Thursday.
+  const THU = new Date(2026, 10, 26, 18, 0);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(THU);
+    db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const nameOf = (week: number, slot: 'progres' | 'freestyle') => {
+    const id = plan.weeks[week - 1]?.sessions.find((x) => x.slot === slot)?.workoutId;
+    return builtinWorkouts.find((w) => w.id === id)?.name ?? '';
+  };
+
+  it('shows Monday to Sunday with each day state, today selected', async () => {
+    renderTab();
+    const cal = await screen.findByRole('group', { name: 'This week' });
+    const days = within(cal).getAllByRole('button');
+    expect(days).toHaveLength(7);
+    expect(days.map((d) => d.getAttribute('data-state'))).toEqual([
+      'missed',
+      'rest',
+      'rest',
+      'today',
+      'rest',
+      'rest',
+      'rest',
+    ]);
+    expect(screen.getByTestId('plan-day-3')).toHaveAttribute('aria-pressed', 'true');
+    const detail = screen.getByTestId('plan-day-detail');
+    expect(within(detail).getByText(nameOf(1, 'freestyle'))).toBeInTheDocument();
+  });
+
+  it("Ride on today's day opens setup for that slot", async () => {
+    renderTab();
+    const detail = await screen.findByTestId('plan-day-detail');
+    const ride = within(detail).getByRole('button', { name: `Ride: ${nameOf(1, 'freestyle')}` });
+    fireEvent.click(ride);
+    expect((await screen.findByTestId('where')).textContent).toMatch(
+      new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=freestyle$`),
+    );
+  });
+
+  it('tapping another day shows its details with View', async () => {
+    renderTab();
+    fireEvent.click(await screen.findByTestId('plan-day-0'));
+    expect(screen.getByTestId('plan-day-0')).toHaveAttribute('aria-pressed', 'true');
+    const detail = screen.getByTestId('plan-day-detail');
+    expect(within(detail).getByText(/missed, you can make it up/)).toBeInTheDocument();
+    fireEvent.click(within(detail).getByRole('button', { name: `View: ${nameOf(1, 'progres')}` }));
+    expect((await screen.findByTestId('where')).textContent).toMatch(
+      new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=progres$`),
+    );
+  });
+
+  it('a rest day says so and offers no ride', async () => {
+    renderTab();
+    fireEvent.click(await screen.findByTestId('plan-day-5'));
+    const detail = screen.getByTestId('plan-day-detail');
+    expect(within(detail).getByText(/Recovery is training too/)).toBeInTheDocument();
+    expect(within(detail).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('a ride done this week shows done and counts in the week progress', async () => {
+    db.progress = [
+      progressFor([{ ...entry(1, 'progres'), at: new Date(2026, 10, 23, 19, 0).toISOString() }]),
+    ];
+    renderTab();
+    expect(await screen.findByTestId('plan-day-0')).toHaveAttribute('data-state', 'done');
+    expect(screen.getByTestId('week-rides')).toHaveTextContent('1 of 2 rides');
+    expect(screen.queryByTestId('week-missed')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('plan-day-0'));
+    expect(screen.getByText('Done · saved in your history')).toBeInTheDocument();
+  });
+
+  it('a week closed earlier this week stays on the calendar', async () => {
+    const at = new Date(2026, 10, 24, 19, 0).toISOString();
+    db.progress = [
+      progressFor([
+        { ...entry(1, 'progres'), at },
+        { ...entry(1, 'freestyle'), at },
+      ]),
+    ];
+    renderTab();
+    expect(await screen.findByText(/Next session · week 2/)).toBeInTheDocument();
+    expect(screen.getByTestId('plan-day-0')).toHaveAttribute('data-state', 'done');
+    expect(screen.getByTestId('plan-day-3')).toHaveAttribute('data-state', 'done');
+    expect(screen.getByTestId('week-rides')).toHaveTextContent('2 of 2 rides');
+  });
+
+  it('week progress shows the rides, the missed ones and the whole plan', async () => {
+    renderTab();
+    const card = await screen.findByTestId('week-progress');
+    expect(within(card).getByTestId('week-rides')).toHaveTextContent('0 of 2 rides');
+    expect(within(card).getByText(/Week 1 of/)).toBeInTheDocument();
+    expect(within(card).getByTestId('week-missed')).toHaveTextContent(/1 · you can still ride/);
+    expect(within(card).getByRole('img', { name: 'This week: 0 of 2 rides' })).toBeInTheDocument();
   });
 });

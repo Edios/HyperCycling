@@ -35,10 +35,6 @@
   margin-top: 0.25rem;
 }
 
-.progress {
-  text-align: right;
-}
-
 .count {
   font-family: var(--font-display);
   font-weight: 800;
@@ -49,20 +45,6 @@
 .count span {
   font-size: 1.5rem;
   color: var(--mut);
-}
-
-.bar {
-  width: 16.25rem;
-  height: 0.5rem;
-  border-radius: 0.25rem;
-  background: var(--line);
-  margin: 0.375rem 0 0 auto;
-}
-
-.bar div {
-  height: 100%;
-  border-radius: 0.25rem;
-  background: var(--acc);
 }
 
 .next {
@@ -294,10 +276,6 @@
     font-size: 2.25rem;
   }
 
-  .bar {
-    width: 8rem;
-  }
-
   .next {
     padding: 1.25rem;
   }
@@ -440,4 +418,15 @@ a.path:focus-visible {
   .welcome h1 {
     font-size: 2.25rem;
   }
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.planCount {
+  padding: 1rem 1.25rem;
 }
