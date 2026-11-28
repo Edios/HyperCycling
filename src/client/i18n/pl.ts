@@ -13,6 +13,9 @@ export const pl: Messages = {
     settings: 'Ustawienia',
     mainMenu: 'Menu główne',
     editor: 'Edytor',
+    home: 'Start',
+    music: 'Muzyka',
+    tabs: 'Główne sekcje',
   },
   bike: {
     skip: 'Pomiń',

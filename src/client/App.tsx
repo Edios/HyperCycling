@@ -24,6 +24,8 @@ import { FreestyleTab } from './select/FreestyleTab';
 import { PlanTab } from './select/PlanTab';
 import { SelectShell } from './select/SelectShell';
 import { DevWorld } from './screens/DevWorld';
+import { PlaceholderPage } from './screens/PlaceholderPage';
+import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
@@ -62,57 +64,64 @@ function routes(): RouteObject[] {
     {
       element: <Root />,
       children: [
-        { path: '/', element: homePage },
-        { path: '/plan', element: planPage },
         {
-          path: '/freestyle',
-          element: (
-            <SelectShell>
-              <FreestyleTab />
-            </SelectShell>
-          ),
+          // Every screen with the top bar and the six tabs. The ride and the wizards stay outside.
+          element: <AppShell />,
+          children: [
+            { path: '/', element: homePage },
+            { path: '/plan', element: planPage },
+            {
+              path: '/freestyle',
+              element: (
+                <SelectShell>
+                  <FreestyleTab />
+                </SelectShell>
+              ),
+            },
+            {
+              path: '/experiences',
+              element: (
+                <SelectShell>
+                  <ExperiencePicker />
+                </SelectShell>
+              ),
+            },
+            { path: '/music', element: <PlaceholderPage titleKey="nav.music" /> },
+            { path: '/setup/:workoutId', element: <SetupScreen /> },
+            { path: '/summary', element: <SummaryScreen /> },
+            { path: '/players', element: <PlayersScreen /> },
+            {
+              path: '/plans',
+              element: (
+                <SelectShell>
+                  <PlanGallery />
+                </SelectShell>
+              ),
+            },
+            {
+              path: '/plans/:planId',
+              element: (
+                <SelectShell>
+                  <PlanDetail />
+                </SelectShell>
+              ),
+            },
+            { path: '/editor/:workoutId', element: <EditorScreen /> },
+            { path: '/settings', element: <SettingsScreen /> },
+            { path: '/how-it-works', element: <HowItWorks /> },
+            { path: '/whats-new', element: <WhatsNew /> },
+            {
+              path: '*',
+              element: <NoticePage titleKey="notice.notFoundTitle" bodyKey="notice.notFoundBody" />,
+            },
+          ],
         },
-        {
-          path: '/experiences',
-          element: (
-            <SelectShell>
-              <ExperiencePicker />
-            </SelectShell>
-          ),
-        },
-        { path: '/setup/:workoutId', element: <SetupScreen /> },
         { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
         { path: '/dev/world', element: <DevWorld /> },
         { path: '/train', element: <TrainingScreen /> },
-        { path: '/summary', element: <SummaryScreen /> },
-        { path: '/players', element: <PlayersScreen /> },
-        {
-          path: '/plans',
-          element: (
-            <SelectShell>
-              <PlanGallery />
-            </SelectShell>
-          ),
-        },
         { path: '/plans/wizard', element: <PlanWizard /> },
-        {
-          path: '/plans/:planId',
-          element: (
-            <SelectShell>
-              <PlanDetail />
-            </SelectShell>
-          ),
-        },
-        { path: '/editor/:workoutId', element: <EditorScreen /> },
-        { path: '/settings', element: <SettingsScreen /> },
-        { path: '/how-it-works', element: <HowItWorks /> },
-        { path: '/whats-new', element: <WhatsNew /> },
         // Developer shortcut (see DEV_ROUTE): rides any built-in workout with demo players.
         ...(DEV_ROUTE ? [{ path: '/dev', element: <DevHome /> }] : []),
-        {
-          path: '*',
-          element: <NoticePage titleKey="notice.notFoundTitle" bodyKey="notice.notFoundBody" />,
-        },
       ],
     },
   ];

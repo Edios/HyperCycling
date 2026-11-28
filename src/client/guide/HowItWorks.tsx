@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ModeIcon, type Mode } from '../brand';
 import { useT } from '../i18n';
-import { AppBar } from '../ui/AppBar';
 import { Icon } from '../ui/Icon';
 import { GuideIcon } from './GuideIcons';
 import { InstallApp } from '../pwa/InstallApp';
@@ -34,7 +33,6 @@ export function HowItWorks() {
   const t = useT();
   return (
     <div data-testid="how-it-works">
-      <AppBar />
       <main className={styles.main}>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>{t('guide.eyebrow')}</p>

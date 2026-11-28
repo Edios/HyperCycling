@@ -3,7 +3,7 @@
   --acc: var(--free);
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: var(--shell-avail, 100vh);
   background: radial-gradient(ellipse at 70% -20%, #13203a 0%, var(--bg) 55%);
   color: var(--fg);
 }
@@ -219,7 +219,7 @@
 @media (max-width: 760px), (max-height: 500px) {
   .screen {
     height: auto;
-    min-height: 100vh;
+    min-height: var(--shell-avail, 100vh);
   }
 
   .bar {

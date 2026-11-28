@@ -7,7 +7,7 @@ for (const [name, size] of [
   ['desktop', { width: 1280, height: 720 }],
   ['phone', { width: 390, height: 844 }],
 ] as const) {
-  test(`Experience in the top nav (${name}): link, active state, readable scenario`, async ({
+  test(`Experience in the tab bar (${name}): link, active state, readable scenario`, async ({
     page,
   }, info) => {
     const errors: string[] = [];
@@ -18,7 +18,7 @@ for (const [name, size] of [
     const link = page.getByTestId('nav-experience');
     await expect(link).toBeVisible();
     await expect(link).not.toHaveAttribute('aria-current', 'page');
-    // all three tabs stay inside the viewport
+    // the tab stays inside the viewport
     const box = await link.boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
     await link.click();

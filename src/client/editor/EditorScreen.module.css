@@ -1,5 +1,5 @@
 .blank {
-  min-height: 100vh;
+  min-height: var(--shell-avail, 100vh);
   display: flex;
   flex-direction: column;
   align-items: center;

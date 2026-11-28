@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { DashLine } from '../brand';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
-import { AppBar } from '../ui/AppBar';
 import { Icon } from '../ui/Icon';
 import { AboutSection } from './AboutSection';
 import { DataSection } from './DataSection';
@@ -199,7 +198,6 @@ export function SettingsScreen() {
   };
   return (
     <div data-testid="settings-screen">
-      <AppBar />
       <main className={styles.main}>
         <h1 className={styles.title}>{t('settings.title')}</h1>
         <DashLine />

@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { byDay, type ChangeType, type ChangelogEntry } from '../../shared/changelog';
 import { useLang, useT, type Lang, type MessageKey } from '../i18n';
-import { AppBar } from '../ui/AppBar';
 import { changelog, entryText, markSeen, splitDays } from './whats-new';
 import styles from './WhatsNew.module.css';
 
@@ -58,7 +57,6 @@ export function WhatsNew() {
 
   return (
     <div data-testid="whats-new">
-      <AppBar />
       <main className={styles.main}>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>{t('whatsNew.eyebrow')}</p>

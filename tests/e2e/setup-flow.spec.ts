@@ -88,13 +88,15 @@ test.describe('phone 390x844', () => {
       const box = await bar.boundingBox();
       return Math.round((box?.y ?? 0) + (box?.height ?? 0));
     };
-    expect(await bottomOf()).toBe(844);
+    // It rests on the app's bottom tab bar.
+    const tabsTop = (await page.getByTestId('app-tabs').boundingBox())!.y;
+    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
 
     await page.getByTestId('bar-more').click();
     await page.evaluate(() => window.scrollTo(0, 0));
-    expect(await bottomOf()).toBe(844);
+    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    expect(await bottomOf()).toBe(844);
+    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
     await expect(bar.getByRole('button', { name: 'Start' })).toBeInViewport();
     expect(await noHorizontalScroll(page)).toBe(true);
   });

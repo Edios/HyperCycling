@@ -15,7 +15,6 @@ import { formatClock } from '../training/format';
 import { saveSongOrder, useSoundtrackSession } from '../soundtrack/session';
 import { useLastResult, type LastResult } from '../training/last-result';
 import { NoticePage } from '../screens/NoticePage';
-import { AppBar } from '../ui/AppBar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
@@ -144,7 +143,6 @@ function Summary({ result }: { result: LastResult }) {
 
   return (
     <main data-testid="summary-screen" className={styles.page}>
-      <AppBar />
       <div className={styles.inner}>
         <h1 className={styles.heading}>
           <span data-testid="summary-name">{name}</span>

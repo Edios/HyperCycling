@@ -35,7 +35,6 @@ import {
 import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
 import { useSoundtrackOverlay } from '../soundtrack/useSoundtrackOverlay';
 import { formatClock } from '../training/format';
-import { AppBar } from '../ui/AppBar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
@@ -649,7 +648,6 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   return (
     <div data-testid="setup-screen" data-mode={mode} className={styles.page}>
-      <AppBar />
 
       <div className={styles.grid}>
         <Card className={styles.summary}>

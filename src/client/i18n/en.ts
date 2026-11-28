@@ -11,6 +11,9 @@ export const en = {
     settings: 'Settings',
     mainMenu: 'Main menu',
     editor: 'Editor',
+    home: 'Start',
+    music: 'Music',
+    tabs: 'Main sections',
   },
   bike: {
     skip: 'Skip',

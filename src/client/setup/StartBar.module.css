@@ -1,7 +1,8 @@
 /* Sticks to the bottom of the viewport; at the end of a long page it rests in its place. */
 .wrap {
   position: sticky;
-  bottom: 0;
+  /* Above the app's bottom tab bar on phones (0 when there is none). */
+  bottom: var(--tabs-h, 0px);
   z-index: 5;
   margin-top: auto;
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
