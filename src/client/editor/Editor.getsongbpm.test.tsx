@@ -196,7 +196,7 @@ describe('Deezer lookup without a key', () => {
     expect(screen.getByTestId('bpm-needs-key')).toHaveTextContent('API key');
     expect(screen.getByRole('link', { name: 'Add it in Settings' })).toHaveAttribute(
       'href',
-      '/settings',
+      '/settings?section=music',
     );
   });
 });

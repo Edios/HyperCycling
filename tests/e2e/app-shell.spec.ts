@@ -83,7 +83,7 @@ for (const [name, size, place] of [
     await expect(page.getByTestId('settings-screen')).toBeVisible();
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
     await page.getByTestId('nav-profile').click();
-    await expect(page.getByTestId('players-screen')).toBeVisible();
+    await expect(page.getByTestId('profile-screen')).toBeVisible();
 
     // A deep link lands on its tab.
     await page.goto('./#/plans');

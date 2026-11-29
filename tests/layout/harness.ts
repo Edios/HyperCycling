@@ -221,7 +221,7 @@ export async function mockSpotify(page: Page, options: { noDevice?: boolean } = 
 /** Connects the mocked Spotify and saves a workout with a long name and a long track title. */
 export async function buildMusicState(page: Page): Promise<void> {
   await mockSpotify(page);
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   await page.getByLabel('Spotify Client ID').fill('layoutclientid');
   await page.getByTestId('spotify-connect').click();
   await expect(page.getByTestId('spotify-status')).toHaveAttribute('data-connected', 'true');

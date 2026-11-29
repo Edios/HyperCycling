@@ -10,10 +10,8 @@ import { useSettings } from '../data/useSettings';
 import { useT } from '../i18n';
 import { Segmented } from '../ui/Segmented';
 import { Toggle } from '../ui/Toggle';
-import { FtpPanel } from './FtpPanel';
 import { useSave } from './save';
 import styles from './Settings.module.css';
-import { useMePlayer } from './useMePlayer';
 
 export function EquipmentSection() {
   const t = useT();
@@ -22,7 +20,6 @@ export function EquipmentSection() {
   // A connected trainer measures power, whatever the bike setting says.
   const devices = useDevicesState(useDeviceStore());
   const trainerConnected = devices.trainer.status === 'connected';
-  const mePlayer = useMePlayer();
   const [wizard, setWizard] = useState(false);
   // `?test=trainer` (the link beside the setup's devices) opens the trainer test at once.
   const [params, setParams] = useSearchParams();
@@ -86,7 +83,6 @@ export function EquipmentSection() {
         />
         <span className={styles.note}>{t('settings.equipment.rampsHint')}</span>
       </div>
-      <FtpPanel mePlayer={mePlayer} />
       <div>
         <Button data-testid="bike-redo" onClick={() => setWizard(true)}>
           {t('bike.settingsRedo')}

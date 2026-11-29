@@ -7,6 +7,8 @@ export interface Player {
   isMe?: boolean;
   /** Maximum heart rate in bpm; optional, enables personal bpm bands. */
   hrMax?: number;
+  /** Body weight in kg; optional, shown as W/kg in the Profile. */
+  weightKg?: number;
 }
 
 export const playerSchema: z.ZodType<Player> = z.object({
@@ -15,6 +17,7 @@ export const playerSchema: z.ZodType<Player> = z.object({
   ftp: z.number().int().min(50).max(600),
   isMe: z.boolean().optional(),
   hrMax: z.number().int().min(100).max(230).optional(),
+  weightKg: z.number().min(30).max(250).optional(),
 }) as unknown as z.ZodType<Player>; // optional-field inference caveat (exactOptionalPropertyTypes)
 
 /** True when no more than one player is marked `isMe`. */

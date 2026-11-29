@@ -50,13 +50,11 @@ function newId(): string {
   );
 }
 
+/** The player without the "me" mark; every other field (max heart rate, weight) is kept. */
 function withoutMe(p: Player): Player {
-  return {
-    id: p.id,
-    name: p.name,
-    ftp: p.ftp,
-    ...(p.hrMax !== undefined ? { hrMax: p.hrMax } : {}),
-  };
+  const next = { ...p };
+  delete next.isMe;
+  return next;
 }
 
 interface FormProps {

@@ -56,18 +56,22 @@ import { resetSharedSpotifyProviderForTests } from '../music/spotify/shared';
 import { DataSection } from './DataSection';
 import { SettingsEffects } from './SettingsEffects';
 import { SettingsScreen } from './SettingsScreen';
+import { SETTINGS_TABS } from './tabs';
 
-function renderScreen() {
+function renderScreen(entry = '/settings') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <SettingsEffects />
       <SettingsScreen />
     </MemoryRouter>,
   );
 }
 
-/** A section, opened first when it is a collapsed (rarely used) one. */
+/** A section: its tab chosen, and opened first when it is a collapsed (rarely used) one. */
 const section = async (id: string) => {
+  const tab = SETTINGS_TABS.find((x) => (x.blocks as readonly string[]).includes(id));
+  if (!tab) throw new Error(`no tab holds ${id}`);
+  fireEvent.click(await screen.findByTestId(`settings-tab-${tab.id}`));
   const el = await screen.findByTestId(`settings-${id}`);
   const toggle = el.querySelector<HTMLButtonElement>('h2 > button[aria-expanded="false"]');
   if (toggle) fireEvent.click(toggle);
@@ -90,53 +94,71 @@ afterEach(() => {
 });
 
 describe('Settings screen structure', () => {
-  it('has a nav entry and a section for each of the seven parts', async () => {
+  it('has a nav entry for each of the six sections, Devices first', async () => {
     renderScreen();
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    for (const name of [
+    const names = within(nav)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(names).toEqual([
+      'Devices',
+      'Sound and music',
+      'Ride screen',
       'General',
-      'Equipment & FTP',
-      'Training',
-      'Zones',
-      'Music',
       'Data',
-      'Diagnostics',
-    ]) {
-      expect(within(nav).getByRole('button', { name })).toBeInTheDocument();
-    }
+      'About',
+    ]);
+    expect(within(nav).getByRole('button', { name: 'Devices' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(await screen.findByTestId('settings-equipment')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-general')).not.toBeInTheDocument();
+  });
+
+  it('shows one section at a time and every block of the old settings in one of them', async () => {
+    renderScreen();
     for (const id of [
       'general',
       'equipment',
+      'sound',
       'training',
       'zones',
       'music',
       'data',
       'diagnostics',
+      'about',
     ]) {
       expect(await section(id)).toBeInTheDocument();
     }
+    expect(screen.queryByTestId('settings-equipment')).not.toBeInTheDocument();
   });
 
-  it('scrolls to a section from the nav', async () => {
+  it('links to the Profile for FTP, weight and max heart rate', async () => {
+    renderScreen();
+    const hint = await screen.findByTestId('settings-profile-hint');
+    expect(within(hint).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.queryByTestId('my-ftp')).not.toBeInTheDocument();
+  });
+
+  it('opens the section an old ?section= link names, and a rare block in it', async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
-    renderScreen();
-    await section('general');
-    const zones = screen.getByTestId('settings-zones');
-    // A rarely used section is collapsed; the nav opens it.
-    expect(within(zones).queryByLabelText('% FTP for level 1')).toBeNull();
-    expect(within(zones).getByRole('button', { name: 'Zones' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    renderScreen('/settings?section=zones');
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Zones' }));
-    expect(within(zones).getByLabelText('% FTP for level 1')).toBeInTheDocument();
-    expect(scroll).toHaveBeenCalled();
-    expect(within(nav).getByRole('button', { name: 'Zones' })).toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: 'Ride screen' })).toHaveAttribute(
       'aria-current',
       'true',
     );
+    const zones = await screen.findByTestId('settings-zones');
+    expect(within(zones).getByLabelText('% FTP for level 1')).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it('maps the old equipment and music links to Devices and Sound and music', async () => {
+    renderScreen('/settings?section=music');
+    expect(await screen.findByTestId('settings-music')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-sound')).toBeInTheDocument();
   });
 });
 
@@ -184,7 +206,7 @@ describe('General', () => {
   });
 });
 
-describe('Equipment & FTP', () => {
+describe('Devices', () => {
   it('saves the three bike toggles', async () => {
     db.settings = METERED_SETTINGS;
     renderScreen();
@@ -197,120 +219,17 @@ describe('Equipment & FTP', () => {
     await waitFor(() => expect(db.settings?.equipment.hideRpmTile).toBe(true));
     expect(db.settings?.equipment.showsWatts).toBe(false);
   });
-
-  it('points to Players when nobody is marked as me', async () => {
-    db.players = [{ id: 'a', name: 'Ola', ftp: 200 }];
-    renderScreen();
-    expect(await screen.findByTestId('my-ftp-none')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Players' })).toHaveAttribute('href', '/players');
-  });
-
-  it('edits the FTP of the me player, rejecting values outside 50..600', async () => {
-    db.players = [
-      { id: 'a', name: 'Ola', ftp: 200 },
-      { id: 'b', name: 'Marek', ftp: 250, isMe: true },
-    ];
-    renderScreen();
-    const form = await screen.findByTestId('my-ftp');
-    const input = within(form).getByLabelText('FTP (W)');
-    expect(input).toHaveValue('250');
-    fireEvent.change(input, { target: { value: '20' } });
-    fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
-    expect(
-      await within(form).findByText('FTP must be a whole number from 50 to 600'),
-    ).toBeInTheDocument();
-    expect(db.players.find((p) => p.id === 'b')?.ftp).toBe(250);
-
-    fireEvent.change(input, { target: { value: '265' } });
-    fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
-    await waitFor(() => expect(db.players.find((p) => p.id === 'b')?.ftp).toBe(265));
-    expect(db.players.find((p) => p.id === 'a')?.ftp).toBe(200);
-    expect(await within(form).findByText('FTP saved')).toBeInTheDocument();
-  });
-});
-
-describe('FTP test guide', () => {
-  async function openGuide() {
-    renderScreen();
-    const guide = await screen.findByTestId('ftp-guide');
-    fireEvent.click(within(guide).getByRole('button', { name: /FTP test guide/ }));
-    return guide;
-  }
-
-  it('is collapsed until opened', async () => {
-    renderScreen();
-    const guide = await screen.findByTestId('ftp-guide');
-    const toggle = within(guide).getByRole('button', { name: /FTP test guide/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('explains each test with its formula and links the ramp test to its workout', async () => {
-    const guide = await openGuide();
-    const radios = within(guide).getAllByRole('radio');
-    expect(radios[0]).toHaveAccessibleName('20-minute test');
-    expect(radios[0]).toBeChecked();
-    expect(within(guide).getByTestId('ftp-recommended')).toHaveTextContent('don’t know your FTP');
-    expect(within(guide).getByTestId('ftp-recommended')).toHaveTextContent('8 out of 10');
-    expect(within(guide).getByText('FTP = 95% of the 20-minute average power')).toBeVisible();
-    expect(within(guide).getByTestId('ftp-test-start')).toHaveAttribute(
-      'href',
-      '/setup/ftp-test-20',
-    );
-    fireEvent.click(within(guide).getByRole('radio', { name: 'Ramp test' }));
-    expect(within(guide).queryByTestId('ftp-recommended')).not.toBeInTheDocument();
-    expect(within(guide).getByText('FTP = 75% of best 1-minute power')).toBeVisible();
-    expect(within(guide).getByTestId('ftp-test-start')).toHaveAttribute('href', '/setup/ramp-test');
-    fireEvent.click(within(guide).getByRole('radio', { name: '2 × 8-minute test' }));
-    expect(within(guide).getByText('FTP = 90% of the average of the two efforts')).toBeVisible();
-    expect(within(guide).getAllByRole('listitem')).toHaveLength(3);
-  });
-
-  it('computes the FTP and saves it to the me player', async () => {
-    db.players = [{ id: 'b', name: 'Marek', ftp: 250, isMe: true }];
-    const guide = await openGuide();
-    await screen.findByTestId('my-ftp');
-    fireEvent.click(within(guide).getByRole('radio', { name: 'Ramp test' }));
-    fireEvent.change(within(guide).getByLabelText('Best 1-minute power (W)'), {
-      target: { value: '320' },
-    });
-    expect(within(guide).getByTestId('ftp-result')).toHaveTextContent('Your FTP: 240 W');
-    fireEvent.click(within(guide).getByRole('button', { name: 'Save as my FTP' }));
-    await waitFor(() => expect(db.players[0]?.ftp).toBe(240));
-  });
-
-  it('averages the two 8-minute efforts', async () => {
-    const guide = await openGuide();
-    fireEvent.click(within(guide).getByRole('radio', { name: '2 × 8-minute test' }));
-    fireEvent.change(within(guide).getByLabelText('Effort 1 average power (W)'), {
-      target: { value: '270' },
-    });
-    fireEvent.change(within(guide).getByLabelText('Effort 2 average power (W)'), {
-      target: { value: '260' },
-    });
-    expect(within(guide).getByTestId('ftp-result')).toHaveTextContent('Your FTP: 239 W');
-  });
-
-  it('cannot save without a me player', async () => {
-    const guide = await openGuide();
-    await screen.findByTestId('my-ftp-none');
-    fireEvent.click(within(guide).getByRole('radio', { name: 'Ramp test' }));
-    fireEvent.change(within(guide).getByLabelText('Best 1-minute power (W)'), {
-      target: { value: '320' },
-    });
-    expect(within(guide).getByRole('button', { name: 'Save as my FTP' })).toBeDisabled();
-  });
 });
 
 describe('Training', () => {
-  it('saves sounds, coach and World quality', async () => {
+  it('saves sounds and coach (Sound and music) and World quality (Ride screen)', async () => {
     renderScreen();
-    const tr = await section('training');
-    fireEvent.click(within(tr).getByRole('switch', { name: 'Sounds' }));
+    const snd = await section('sound');
+    fireEvent.click(within(snd).getByRole('switch', { name: 'Sounds' }));
     await waitFor(() => expect(db.settings?.sounds).toBe(false));
-    fireEvent.click(within(tr).getByRole('switch', { name: 'Coach cues' }));
+    fireEvent.click(within(snd).getByRole('switch', { name: 'Coach cues' }));
     await waitFor(() => expect(db.settings?.coach).toBe(false));
+    const tr = await section('training');
     fireEvent.click(within(tr).getByRole('radio', { name: 'Low' }));
     await waitFor(() => expect(db.settings?.hyperrideQuality).toBe('low'));
     fireEvent.click(within(tr).getByRole('radio', { name: 'Automatic' }));

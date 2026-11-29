@@ -42,7 +42,8 @@ export function SpotifySearch({ onPick }: { onPick: (track: TrackRef) => void })
   if (!connected) {
     return (
       <small className={styles.caption} data-testid="spotify-search-hint">
-        {t('music.spotifyConnectHint')} <Link to="/settings">{t('music.spotifyOpenSettings')}</Link>
+        {t('music.spotifyConnectHint')}{' '}
+        <Link to="/settings?section=music">{t('music.spotifyOpenSettings')}</Link>
       </small>
     );
   }

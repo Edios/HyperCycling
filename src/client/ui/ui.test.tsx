@@ -156,7 +156,7 @@ describe('AppBar', () => {
     // The logo links home; its name is the wordmark once (the mark is decorative).
     expect(screen.getByRole('link', { name: 'HyperCycling' })).toHaveAttribute('href', '/');
     expect(screen.getByTestId('logo-mark')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('link', { name: 'Players' })).toHaveAttribute('href', '/players');
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
     const cog = screen.getByRole('link', { name: 'Settings' });
     expect(cog).toHaveAttribute('href', '/settings');
     expect(cog).toHaveAttribute('aria-current', 'page');

@@ -15,9 +15,7 @@ test('diagnostics: device card, performance test table and copy report', async (
   });
 
   // `diagMs` shortens each of the four steps; it is honoured in e2e builds only.
-  await page.goto('./#/settings?diagMs=600');
-  const nav = page.getByRole('navigation', { name: 'Settings sections' });
-  await nav.getByRole('button', { name: 'Diagnostics' }).click();
+  await page.goto('./#/settings?diagMs=600&section=diagnostics');
 
   const toggle = page.getByRole('switch', { name: 'Diagnostics mode' });
   await expect(toggle).not.toBeChecked();

@@ -199,7 +199,7 @@ export function ExperienceMusicCheck({
               {t('experience.check.useSpotify')}
             </Button>
           ) : (
-            <Link to="/settings" className={styles.link}>
+            <Link to="/settings?section=music" className={styles.link}>
               {t('experience.music.connect')}
             </Link>
           )}

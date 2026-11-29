@@ -58,19 +58,6 @@ export function TrainingSection() {
 
   return (
     <div className={styles.stack}>
-      <div className={styles.toggles}>
-        <Toggle
-          label={t('settings.training.sounds')}
-          checked={settings.sounds}
-          onChange={(sounds) => void save({ sounds })}
-        />
-        <Toggle
-          label={t('settings.training.coach')}
-          checked={settings.coach}
-          onChange={(coach) => void save({ coach })}
-        />
-      </div>
-
       <div className={styles.field}>
         <label htmlFor="effects-intensity" className={styles.fieldLabel}>
           {t('settings.training.effects')}

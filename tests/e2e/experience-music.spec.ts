@@ -82,7 +82,7 @@ test('matches the suggested songs to Spotify, approves them and keeps them', asy
   await expect(page.getByTestId('exp-music-match')).toHaveCount(0);
   await shot(page, 'experience-music-offline');
 
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=music');
   await page.getByLabel('Spotify Client ID').fill('e2eclientid');
   await page.getByTestId('spotify-connect').click();
   await expect(page.getByTestId('spotify-status')).toHaveAttribute('data-connected', 'true');

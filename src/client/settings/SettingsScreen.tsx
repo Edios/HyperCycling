@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashLine } from '../brand';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
@@ -11,7 +11,14 @@ import { EquipmentSection } from './EquipmentSection';
 import { GeneralSection } from './GeneralSection';
 import { MusicSection } from './MusicSection';
 import { SaveProvider } from './save';
-import { pickActiveSection } from './scroll-spy';
+import { SoundSection } from './SoundSection';
+import {
+  DEFAULT_SETTINGS_TAB,
+  SETTINGS_TABS,
+  tabForSection,
+  type SettingsBlockId,
+  type SettingsTabId,
+} from './tabs';
 import { TrainingSection } from './TrainingSection';
 import { ZonesSection } from './ZonesSection';
 import styles from './Settings.module.css';
@@ -68,119 +75,46 @@ export function SettingsSection({
   );
 }
 
-const SECTIONS: readonly {
-  id: string;
-  titleKey: MessageKey;
-  navKey: MessageKey;
-  body: ReactNode;
-  /** Rarely used: collapsed until opened (from its title, the nav or `?section=`). */
-  rare?: true;
-}[] = [
+const BLOCKS: Record<
+  SettingsBlockId,
   {
-    id: 'general',
-    titleKey: 'settings.general.title',
-    navKey: 'settings.nav.general',
-    body: <GeneralSection />,
-  },
-  {
-    id: 'equipment',
-    titleKey: 'settings.equipment.title',
-    navKey: 'settings.nav.equipment',
-    body: <EquipmentSection />,
-  },
-  {
-    id: 'training',
-    titleKey: 'settings.training.title',
-    navKey: 'settings.nav.training',
-    body: <TrainingSection />,
-  },
-  {
-    id: 'zones',
-    rare: true,
-    titleKey: 'settings.zones.title',
-    navKey: 'settings.nav.zones',
-    body: <ZonesSection />,
-  },
-  {
-    id: 'music',
-    titleKey: 'settings.music.title',
-    navKey: 'settings.nav.music',
-    body: <MusicSection />,
-  },
-  {
-    id: 'data',
-    rare: true,
-    titleKey: 'settings.data.title',
-    navKey: 'settings.nav.data',
-    body: <DataSection />,
-  },
-  {
-    id: 'diagnostics',
-    rare: true,
-    titleKey: 'diagnostics.title',
-    navKey: 'settings.nav.diagnostics',
-    body: <DiagnosticsSection />,
-  },
-  {
-    id: 'about',
-    rare: true,
-    titleKey: 'settings.about.title',
-    navKey: 'settings.nav.about',
-    body: <AboutSection />,
-  },
-];
+    titleKey: MessageKey;
+    body: ReactNode;
+    /** Rarely used: collapsed until opened (from its title or `?section=`). */
+    rare?: true;
+  }
+> = {
+  equipment: { titleKey: 'settings.equipment.title', body: <EquipmentSection /> },
+  sound: { titleKey: 'settings.sound.title', body: <SoundSection /> },
+  music: { titleKey: 'settings.music.title', body: <MusicSection /> },
+  training: { titleKey: 'settings.training.title', body: <TrainingSection /> },
+  zones: { titleKey: 'settings.zones.title', body: <ZonesSection />, rare: true },
+  general: { titleKey: 'settings.general.title', body: <GeneralSection /> },
+  data: { titleKey: 'settings.data.title', body: <DataSection /> },
+  about: { titleKey: 'settings.about.title', body: <AboutSection /> },
+  diagnostics: { titleKey: 'diagnostics.title', body: <DiagnosticsSection />, rare: true },
+};
 
-/** The section the reader is in, for the nav highlight (scroll position, see scroll-spy). */
-function useActiveSection(ready: boolean): [string, (id: string) => void] {
-  const [active, setActive] = useState(SECTIONS[0]?.id ?? 'general');
-  const lockUntil = useRef(0);
-  useEffect(() => {
-    if (!ready) return undefined;
-    const update = (): void => {
-      // Right after a nav click the smooth scroll passes other sections: keep the clicked one.
-      if (Date.now() < lockUntil.current) return;
-      const tops = SECTIONS.flatMap((s) => {
-        const el = document.getElementById(`settings-section-${s.id}`);
-        return el ? [{ id: s.id, top: el.getBoundingClientRect().top }] : [];
-      });
-      const atBottom =
-        window.scrollY > 0 &&
-        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      const id = pickActiveSection(tops, window.innerHeight, atBottom);
-      if (id) setActive(id);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [ready]);
-  const choose = useCallback((id: string) => {
-    lockUntil.current = Date.now() + 800;
-    setActive(id);
-  }, []);
-  return [active, choose];
-}
-
-/** Route /settings: a section list beside (or above) the sections; every control saves at once. */
+/**
+ * Route /settings: how the app works. A list of sections (beside the content on a PC, a row of
+ * chips on a phone) and one section at a time; every control saves at once. `?section=` picks the
+ * section: a tab id or the id of a block inside it (old links such as `equipment` or `zones`).
+ */
 export function SettingsScreen() {
   const t = useT();
   const { loaded } = useSettings();
-  const [active, setActive] = useActiveSection(loaded);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const wanted = params.get('section');
+  const tabId = tabForSection(wanted) ?? DEFAULT_SETTINGS_TAB;
+  const tab = SETTINGS_TABS.find((x) => x.id === tabId) ?? SETTINGS_TABS[0]!;
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(wanted ? [wanted] : []));
-  // A new `?section=` (a link from another screen while this one is open) opens that section too:
+  // A new `?section=` (a link from another screen while this one is open) opens that block too:
   // adjusted while rendering, not in an effect.
   const [seenWanted, setSeenWanted] = useState(wanted);
   if (wanted !== seenWanted) {
     setSeenWanted(wanted);
     if (wanted && !opened.has(wanted)) setOpened(new Set(opened).add(wanted));
   }
-  const open = (id: string): void =>
-    setOpened((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const toggle = (id: string): void =>
     setOpened((prev) => {
       const next = new Set(prev);
@@ -188,31 +122,41 @@ export function SettingsScreen() {
       return next;
     });
   useEffect(() => {
-    if (!loaded || !wanted) return;
+    if (!loaded || !wanted || wanted === tabId) return;
     document.getElementById(`settings-section-${wanted}`)?.scrollIntoView?.({ block: 'start' });
-  }, [loaded, wanted]);
-  const goTo = (id: string): void => {
-    setActive(id);
-    open(id);
-    document.getElementById(`settings-section-${id}`)?.scrollIntoView?.({ block: 'start' });
+  }, [loaded, wanted, tabId]);
+  const choose = (id: SettingsTabId): void => {
+    const next = new URLSearchParams(params);
+    next.set('section', id);
+    // Other one-shot parameters (e.g. `test=trainer`) belong to the section that asked for them.
+    next.delete('test');
+    setParams(next, { replace: true });
   };
   return (
     <div data-testid="settings-screen">
       <main className={styles.main}>
         <h1 className={styles.title}>{t('settings.title')}</h1>
+        <p className={styles.lead} data-testid="settings-profile-hint">
+          {t('settings.profileHintBefore')}{' '}
+          <Link to="/profile" className={styles.link}>
+            {t('settings.profileHintLink')}
+          </Link>
+          {t('settings.profileHintAfter')}
+        </p>
         <DashLine />
         <div className={styles.layout}>
           <nav className={styles.nav} aria-label={t('settings.sections')}>
             <ul>
-              {SECTIONS.map((s) => (
-                <li key={s.id}>
+              {SETTINGS_TABS.map((x) => (
+                <li key={x.id}>
                   <button
                     type="button"
-                    className={`${styles.navItem} ${active === s.id ? styles.navOn : ''}`}
-                    aria-current={active === s.id ? 'true' : undefined}
-                    onClick={() => goTo(s.id)}
+                    data-testid={`settings-tab-${x.id}`}
+                    className={`${styles.navItem} ${x.id === tabId ? styles.navOn : ''}`}
+                    aria-current={x.id === tabId ? 'true' : undefined}
+                    onClick={() => choose(x.id)}
                   >
-                    {t(s.navKey)}
+                    {t(x.labelKey)}
                   </button>
                 </li>
               ))}
@@ -226,16 +170,19 @@ export function SettingsScreen() {
                 </p>
               )}
               {loaded &&
-                SECTIONS.map((s) => (
-                  <SettingsSection
-                    key={s.id}
-                    id={s.id}
-                    titleKey={s.titleKey}
-                    {...(s.rare ? { open: opened.has(s.id), onToggle: () => toggle(s.id) } : {})}
-                  >
-                    {s.body}
-                  </SettingsSection>
-                ))}
+                tab.blocks.map((id) => {
+                  const block = BLOCKS[id];
+                  return (
+                    <SettingsSection
+                      key={id}
+                      id={id}
+                      titleKey={block.titleKey}
+                      {...(block.rare ? { open: opened.has(id), onToggle: () => toggle(id) } : {})}
+                    >
+                      {block.body}
+                    </SettingsSection>
+                  );
+                })}
             </div>
           </SaveProvider>
         </div>

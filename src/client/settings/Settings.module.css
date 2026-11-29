@@ -314,8 +314,7 @@
   .nav {
     position: static;
   }
-  /* Phone and tablet: the same tabs as on a PC, laid in one row that scrolls sideways, the
-     active one underlined (audit N-10), instead of wrapped chips. */
+  /* Phone and tablet: the sections as a row of chips that scrolls sideways (redesign v3). */
   .nav {
     margin: 0 -1rem;
     overflow-x: auto;
@@ -323,25 +322,29 @@
   }
   .nav ul {
     flex-direction: row;
-    gap: 0;
-    padding: 0 1rem;
+    gap: 0.5rem;
+    padding: 0 1rem 0.25rem;
     border-left: 0;
-    border-bottom: 1px solid var(--line);
     width: max-content;
     min-width: 100%;
   }
   .navItem {
     width: auto;
     min-height: max(44px, 2.75rem);
-    margin: 0 0 -1px;
-    padding: 0 0.875rem;
-    border-left: 0;
-    border-bottom: 3px solid transparent;
+    margin: 0;
+    padding: 0 1rem;
+    border: 1px solid var(--line2);
+    border-radius: 999px;
     white-space: nowrap;
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
+  }
+  .navItem:focus-visible {
+    outline-offset: 2px;
   }
   .navOn {
-    border-bottom-color: var(--act);
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
   }
 }
 

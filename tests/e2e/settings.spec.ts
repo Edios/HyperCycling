@@ -20,7 +20,7 @@ test('settings: language switch applies at once, on other screens and after relo
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=general');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
@@ -29,29 +29,30 @@ test('settings: language switch applies at once, on other screens and after relo
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
 
   // Another screen is in Polish too.
-  await page.getByRole('link', { name: /Gracze/ }).click();
-  await expect(page.getByRole('heading', { name: 'Gracze' })).toBeVisible();
+  await page.getByRole('link', { name: 'Profil', exact: true }).first().click();
+  const lead = page.getByText('Kim jesteś. Jak działa aplikacja: w Ustawieniach.');
+  await expect(lead).toBeVisible();
 
   // And it is remembered.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Gracze' })).toBeVisible();
+  await expect(lead).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
 
   // Back to English, so later tests start from the default.
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=general');
   await page.getByRole('radio', { name: 'English' }).check({ force: true });
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('settings: the FTP calculator saves the result as my FTP', async ({ page }) => {
+test('profile: the FTP calculator saves the result as my FTP', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   const name = `Rider-${Date.now()}`;
   await addMe(page, name, '200');
 
-  await page.goto('./#/settings');
-  await expect(page.getByTestId('my-ftp').getByLabel('FTP (W)', { exact: true })).toHaveValue(
+  await page.goto('./#/profile');
+  await expect(page.getByTestId('my-data').getByLabel('FTP (W)', { exact: true })).toHaveValue(
     '200',
   );
 
@@ -60,7 +61,7 @@ test('settings: the FTP calculator saves the result as my FTP', async ({ page })
   await page.getByLabel('20-minute average power (W)').fill('300');
   await expect(page.getByTestId('ftp-result')).toHaveText('Your FTP: 285 W');
   await page.getByRole('button', { name: 'Save as my FTP' }).click();
-  await expect(page.getByTestId('my-ftp').getByLabel('FTP (W)', { exact: true })).toHaveValue(
+  await expect(page.getByTestId('my-data').getByLabel('FTP (W)', { exact: true })).toHaveValue(
     '285',
   );
 
@@ -90,7 +91,7 @@ test('settings: zones reject a non-increasing table and keep valid edits after a
 });
 
 test('settings: the default background is preselected on the setup screen', async ({ page }) => {
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=training');
   await page.getByTestId('settings-training').getByRole('radio', { name: 'World' }).check({
     force: true,
   });
@@ -103,7 +104,7 @@ test('settings: the default background is preselected on the setup screen', asyn
   await expect(page.getByRole('radio', { name: 'Corners', checked: true })).toBeVisible();
 
   // Put Basic back for the other tests.
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=training');
   await page.getByTestId('settings-training').getByRole('radio', { name: 'Basic' }).check({
     force: true,
   });
