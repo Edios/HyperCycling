@@ -13,6 +13,7 @@ import {
   useSessionStore,
 } from './session-store';
 import { TrainingScreen } from './TrainingScreen';
+import { RIDE_ORIGIN_KEY } from './ride-origin';
 
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
@@ -106,7 +107,8 @@ describe('browser Back during a ride (QA F8)', () => {
     expect(useSessionStore.getState().state.status).toBe('running');
   });
 
-  it('Leave without saving goes home after Back', async () => {
+  it('Leave without saving goes back to the tab it came from (Start) after Back', async () => {
+    sessionStorage.setItem(RIDE_ORIGIN_KEY, '/');
     load();
     const router = await renderAt();
     startRide();
@@ -115,6 +117,7 @@ describe('browser Back during a ride (QA F8)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
+    sessionStorage.removeItem(RIDE_ORIGIN_KEY);
   });
 
   it('does not block before the ride has started', async () => {

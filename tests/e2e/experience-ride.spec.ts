@@ -58,9 +58,9 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   await expect(chapters).toContainText('7 of 7');
   await expect(chapters.locator('li')).toHaveCount(7);
 
-  // Ride again returns to the same Experience's setup
+  // Ride again: the same Experience and settings, straight into the countdown
   await page.getByRole('button', { name: 'Ride again' }).click();
-  await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
+  await page.clock.runFor(100); // the start is deferred a tick
+  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'countdown');
   expect(errors).toEqual([]);
 });

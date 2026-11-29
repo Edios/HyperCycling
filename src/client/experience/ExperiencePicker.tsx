@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { experienceText, type Experience } from '../../domain/experience';
 import { flattenWorkout } from '../../domain/segments';
 import type { Workout } from '../../domain/workout';
@@ -27,6 +27,7 @@ import {
   type SoonScenario,
 } from './model';
 import { useSongsLabel } from './useSongsLabel';
+import { useDoneToday } from '../select/done-today';
 import styles from './ExperiencePicker.module.css';
 
 export function experienceSetupUrl(e: Experience): string {
@@ -69,8 +70,21 @@ export function ExperiencePicker() {
   const filters = useMemo(() => catalogFilters(items), [items]);
   const featured = useMemo(() => featuredExperience(builtinExperiences), []);
   const [filter, setFilter] = useState<CatalogFilter>('all');
-  const [selectedId, setSelectedId] = useState<string | undefined>(featured?.id);
+  // A link or shortcut to a scenario (`/experiences?e=<id>`) opens its details; nothing starts.
+  const [params] = useSearchParams();
+  const linkedId = params.get('e');
+  const [selectedId, setSelectedId] = useState<string | undefined>(() => linkedId ?? featured?.id);
+  // A new link while the tab is open selects that scenario too.
+  const [seenLink, setSeenLink] = useState(linkedId);
+  if (linkedId !== seenLink) {
+    setSeenLink(linkedId);
+    if (linkedId !== null) setSelectedId(linkedId);
+  }
   const detailsRef = useRef<HTMLElement>(null);
+  // A linked scenario: its details are what the rider came for.
+  useEffect(() => {
+    if (linkedId !== null) detailsRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [linkedId]);
 
   const visible = items.filter((i) => matchesFilter(i, filter));
   const selected = items.find((i) => itemId(i) === selectedId) ?? items[0];
@@ -246,11 +260,20 @@ function RideDetails({ e }: { e: Experience }) {
   const rows = workout ? scenarioRows(workout, e, settings.effortTable) : [];
   const range = workout ? effortRange(workout, settings.effortTable) : undefined;
   const title = experienceText(e, lang).title;
+  const doneToday = useDoneToday().has(e.workoutRef.id);
   const summary = `${e.lengthMin} ${t('common.min')}${range ? ` · ${songsLabel(rows.length)} · ${t('experience.peak', { n: range.max })}` : ''}`;
 
   return (
     <>
-      <p className={styles.eyebrow}>{t('experience.selected', { title })}</p>
+      <p className={styles.eyebrow}>
+        {t('experience.selected', { title })}
+        {doneToday && (
+          <span className={styles.done} data-testid="done-today">
+            {' '}
+            ✓ {t('home.doneToday')}
+          </span>
+        )}
+      </p>
       <details className={styles.acc} data-testid="experience-details">
         <summary>
           <span className={styles.accMain}>

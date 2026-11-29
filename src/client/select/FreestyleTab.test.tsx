@@ -34,9 +34,9 @@ function Where() {
   return <div data-testid="at">{useLocation().pathname}</div>;
 }
 
-function renderTab() {
+function renderTab(entry = '/freestyle') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <FreestyleTab />
       <Where />
     </MemoryRouter>,
@@ -46,6 +46,13 @@ function renderTab() {
 const cards = () => screen.getAllByTestId('workout-card');
 
 describe('FreestyleTab', () => {
+  it('a link to a workout (?w=) opens its preview and starts nothing', async () => {
+    renderTab('/freestyle?w=demo-mixed');
+    const preview = await screen.findByTestId('workout-preview');
+    expect(within(preview).getByRole('heading', { level: 2 })).toHaveTextContent('Demo mix');
+    expect(screen.getByTestId('at')).toHaveTextContent('/freestyle');
+  });
+
   it('nudges toward an easier day after a recent hard ride (R4b)', async () => {
     const hard = builtinWorkouts.find((w) => w.tags.includes('vo2')) as Workout;
     logs.list = [

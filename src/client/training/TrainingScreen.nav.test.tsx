@@ -14,6 +14,7 @@ import {
   useSessionStore,
 } from './session-store';
 import { TrainingScreen } from './TrainingScreen';
+import { RIDE_ORIGIN_KEY } from './ride-origin';
 
 let stored: Settings | undefined;
 const puts = vi.hoisted(() => [] as Settings[]);
@@ -147,7 +148,8 @@ describe('exit dialog', () => {
     expect(useSessionStore.getState().state.status).toBe('running');
   });
 
-  it('Leave without saving goes home, drops the session and stores no result', async () => {
+  it('Leave without saving goes back to the tab it came from (Start), drops the session and stores no result', async () => {
+    sessionStorage.setItem(RIDE_ORIGIN_KEY, '/');
     load();
     await renderScreen();
     key('Space');
@@ -158,6 +160,7 @@ describe('exit dialog', () => {
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
     expect(useSessionStore.getState().runtime).toBeUndefined();
     expect(useLastResult.getState().result).toBeUndefined();
+    sessionStorage.removeItem(RIDE_ORIGIN_KEY);
   });
 
   it('Tab cycles through the three buttons', async () => {

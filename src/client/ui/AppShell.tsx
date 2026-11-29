@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { rememberTab, touchLastTab } from '../home/launch';
 import { useT } from '../i18n';
+import { originStore, rememberOrigin } from '../training/ride-origin';
 import { AppBar } from './AppBar';
 import styles from './AppShell.module.css';
 import { Icon } from './Icon';
@@ -16,6 +17,8 @@ export function AppShell() {
   const { pathname } = useLocation();
   const current = activeTab(pathname);
   useRememberTab(current);
+  // The tab a ride starts from: "Done" on its summary comes back here (training/ride-origin.ts).
+  useEffect(() => rememberOrigin(originStore(), pathname), [pathname]);
   return (
     <div className={styles.frame} data-testid="app-frame">
       <AppBar />

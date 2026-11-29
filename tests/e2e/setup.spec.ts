@@ -163,7 +163,7 @@ test('plan ride to the summary counts toward the plan; the Plan tab shows it don
   await expect(page.getByRole('switch', { name: 'Count toward plan' })).toBeChecked();
   await expect(page.getByTestId('count-detail')).toContainText('week 1 · Progress');
 
-  await page.getByRole('button', { name: 'Back to plan' }).click();
+  await page.getByRole('button', { name: 'Done · back to Plan' }).click();
   await expect(page.getByTestId('week-1-progres')).toHaveAttribute('data-status', 'done');
   expect(errors).toEqual([]);
 

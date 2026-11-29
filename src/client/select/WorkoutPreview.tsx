@@ -14,6 +14,7 @@ import { Modal } from '../ui/Modal';
 import { ProfileChart } from '../ui/ProfileChart';
 import { difficultyOf, minutesOf, musicHintsOf, primaryTag, tagKey } from './model';
 import { DifficultyTicks } from './WorkoutList';
+import { useDoneToday } from './done-today';
 import styles from './WorkoutPreview.module.css';
 
 const ICON = {
@@ -45,6 +46,7 @@ export function WorkoutPreview({
     [workout, settings],
   );
   const minutes = minutesOf(workout);
+  const doneToday = useDoneToday().has(workout.id);
   const hints = musicHintsOf(workout);
   const duplicate = async (): Promise<void> => {
     setBusy(true);
@@ -78,6 +80,11 @@ export function WorkoutPreview({
         </span>
         <span>{t(tagKey(primaryTag(workout)))}</span>
         <DifficultyTicks value={difficultyOf(segments)} />
+        {doneToday && (
+          <span className={styles.done} data-testid="done-today">
+            ✓ {t('home.doneToday')}
+          </span>
+        )}
       </div>
       <div className={styles.big}>
         <ProfileChart segments={segments} height="100%" thick />
