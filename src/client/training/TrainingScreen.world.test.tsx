@@ -163,16 +163,15 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
   });
 
-  it('H cycles Cockpit, Column, Focus and Classic', async () => {
+  it('H cycles Cockpit, Column and Classic', async () => {
     load('cockpit');
     await renderScreen();
     const seen: string[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      const focus = screen.queryByTestId('focus-layer') !== null;
-      seen.push(focus ? 'focus' : (screen.getByTestId(/^layout-/).dataset['layout'] ?? ''));
+    for (let i = 0; i < 3; i += 1) {
+      seen.push(screen.getByTestId(/^layout-/).dataset['layout'] ?? '');
       key('KeyH');
     }
-    expect(seen).toEqual(['cockpit', 'column', 'focus', 'classic']);
+    expect(seen).toEqual(['cockpit', 'column', 'classic']);
     expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
   });
 
@@ -183,18 +182,11 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('layout-cockpit')).toHaveAttribute('data-material', 'glass');
   });
 
-  it('Focus over a background keeps a glass badge for its rest state', async () => {
+  it('a stored Focus layout opens the World default (Focus is a setting since R10)', async () => {
     load('focus');
     await renderScreen();
-    expect(screen.getByTestId('focus-badge')).toHaveAttribute('data-active', 'false');
-    expect(screen.queryByTestId('focus-rest')).toBeNull();
-  });
-
-  it('Focus keeps its HUD visible before the ride starts', async () => {
-    load('focus');
-    await renderScreen();
-    expect(screen.getByTestId('focus-layer')).toHaveAttribute('data-hud-visible', 'true');
-    expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
+    expect(screen.queryByTestId('focus-layer')).toBeNull();
   });
 
   it('H keeps the group in every layout', async () => {
@@ -202,9 +194,6 @@ describe('overlay layouts', () => {
     await renderScreen();
     key('KeyH');
     expect(screen.getByTestId('layout-column')).toBeInTheDocument();
-    expect(screen.getByTestId('players-list')).toBeInTheDocument();
-    key('KeyH');
-    expect(screen.getByTestId('focus-layer')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
     key('KeyH');
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();
@@ -268,8 +257,8 @@ describe('overlay layout rules', () => {
   it('maps stored huds and cycles through every layout', () => {
     expect(layoutKindOf('solo', 'hyperride')).toBe('cockpit');
     expect(layoutKindOf('cockpit', 'hyperride')).toBe('cockpit');
-    expect(nextLayout('column', 'hyperride')).toBe('focus');
-    expect(nextLayout('focus', 'hyperride')).toBe('classic');
+    expect(nextLayout('column', 'hyperride')).toBe('classic');
+    expect(nextLayout('classic', 'hyperride')).toBe('cockpit');
   });
 });
 

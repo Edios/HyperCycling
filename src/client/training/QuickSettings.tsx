@@ -43,6 +43,9 @@ export interface QuickSettingsProps {
   onWorld(w: WorldSettingId): void;
   onSounds(on: boolean): void;
   onCoach(on: boolean): void;
+  /** Focus mode (R10): a saved setting, also in Settings -> Ride screen. */
+  focus?: boolean;
+  onFocus?: (on: boolean) => void;
   onClose(): void;
 }
 
@@ -66,6 +69,19 @@ export function QuickSettings(p: QuickSettingsProps) {
     first?.focus();
   }, []);
   const backgrounds: Background[] = ['basic', 'hyperride', 'youtube'];
+  // Focus (R10), in both menus.
+  const screen = (
+    <>
+      {p.onFocus && (
+        <>
+          <Toggle label={t('hudFocus.label')} checked={p.focus ?? false} onChange={p.onFocus} />
+          <p className={styles.hint} data-testid="quick-focus-hint">
+            {t('hudFocus.hint')}
+          </p>
+        </>
+      )}
+    </>
+  );
   const player = p.onMusicPlayer ? (
     <>
       <Toggle
@@ -108,6 +124,7 @@ export function QuickSettings(p: QuickSettingsProps) {
           options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
           onChange={p.onLayout}
         />
+        {screen}
         <Toggle
           label={t('experience.lite')}
           checked={p.background === 'basic'}
@@ -177,6 +194,7 @@ export function QuickSettings(p: QuickSettingsProps) {
         options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
         onChange={p.onLayout}
       />
+      {screen}
       <Toggle
         label={t('setup.riders')}
         checked={p.riders}

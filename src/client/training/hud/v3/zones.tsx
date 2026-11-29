@@ -26,6 +26,11 @@ const COMMAND_KEYS: Record<ResistanceCommand, MessageKey> = {
 
 const dash = '—';
 
+/** A zone's size from "Dostosuj ekran" (S 0.82, M 1, L 1.2): its own --k for type and ring. */
+function kStyle(k: number): CSSProperties {
+  return { '--k': k } as CSSProperties;
+}
+
 function level(effort: number): EffortLevel {
   return Math.min(10, Math.max(1, Math.round(Number.isFinite(effort) ? effort : 1))) as EffortLevel;
 }
@@ -43,6 +48,8 @@ export interface PowerZoneProps {
   knobCommand: boolean;
   motion: boolean;
   glass: boolean;
+  /** Size scale (Dostosuj ekran / Focus). */
+  k?: number;
 }
 
 /**
@@ -59,6 +66,7 @@ export function PowerZone({
   knobCommand,
   motion,
   glass,
+  k = 1,
 }: PowerZoneProps) {
   const t = useT();
   const [showPct, setShowPct] = useState(false);
@@ -86,6 +94,7 @@ export function PowerZone({
     <div
       className={`${styles.pn} ${styles.zoned} ${styles.zPower}`}
       data-zone="power"
+      style={kStyle(k)}
       data-g="W"
       data-testid="effort-group"
       data-trainer={trainer ? 'true' : undefined}
@@ -219,6 +228,7 @@ export interface CadenceZoneProps {
   /** The bike does not measure cadence: the number is the plan's target. */
   isTarget: boolean;
   live?: LiveMeasures;
+  k?: number;
 }
 
 /** Whether the cadence zone has anything to show. */
@@ -230,7 +240,7 @@ export function hasCadence(rpm: number | undefined, shown: boolean, live?: LiveM
  * Zone 1, cadence: the chainring icon in the zone colour (amber / red when the legs are off the
  * target), the live rpm and the same range bar as the power. Without a sensor: the plan's target.
  */
-export function CadenceZone({ rpm, isTarget, live }: CadenceZoneProps) {
+export function CadenceZone({ rpm, isTarget, live, k = 1 }: CadenceZoneProps) {
   const t = useT();
   const c = live?.cadence;
   const value = c ? c.rpm : rpm === undefined ? null : Math.round(rpm);
@@ -252,6 +262,7 @@ export function CadenceZone({ rpm, isTarget, live }: CadenceZoneProps) {
     <div
       className={`${styles.pn} ${styles.zMetric}`}
       data-zone="cadence"
+      style={kStyle(k)}
       data-g="M"
       data-testid="rpm-value"
       data-state={state ?? undefined}
@@ -293,10 +304,10 @@ const HR_COLORS: Record<number, string> = {
 };
 
 /** Zone 1, heart rate (with a strap only): the heart in the zone's colour and the five zones. */
-export function HeartZone({ hr }: { hr: NonNullable<LiveMeasures['hr']> }) {
+export function HeartZone({ hr, k = 1 }: { hr: NonNullable<LiveMeasures['hr']>; k?: number }) {
   const t = useT();
   const { bpm, zone, noContact } = hr;
-  const style = { '--hz': zone ? HR_COLORS[zone] : '#8a95aa' } as CSSProperties;
+  const style = { '--hz': zone ? HR_COLORS[zone] : '#8a95aa', '--k': k } as CSSProperties;
   return (
     <div
       className={`${styles.pn} ${styles.zMetric}`}
@@ -338,7 +349,7 @@ export function HeartZone({ hr }: { hr: NonNullable<LiveMeasures['hr']> }) {
 /* ------------------------------------------------------------------ 2 · next block */
 
 /** Zone 2: what comes next - effort, rpm, length and position - and when. */
-export function NextZone({ next, inSec }: { next?: Segment; inSec: number }) {
+export function NextZone({ next, inSec, k = 1 }: { next?: Segment; inSec: number; k?: number }) {
   const t = useT();
   const nl = next ? level(next.effortStart) : undefined;
   const row = nl ? effortRow(nl) : undefined;
@@ -346,6 +357,7 @@ export function NextZone({ next, inSec }: { next?: Segment; inSec: number }) {
     <div
       className={`${styles.pn} ${styles.zNext}`}
       data-zone="next"
+      style={kStyle(k)}
       data-testid="next-block"
       data-effort={next?.effortStart}
       data-finish={next ? undefined : true}
@@ -405,10 +417,12 @@ export function TimeZone({
   view,
   layout,
   reducedMotion,
+  k = 1,
 }: {
   view: TrainingView;
   layout: HudV3Layout;
   reducedMotion: boolean;
+  k?: number;
 }) {
   const t = useT();
   const pulsing = view.pulse && !reducedMotion;
@@ -424,6 +438,7 @@ export function TimeZone({
     <div
       className={`${styles.pn} ${styles.zTime}`}
       data-zone="time"
+      style={kStyle(k)}
       data-g="C"
       data-testid="block-timer"
       data-pulse={pulsing}
@@ -474,19 +489,26 @@ export function RidersZone({
   effort,
   showsWatts,
   row = false,
+  dim = false,
+  k = 1,
 }: {
   players: readonly Player[];
   ftpPct: number;
   effort: number;
   showsWatts: boolean;
-  /** One line (phone portrait) instead of a list. */
+  /** One line (phone portrait, Focus) instead of a list. */
   row?: boolean;
+  /** Focus: in the background, smaller and dimmed, still readable. */
+  dim?: boolean;
+  k?: number;
 }) {
   const t = useT();
   return (
     <div
-      className={`${styles.pn} ${styles.zRiders}${row ? ` ${styles.ridersRow}` : ''}`}
+      className={`${styles.pn} ${styles.zRiders}${row ? ` ${styles.ridersRow}` : ''}${dim ? ` ${styles.ridersDim}` : ''}`}
       data-zone="riders"
+      data-dim={dim || undefined}
+      style={kStyle(k)}
       data-g="R"
       data-testid="players-list"
     >

@@ -283,3 +283,58 @@ describe('HudV3 layouts', () => {
     expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-material', 'solid');
   });
 });
+
+describe('HudV3 Focus mode (R10)', () => {
+  it('keeps only the ring with power, the clock, the axis and the coach, bigger (one rider)', () => {
+    renderHud({
+      focus: true,
+      trainer: trainer(),
+      live: sensors,
+      players: [riders[0]!],
+      withPlayers: true,
+    });
+    expect(screen.getByTestId('layout-solo')).toHaveAttribute('data-focus', 'true');
+    expect(screen.getByTestId('effort-group').style.getPropertyValue('--k')).toBe('1.15');
+    expect(screen.getByTestId('block-timer').style.getPropertyValue('--k')).toBe('1.12');
+    expect(screen.getByTestId('power-axis')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline')).toBeInTheDocument();
+    expect(screen.getByTestId('coach-slot')).toBeInTheDocument();
+    // A single rider: nothing extra.
+    for (const id of ['rpm-value', 'hr-zone-panel', 'next-block', 'players-list']) {
+      expect(screen.queryByTestId(id), id).toBeNull();
+    }
+  });
+
+  // Owner (R10 addition): a group ride keeps who rides and their target watts in Focus, dimmed
+  // and compact, in a place of its own (never over the ring, the clock or the coach).
+  it.each<HudV3Layout>(['portrait', 'classic', 'cockpit', 'column'])(
+    '%s: a group ride keeps a dimmed, compact riders list with who and the target watts',
+    (layout) => {
+      renderHud({ layout, focus: true, players: riders, withPlayers: true });
+      const list = screen.getByTestId('players-list');
+      expect(list).toHaveAttribute('data-dim', 'true');
+      expect(list.style.getPropertyValue('--k')).toBe('0.8');
+      expect(list).toHaveTextContent('Ania');
+      expect(list).toHaveTextContent('140 W');
+      expect(list).toHaveTextContent('Tomek');
+      expect(list).toHaveTextContent('210 W');
+      // Its own slot: not inside the ring zone, the clock zone or the coach slot.
+      for (const id of ['effort-group', 'block-timer', 'coach-slot']) {
+        expect(screen.getByTestId(id).contains(list), id).toBe(false);
+      }
+      for (const id of ['rpm-value', 'next-block']) {
+        expect(screen.queryByTestId(id), id).toBeNull();
+      }
+    },
+  );
+
+  it('the riders switch off (G) hides the dimmed list too', () => {
+    renderHud({ focus: true, players: riders, withPlayers: false });
+    expect(screen.queryByTestId('players-list')).toBeNull();
+  });
+
+  it('outside Focus the group list is the regular one', () => {
+    renderHud({ players: riders, withPlayers: true });
+    expect(screen.getByTestId('players-list')).not.toHaveAttribute('data-dim');
+  });
+});

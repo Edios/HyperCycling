@@ -81,9 +81,9 @@ for (const [name, size] of [
     // No riders switch, no layout tiles that wrap: one list for the layout.
     await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
     const layout = page.getByRole('combobox', { name: 'Screen layout' });
-    await expect(layout.locator('option')).toHaveCount(4);
-    await layout.selectOption('focus');
-    await expect(layout).toHaveValue('focus');
+    await expect(layout.locator('option')).toHaveCount(3);
+    await layout.selectOption('column');
+    await expect(layout).toHaveValue('column');
 
     // "?" explains in place and closes with Escape.
     const help = page.getByRole('button', { name: 'Help: Screen layout' });

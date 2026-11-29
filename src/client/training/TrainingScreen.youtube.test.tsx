@@ -174,8 +174,6 @@ describe('YouTube background in the training screen', () => {
     load('https://youtu.be/dQw4w9WgXcQ');
     await renderScreen();
     act(() => void fireEvent.keyDown(window, { code: 'KeyH', key: 'h' }));
-    expect(screen.getByTestId('focus-layer')).toBeInTheDocument();
-    act(() => void fireEvent.keyDown(window, { code: 'KeyH', key: 'h' }));
     expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
   });
 });

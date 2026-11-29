@@ -298,33 +298,3 @@
     font-size: 4vw;
   }
 }
-
-/* Corner layouts on the plain background: the 7% tint of the root plus the 8px bar on top. */
-.zoneBackdrop {
-  position: absolute;
-  inset: 0;
-}
-
-.zoneBackdrop::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 8px;
-  background: var(--zone);
-}
-
-/*
- * Focus: the HUD layer comes and goes. The fade durations are set inline from hud/motion.ts
- * (180 ms in, 700 ms out, 0 with reduced motion or Effects off); only opacity moves.
- */
-.focusLayer {
-  transition-property: opacity, visibility;
-  transition-timing-function: ease-out, linear;
-}
-
-.focusHidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1), linear;
-}

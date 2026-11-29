@@ -59,10 +59,9 @@ describe('ridersHintKey / ridersAvailable', () => {
     expect(ridersHintKey('classic', false)).toBe('setup.ridersHint.none');
     expect(ridersAvailable('classic', false)).toBe(false);
     expect(ridersHintKey('classic', true)).toBeUndefined();
-    expect(ridersAvailable('focus', true)).toBe(true);
   });
   it('every HUD v3 layout has room for the riders; only the retired Minimal had none', () => {
-    for (const kind of ['classic', 'cockpit', 'column', 'focus'] as const) {
+    for (const kind of ['classic', 'cockpit', 'column'] as const) {
       expect(ridersHintKey(kind, true)).toBeUndefined();
       expect(ridersAvailable(kind, true)).toBe(true);
     }
@@ -71,13 +70,12 @@ describe('ridersHintKey / ridersAvailable', () => {
 });
 
 describe('layoutOptions', () => {
-  it('every background offers Classic, Cockpit, Column (and Focus until R10)', () => {
+  it('every background offers Classic, Cockpit and Column (Focus is a setting since R10)', () => {
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
       expect(layoutOptions(bg).map((o) => o.value)).toEqual([
         'classic',
         'cockpit',
         'column',
-        'focus',
       ]);
     }
   });
@@ -93,7 +91,7 @@ describe('effectiveHud', () => {
 
   it('keeps every offered layout on every background, with or without riders', () => {
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
-      for (const hud of ['column', 'cockpit', 'focus'] as const) {
+      for (const hud of ['column', 'cockpit'] as const) {
         expect(effectiveHud(bg, hud, true)).toBe(hud);
         expect(effectiveHud(bg, hud, false)).toBe(hud);
       }
@@ -123,10 +121,10 @@ describe('buildConfig', () => {
 
   it('records a switched-off riders panel on an overlay layout', () => {
     const cfg = buildConfig(
-      { background: 'hyperride', hud: 'focus', playerIds: ['a'], music: false, showRiders: false },
+      { background: 'hyperride', hud: 'column', playerIds: ['a'], music: false, showRiders: false },
       false,
     );
-    expect(cfg).toMatchObject({ hud: 'focus', showRiders: false });
+    expect(cfg).toMatchObject({ hud: 'column', showRiders: false });
   });
 });
 
@@ -215,8 +213,8 @@ describe('initialSetup: what the screen opens with, from older saved rides', () 
   });
 
   it('an Experience keeps a saved overlay layout and drops one it does not offer (tiled Classic)', () => {
-    expect(initialSetup(ride({ background: 'hyperride', hud: 'focus' }), defaults, true).hud).toBe(
-      'focus',
+    expect(initialSetup(ride({ background: 'hyperride', hud: 'column' }), defaults, true).hud).toBe(
+      'column',
     );
     // Solo / Players are the stored forms of the tiled Classic layout, which has no place there
     expect(initialSetup(ride({ hud: 'solo' }), defaults, true).hud).toBeUndefined();

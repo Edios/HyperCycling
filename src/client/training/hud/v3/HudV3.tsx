@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { targetWatts } from '../../../../domain/effort';
 import { Timeline } from '../Timeline';
 import type { AxisMode, GhostPoint } from '../axis';
@@ -27,7 +27,16 @@ export interface HudV3Props extends BasicLayoutProps {
   ghost?: readonly GhostPoint[];
   /** Switches the axis mode from its caption. */
   onToggleAxis?: () => void;
+  /** Focus mode (R10): only the ring, power, the clock and the coach, bigger. */
+  focus?: boolean;
 }
+
+/** Focus makes what it keeps bigger (prototype `.hud.focus`). */
+const FOCUS_RING_K = 1.15;
+const FOCUS_TIME_K = 1.12;
+const FOCUS_AXIS_K = 0.8;
+/** Focus keeps a group's riders, smaller and dimmed (owner, R10). */
+const FOCUS_RIDERS_K = 0.8;
 
 /**
  * HUD v3 (redesign R8): the ride screen in five zones - 1 training data (ring with effort or power,
@@ -58,7 +67,15 @@ export function HudV3({
   axisMode = 'fixed',
   ghost,
   onToggleAxis,
+  focus = false,
 }: HudV3Props) {
+  // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach;
+  // a group ride also keeps who rides and their watts, dimmed and compact (owner, R10).
+  const shown = {
+    cadence: !focus,
+    hr: !focus,
+    next: !focus,
+  };
   const group = isGroupRide(players, withPlayers);
   const solo = players.length === 1 ? players[0] : undefined;
   const soloTargetW =
@@ -77,16 +94,18 @@ export function HudV3({
       knobCommand={knobCommand}
       motion={motion}
       glass={glass}
+      k={focus ? FOCUS_RING_K : 1}
     />
   );
-  const cadence = hasCadence(view.segment.rpm, !hideRpmTile, live) ? (
-    <CadenceZone
-      {...(view.segment.rpm !== undefined ? { rpm: view.segment.rpm } : {})}
-      isTarget={rpmIsTarget}
-      {...(live ? { live } : {})}
-    />
-  ) : null;
-  const heart = live?.hr ? <HeartZone hr={live.hr} /> : null;
+  const cadence =
+    shown.cadence && hasCadence(view.segment.rpm, !hideRpmTile, live) ? (
+      <CadenceZone
+        {...(view.segment.rpm !== undefined ? { rpm: view.segment.rpm } : {})}
+        isTarget={rpmIsTarget}
+        {...(live ? { live } : {})}
+      />
+    ) : null;
+  const heart = shown.hr && live?.hr ? <HeartZone hr={live.hr} /> : null;
   const metrics =
     cadence || heart ? (
       <div className={styles.duo} data-count={(cadence ? 1 : 0) + (heart ? 1 : 0)}>
@@ -94,15 +113,25 @@ export function HudV3({
         {heart}
       </div>
     ) : null;
-  const next = <NextZone {...(view.next ? { next: view.next } : {})} inSec={view.remainingSec} />;
-  const time = <TimeZone view={view} layout={layout} reducedMotion={reducedMotion} />;
+  const next = shown.next ? (
+    <NextZone {...(view.next ? { next: view.next } : {})} inSec={view.remainingSec} />
+  ) : null;
+  const time = (
+    <TimeZone
+      view={view}
+      layout={layout}
+      reducedMotion={reducedMotion}
+      k={focus ? FOCUS_TIME_K : 1}
+    />
+  );
   const riders = group ? (
     <RidersZone
       players={players}
       ftpPct={view.ftpPct}
       effort={view.effort}
       showsWatts={showsWatts}
-      row={layout === 'portrait'}
+      row={layout === 'portrait' || focus}
+      {...(focus ? { dim: true, k: FOCUS_RIDERS_K } : {})}
     />
   ) : null;
   const coachSlot = (
@@ -110,8 +139,9 @@ export function HudV3({
       {coach}
     </div>
   );
+  const axisK = focus ? FOCUS_AXIS_K : 1;
   const axis = (
-    <div className={styles.ax}>
+    <div className={styles.ax} style={{ '--axk': axisK } as CSSProperties}>
       <Timeline
         segments={segments}
         elapsedSec={view.elapsedSec}
@@ -132,11 +162,16 @@ export function HudV3({
         <div className={styles.tp}>{time}</div>
         <div className={`${styles.col} ${styles.c}`}>{power}</div>
         {coachSlot}
-        <div className={styles.mrow} data-cols={(cadence ? 1 : 0) + (heart ? 1 : 0) + 1}>
-          {cadence}
-          {heart}
-          {next}
-        </div>
+        {(cadence || heart || next) && (
+          <div
+            className={styles.mrow}
+            data-cols={(cadence ? 1 : 0) + (heart ? 1 : 0) + (next ? 1 : 0)}
+          >
+            {cadence}
+            {heart}
+            {next}
+          </div>
+        )}
         {riders && <div className={styles.rdrow}>{riders}</div>}
       </>
     );
@@ -199,6 +234,7 @@ export function HudV3({
       data-material={glass ? 'glass' : 'solid'}
       data-players={group}
       data-chip={chip ? 'true' : undefined}
+      data-focus={focus || undefined}
       data-measures={cadence !== null || heart !== null}
       data-live={live !== undefined}
       data-trainer={trainer ? 'true' : undefined}
