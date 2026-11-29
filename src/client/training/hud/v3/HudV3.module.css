@@ -1089,6 +1089,22 @@
     font-size: max(12px, calc(var(--hu) * 2.2 * var(--k)));
   }
 
+  /*
+   * Kokpit with the riders on: the right wing holds time, Next and the riders, so Next stays a
+   * little smaller there and the riders keep their room (still bigger than before F2).
+   */
+  .root[data-players='true'] .L-cockpit .nr {
+    --nrs: calc(var(--hu) * 7.5 * var(--k));
+  }
+
+  .root[data-players='true'] .L-cockpit .nd > span {
+    font-size: max(13px, calc(var(--hu) * 2.5 * var(--k)));
+  }
+
+  .root[data-players='true'] .L-cockpit .nd .nPos {
+    font-size: max(11px, calc(var(--hu) * 2 * var(--k)));
+  }
+
   .zTime {
     --cs: 10 !important;
   }
