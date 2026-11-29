@@ -158,11 +158,16 @@
   color: var(--fg);
 }
 
+/*
+ * Never taller than the screen, and scrolls inside itself: on a phone in landscape the preview is
+ * longer than the 390 px screen, and a sticky panel's bottom (Ride) never scrolls into view.
+ */
 .pane {
   position: sticky;
   top: 1rem;
-  min-height: 28rem;
-  max-height: calc(100vh - 2rem);
+  min-height: min(28rem, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   padding: 1.25rem 1.5rem;
   box-sizing: border-box;
   border: 1px solid var(--line2);
