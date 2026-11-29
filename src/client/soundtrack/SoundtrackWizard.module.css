@@ -92,36 +92,112 @@
 }
 
 .profile {
+  position: relative;
   height: 3.5rem;
 }
 
-.strip {
+/* The part pointed at, lit over the chart (the bands line up with the strip parts below). */
+.bands {
+  position: absolute;
+  inset: 0;
   display: flex;
   gap: 2px;
-  height: 6px;
+  pointer-events: none;
+}
+
+.band {
+  flex-basis: 0;
+  min-width: 3px;
+}
+
+.band[data-on='true'] {
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 35%, transparent);
+}
+
+/* The parts of the ride under the chart: a bar in the part's colour and its number, the same
+   number and colour as on its song group (review v3 V7). A tap jumps to the group. */
+.strip {
+  --part: var(--z4);
+  display: flex;
+  gap: 2px;
 }
 
 .stripPart {
+  --part: var(--z4);
+  flex-basis: 0;
   min-width: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  cursor: pointer;
+}
+
+span.stripPart {
+  cursor: default;
+}
+
+.stripBar {
+  align-self: stretch;
+  height: 6px;
   border-radius: 3px;
-  background: var(--z4);
+  background: var(--part);
+}
+
+.stripNo {
+  font-size: max(var(--fs-min, 12px), 0.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.strip[data-active='true'] .stripPart:not([data-on='true']) {
+  opacity: 0.45;
+}
+
+.stripPart[data-on='true'] {
+  color: var(--fg);
+}
+
+.stripPart[data-on='true'] .stripBar {
+  height: 8px;
+  box-shadow: 0 0 0.5rem color-mix(in srgb, var(--part) 60%, transparent);
+}
+
+.stripPart:focus-visible {
+  outline: 2px solid var(--act);
+  outline-offset: 2px;
 }
 
 .stripPart[data-role='warmup'],
-.stripPart[data-role='cooldown'] {
-  background: var(--z1);
+.stripPart[data-role='cooldown'],
+.partNo[data-role='warmup'],
+.partNo[data-role='cooldown'] {
+  --part: var(--z1);
 }
 
-.stripPart[data-role='tempo'] {
-  background: var(--z5);
+.stripPart[data-role='tempo'],
+.partNo[data-role='tempo'] {
+  --part: var(--z5);
 }
 
-.stripPart[data-role='hard'] {
-  background: var(--z8);
+.stripPart[data-role='hard'],
+.partNo[data-role='hard'] {
+  --part: var(--z8);
 }
 
-.stripPart[data-role='peak'] {
-  background: var(--z9);
+.stripPart[data-role='peak'],
+.partNo[data-role='peak'] {
+  --part: var(--z9);
 }
 
 .main {
@@ -259,6 +335,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+/* The part's number in its colour: the same as on the strip part under the chart. */
+.partNo {
+  --part: var(--z4);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  border: 2px solid var(--part);
+  border-radius: 0.375rem;
+  color: var(--fg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.partHead .partTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.part[data-active='true'] .partNo {
+  background: color-mix(in srgb, var(--part) 30%, transparent);
 }
 
 .partTitle {

@@ -134,9 +134,10 @@ test.describe('phone 390x844', () => {
     const bar = page.getByTestId('start-bar');
     await expect(bar).toBeVisible();
 
-    // demo-mixed has no pinned tracks: the music shortcut says so in words and is disabled.
-    await expect(bar.getByTestId('bar-music')).toBeDisabled();
-    await expect(bar.getByTestId('bar-music')).toHaveText('No music');
+    // demo-mixed has no pinned tracks but is long enough to match music: the shortcut is on offer
+    // (switching it on matches songs), and says the music is off.
+    await expect(bar.getByTestId('bar-music')).toBeEnabled();
+    await expect(bar.getByTestId('bar-music')).toHaveText('Music: off');
 
     await bar.getByTestId('bar-layout').click();
     const dialog = page.getByRole('dialog', { name: 'Screen layout' });
@@ -271,7 +272,7 @@ test.describe('Polish labels', () => {
     await page.goto('./#/setup/demo-mixed');
     const bar = page.getByTestId('start-bar');
     await expect(bar).toBeVisible();
-    await expect(bar.getByTestId('bar-music')).toHaveText('Bez muzyki');
+    await expect(bar.getByTestId('bar-music')).toHaveText('Muzyka: wył.');
     await expect(bar.getByTestId('bar-more')).toHaveText('Ustawienia jazdy');
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 844 });
