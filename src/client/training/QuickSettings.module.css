@@ -11,10 +11,11 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--s1);
+  /* Redesign v3 card surface (square corners; a clip-path would cut the shadow off). */
+  background: var(--card-bg);
   color: var(--fg);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  border: 1px solid var(--line2);
+  border-radius: 2px;
   box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.45);
   animation: panel-in var(--motion-panel) var(--motion-ease-out);
 }
@@ -35,16 +36,20 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
+  font-style: italic;
   font-size: 1.5rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
+/* v3 icon button: square, a 1 px line, at least a 44 px target. */
 .close {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--s2);
+  flex: none;
+  width: max(44px, 2.5rem);
+  height: max(44px, 2.5rem);
+  border-radius: 2px;
+  border: 1px solid var(--line2);
+  background: transparent;
   color: var(--mut);
   cursor: pointer;
 }
@@ -52,11 +57,11 @@
 .close:hover,
 .close:focus-visible {
   color: var(--fg);
-  border-color: var(--act);
+  border-color: var(--mut);
 }
 
 .close:focus-visible {
-  outline: 2px solid var(--act);
+  outline: 2px solid var(--focus, var(--fg));
   outline-offset: 2px;
 }
 
@@ -72,11 +77,11 @@
 
 .label {
   margin-top: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: max(var(--fs-min), 0.75rem);
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--mut);
+  color: var(--dim);
 }
 
 .hint {
@@ -125,11 +130,14 @@
 .retry {
   min-height: 44px;
   margin-top: 0.25rem;
-  padding: 0 0.875rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--line);
+  padding: 0 1rem;
+  border: 1px solid var(--line2);
   background: transparent;
   color: var(--fg);
-  font: inherit;
+  font: 800 italic 1rem var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   cursor: pointer;
+  /* v3 ghost button: slanted ends. */
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }

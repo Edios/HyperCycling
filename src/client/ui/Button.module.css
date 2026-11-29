@@ -1,27 +1,61 @@
+/*
+ * Redesign v3 buttons: condensed italic capitals, slanted ends. The shape is drawn by ::before
+ * (clip-path), not by the button itself, so the keyboard focus ring around the button is not cut off.
+ */
 .btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
+  gap: 0.5rem;
   height: 3rem;
   padding: 0 1.5rem;
-  border-radius: 0.75rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.3125rem;
-  border: 1px solid var(--line);
-  background: var(--s2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--fg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.1875rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   cursor: pointer;
   text-decoration: none;
+  --slant: 10px;
+  --frame: var(--line2);
+}
+
+/* Default (ghost): a 1 px slanted frame, transparent inside (even-odd: outer outline minus inner). */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--frame);
+  clip-path: polygon(
+    evenodd,
+    var(--slant) 0,
+    100% 0,
+    calc(100% - var(--slant)) 100%,
+    0 100%,
+    var(--slant) 0,
+    calc(var(--slant) + 1px) 1px,
+    1.5px calc(100% - 1px),
+    calc(100% - var(--slant) - 1px) calc(100% - 1px),
+    calc(100% - 1.5px) 1px,
+    calc(var(--slant) + 1px) 1px
+  );
+  pointer-events: none;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: #2c3852;
+  --frame: var(--mut);
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--act);
+  outline: 2px solid var(--focus, var(--fg));
   outline-offset: 2px;
 }
 
@@ -30,41 +64,52 @@
   cursor: not-allowed;
 }
 
+/* Primary: the mode's colour, filled, slanted ends (the v3 JEDŹ button). */
+.pri {
+  --slant: 12px;
+  color: var(--on-acc);
+}
+
+.pri::before {
+  background: var(--acc);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+
+.pri:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
 .pri:disabled {
-  background: var(--s2);
-  border-color: var(--line2);
   color: var(--mut);
   opacity: 1;
 }
 
-.pri {
-  background: var(--acc);
-  border-color: var(--acc);
-  color: var(--on-acc);
-}
-
-.pri:hover:not(:disabled) {
-  border-color: var(--acc);
-  filter: brightness(1.08);
+.pri:disabled::before {
+  background: var(--s2);
 }
 
 .big {
   height: 4rem;
-  font-size: 1.75rem;
+  font-size: 1.625rem;
   padding: 0 2.5rem;
-  border-radius: 0.875rem;
+  --slant: 16px;
 }
 
 /* Secondary action as text: no frame, no fill; the hover lifts the colour. */
 .text {
-  border-color: transparent;
-  background: transparent;
-  color: var(--fg);
   padding: 0 0.75rem;
+  color: var(--fg);
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.text::before {
+  display: none;
 }
 
 .text:hover:not(:disabled) {
-  border-color: transparent;
   background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 
@@ -72,5 +117,12 @@
 @media (pointer: coarse), (max-height: 500px) {
   .btn {
     min-height: 44px;
+  }
+}
+
+/* Windows High Contrast: the pseudo-element shape disappears, so the button keeps a real border. */
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
   }
 }
