@@ -196,6 +196,8 @@ export const en = {
     hud: {
       block: 'Block',
       nextIn: 'in {time}',
+      /** The cadence unit on the HUD, shown as RPM (owner, F2). */
+      rpmUnit: 'rpm',
       lastBlock: 'last block',
       ergTarget: 'Power target',
       targetRange: 'target {low}–{high}',

@@ -323,9 +323,42 @@
   gap: calc(var(--hu) * 1);
 }
 
-/* The next block needs the widest cell: effort, rpm and length on one line. */
+/*
+ * The next block needs the widest cell, big enough to read from the saddle (owner, F2). Beside
+ * cadence and heart rate it stacks: the ring with the name and position, the rpm and length
+ * under them, so the row (and the ring panel above it) keeps its height.
+ */
 .L-portrait .mrow[data-cols='3'] {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1.3fr);
+}
+
+.L-portrait .mrow[data-cols='3'] .nx {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'r n' 'r p' 'l l';
+  column-gap: calc(var(--hu) * 0.8);
+  row-gap: 2px;
+  align-items: center;
+}
+
+.L-portrait .mrow[data-cols='3'] .nd {
+  display: contents;
+}
+
+.L-portrait .mrow[data-cols='3'] .nr {
+  grid-area: r;
+}
+
+.L-portrait .mrow[data-cols='3'] .nName {
+  grid-area: n;
+}
+
+.L-portrait .mrow[data-cols='3'] .nPos {
+  grid-area: p;
+}
+
+.L-portrait .mrow[data-cols='3'] .nLine {
+  grid-area: l;
 }
 
 .L-portrait .mrow[data-cols='2'] {
@@ -369,13 +402,26 @@
   display: none;
 }
 
+/*
+ * Cadence and heart rate keep their unit (RPM, BPM): a bare number could be either (F2). Under
+ * the number, so the narrow cells stay as wide as the number.
+ */
+.L-portrait .zMetric .vv small {
+  display: block;
+  margin: 2px 0 0;
+}
+
 .L-portrait .zNext .lbText,
 .L-portrait .zTime .lbText {
   display: inline;
 }
 
 .L-portrait .nx .nd span {
-  font-size: calc(var(--hu) * 1.55 * var(--k));
+  font-size: calc(var(--hu) * 1.9 * var(--k));
+}
+
+.L-portrait .nx .nd .nPos {
+  font-size: calc(var(--hu) * 1.7 * var(--k));
 }
 
 .L-portrait .ename {
@@ -484,6 +530,8 @@
   font-style: normal;
   color: var(--sub);
   margin-left: calc(var(--hu) * 0.4);
+  /* Units read like the rest of the HUD's labels: RPM, BPM, W (owner, F2). */
+  text-transform: uppercase;
 }
 
 .missing {
@@ -712,7 +760,7 @@
 }
 
 .L-portrait .nr {
-  --nrs: calc(var(--hu) * 4.2 * var(--k));
+  --nrs: calc(var(--hu) * 5.6 * var(--k));
 }
 
 .nr > div {
@@ -755,6 +803,16 @@
 .nd svg {
   color: var(--sub);
   flex: none;
+}
+
+/* The next block's target cadence carries its unit, like the cadence zone (F2). */
+.nUnit {
+  font: 700 0.62em var(--font-body);
+  font-style: normal;
+  color: var(--sub);
+  text-transform: uppercase;
+  margin-left: 0.15em;
+  margin-right: 0.3em;
 }
 
 .nLabel {
@@ -1013,10 +1071,22 @@
     font-size: calc(var(--hu) * 5.2 * var(--k));
   }
 
-  .duo .vv small,
   .duo .lbText,
   .rbl {
     display: none;
+  }
+
+  /* The next block, read from the saddle (owner, F2): a bigger ring and lines. */
+  .nr {
+    --nrs: calc(var(--hu) * 10 * var(--k));
+  }
+
+  .nd > span {
+    font-size: calc(var(--hu) * 3 * var(--k));
+  }
+
+  .nd .nPos {
+    font-size: max(12px, calc(var(--hu) * 2.2 * var(--k)));
   }
 
   .zTime {

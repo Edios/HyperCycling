@@ -277,7 +277,7 @@ export function CadenceZone({ rpm, isTarget, live, k = 1 }: CadenceZoneProps) {
         </span>
         <span className={`${styles.vv}${value === null ? ` ${styles.missing}` : ''}`}>
           <span data-testid="rpm-value-number">{value === null ? dash : String(value)}</span>
-          <small>{t('training.rpm')}</small>
+          <small>{t('training.hud.rpmUnit')}</small>
         </span>
       </div>
       {c?.band && (
@@ -378,11 +378,12 @@ export function NextZone({ next, inSec, k = 1 }: { next?: Segment; inSec: number
           </span>
           <span className={styles.nd}>
             <span className={styles.nName}>{t(`effort.${row.labelKey}`)}</span>
-            <span>
+            <span className={styles.nLine}>
               {next.rpm !== undefined && (
                 <>
                   <Icon name="cadence" size="1em" />
-                  {next.rpm}
+                  <span data-testid="next-rpm">{next.rpm}</span>
+                  <small className={styles.nUnit}>{t('training.hud.rpmUnit')}</small>
                 </>
               )}
               <Icon name="clock" size="1em" />
