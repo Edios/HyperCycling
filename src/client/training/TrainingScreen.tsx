@@ -76,6 +76,13 @@ import { HudV3 } from './hud/v3/HudV3';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
+import {
+  activeSlot,
+  deviceClassOf,
+  loadHudLayouts,
+  saveHudLayouts,
+  setActive,
+} from './hud/v3/custom-layout';
 import { bindTrainingKeys } from './keyboard';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -248,6 +255,22 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Focus (R10) is a saved setting: the rider's screen, not this ride.
   const hudFocus = settings.hudFocus === true;
   const axisMode = axisChoice ?? defaultAxisMode(phoneScreen);
+  // Own layouts (R15) of this screen, kept on the device: none saved, nothing changes. Picking a
+  // layout of the menu or H switches the own one off for this ride.
+  const [hudLayouts, setHudLayouts] = useState(loadHudLayouts);
+  const hudDevice = deviceClassOf(portraitPhone, phoneScreen);
+  const [ownOff, setOwnOff] = useState(false);
+  const ownSlot = ownOff ? null : activeSlot(hudLayouts, hudDevice);
+  const pickOwnLayout = useCallback(
+    (index: number | null): void => {
+      if (!hudDevice) return;
+      const next = setActive(hudLayouts, hudDevice, index);
+      saveHudLayouts(next);
+      setHudLayouts(next);
+      setOwnOff(false);
+    },
+    [hudLayouts, hudDevice, setOwnOff],
+  );
   const toggleAxis = useCallback(
     () =>
       setAxisChoice((c) => ((c ?? defaultAxisMode(phoneScreen)) === 'follow' ? 'fixed' : 'follow')),
@@ -717,9 +740,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, [ridersAvailable, playersOn, kind]);
 
   const background = runtime.config.background;
+  const ownOn = ownSlot !== null;
   const cycleLayout = useCallback(() => {
+    // With an own layout on screen, H first brings back the chosen one, then cycles as before.
+    if (ownOn) {
+      setOwnOff(true);
+      return;
+    }
     setKind((k) => nextLayout(k, background, isExperience));
-  }, [background, isExperience]);
+  }, [background, isExperience, ownOn, setOwnOff]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
@@ -778,6 +807,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   };
 
   const changeLayout = (next: LayoutKind): void => {
+    setOwnOff(true);
     setKind(next);
     applyChoice(
       background,
@@ -941,6 +971,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ghost={ghost}
         onToggleAxis={toggleAxis}
         focus={hudFocus}
+        {...(ownSlot ? { custom: ownSlot.items } : {})}
       />
     </div>
   );
@@ -1151,6 +1182,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
           focus={hudFocus}
           onFocus={(on) => saveHud({ hudFocus: on })}
+          {...(hudDevice
+            ? {
+                ownLayouts: hudLayouts[hudDevice],
+                ownActive: ownSlot ? hudLayouts[hudDevice].active : null,
+                onOwnLayout: pickOwnLayout,
+              }
+            : {})}
           onClose={() => setQuickOpen(false)}
         />
       )}
