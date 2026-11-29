@@ -175,9 +175,14 @@
   }
 }
 
-/* Narrow phones: "Ride settings" is the longest label, so its chip gives up the icon, not the words. */
+/* Narrow phones: the capitals need the room ("KLASYCZNY", "USTAWIENIA JAZDY"), so the chips give
+   up their icons and the letter spacing, not the words. The labels still say the state. */
 @media (max-width: 400px) {
-  .chips > .chip:last-child:not(:first-child) svg {
+  .chip {
+    letter-spacing: 0.01em;
+  }
+
+  .chips > .chip svg {
     display: none;
   }
 }

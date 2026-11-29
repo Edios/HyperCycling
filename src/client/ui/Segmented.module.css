@@ -38,7 +38,8 @@
   z-index: 1;
 }
 
-.on {
+/* Two classes: a parent's `label` colour (Settings' `.field label`) must not win on the light fill. */
+.opt.on {
   background: var(--fg);
   color: var(--bg);
 }
