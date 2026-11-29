@@ -153,6 +153,11 @@ export const pl: Messages = {
       plus: '+5%',
       bias: '{pct}%',
     },
+    axis: {
+      fixed: 'Stała',
+      follow: 'Podąża',
+      toggle: 'Oś bloków: cała jazda albo podążanie za jazdą',
+    },
     hud: {
       block: 'Blok',
       nextIn: 'za {time}',

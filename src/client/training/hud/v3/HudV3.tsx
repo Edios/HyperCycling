@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { targetWatts } from '../../../../domain/effort';
 import { Timeline } from '../Timeline';
+import type { AxisMode, GhostPoint } from '../axis';
 import type { BasicLayoutProps } from '../../layouts/types';
 import { isGroupRide, type HudV3Layout } from './model';
 import {
@@ -20,6 +21,12 @@ export interface HudV3Props extends BasicLayoutProps {
   withPlayers: boolean;
   /** The song label (group S): left of the controls; a strip at the top in portrait. */
   chip?: ReactNode;
+  /** Block axis: the whole ride or following it (R9). */
+  axisMode?: AxisMode;
+  /** Actual power so far, drawn over the axis (R9). */
+  ghost?: readonly GhostPoint[];
+  /** Switches the axis mode from its caption. */
+  onToggleAxis?: () => void;
 }
 
 /**
@@ -48,6 +55,9 @@ export function HudV3({
   live,
   trainer,
   chip,
+  axisMode = 'fixed',
+  ghost,
+  onToggleAxis,
 }: HudV3Props) {
   const group = isGroupRide(players, withPlayers);
   const solo = players.length === 1 ? players[0] : undefined;
@@ -107,6 +117,9 @@ export function HudV3({
         elapsedSec={view.elapsedSec}
         blockIndex={view.index}
         title={workoutName}
+        mode={axisMode}
+        {...(ghost ? { ghost } : {})}
+        {...(onToggleAxis ? { onToggleMode: onToggleAxis } : {})}
         className={styles.timeline}
       />
     </div>

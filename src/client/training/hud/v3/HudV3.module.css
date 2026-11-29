@@ -994,7 +994,8 @@
  * player band): the effort name goes (the power axis says the target), the ring may get small.
  */
 @container hud (max-height: 340px) {
-  .ename {
+  .ename,
+  .rw {
     display: none;
   }
 

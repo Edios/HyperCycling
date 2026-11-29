@@ -41,10 +41,10 @@
 
 /*
  * A ride on a phone in portrait: the controls and the timeline fill the bottom third, so a toast
- * sits above them instead of covering the chart.
+ * sits above them instead of covering the chart (the axis caption may take two lines there).
  */
 @media (max-width: 760px) and (orientation: portrait) {
   :global([data-testid='training-screen']) .stack {
-    bottom: 46vw;
+    bottom: 52vw;
   }
 }

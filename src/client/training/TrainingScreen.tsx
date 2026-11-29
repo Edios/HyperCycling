@@ -77,6 +77,8 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
+import { defaultAxisMode, type AxisMode } from './hud/axis';
+import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
 import { bindTrainingKeys } from './keyboard';
 import { bindMediaSession, browserMediaSession } from './media-session';
@@ -244,6 +246,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const playerSlot = useRef<HTMLDivElement>(null);
   // On a mobile device the player starts off (the rider's own choice always wins).
   const portraitPhone = useMediaQuery('(max-width: 760px) and (orientation: portrait)');
+  // Block axis (R9): a phone (either way round) follows the ride, a PC shows all of it; the
+  // rider's choice in the axis caption holds for this ride, also across a rotation.
+  const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
+  const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
+  const axisMode = axisChoice ?? defaultAxisMode(phoneScreen);
+  const toggleAxis = useCallback(
+    () =>
+      setAxisChoice((c) => ((c ?? defaultAxisMode(phoneScreen)) === 'follow' ? 'fixed' : 'follow')),
+    [phoneScreen],
+  );
   const playerShown = useMusicPlayerShown();
   const setPlayerShown = useCallback(
     (on: boolean): void => {
@@ -408,6 +420,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       blocks: () => execution.results(),
     },
   );
+
+  // The ghost line over the axis (R9): actual power, with a trainer, while riding.
+  const ghost = useGhostLine({
+    active: trainerMode && state.status === 'running',
+    elapsedSec: view?.elapsedSec ?? 0,
+    watts: liveSnapshot.powerW,
+    ftp: riderFtp,
+    table: effortTable,
+  });
 
   const trainerHud = useMemo(() => {
     if (!trainerMode || !erg || !ergSnap || riderFtp === undefined) return undefined;
@@ -927,6 +948,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         layout={hudLayoutFor(renderKind, portraitPhone)}
         withPlayers={playersOn}
         chip={nowPlayingLabel}
+        axisMode={axisMode}
+        ghost={ghost}
+        onToggleAxis={toggleAxis}
       />
     </div>
   ) : (
