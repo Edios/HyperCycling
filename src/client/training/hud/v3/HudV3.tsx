@@ -35,6 +35,8 @@ export interface HudV3Props extends BasicLayoutProps {
 const FOCUS_RING_K = 1.15;
 const FOCUS_TIME_K = 1.12;
 const FOCUS_AXIS_K = 0.8;
+/** Focus keeps a group's riders, smaller and dimmed (owner, R10). */
+const FOCUS_RIDERS_K = 0.8;
 
 /**
  * HUD v3 (redesign R8): the ride screen in five zones - 1 training data (ring with effort or power,
@@ -67,14 +69,14 @@ export function HudV3({
   onToggleAxis,
   focus = false,
 }: HudV3Props) {
-  // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach.
+  // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach;
+  // a group ride also keeps who rides and their watts, dimmed and compact (owner, R10).
   const shown = {
     cadence: !focus,
     hr: !focus,
     next: !focus,
-    riders: !focus,
   };
-  const group = isGroupRide(players, withPlayers) && shown.riders;
+  const group = isGroupRide(players, withPlayers);
   const solo = players.length === 1 ? players[0] : undefined;
   const soloTargetW =
     showsWatts && !trainer && solo && Number.isFinite(solo.ftp) && solo.ftp > 0
@@ -128,7 +130,8 @@ export function HudV3({
       ftpPct={view.ftpPct}
       effort={view.effort}
       showsWatts={showsWatts}
-      row={layout === 'portrait'}
+      row={layout === 'portrait' || focus}
+      {...(focus ? { dim: true, k: FOCUS_RIDERS_K } : {})}
     />
   ) : null;
   const coachSlot = (

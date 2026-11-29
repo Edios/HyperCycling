@@ -489,21 +489,25 @@ export function RidersZone({
   effort,
   showsWatts,
   row = false,
+  dim = false,
   k = 1,
 }: {
   players: readonly Player[];
   ftpPct: number;
   effort: number;
   showsWatts: boolean;
-  /** One line (phone portrait) instead of a list. */
+  /** One line (phone portrait, Focus) instead of a list. */
   row?: boolean;
+  /** Focus: in the background, smaller and dimmed, still readable. */
+  dim?: boolean;
   k?: number;
 }) {
   const t = useT();
   return (
     <div
-      className={`${styles.pn} ${styles.zRiders}${row ? ` ${styles.ridersRow}` : ''}`}
+      className={`${styles.pn} ${styles.zRiders}${row ? ` ${styles.ridersRow}` : ''}${dim ? ` ${styles.ridersDim}` : ''}`}
       data-zone="riders"
+      data-dim={dim || undefined}
       style={kStyle(k)}
       data-g="R"
       data-testid="players-list"

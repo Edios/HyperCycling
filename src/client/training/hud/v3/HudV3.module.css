@@ -828,6 +828,20 @@
   margin-left: 2px;
 }
 
+/*
+ * Focus with a group (owner, R10): who rides and their watts stay, in the background - dimmed,
+ * one line, as tall as its content (never a tile that grows), in the layout's own riders slot.
+ */
+.ridersDim {
+  opacity: 0.7;
+}
+
+.col > .ridersDim {
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+}
+
 .zRiders.ridersRow {
   flex-direction: row;
   display: flex;
