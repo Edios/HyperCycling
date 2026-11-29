@@ -44,20 +44,20 @@ test.describe('HUD on a phone in portrait (390x844)', () => {
     expect(Math.max(...boxes.map((b) => b.bottom))).toBeLessThanOrEqual(chart!.y + 2);
   });
 
-  test('NEXT is a bar under the ring and the sensor row has no frame', async ({ page }, info) => {
+  test('NEXT sits under the ring, in one row with the cadence (HUD v3)', async ({ page }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
     await startExperience(page);
     const ring = await page.getByTestId('effort-ring-box').boundingBox();
     const next = await page.getByTestId('next-block').boundingBox();
+    const cadence = await page.getByTestId('rpm-value').boundingBox();
     expect(ring).not.toBeNull();
     expect(next).not.toBeNull();
-    // Under the ring, not beside it, and a slim bar rather than a column.
+    expect(cadence).not.toBeNull();
+    // Under the ring, not beside it, and a slim row rather than a column.
     expect(next!.y).toBeGreaterThanOrEqual(ring!.y + ring!.height - 4);
     expect(next!.height).toBeLessThan(ring!.height * 0.5);
-    const frame = await page
-      .getByTestId('rpm-value')
-      .evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
-    expect(frame).toBe(0);
+    expect(Math.abs(next!.y - cadence!.y)).toBeLessThan(2);
+    expect(next!.x).toBeGreaterThan(cadence!.x + cadence!.width - 1);
   });
 
   test('a toast stacks above the controls, not over the chart', async ({ page }, info) => {

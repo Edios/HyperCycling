@@ -11,7 +11,7 @@ function props(over: Partial<QuickSettingsProps> = {}): QuickSettingsProps {
   return {
     background: 'hyperride',
     youtubeAvailable: false,
-    layout: 'immersive',
+    layout: 'cockpit',
     layoutChoices: layoutChoices('hyperride', true),
     riders: false,
     world: 'scenes',
@@ -54,7 +54,7 @@ describe('QuickSettings in an Experience', () => {
   it('offers only the HUD layout and the Lite switch', () => {
     render(<QuickSettings {...props({ experience: true })} />);
     const panel = screen.getByTestId('quick-settings');
-    expect(within(panel).getAllByRole('radio')).toHaveLength(5);
+    expect(within(panel).getAllByRole('radio')).toHaveLength(4);
     expect(within(panel).getAllByRole('switch')).toHaveLength(1);
     expect(within(panel).getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     for (const gone of ['Basic', 'World', 'YouTube', 'Beeps', 'Show riders']) {
@@ -86,18 +86,12 @@ describe('QuickSettings in an Experience', () => {
 });
 
 describe('Experience layouts', () => {
-  it('never offer the tiled Classic layout, also in Lite', () => {
-    expect(layoutChoices('basic', true)).toEqual([
-      'immersive',
-      'column',
-      'cockpit',
-      'tunnelTime',
-      'focus',
-    ]);
-    expect(layoutChoices('basic')).toContain('classic');
-    expect(nextLayout('focus', 'basic', true)).toBe('immersive');
-    expect(effectiveLayout('basic', undefined, true)).toBe('immersive');
-    expect(effectiveLayout('basic', 'classic', true)).toBe('immersive');
-    expect(layoutOptions('basic', true).map((o) => o.value)).not.toContain('classic');
+  it('offer the same three HUD v3 layouts plus Focus, Cockpit by default, also in Lite', () => {
+    expect(layoutChoices('basic', true)).toEqual(['classic', 'cockpit', 'column', 'focus']);
+    expect(nextLayout('focus', 'basic', true)).toBe('classic');
+    expect(effectiveLayout('basic', undefined, true)).toBe('cockpit');
+    expect(effectiveLayout('hyperride', undefined, true)).toBe('cockpit');
+    expect(effectiveLayout('basic', 'classic', true)).toBe('classic');
+    expect(layoutOptions('basic', true).map((o) => o.value)).toContain('classic');
   });
 });

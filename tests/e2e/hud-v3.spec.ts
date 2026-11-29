@@ -1,0 +1,259 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+// HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
+// background (Basic, World, Experience, YouTube), with ERG on and off and a group ride on and off.
+// Fake trainer and strap from the e2e build hook, a stub YouTube player. Pages build only (its own
+// IndexedDB per test). Set SHOTS_DIR to save the screenshots for the PR.
+
+declare global {
+  interface Window {
+    __pump?: ReturnType<typeof setInterval>;
+  }
+}
+
+const DEVICES = {
+  'phone-portrait': { width: 390, height: 844 },
+  'phone-landscape': { width: 844, height: 390 },
+  pc: { width: 1280, height: 800 },
+} as const;
+type Device = keyof typeof DEVICES;
+type Background = 'basic' | 'world' | 'experience' | 'youtube';
+
+/** Default layout per background on a landscape screen (owner review 28.11). */
+const DEFAULT_LAYOUT: Record<Background, 'classic' | 'cockpit' | 'column'> = {
+  basic: 'classic',
+  world: 'cockpit',
+  experience: 'cockpit',
+  youtube: 'column',
+};
+
+// A stub YouTube player: a painted landscape stands in for the video, so the shots show glass
+// panels over a picture.
+const FAKE_API = `
+window.YT = {
+  Player: function (el, opts) {
+    var frame = document.createElement('div');
+    frame.setAttribute('data-testid', 'fake-yt-player');
+    frame.style.cssText = 'position:absolute;inset:0;background:linear-gradient(#6f9fc6 0%,#c9dce8 44%,#62804c 44.2%,#2e4a26 100%)';
+    el.appendChild(frame);
+    var target = { playVideo: function () {}, pauseVideo: function () {}, mute: function () {},
+      unMute: function () {}, destroy: function () {} };
+    setTimeout(function () { opts.events.onReady({ target: target }); }, 50);
+    return target;
+  }
+};
+setTimeout(function () { window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady(); }, 0);
+`;
+
+test.beforeEach(({ browserName }, info) => {
+  void browserName; // Playwright needs a destructured fixture argument
+  test.skip(info.project.name !== 'pages', 'HUD v3 runs once, on the Pages build');
+});
+
+async function webgl(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
+  });
+}
+
+async function addRider(page: Page, name: string, ftp: string): Promise<void> {
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const form = page.getByTestId('add-player-form');
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
+  await form.getByRole('button', { name: 'Add rider' }).click();
+}
+
+async function pick(page: Page, name: RegExp): Promise<void> {
+  const chip = page.getByRole('button', { name });
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+}
+
+/** Sensors on, two riders, the background chosen; the training screen is open (idle). */
+async function openRide(page: Page, bg: Background): Promise<void> {
+  await page.route('https://www.youtube.com/iframe_api', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: FAKE_API }),
+  );
+  await page.goto('./');
+  await page.waitForFunction(() => window.__hcBle !== undefined);
+  await page.evaluate(() => {
+    const hook = window.__hcBle!;
+    const fake = hook.installFake({
+      trainer: new hook.FakeTrainer({ noiseW: 0, freeRidePowerW: 180, powerTimeConstantMs: 300 }),
+      hr: new hook.FakeHrSensor({ bpm: () => 148 }),
+    });
+    window.__pump = setInterval(() => fake.pump(Date.now()), 500);
+    location.hash = '#/setup/demo-mixed';
+  });
+  const setup = page.getByTestId('setup-screen');
+  await setup.getByRole('button', { name: 'Connect trainer' }).click();
+  await setup.getByRole('button', { name: 'Connect strap' }).click();
+  await expect(setup.getByText('148 bpm')).toBeVisible();
+  if (bg === 'experience') {
+    // The sensors stay connected across screens; the riders are added on the Experience's setup.
+    await page.evaluate(() => {
+      location.hash = '#/setup/class-neon-grid-45?exp=neon-grid-45';
+    });
+    await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
+    const music = page.getByRole('switch', { name: 'Music in this ride' });
+    await music.setChecked(false);
+  }
+  await addRider(page, 'Ania', '250');
+  await addRider(page, 'Tomek', '300');
+  await pick(page, /Ania/);
+  await pick(page, /Tomek/);
+  if (bg === 'world') await page.getByRole('button', { name: /^World/ }).click();
+  if (bg === 'youtube') {
+    await page.getByRole('button', { name: /YouTube/ }).click();
+    const link = page.getByLabel('YouTube link');
+    await link.fill('https://youtu.be/dQw4w9WgXcQ');
+    // A phone hides the sticky Start while the keyboard (a focused field) is up.
+    await link.blur();
+  }
+  if (bg !== 'experience') {
+    const riders = page.getByRole('switch', { name: 'Show riders' });
+    if (!(await riders.isChecked())) await riders.click();
+  }
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByTestId('training-screen')).toBeVisible();
+}
+
+async function run(page: Page): Promise<void> {
+  await expect(async () => {
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('training-screen')).toHaveAttribute(
+      'data-status',
+      /countdown|running/,
+      {
+        timeout: 1000,
+      },
+    );
+  }).toPass({ timeout: 15_000 });
+  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running', {
+    timeout: 10_000,
+  });
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/** Every zone is on screen, and none covers the coach's reserved plate. */
+async function checkGeometry(page: Page, device: Device): Promise<void> {
+  const { width, height } = DEVICES[device];
+  const zones = page.locator('[data-hud="v3"] [data-zone]');
+  const count = await zones.count();
+  expect(count).toBeGreaterThanOrEqual(4);
+  const coach = await page.getByTestId('coach-slot').boundingBox();
+  expect(coach).not.toBeNull();
+  for (let i = 0; i < count; i++) {
+    const zone: Locator = zones.nth(i);
+    const name = await zone.getAttribute('data-zone');
+    const box = await zone.boundingBox();
+    expect(box, `zone ${name}`).not.toBeNull();
+    expect(box!.x, `zone ${name} left`).toBeGreaterThanOrEqual(-1);
+    expect(box!.y, `zone ${name} top`).toBeGreaterThanOrEqual(-1);
+    expect(box!.x + box!.width, `zone ${name} right`).toBeLessThanOrEqual(width + 1);
+    expect(box!.y + box!.height, `zone ${name} bottom`).toBeLessThanOrEqual(height + 1);
+    // A few pixels of a tilted Cockpit wing may reach the plate's edge, never its middle.
+    expect(overlap(box!, coach!), `zone ${name} over the coach`).toBeLessThan(
+      coach!.width * coach!.height * 0.05,
+    );
+  }
+}
+
+async function shot(page: Page, info: { outputPath(n: string): string }, name: string) {
+  await page.waitForTimeout(500);
+  const dir = process.env.SHOTS_DIR;
+  await page.screenshot({ path: dir ? `${dir}/${name}.png` : info.outputPath(`${name}.png`) });
+}
+
+for (const device of Object.keys(DEVICES) as Device[]) {
+  for (const bg of ['basic', 'world', 'experience', 'youtube'] as const) {
+    test(`HUD v3 · ${bg} on ${device}: zones, ERG on and off, group on and off`, async ({
+      page,
+    }, info) => {
+      test.setTimeout(120_000);
+      const errors: string[] = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.setViewportSize(DEVICES[device]);
+      if (bg === 'world' || bg === 'experience') {
+        await page.goto('about:blank');
+        test.skip(!(await webgl(page)), 'WebGL is not available in this headless browser');
+      }
+      await openRide(page, bg);
+      const portrait = device === 'phone-portrait';
+      const layout = portrait ? 'portrait' : DEFAULT_LAYOUT[bg];
+      const root = page.locator('[data-hud="v3"]');
+      await expect(root).toHaveAttribute('data-layout', layout);
+      await expect(root).toHaveAttribute('data-material', bg === 'basic' ? 'solid' : 'glass');
+      await expect(root).toHaveAttribute('data-players', 'true');
+
+      await run(page);
+      // ERG on: watts in the ring, the power axis, "Power target 100%" with − and +.
+      await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
+        timeout: 10_000,
+      });
+      await expect(page.getByTestId('trainer-power')).toBeVisible();
+      await expect(page.getByTestId('power-axis')).toBeVisible();
+      await expect(page.getByTestId('erg-target')).toContainText('100%');
+      await expect(page.getByTestId('erg-easier')).toBeVisible();
+      await expect(page.getByTestId('erg-harder')).toBeVisible();
+      // Cadence and heart rate with their bars, the next block, block time, the group, the axis.
+      await expect(page.getByTestId('rpm-value')).toBeVisible();
+      await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
+      await expect(page.getByTestId('live-hr')).toHaveText('148');
+      await expect(page.getByTestId('next-block')).toBeVisible();
+      await expect(page.getByTestId('block-timer')).toBeVisible();
+      await expect(page.getByTestId('players-list').locator('li')).toHaveCount(2);
+      await expect(page.getByTestId('timeline')).toBeVisible();
+      await checkGeometry(page, device);
+      await shot(page, info, `${bg}-${device}-erg-group`);
+
+      // ERG off: the ring keeps the watts, the ± target goes.
+      await page.getByTestId('erg-toggle').click();
+      await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'manual', {
+        timeout: 10_000,
+      });
+      await expect(page.getByTestId('erg-target')).toHaveCount(0);
+      await expect(page.getByTestId('trainer-power')).toBeVisible();
+
+      // Group off (G): the riders zone goes, the rest stays on screen.
+      await page.keyboard.press('KeyG');
+      await expect(page.getByTestId('players-list')).toHaveCount(0);
+      await expect(root).toHaveAttribute('data-players', 'false');
+      await checkGeometry(page, device);
+      await shot(page, info, `${bg}-${device}-solo`);
+
+      if (!portrait) {
+        // The other two layouts on this background (H cycles Classic → Cockpit → Column).
+        for (const next of ['classic', 'cockpit', 'column'] as const) {
+          if (next === layout) continue;
+          await expect(async () => {
+            await page.keyboard.press('KeyH');
+            await expect(root).toHaveAttribute('data-layout', next, { timeout: 500 });
+          }).toPass({ timeout: 10_000 });
+          await checkGeometry(page, device);
+          if (device === 'pc') await shot(page, info, `${bg}-${device}-${next}`);
+        }
+      } else {
+        // A phone in portrait has no layout choice: Classic, Cockpit and Column all draw the one
+        // portrait layout (Focus, reworked in R10, keeps its own screen).
+        for (let i = 0; i < 4; i += 1) {
+          await page.keyboard.press('KeyH');
+          await page.waitForTimeout(200);
+          if ((await page.getByTestId('focus-layer').count()) > 0) continue;
+          await expect(root).toHaveAttribute('data-layout', 'portrait');
+        }
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+}

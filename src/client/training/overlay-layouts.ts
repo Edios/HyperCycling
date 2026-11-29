@@ -3,35 +3,58 @@ import type { SessionConfig } from '../../domain/settings';
 type Background = SessionConfig['background'];
 type Hud = SessionConfig['hud'];
 
-/** Overlay layouts (any background). Stored ids stay as they were; only the labels changed. */
+/**
+ * Stored overlay ids. 'immersive' (Corners) and 'tunnelTime' (Minimal) are no longer offered
+ * (HUD v3): a stored one opens the background's default layout.
+ */
 export type OverlayHudId = 'immersive' | 'column' | 'cockpit' | 'tunnelTime' | 'focus';
 
-/** 'classic' is the tiled Basic screen (stored as solo / players); it needs the plain background. */
+/** 'classic' is the tiled screen (Klasyczny); since HUD v3 it works on every background. */
 export type LayoutKind = 'classic' | OverlayHudId;
 
-const OVERLAYS: readonly OverlayHudId[] = ['immersive', 'column', 'cockpit', 'tunnelTime', 'focus'];
+/** What a phone in landscape and a PC offer (HUD v3), plus Focus until R10 reworks it. */
+const CHOICES: readonly LayoutKind[] = ['classic', 'cockpit', 'column', 'focus'];
 
-/** Cockpit and Minimal have no room for the riders panel. */
-const WITHOUT_RIDERS: readonly LayoutKind[] = ['cockpit', 'tunnelTime'];
+/** Minimal had no room for the riders panel; every HUD v3 layout has. */
+const WITHOUT_RIDERS: readonly LayoutKind[] = ['tunnelTime'];
 
 export function supportsRiders(kind: LayoutKind): boolean {
   return !WITHOUT_RIDERS.includes(kind);
 }
 
-/** The layout for a stored id on a background; Basic's own tiles exist only on Basic. */
-export function layoutKindOf(hud: Hud, background: Background): LayoutKind {
-  const overlay = OVERLAYS.find((h) => h === hud);
-  if (overlay) return overlay;
-  return background === 'basic' ? 'classic' : 'immersive';
+/**
+ * The layout a ride opens with when nothing else was chosen (owner review 28.11):
+ * Basic → Klasyczny, World → Kokpit (the perspective meets in the middle), Experience → Kokpit,
+ * YouTube → Kolumna (the video keeps the middle).
+ */
+export function defaultLayout(background: Background, experience = false): LayoutKind {
+  if (experience) return 'cockpit';
+  if (background === 'youtube') return 'column';
+  if (background === 'hyperride') return 'cockpit';
+  return 'classic';
 }
 
-/** Layouts the rider may pick (and H cycles through) for a background. */
-export function layoutChoices(background: Background, experience = false): readonly LayoutKind[] {
-  // An Experience is always shown as an overlay (also in Lite): no tiled Classic there.
-  return background === 'basic' && !experience ? ['classic', ...OVERLAYS] : OVERLAYS;
+/** The layout for a stored id on a background. */
+export function layoutKindOf(hud: Hud, background: Background, experience = false): LayoutKind {
+  if (hud === 'classic') return 'classic';
+  if (hud === 'cockpit' || hud === 'column' || hud === 'focus') return hud;
+  // Solo / Players are how Basic has always stored its tiles; on any other background (and for an
+  // Experience) they are the untouched default, so the background picks.
+  if ((hud === 'solo' || hud === 'players') && plainTilesOf(background, experience)) {
+    return 'classic';
+  }
+  return defaultLayout(background, experience);
 }
 
-/** The next layout (H); one that is not offered on this background falls back to the first. */
+/** Layouts the rider may pick (and H cycles through); the same on every background. */
+export function layoutChoices(background?: Background, experience = false): readonly LayoutKind[] {
+  // The arguments stay for the callers: the list used to depend on them and may again (R10).
+  void background;
+  void experience;
+  return CHOICES;
+}
+
+/** The next layout (H); one that is not offered falls back to the first. */
 export function nextLayout(
   current: LayoutKind,
   background: Background,
@@ -39,13 +62,25 @@ export function nextLayout(
 ): LayoutKind {
   const list = layoutChoices(background, experience);
   const i = list.indexOf(current);
-  return list[(i + 1) % list.length] ?? 'immersive';
+  return list[(i + 1) % list.length] ?? 'classic';
 }
 
-/** The stored layout id for what is on screen. */
-export function storedHud(kind: LayoutKind, ridersShown: boolean): Hud {
-  if (kind === 'classic') return ridersShown ? 'players' : 'solo';
+/**
+ * The stored layout id for what is on screen. Classic on Basic keeps its old ids (solo / players
+ * also say whether the riders panel is on); anywhere else it is stored as 'classic', since solo /
+ * players there read back as the background's default.
+ */
+export function storedHud(kind: LayoutKind, ridersShown: boolean, plainTiles = true): Hud {
+  if (kind === 'classic') {
+    if (!plainTiles) return 'classic';
+    return ridersShown ? 'players' : 'solo';
+  }
   return kind;
+}
+
+/** Whether Classic is stored as solo / players: a Basic background outside an Experience. */
+export function plainTilesOf(background: Background, experience = false): boolean {
+  return background === 'basic' && !experience;
 }
 
 /** Column without players pushes the tunnel to the side of the glass panel. */

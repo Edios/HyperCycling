@@ -6,8 +6,10 @@ import type { SessionConfig, WorldSettingId } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
 import type { MessageKey } from '../i18n';
 import {
+  defaultLayout,
   layoutChoices,
   layoutKindOf,
+  plainTilesOf,
   storedHud,
   supportsRiders,
   type LayoutKind,
@@ -80,7 +82,7 @@ export function layoutLabelKey(kind: LayoutKind): MessageKey {
   return LAYOUT_LABEL[kind];
 }
 
-/** Every layout works on every background; only Basic's own tiles (Classic) stay on Basic. */
+/** Every layout works on every background (HUD v3: Classic too). */
 export function layoutOptions(background: Background, experience = false): LayoutOption[] {
   return layoutChoices(background, experience).map((value) => ({
     value,
@@ -121,7 +123,7 @@ export function effectiveLayout(
   chosen: LayoutKind | undefined,
   experience = false,
 ): LayoutKind {
-  const fallback: LayoutKind = background === 'basic' && !experience ? 'classic' : 'immersive';
+  const fallback = defaultLayout(background, experience);
   return chosen !== undefined && layoutChoices(background, experience).includes(chosen)
     ? chosen
     : fallback;
@@ -135,7 +137,7 @@ export function effectiveHud(
   showRiders = true,
 ): Hud {
   const kind = effectiveLayout(background, chosen);
-  return storedHud(kind, showRiders && ridersAvailable(kind, hasPlayers));
+  return storedHud(kind, showRiders && ridersAvailable(kind, hasPlayers), plainTilesOf(background));
 }
 
 export interface InitialSetup {
@@ -162,9 +164,14 @@ export function initialSetup(
 ): InitialSetup {
   const hud = last ? layoutKindOf(last.hud, last.background) : undefined;
   if (experience) {
+    // Solo / Players are Basic's tiles of a Plan or Freestyle ride: not a choice made for this.
+    const own = last !== undefined && last.hud !== 'solo' && last.hud !== 'players';
     return {
       background: 'hyperride',
-      hud: hud !== undefined && layoutChoices('hyperride', true).includes(hud) ? hud : undefined,
+      hud:
+        own && hud !== undefined && layoutChoices('hyperride', true).includes(hud)
+          ? hud
+          : undefined,
       showRiders: true,
       music: true,
       world: 'scenes',

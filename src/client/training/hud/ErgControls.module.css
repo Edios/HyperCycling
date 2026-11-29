@@ -42,25 +42,93 @@
 }
 
 .chip:focus-visible,
-.small:focus-visible {
+.small:focus-visible,
+.step:focus-visible {
   outline: 2px solid var(--act);
   outline-offset: 2px;
 }
 
-.bias {
-  color: var(--sub, #a4aec0);
+/*
+ * HUD v3: the power target as one framed control, "− ⚡ Power target 105% +". Nothing else in the
+ * HUD has − and +, so it cannot be mistaken for the volume (a speaker button in the controls).
+ */
+.target {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--act);
+  color: var(--act);
+  background: rgba(5, 7, 12, 0.5);
+  min-height: max(32px, 2.3em);
+}
+
+.step {
+  min-width: max(34px, 2.2em);
+  border: 0;
+  background: transparent;
+  color: var(--act);
+  font: inherit;
+  font-size: 1.35em;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step:hover {
+  background: color-mix(in srgb, var(--act) 18%, transparent);
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0 0.6em;
+  border-left: 1px solid color-mix(in srgb, var(--act) 45%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--act) 45%, transparent);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.value b {
+  color: #f4f6fa;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.15em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Short or narrow screens: the chip alone (it still switches ERG); ±5 % only where there is room. */
-@media (max-width: 760px) and (orientation: portrait),
-  (orientation: landscape) and (max-height: 420px) {
-  .small,
-  .bias {
+[data-theme='light'] .value b {
+  color: var(--fg);
+}
+
+/*
+ * A short HUD (its own box, HUD v3): the word goes first, the bolt and the number stay. On a phone
+ * held sideways with little height the − and + go too, as before (the keys and remotes still
+ * nudge); the target stays readable.
+ */
+@container (max-height: 640px) {
+  .valueLabel {
     display: none;
   }
 
   .chip {
     min-height: max(24px, 1.8em);
+  }
+}
+
+@container (max-height: 320px) and (orientation: landscape) {
+  .step {
+    display: none;
+  }
+
+  .value {
+    border: 0;
+  }
+}
+
+/* The corner HUD of Focus has no container: the viewport decides there. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .valueLabel {
+    display: none;
   }
 }

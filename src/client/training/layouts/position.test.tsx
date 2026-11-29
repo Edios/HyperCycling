@@ -3,15 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_EFFORT_TABLE } from '../../../domain/effort';
 import { flattenWorkout } from '../../../domain/segments';
 import type { Workout } from '../../../domain/workout';
+import type { ComponentType } from 'react';
 import { buildTrainingView } from '../view';
-import { BasicPlayers } from './BasicPlayers';
-import { BasicSolo } from './BasicSolo';
-import { Cockpit } from './overlay/Cockpit';
-import { Column } from './overlay/Column';
+import { HudV3 } from '../hud/v3/HudV3';
+import type { HudV3Layout } from '../hud/v3/model';
 import { Immersive } from './overlay/Immersive';
-import { TunnelTime } from './overlay/TunnelTime';
 import { FocusRest } from './FocusRest';
 import type { BasicLayoutProps } from './types';
+
+const v3 = (layout: HudV3Layout): ComponentType<BasicLayoutProps> =>
+  function V3(p: BasicLayoutProps) {
+    return <HudV3 {...p} layout={layout} withPlayers={false} />;
+  };
 
 const workout: Workout = {
   id: 'w',
@@ -60,14 +63,14 @@ function props(index: number, elapsed: number, hideRpmTile: boolean): BasicLayou
   };
 }
 
-const LAYOUTS = {
-  solo: BasicSolo,
-  players: BasicPlayers,
-  immersive: Immersive,
-  column: Column,
-  cockpit: Cockpit,
-  tunnelTime: TunnelTime,
-} as const;
+// HUD v3 layouts, plus the corner HUD that Focus still shows (until R10).
+const LAYOUTS: Record<string, ComponentType<BasicLayoutProps>> = {
+  portrait: v3('portrait'),
+  classic: v3('classic'),
+  cockpit: v3('cockpit'),
+  column: v3('column'),
+  focus: Immersive,
+};
 
 describe('every layout shows exactly one position badge', () => {
   for (const [name, Layout] of Object.entries(LAYOUTS)) {
@@ -90,18 +93,20 @@ describe('every layout shows exactly one position badge', () => {
     expect(screen.getAllByTestId('position-badge')).toHaveLength(1);
   });
 
-  it('NEXT shows the next block position', () => {
-    render(<Immersive {...props(0, 10, false)} />);
-    expect(screen.getByTestId('next-block')).toHaveTextContent(/seated/i);
-  });
+  for (const [name, Layout] of Object.entries(LAYOUTS)) {
+    it(`${name}: NEXT shows the next block position`, () => {
+      render(<Layout {...props(0, 10, false)} />);
+      expect(screen.getByTestId('next-block')).toHaveTextContent(/seated/i);
+    });
 
-  it('shows the step line in a stepped ramp and not in a steady block', () => {
-    const { unmount } = render(<Immersive {...props(2, 5, false)} />);
-    expect(screen.getByTestId('step-line')).toHaveTextContent(/Step 1\/6/);
-    unmount();
-    render(<Immersive {...props(1, 5, false)} />);
-    expect(screen.queryByTestId('step-line')).toBeNull();
-  });
+    it(`${name}: the step line shows in a stepped ramp and not in a steady block`, () => {
+      const { unmount } = render(<Layout {...props(2, 5, false)} />);
+      expect(screen.getByTestId('step-line')).toHaveTextContent(/Step 1\/6/);
+      unmount();
+      render(<Layout {...props(1, 5, false)} />);
+      expect(screen.queryByTestId('step-line')).toBeNull();
+    });
+  }
 });
 
 describe('every layout shows live sensor rows', () => {

@@ -77,6 +77,8 @@ const PATHS = {
   bluetooth: 'M7 7.5l10 9-5 4.5V3l5 4.5-10 9',
   // Lightning bolt: smart trainer mode (ERG).
   bolt: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
+  // Clock face with two hands: block time and lengths in the ride HUD.
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   // Calendar page with two rings.
   plan: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4',

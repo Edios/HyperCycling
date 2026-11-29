@@ -1,0 +1,205 @@
+import type { ReactNode } from 'react';
+import { targetWatts } from '../../../../domain/effort';
+import { Timeline } from '../Timeline';
+import type { BasicLayoutProps } from '../../layouts/types';
+import { isGroupRide, type HudV3Layout } from './model';
+import {
+  CadenceZone,
+  hasCadence,
+  HeartZone,
+  NextZone,
+  PowerZone,
+  RidersZone,
+  TimeZone,
+} from './zones';
+import styles from './HudV3.module.css';
+
+export interface HudV3Props extends BasicLayoutProps {
+  layout: HudV3Layout;
+  /** The riders panel is switched on (it shows only in a group ride). */
+  withPlayers: boolean;
+  /** The song label (group S): left of the controls; a strip at the top in portrait. */
+  chip?: ReactNode;
+}
+
+/**
+ * HUD v3 (redesign R8): the ride screen in five zones - 1 training data (ring with effort or power,
+ * cadence, heart rate), 2 next block, 3 block time, 4 riders (group rides), 5 block axis with the
+ * total time above it - plus the coach command on its own reserved plate. One markup per layout;
+ * sizes follow the HUD's own box (container units), so the music player column or band and any
+ * screen size need no extra rules. The material comes from the screen root: solid panels on
+ * Basic, semi-transparent glass over World, Experience and YouTube.
+ */
+export function HudV3({
+  layout,
+  withPlayers,
+  view,
+  segments,
+  players,
+  showsWatts,
+  knobCommand = false,
+  rpmIsTarget,
+  hideRpmTile,
+  reducedMotion,
+  glass,
+  workoutName,
+  controls,
+  coach,
+  live,
+  trainer,
+  chip,
+}: HudV3Props) {
+  const group = isGroupRide(players, withPlayers);
+  const solo = players.length === 1 ? players[0] : undefined;
+  const soloTargetW =
+    showsWatts && !trainer && solo && Number.isFinite(solo.ftp) && solo.ftp > 0
+      ? targetWatts(solo.ftp, view.ftpPct)
+      : undefined;
+  const motion = !reducedMotion;
+
+  const power = (
+    <PowerZone
+      view={view}
+      {...(trainer ? { trainer } : {})}
+      {...(live ? { live } : {})}
+      showsWatts={showsWatts}
+      {...(soloTargetW !== undefined ? { soloTargetW } : {})}
+      knobCommand={knobCommand}
+      motion={motion}
+      glass={glass}
+    />
+  );
+  const cadence = hasCadence(view.segment.rpm, !hideRpmTile, live) ? (
+    <CadenceZone
+      {...(view.segment.rpm !== undefined ? { rpm: view.segment.rpm } : {})}
+      isTarget={rpmIsTarget}
+      {...(live ? { live } : {})}
+    />
+  ) : null;
+  const heart = live?.hr ? <HeartZone hr={live.hr} /> : null;
+  const metrics =
+    cadence || heart ? (
+      <div className={styles.duo} data-count={(cadence ? 1 : 0) + (heart ? 1 : 0)}>
+        {cadence}
+        {heart}
+      </div>
+    ) : null;
+  const next = <NextZone {...(view.next ? { next: view.next } : {})} inSec={view.remainingSec} />;
+  const time = <TimeZone view={view} layout={layout} reducedMotion={reducedMotion} />;
+  const riders = group ? (
+    <RidersZone
+      players={players}
+      ftpPct={view.ftpPct}
+      effort={view.effort}
+      showsWatts={showsWatts}
+      row={layout === 'portrait'}
+    />
+  ) : null;
+  const coachSlot = (
+    <div className={styles.coach} data-testid="coach-slot">
+      {coach}
+    </div>
+  );
+  const axis = (
+    <div className={styles.ax}>
+      <Timeline
+        segments={segments}
+        elapsedSec={view.elapsedSec}
+        blockIndex={view.index}
+        title={workoutName}
+        className={styles.timeline}
+      />
+    </div>
+  );
+
+  let body;
+  if (layout === 'portrait') {
+    body = (
+      <>
+        <div className={styles.tp}>{time}</div>
+        <div className={`${styles.col} ${styles.c}`}>{power}</div>
+        {coachSlot}
+        <div className={styles.mrow} data-cols={(cadence ? 1 : 0) + (heart ? 1 : 0) + 1}>
+          {cadence}
+          {heart}
+          {next}
+        </div>
+        {riders && <div className={styles.rdrow}>{riders}</div>}
+      </>
+    );
+  } else if (layout === 'classic') {
+    body = (
+      <>
+        <div className={`${styles.col} ${styles.l}`}>
+          {time}
+          {riders}
+        </div>
+        <div className={`${styles.col} ${styles.c}`}>{power}</div>
+        <div className={`${styles.col} ${styles.r}`}>
+          {metrics}
+          {next}
+        </div>
+        {coachSlot}
+      </>
+    );
+  } else if (layout === 'cockpit') {
+    body = (
+      <>
+        <div className={`${styles.col} ${styles.l}`}>
+          {power}
+          {metrics}
+        </div>
+        <div className={`${styles.col} ${styles.c}`}>{coachSlot}</div>
+        <div className={`${styles.col} ${styles.r}`}>
+          {time}
+          {next}
+          {riders}
+        </div>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {/* The data on the left; time, next and the group on the right; the video between. */}
+        <div className={`${styles.col} ${styles.l}`}>
+          {power}
+          {metrics}
+        </div>
+        <div className={`${styles.col} ${styles.c}`}>{coachSlot}</div>
+        <div className={`${styles.col} ${styles.r}`}>
+          {time}
+          {next}
+          {riders}
+        </div>
+      </>
+    );
+  }
+
+  const testId =
+    layout === 'classic' ? (group ? 'layout-players' : 'layout-solo') : `layout-${layout}`;
+  return (
+    <div
+      className={styles.root}
+      data-testid={testId}
+      data-hud="v3"
+      data-layout={layout}
+      data-material={glass ? 'glass' : 'solid'}
+      data-players={group}
+      data-chip={chip ? 'true' : undefined}
+      data-measures={cadence !== null || heart !== null}
+      data-live={live !== undefined}
+      data-trainer={trainer ? 'true' : undefined}
+      data-rider-in-power={(!!live?.power || !!trainer) && players.length <= 1}
+    >
+      {glass && <div className={styles.edge} aria-hidden="true" />}
+      <div className={`${styles.lay} ${styles[`L-${layout}`]}`}>
+        {body}
+        <div className={styles.controls}>
+          {chip && <div className={styles.chipSlot}>{chip}</div>}
+          {controls}
+        </div>
+        {axis}
+      </div>
+    </div>
+  );
+}

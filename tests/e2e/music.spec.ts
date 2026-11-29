@@ -281,8 +281,8 @@ test('now-playing corner: lays out clear of the HUD in the players, Immersive an
     [1280, 720],
   ] as const) {
     await page.setViewportSize({ width: w, height: h });
-    // Basic-style layouts first would need a restart; the three World layouts cycle with H.
-    for (const layout of ['immersive', 'column'] as const) {
+    // HUD v3: Cockpit (the World default) and Column, cycled with H.
+    for (const layout of ['cockpit', 'column'] as const) {
       while ((await page.getByTestId(`layout-${layout}`).count()) === 0) {
         await page.keyboard.press('h');
         await page.waitForTimeout(150);

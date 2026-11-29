@@ -153,6 +153,16 @@ export const pl: Messages = {
       plus: '+5%',
       bias: '{pct}%',
     },
+    hud: {
+      block: 'Blok',
+      nextIn: 'za {time}',
+      lastBlock: 'ostatni blok',
+      ergTarget: 'Cel mocy',
+      targetRange: 'cel {low}–{high}',
+      zoneOf: 'strefa {zone} z 5',
+      group: 'Grupa · cel w bloku',
+      effortOf: '{effort}/10',
+    },
     live: {
       power: 'Moc',
       heartRate: 'Tętno',

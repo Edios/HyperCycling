@@ -61,43 +61,56 @@ describe('ridersHintKey / ridersAvailable', () => {
     expect(ridersHintKey('classic', true)).toBeUndefined();
     expect(ridersAvailable('focus', true)).toBe(true);
   });
-  it('explains the layouts that have no room for the riders panel', () => {
-    for (const kind of ['cockpit', 'tunnelTime'] as const) {
-      expect(ridersHintKey(kind, true)).toBe('setup.ridersHint.noRoom');
-      expect(ridersAvailable(kind, true)).toBe(false);
+  it('every HUD v3 layout has room for the riders; only the retired Minimal had none', () => {
+    for (const kind of ['classic', 'cockpit', 'column', 'focus'] as const) {
+      expect(ridersHintKey(kind, true)).toBeUndefined();
+      expect(ridersAvailable(kind, true)).toBe(true);
     }
+    expect(ridersHintKey('tunnelTime', true)).toBe('setup.ridersHint.noRoom');
   });
 });
 
 describe('layoutOptions', () => {
-  it('every background offers every layout; only Classic is Basic-only', () => {
-    const overlays = ['immersive', 'column', 'cockpit', 'tunnelTime', 'focus'];
-    expect(layoutOptions('basic').map((o) => o.value)).toEqual(['classic', ...overlays]);
-    for (const bg of ['hyperride', 'youtube'] as const) {
-      expect(layoutOptions(bg).map((o) => o.value)).toEqual(overlays);
+  it('every background offers Classic, Cockpit, Column (and Focus until R10)', () => {
+    for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
+      expect(layoutOptions(bg).map((o) => o.value)).toEqual([
+        'classic',
+        'cockpit',
+        'column',
+        'focus',
+      ]);
     }
   });
 });
 
 describe('effectiveHud', () => {
-  it('stores Classic as solo / players depending on the riders switch', () => {
+  it('stores Classic on Basic as solo / players depending on the riders switch', () => {
     expect(effectiveHud('basic', undefined, false)).toBe('solo');
     expect(effectiveHud('basic', undefined, true)).toBe('players');
     expect(effectiveHud('basic', 'classic', true, false)).toBe('solo');
     expect(effectiveHud('basic', 'classic', false)).toBe('solo');
   });
 
-  it('keeps every layout on every background, with or without riders', () => {
+  it('keeps every offered layout on every background, with or without riders', () => {
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
-      for (const hud of ['immersive', 'column', 'cockpit', 'tunnelTime', 'focus'] as const) {
+      for (const hud of ['column', 'cockpit', 'focus'] as const) {
         expect(effectiveHud(bg, hud, true)).toBe(hud);
         expect(effectiveHud(bg, hud, false)).toBe(hud);
       }
     }
   });
 
-  it('falls back to the default layout when Classic is chosen off Basic', () => {
-    expect(effectiveHud('hyperride', 'classic', false)).toBe('immersive');
+  it('stores Classic off Basic as classic, and the default layout follows the background', () => {
+    expect(effectiveHud('hyperride', 'classic', false)).toBe('classic');
+    expect(effectiveHud('youtube', 'classic', true)).toBe('classic');
+    expect(effectiveHud('hyperride', undefined, false)).toBe('cockpit');
+    expect(effectiveHud('youtube', undefined, false)).toBe('column');
+  });
+
+  it('a retired layout (Corners, Minimal) becomes the background default', () => {
+    expect(effectiveHud('basic', 'immersive', false)).toBe('solo');
+    expect(effectiveHud('hyperride', 'tunnelTime', false)).toBe('cockpit');
+    expect(effectiveHud('youtube', 'immersive', false)).toBe('column');
   });
 });
 

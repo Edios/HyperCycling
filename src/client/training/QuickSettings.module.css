@@ -19,6 +19,12 @@
   animation: panel-in var(--motion-panel) var(--motion-ease-out);
 }
 
+/* HUD v3 keeps the controls in a band above the block axis: the panel opens from the top corner. */
+:global([data-testid='training-screen'][data-hud-version='v3']) .panel {
+  top: calc(2.5 * var(--vh));
+  bottom: auto;
+}
+
 .head {
   display: flex;
   align-items: center;

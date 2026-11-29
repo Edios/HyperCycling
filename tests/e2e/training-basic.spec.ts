@@ -161,24 +161,22 @@ for (const size of [
           .boundingBox())!;
         const digits = (await page.getByTestId('effort-value-number').boundingBox())!;
         expect(inside(digits, ring)).toBe(true);
-        // The word 'Effort' is inside the ring only from 230 px, else a caption that never overlaps.
-        if (await page.getByTestId('effort-ring-word').count()) {
-          expect(ring.width).toBeGreaterThanOrEqual(230);
-        } else {
-          const cap = (await page.getByTestId('effort-caption').boundingBox())!;
-          expect(cap.y).toBeGreaterThanOrEqual(digits.y + digits.height - 0.5);
-        }
+        // HUD v3: the word 'Effort' sits in the ring's opening, under the digits.
+        const word = (await page.getByTestId('effort-ring-word').boundingBox())!;
+        expect(inside(word, ring)).toBe(true);
+        expect(word.y).toBeGreaterThanOrEqual(digits.y + digits.height * 0.6);
 
-        // Groups: Effort + Next is the right-hand tile, Time is to its left (Measures between).
+        // Klasyczny: Time on the left, the ring in the middle, cadence and Next on the right.
         const effort = (await page.getByTestId('effort-group').boundingBox())!;
         const timer = (await page.getByTestId('block-timer').boundingBox())!;
         expect(effort.x).toBeGreaterThan(timer.x + timer.width - 0.5);
         const nextBox = (await page.getByTestId('next-block').boundingBox())!;
-        expect(inside(nextBox, effort)).toBe(true);
+        expect(nextBox.x).toBeGreaterThan(effort.x + effort.width - 0.5);
 
-        // Layout: the controls bar is centred and sits below the tiles.
+        // Layout: the controls bar is centred, right above the block axis.
         const controls = (await page.getByTestId('controls').boundingBox())!;
-        expect(controls.y).toBeGreaterThanOrEqual(effort.y + effort.height - 0.5);
+        const axis = (await page.getByTestId('timeline').boundingBox())!;
+        expect(controls.y + controls.height).toBeLessThanOrEqual(axis.y + 0.5);
         expect(Math.abs(controls.x + controls.width / 2 - size.width / 2)).toBeLessThan(2);
       });
     }

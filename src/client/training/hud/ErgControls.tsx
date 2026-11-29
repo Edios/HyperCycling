@@ -34,6 +34,11 @@ const CHIP: Record<ErgStatus, MessageKey> = {
   ftpInvalid: 'training.erg.ftpInvalid',
 };
 
+/** The power target shown between − and +: the plan is 100 %, each nudge moves it by 5. */
+export function ergTargetPct(biasPct: number): number {
+  return Math.round(100 + (Number.isFinite(biasPct) ? biasPct : 0));
+}
+
 /**
  * The quiet trainer-mode marker (owner decision D13, variant A): one chip that says the mode and
  * switches ERG on and off, plus ±5 %. The only coloured outline is the chip while ERG holds.
@@ -69,31 +74,42 @@ export function ErgControls({ hud }: { hud: TrainerHud }) {
         </button>
       )}
       {showBias && (
-        <>
+        // HUD v3: one unambiguous control, "⚡ Power target 100%" between − and +; the volume is
+        // a separate button with a speaker in the controls bar.
+        <div
+          className={styles.target}
+          role="group"
+          aria-label={t('training.hud.ergTarget')}
+          data-testid="erg-target"
+        >
           <button
             type="button"
-            className={styles.small}
+            className={styles.step}
             aria-label={t('training.erg.easier')}
+            title={t('training.erg.easier')}
             onClick={() => hud.onNudge(-1)}
             data-testid="erg-easier"
           >
-            {t('training.erg.minus')}
+            −
           </button>
-          {biasPct !== 0 && (
-            <span className={styles.bias} data-testid="erg-bias">
-              {t('training.erg.bias', { pct: biasPct > 0 ? `+${biasPct}` : String(biasPct) })}
-            </span>
-          )}
+          <span className={styles.value}>
+            <Icon name="bolt" size="1em" />
+            <span className={styles.valueLabel}>{t('training.hud.ergTarget')}</span>
+            <b data-testid="erg-bias" data-bias={biasPct}>
+              {t('training.erg.bias', { pct: ergTargetPct(biasPct) })}
+            </b>
+          </span>
           <button
             type="button"
-            className={styles.small}
+            className={styles.step}
             aria-label={t('training.erg.harder')}
+            title={t('training.erg.harder')}
             onClick={() => hud.onNudge(1)}
             data-testid="erg-harder"
           >
-            {t('training.erg.plus')}
+            +
           </button>
-        </>
+        </div>
       )}
     </div>
   );

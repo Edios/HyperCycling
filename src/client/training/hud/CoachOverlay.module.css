@@ -16,6 +16,14 @@
   color: var(--c);
   text-shadow: 0 0 calc(3 * var(--vh)) color-mix(in srgb, var(--c) 60%, transparent);
   pointer-events: none;
+  /* HUD v3: always on a dark plate with a glow, readable over any scene or video. */
+  font-style: italic;
+  text-transform: uppercase;
+  background: rgba(3, 5, 9, 0.78);
+  padding: 0.12em 0.6em;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-radius: 2px;
+  box-shadow: 0 0 0.6em color-mix(in srgb, var(--c) 35%, transparent);
 }
 
 .animated {

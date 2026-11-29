@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// Overlay HUD style checks (pages build only: sessions autosave to the shared local database).
+// HUD v3 style checks over World (pages build only: sessions autosave to the shared local
+// database). The zones, backgrounds and devices are in hud-v3.spec.ts.
 
 // Every test starts its own World scene (software WebGL in CI: ~20 s each) and shares nothing, so
 // they run in parallel workers (and spread over the CI shards) instead of one after another.
@@ -30,9 +31,6 @@ async function showLayout(page: Page, id: string): Promise<void> {
       .waitFor({ state: 'attached', timeout: 150 })
       .catch(() => undefined);
   }
-  // Move the mouse so the HUD wakes (a hidden layer is not visible).
-  await page.mouse.move(200, 200);
-  await page.mouse.move(260, 240, { steps: 3 });
   await expect(page.getByTestId(id)).toBeVisible();
 }
 
@@ -62,7 +60,7 @@ async function settled<T>(read: () => Promise<T>): Promise<T> {
   return last ?? (await read());
 }
 
-/** Ink box of the effort numeral and the vertical extent of the 'Effort' word / caption. */
+/** Ink box of the effort numeral, the word under it in the ring, and the name below the ring. */
 async function ringMetrics(page: Page) {
   return page.evaluate(async () => {
     const num = document.querySelector('[data-testid="effort-value-number"]') as HTMLElement;
@@ -76,29 +74,32 @@ async function ringMetrics(page: Page) {
     ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const m = ctx.measureText(num.textContent ?? '');
     const baseline = r.top + m.fontBoundingBoxAscent;
-    const inkTop = baseline - m.actualBoundingBoxAscent;
     const inkBottom = baseline + m.actualBoundingBoxDescent;
-    const word = document.querySelector('[data-testid="effort-ring-word"]');
-    const cap = document.querySelector('[data-testid="effort-caption"]');
-    const lab = (word ?? cap) as HTMLElement | null;
-    const lr = lab?.getBoundingClientRect();
-    const ring = (
-      document.querySelector('[data-testid="effort-ring"]') as HTMLElement
-    ).getBoundingClientRect();
-    const name = document.querySelector('[data-testid="effort-ring-box"]')
-      ?.nextElementSibling as HTMLElement;
-    const nr = name.getBoundingClientRect();
+    const box = (id: string) =>
+      (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).getBoundingClientRect();
+    const word = box('effort-ring-word');
+    const ring = box('effort-ring');
     return {
       effort: num.textContent,
       ringW: ring.width,
-      inside: !!word,
-      capHeight: inkBottom - inkTop,
       numBottom: inkBottom,
-      labelTop: lr ? lr.top : null,
-      labelBottom: lr ? lr.bottom : null,
-      nameTop: nr.top,
+      labelTop: word.top,
+      labelBottom: word.bottom,
+      ringBottom: ring.bottom,
+      nameTop: box('effort-name').top,
     };
   });
+}
+
+async function zoneBoxes(page: Page, layout: string) {
+  return page.evaluate((id) => {
+    const out: { id: string; x: number; y: number; w: number; h: number }[] = [];
+    document.querySelectorAll(`[data-testid="${id}"] [data-zone]`).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      out.push({ id: el.getAttribute('data-zone') ?? '', x: r.x, y: r.y, w: r.width, h: r.height });
+    });
+    return out;
+  }, layout);
 }
 
 for (const size of [
@@ -106,7 +107,7 @@ for (const size of [
   { width: 1280, height: 720 },
   { width: 915, height: 412 },
 ]) {
-  test(`cockpit: panels do not intersect at ${size.width}x${size.height}`, async ({
+  test(`cockpit: zones stay on screen and never overlap at ${size.width}x${size.height}`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
@@ -115,26 +116,12 @@ for (const size of [
     await startOverlay(page);
     await showLayout(page, 'layout-cockpit');
     // The panels settle after the viewport change and the layout switch: measure once they do.
-    const boxes = await settled(() =>
-      page.evaluate(() => {
-        const out: { id: string; x: number; y: number; w: number; h: number }[] = [];
-        document.querySelectorAll('[data-testid="layout-cockpit"] > [data-g]').forEach((el) => {
-          const r = el.getBoundingClientRect();
-          out.push({
-            id: el.getAttribute('data-g') ?? '',
-            x: r.x,
-            y: r.y,
-            w: r.width,
-            h: r.height,
-          });
-        });
-        return out;
-      }),
-    );
-    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    const boxes = await settled(() => zoneBoxes(page, 'layout-cockpit'));
+    expect(boxes.length).toBeGreaterThanOrEqual(4);
     for (const b of boxes) {
-      expect(b.x).toBeGreaterThanOrEqual(-0.5);
-      expect(b.x + b.w).toBeLessThanOrEqual(size.width + 0.5);
+      expect(b.x, b.id).toBeGreaterThanOrEqual(-0.5);
+      expect(b.x + b.w, b.id).toBeLessThanOrEqual(size.width + 0.5);
+      expect(b.y + b.h, b.id).toBeLessThanOrEqual(size.height + 0.5);
     }
     for (let i = 0; i < boxes.length; i += 1) {
       for (let j = i + 1; j < boxes.length; j += 1) {
@@ -151,79 +138,50 @@ for (const size of [
   });
 }
 
-test('cockpit: the wing text keeps the panel tilt (one surface)', async ({ page }, info) => {
+test('cockpit: each wing is one tilted surface (the panels have no tilt of their own)', async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== 'pages', 'runs on the pages build only');
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   await startOverlay(page);
   await showLayout(page, 'layout-cockpit');
   const t = await page.evaluate(() => {
-    const w = document.querySelector(
-      '[data-testid="layout-cockpit"] > [data-g="W"]',
+    const power = document.querySelector(
+      '[data-testid="layout-cockpit"] [data-zone="power"]',
     ) as HTMLElement;
     return {
-      wing: getComputedStyle(w).transform,
-      child: getComputedStyle(w.firstElementChild as HTMLElement).transform,
-      material: document
-        .querySelector('[data-testid="layout-cockpit"]')
-        ?.getAttribute('data-material'),
+      wing: getComputedStyle(power.parentElement as HTMLElement).transform,
+      child: getComputedStyle(power).transform,
     };
   });
-  if (t.material === 'glass') {
-    expect(t.wing).not.toBe('none');
-    // No rotation of its own (matrix3d entries 0 and 8 are cos and sin of the angle).
-    const n =
-      t.child === 'none'
-        ? [1, 0, 0, 0, 0, 0, 0, 0, 0]
-        : t.child
-            .replace(/^matrix3d\(|\)$/g, '')
-            .split(',')
-            .map(Number);
-    expect(n[0]).toBeCloseTo(1, 3);
-    expect(n[8]).toBeCloseTo(0, 3);
-  } else {
-    expect(t.wing).toBe('none');
-  }
+  expect(t.wing).toMatch(/^matrix3d\(/);
+  // A turn about the vertical axis: matrix3d entry 8 is the sine of the angle.
+  const w = t.wing.slice('matrix3d('.length, -1).split(',').map(Number);
+  expect(Math.abs(w[8] ?? 0)).toBeGreaterThan(0.1);
+  expect(t.child).toBe('none');
 });
 
-for (const ring of [230, 260, 300]) {
-  for (const layout of [
-    'layout-immersive',
-    'layout-column',
-    'layout-cockpit',
-    'layout-tunnel',
-    'focus-layer',
-  ]) {
-    test(`effort label clears the numeral: ring ${ring}px in ${layout}`, async ({ page }, info) => {
+for (const viewport of [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 },
+]) {
+  for (const layout of ['layout-solo', 'layout-cockpit', 'layout-column']) {
+    test(`ring word clears the numeral and the name: ${layout} at ${viewport.width}`, async ({
+      page,
+    }, info) => {
       test.skip(info.project.name !== 'pages', 'runs on the pages build only');
       test.setTimeout(90_000);
-      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.setViewportSize(viewport);
       await startOverlay(page);
       await showLayout(page, layout);
-      // Layout geometry only: the glass tilt would inflate the boxes it is measured with.
-      await page.evaluate(() => {
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync('[data-g], [data-g] > * { transform: none !important; }');
-        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-      });
       await page.evaluate(() => document.fonts.ready);
       for (let step = 0; step < 3; step += 1) {
-        // A block change can re-create the layout element, dropping the inline size: set it again.
-        await page.evaluate((px) => {
-          document.querySelectorAll('[data-layout]').forEach((el) => {
-            (el as HTMLElement).style.setProperty('--ring', `${px}px`);
-          });
-        }, ring);
         const m = await settled(() => ringMetrics(page));
-        if (m.inside) {
-          expect(
-            m.labelTop!,
-            `effort ${m.effort} step ${step} ring ${m.ringW}`,
-          ).toBeGreaterThanOrEqual(m.numBottom + 0.25 * m.capHeight);
-          expect(m.labelBottom!).toBeLessThanOrEqual(m.nameTop + 0.5);
-        } else if (m.labelTop !== null) {
-          expect(m.labelTop).toBeGreaterThanOrEqual(m.numBottom);
-        }
+        const what = `effort ${m.effort} step ${step} ring ${m.ringW}`;
+        expect(m.labelTop, what).toBeGreaterThanOrEqual(m.numBottom);
+        expect(m.labelBottom, what).toBeLessThanOrEqual(m.ringBottom + 0.5);
+        expect(m.nameTop, what).toBeGreaterThanOrEqual(m.ringBottom - 0.5);
         const before = await page.getByTestId('effort-name').textContent();
         await page.keyboard.press('ArrowRight');
         // The next block replaces the name; the metrics are read after that, once they settle.
