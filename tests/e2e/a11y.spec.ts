@@ -84,6 +84,63 @@ for (const vp of VIEWPORTS) {
         expect(await seriousViolations(page), 'running').toEqual([]);
       });
     }
+
+    // HUD v3 on light Basic with everything it can show: a group of two (riders zone), a smart
+    // trainer under ERG (power axis, ERG chip and power target) and a strap (heart-rate zones).
+    test('training screen (light Basic, group ride with sensors) has no serious or critical violations', async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+      test.setTimeout(90_000);
+      await page.goto('./#/settings?section=general');
+      await page.getByText(/^(Jasny|Light)$/).click();
+      await page.waitForFunction(() => window.__hcBle !== undefined);
+      await page.evaluate(() => {
+        const hook = window.__hcBle!;
+        const fake = hook.installFake({
+          trainer: new hook.FakeTrainer({
+            noiseW: 0,
+            freeRidePowerW: 180,
+            powerTimeConstantMs: 300,
+          }),
+          hr: new hook.FakeHrSensor({ bpm: () => 148 }),
+        });
+        setInterval(() => fake.pump(Date.now()), 500);
+        location.hash = '#/setup/demo-mixed';
+      });
+      const setup = page.getByTestId('setup-screen');
+      await setup.getByRole('button', { name: 'Connect trainer' }).click();
+      await setup.getByRole('button', { name: 'Connect strap' }).click();
+      await expect(setup.getByText('148 bpm')).toBeVisible();
+      for (const [name, ftp] of [
+        ['Ania', '250'],
+        ['Tomek', '300'],
+      ] as const) {
+        await page.getByRole('button', { name: 'Add', exact: true }).click();
+        const form = page.getByTestId('add-player-form');
+        await form.getByLabel('Name').fill(name);
+        await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
+        await form.getByRole('button', { name: 'Add rider' }).click();
+      }
+      const riders = page.getByRole('switch', { name: 'Show riders' });
+      if (!(await riders.isChecked())) await riders.click();
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      const screenEl = page.getByTestId('training-screen');
+      await expect(screenEl).toHaveAttribute('data-theme', 'light');
+      // The key binding can land just after the screen shows: press until the ride starts.
+      await expect(async () => {
+        if ((await screenEl.getAttribute('data-status')) === 'idle')
+          await page.keyboard.press('Space');
+        await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+      }).toPass({ timeout: 20_000 });
+      await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
+        timeout: 15_000,
+      });
+      await expect(page.getByTestId('players-list')).toBeVisible();
+      await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await seriousViolations(page), 'running').toEqual([]);
+    });
   });
 }
 

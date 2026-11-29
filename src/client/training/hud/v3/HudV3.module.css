@@ -35,6 +35,14 @@
   --pbg: linear-gradient(160deg, #151c2b, #0d121c);
   --pbd: #263044;
   --track: #232c3d;
+  /* Text on the panels: strong, regular and quiet; chips and rules. Light Basic redefines them. */
+  --tx1: #dfe4ee;
+  --tx2: #c9d1e0;
+  --tx3: #8a95aa;
+  --chip-bg: rgba(5, 7, 12, 0.5);
+  --chip-bd: #3a4456;
+  --rule: rgba(255, 255, 255, 0.08);
+  --warn: #ffd23f;
 }
 
 .root[data-material='glass'] {
@@ -42,6 +50,7 @@
   --pbd: rgba(255, 255, 255, 0.1);
   --sub: #c9d0dc;
   --track: rgba(255, 255, 255, 0.16);
+  --tx3: #c2c9d6;
 }
 
 :global([data-theme='light']) .root[data-material='solid'] {
@@ -51,6 +60,14 @@
   --pbg: var(--s1);
   --pbd: var(--line);
   --track: color-mix(in srgb, var(--fg) 14%, transparent);
+  --tx1: var(--fg);
+  --tx2: var(--fg);
+  --tx3: var(--mut);
+  --chip-bg: var(--s2);
+  --chip-bd: var(--line);
+  --rule: var(--line);
+  --warn: color-mix(in srgb, #ffd23f 40%, #000);
+  --erg-ink: var(--fg);
 }
 
 /* Over a background: a faint zone light on the edges and a vignette (the edge flash is separate). */
@@ -376,7 +393,7 @@
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
-  color: #c9d1e0;
+  color: var(--tx2);
 }
 
 .ico {
@@ -443,14 +460,10 @@
   justify-content: space-between;
   gap: calc(var(--hu) * 0.8);
   font: 600 max(10px, calc(var(--hu) * 1.05 * var(--k))) var(--font-body);
-  color: #8a95aa;
+  color: var(--tx3);
   margin-top: calc(var(--hu) * 0.5);
   white-space: nowrap;
   overflow: hidden;
-}
-
-.root[data-material='glass'] .rbl {
-  color: #c2c9d6;
 }
 
 /* Heart rate: five zone cells, the current one lit. */
@@ -556,7 +569,7 @@
   justify-content: center;
   gap: 0.25em;
   font: 700 max(11px, calc(var(--rgs) * 0.065)) var(--font-body);
-  color: #c9d1e0;
+  color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   pointer-events: none;
@@ -564,16 +577,12 @@
 
 .ename {
   font: 600 max(12px, calc(var(--hu) * 1.35 * var(--k))) var(--font-body);
-  color: #dfe4ee;
+  color: var(--tx1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
   text-align: center;
-}
-
-:global([data-theme='light']) .root[data-material='solid'] .ename {
-  color: var(--fg);
 }
 
 .tap {
@@ -617,20 +626,20 @@
 .chip {
   min-height: max(26px, calc(var(--hu) * 2.8 * var(--k)));
   padding: 0 max(7px, calc(var(--hu) * 1));
-  border: 1px solid #3a4456;
+  border: 1px solid var(--chip-bd);
   display: inline-flex;
   align-items: center;
   gap: calc(var(--hu) * 0.5);
   font: 800 italic max(12px, calc(var(--hu) * 1.3 * var(--k))) var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #dfe4ee;
-  background: rgba(5, 7, 12, 0.5);
+  color: var(--tx1);
+  background: var(--chip-bg);
 }
 
 .warn {
-  border-color: #ffd23f;
-  color: #ffd23f;
+  border-color: var(--warn);
+  color: var(--warn);
 }
 
 .erg {
@@ -692,6 +701,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Room for the italic overhang of the last digit ("0:30"), which the clip would cut. */
+  padding-right: 0.2em;
 }
 
 .nd svg {
@@ -778,7 +789,7 @@
   align-items: center;
   gap: calc(var(--hu) * 0.8);
   padding: calc(var(--hu) * 0.45) 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--rule);
   font: 600 max(12px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
   min-width: 0;
 }
