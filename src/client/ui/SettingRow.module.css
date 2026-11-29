@@ -22,7 +22,8 @@
   gap: 1rem;
 }
 
-.control > label {
+.control > label,
+.control > :has(> input) {
   flex: 1;
   min-width: 0;
 }

@@ -93,12 +93,18 @@
   opacity: 0.8;
 }
 
+/* Ride stays in view at the bottom of the pane or the sheet when the preview scrolls inside it
+   (a short screen): the rest of the preview slides under it. */
 .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   gap: 0.625rem;
   align-items: center;
   margin-top: auto;
-  padding-top: 1.5rem;
+  padding: 1.5rem 0 1.25rem;
+  background: linear-gradient(to bottom, transparent, var(--s1) 1.25rem);
 }
 
 .ride {
