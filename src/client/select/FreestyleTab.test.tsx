@@ -102,12 +102,20 @@ describe('FreestyleTab', () => {
     expect(cards()).toHaveLength(hiitTotal);
   });
 
-  it('a row is the name, the profile and the time, without difficulty ticks', async () => {
+  it('a row is an effort ring, the name, kind, a profile strip and the minutes (v3)', async () => {
     renderTab();
     await screen.findAllByTestId('workout-card');
     const row = cards()[0] as HTMLElement;
-    expect(within(row).queryByRole('img', { name: /^Difficulty/ })).toBeNull();
+    const ring = within(row).getByRole('img', { name: /^Difficulty \d+\/10$/ });
+    expect(ring).toHaveAttribute('data-testid', 'effort-ring');
+    expect(within(row).getByTestId('workout-kind')).toBeInTheDocument();
+    expect(within(row).getByTestId('workout-strip')).toBeInTheDocument();
     expect(row).toHaveTextContent(/\d+ min$/);
+  });
+
+  it('shows the visible Freestyle heading', async () => {
+    renderTab();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Freestyle' })).toBeInTheDocument();
   });
 
   it('filters by chip and restores on All', async () => {

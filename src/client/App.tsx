@@ -25,7 +25,7 @@ import { PlanTab } from './select/PlanTab';
 import { ProfileScreen } from './profile/ProfileScreen';
 import { SelectShell } from './select/SelectShell';
 import { DevWorld } from './screens/DevWorld';
-import { PlaceholderPage } from './screens/PlaceholderPage';
+import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
 
@@ -87,7 +87,7 @@ function routes(): RouteObject[] {
                 </SelectShell>
               ),
             },
-            { path: '/music', element: <PlaceholderPage titleKey="nav.music" /> },
+            { path: '/music', element: <MusicPage /> },
             { path: '/setup/:workoutId', element: <SetupScreen /> },
             { path: '/summary', element: <SummaryScreen /> },
             { path: '/players', element: <PlayersScreen /> },

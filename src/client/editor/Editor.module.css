@@ -63,13 +63,15 @@
   height: 3rem;
   box-sizing: border-box;
   padding: 0 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border-radius: 2px;
+  border: 1px solid var(--line2);
+  background: var(--s1);
   color: var(--fg);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
+  font-style: italic;
   font-size: 1.5rem;
+  letter-spacing: 0.01em;
 }
 
 .name:focus-visible {
@@ -112,7 +114,8 @@
 
 .total {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
+  font-style: italic;
   font-size: 1.625rem;
 }
 
@@ -129,7 +132,7 @@
   color: var(--mut);
   font-size: 1.375rem;
   cursor: pointer;
-  border-radius: 0.5rem;
+  border-radius: 2px;
 }
 
 .icoBtn:hover:not(:disabled) {
@@ -179,9 +182,12 @@
   padding: 1.875rem 1.875rem 1.25rem;
 }
 
+/* v3 eyebrow: small caps label above a group. */
 .laneLabel {
-  font-size: 0.9375rem;
-  color: var(--mut);
+  font: 700 0.8125rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
   margin-bottom: 0.5rem;
 }
 

@@ -10,10 +10,10 @@
 
 .title {
   margin: 0 0 0.25rem;
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 0.9375rem;
-  color: var(--mut);
+  font: 700 0.8125rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
 }
 
 .item {
@@ -21,13 +21,16 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 0.875rem;
-  border-radius: 0.875rem;
-  border: 1px solid var(--line);
+  /* v3 palette tile: square corners, small caps label. */
+  border-radius: 2px;
+  border: 1px solid var(--line2);
   background: var(--s1);
   color: var(--fg);
   font: inherit;
-  font-weight: 600;
-  font-size: 1.0625rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
   touch-action: none;
@@ -35,7 +38,7 @@
 
 .item:hover:not(:disabled) {
   background: var(--s2);
-  border-color: #2c3852;
+  border-color: var(--free);
 }
 
 .item:focus-visible {
@@ -102,6 +105,9 @@
     gap: 0.125rem;
     padding: 0.25rem;
     font-size: 0.75rem;
+    /* Five tiles in a phone's width: no capitals or tracking, so the labels fit. */
+    letter-spacing: 0;
+    text-transform: none;
     text-align: center;
   }
 }

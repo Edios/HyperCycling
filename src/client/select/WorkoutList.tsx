@@ -5,8 +5,9 @@ import type { Workout } from '../../domain/workout';
 import { localizedText } from '../data/localized';
 import { useSettings } from '../data/useSettings';
 import { useLang, useT } from '../i18n';
+import { EffortRing } from '../brand/EffortRing';
 import { ProfileChart } from '../ui/ProfileChart';
-import { minutesOf, primaryTag, tagEffectKey, tagKey } from './model';
+import { difficultyOf, minutesOf, primaryTag, tagEffectKey, tagKey } from './model';
 import styles from './WorkoutList.module.css';
 
 /** Ten ticks, the first `value` lit. */
@@ -38,6 +39,7 @@ export const WorkoutRow = memo(function WorkoutRow({
     () => flattenWorkout(workout, settings.effortTable, resolveResistanceMode(settings)),
     [workout, settings],
   );
+  const difficulty = difficultyOf(segments);
   return (
     <div
       role="option"
@@ -48,6 +50,9 @@ export const WorkoutRow = memo(function WorkoutRow({
       className={`${styles.row} ${selected ? styles.sel : ''}`}
       onClick={() => onSelect(workout.id)}
     >
+      <span className={styles.ring}>
+        <EffortRing effort={difficulty} size={40} label={t('free.difficulty', { n: difficulty })} />
+      </span>
       <div className={styles.head}>
         <span className={styles.name}>
           {name}
@@ -65,12 +70,13 @@ export const WorkoutRow = memo(function WorkoutRow({
           {t(tagKey(primaryTag(workout)))}
           <span className={styles.effect}> · {t(tagEffectKey(primaryTag(workout)))}</span>
         </span>
-      </div>
-      <div className={styles.strip}>
-        <ProfileChart segments={segments} height="1.5rem" />
+        <div className={styles.strip} data-testid="workout-strip">
+          <ProfileChart segments={segments} height="1rem" />
+        </div>
       </div>
       <span className={styles.dur}>
-        {minutesOf(workout)} {t('common.min')}
+        <span className={styles.durNum}>{minutesOf(workout)}</span>
+        <small> {t('common.min')}</small>
       </span>
     </div>
   );
@@ -78,7 +84,7 @@ export const WorkoutRow = memo(function WorkoutRow({
 
 /**
  * Hairline-separated list of workouts; focus stays on the listbox and the active row follows.
- * A row is name, profile and time (audit N-09: no difficulty ticks; they stay in the preview).
+ * A row (redesign v3): effort ring, name, kind and effect, a profile strip, and the minutes.
  */
 export function WorkoutList({
   workouts,

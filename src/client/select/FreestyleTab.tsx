@@ -39,7 +39,10 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-/** Freestyle tab: search, one scrollable chip row, a light workout list and a preview pane/sheet. */
+/**
+ * Freestyle tab (redesign v3): search box, filter chips, rows with an effort ring and a profile
+ * strip; the preview is a card on the right on wide screens and a bottom sheet on phones.
+ */
 export function FreestyleTab() {
   const t = useT();
   const [lang] = useLang();
@@ -126,29 +129,8 @@ export function FreestyleTab() {
 
   return (
     <div className={styles.page}>
-      <h1 className="sr-only">{t('free.heading')}</h1>
-      <div className={styles.header}>
-        <div className={styles.searchWrap}>
-          <svg
-            className={styles.searchIcon}
-            viewBox="0 0 20 20"
-            width="18"
-            height="18"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            className={styles.search}
-            aria-label={t('free.searchLabel')}
-            placeholder={t('free.searchPlaceholder')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+      <div className={styles.titleRow}>
+        <h1 className={styles.title}>{t('nav.freestyle')}</h1>
         <span className={styles.count} aria-live="polite">
           {loaded ? t('free.count', { n: shown.length }) : ''}
         </span>
@@ -161,6 +143,27 @@ export function FreestyleTab() {
           </Button>
         </div>
       </div>
+      <label className={styles.searchBox}>
+        <svg
+          className={styles.searchIcon}
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+        <input
+          type="search"
+          className={styles.search}
+          aria-label={t('free.searchLabel')}
+          placeholder={t('free.searchPlaceholder')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
       <div className={styles.chips} role="group" aria-label={t('free.filterLabel')}>
         {FILTER_IDS.map((id) => (
           <Chip key={id} on={filter === id} onClick={() => setFilter(id)}>
@@ -269,7 +272,11 @@ export function FreestyleTab() {
             />
           )}
           {active && !narrow && (
-            <aside className={styles.pane} aria-label={t('free.previewLabel')}>
+            <aside
+              className={styles.pane}
+              aria-label={t('free.previewLabel')}
+              data-testid="preview-pane"
+            >
               <WorkoutPreview key={active.id} workout={active} />
             </aside>
           )}

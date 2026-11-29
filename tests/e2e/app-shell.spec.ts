@@ -8,7 +8,7 @@ const TABS = [
   { id: 'nav-plan', url: /#\/plan$/, screen: 'app-shell' },
   { id: 'nav-freestyle', url: /#\/freestyle$/, screen: 'app-shell' },
   { id: 'nav-experience', url: /#\/experiences$/, screen: 'experience-picker' },
-  { id: 'nav-music', url: /#\/music$/, screen: 'placeholder-page' },
+  { id: 'nav-music', url: /#\/music$/, screen: 'music-page' },
   { id: 'nav-editor', url: /#\/editor\/new$/, screen: 'editor-screen' },
 ] as const;
 
