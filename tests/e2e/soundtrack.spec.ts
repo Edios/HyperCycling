@@ -230,6 +230,33 @@ test.describe('Match music', () => {
     await expect(page.getByTestId('music-player-off-note')).toContainText(
       'your own responsibility',
     );
+    // The switch saves in the background: reload only once the choice is in IndexedDB, or a
+    // busy machine reloads before the write and reads the old value.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<unknown>((resolve, reject) => {
+              const open = indexedDB.open('spinning-tutor');
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const db = open.result;
+                const get = db
+                  .transaction('singletons', 'readonly')
+                  .objectStore('singletons')
+                  .get('settings');
+                get.onsuccess = () => {
+                  db.close();
+                  resolve(
+                    (get.result as { showMusicPlayer?: boolean } | undefined)?.showMusicPlayer,
+                  );
+                };
+                get.onerror = () => reject(get.error);
+              };
+            }),
+        ),
+      )
+      .toBe(false);
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Show the music player' })).not.toBeChecked();
   });
