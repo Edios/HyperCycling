@@ -83,6 +83,7 @@ import {
   saveHudLayouts,
   setActive,
 } from './hud/v3/custom-layout';
+import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
 import { bindTrainingKeys } from './keyboard';
 import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
 import { bindMediaSession, browserMediaSession } from './media-session';
@@ -262,7 +263,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [hudLayouts, setHudLayouts] = useState(loadHudLayouts);
   const hudDevice = deviceClassOf(portraitPhone, phoneScreen);
   const [ownOff, setOwnOff] = useState(false);
-  const ownSlot = ownOff ? null : activeSlot(hudLayouts, hudDevice);
+  // Off with the editor (review v3): a layout saved earlier is not drawn either.
+  const ownSlot = ownOff || !HUD_LAYOUT_EDITOR ? null : activeSlot(hudLayouts, hudDevice);
   const pickOwnLayout = useCallback(
     (index: number | null): void => {
       if (!hudDevice) return;
@@ -1192,7 +1194,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
           focus={hudFocus}
           onFocus={(on) => saveHud({ hudFocus: on })}
-          {...(hudDevice
+          {...(hudDevice && HUD_LAYOUT_EDITOR
             ? {
                 ownLayouts: hudLayouts[hudDevice],
                 ownActive: ownSlot ? hudLayouts[hudDevice].active : null,

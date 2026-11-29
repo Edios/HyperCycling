@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { HUD_LAYOUT_EDITOR } from '../../src/client/training/hud/editor/flag';
 import { expect, test } from './fixtures';
+import { packAtMinimum, storeWith } from './hud-fit';
 
 // R15: the HUD layout editor. Edit a layout (keyboard on a PC, a finger on a phone held
 // sideways), save it in a slot, and the ride draws it; with nothing saved the ride is unchanged.
@@ -9,6 +11,9 @@ import { expect, test } from './fixtures';
 test.beforeEach(({ browserName }, info) => {
   void browserName; // Playwright needs a destructured fixture argument
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  // The editor is off for now (review v3); only the "off" check runs then.
+  const offCheck = info.title.startsWith('editor off');
+  test.skip(HUD_LAYOUT_EDITOR === offCheck, 'the editor flag decides which checks run');
 });
 
 const PC = { width: 1280, height: 800 };
@@ -82,6 +87,28 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dx: number,
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }
+
+test('editor off (review v3): no Settings entry, no route, a saved layout is not drawn', async ({
+  page,
+}) => {
+  await page.setViewportSize(PC);
+  await page.goto('./');
+  await page.evaluate(
+    (s) => localStorage.setItem('hypercycling.hudLayouts', s),
+    storeWith('pc', packAtMinimum('pc')),
+  );
+  await page.goto('./#/settings?section=training');
+  await expect(page.getByText('Focus mode', { exact: false }).first()).toBeVisible();
+  await expect(page.getByTestId('settings-hud-own')).toHaveCount(0);
+  await expect(page.getByTestId('hud-editor-open')).toHaveCount(0);
+  await page.goto('./#/hud-editor');
+  await expect(page.getByTestId('hud-editor')).toHaveCount(0);
+  await startRide(page);
+  await expect(hud(page)).toHaveAttribute('data-layout', 'classic');
+  await expect(page.getByTestId('hud-custom-grid')).toHaveCount(0);
+  await openQuick(page);
+  await expect(page.getByTestId('quick-own-layout')).toHaveCount(0);
+});
 
 test('with nothing saved the ride is unchanged and offers no own layout', async ({ page }) => {
   await page.setViewportSize(PC);

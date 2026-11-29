@@ -205,7 +205,8 @@ export const en = {
     },
     hud: {
       block: 'Block',
-      nextIn: 'in {time}',
+      /** The next block's title on the HUD (owner, review v3: no "in 1:21", time left is shown already). */
+      nextSection: 'Next section',
       /** The cadence unit on the HUD, shown as RPM (owner, F2). */
       rpmUnit: 'rpm',
       lastBlock: 'last block',

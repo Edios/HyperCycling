@@ -29,6 +29,7 @@ import { DevWorld } from './screens/DevWorld';
 import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
+import { HUD_LAYOUT_EDITOR } from './training/hud/editor/flag';
 
 /** The HUD layout editor (and its grid library) loads only when it is opened (R15). */
 const HudLayoutEditor = lazy(() =>
@@ -127,14 +128,19 @@ function routes(): RouteObject[] {
         { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
         { path: '/dev/world', element: <DevWorld /> },
         { path: '/train', element: <TrainingScreen /> },
-        {
-          path: '/hud-editor',
-          element: (
-            <Suspense fallback={null}>
-              <HudLayoutEditor />
-            </Suspense>
-          ),
-        },
+        // Own HUD layouts (R15) are off for now (review v3): no editor route.
+        ...(HUD_LAYOUT_EDITOR
+          ? [
+              {
+                path: '/hud-editor',
+                element: (
+                  <Suspense fallback={null}>
+                    <HudLayoutEditor />
+                  </Suspense>
+                ),
+              },
+            ]
+          : []),
         { path: '/plans/wizard', element: <PlanWizard /> },
         // Developer shortcut (see DEV_ROUTE): rides any built-in workout with demo players.
         ...(DEV_ROUTE ? [{ path: '/dev', element: <DevHome /> }] : []),
