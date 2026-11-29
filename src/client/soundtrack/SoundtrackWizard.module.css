@@ -49,9 +49,11 @@
   flex: 1;
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.375rem;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.5rem;
   letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
 .stepNo {
@@ -129,8 +131,11 @@
 .stepTitle {
   margin: 0.25rem 0 0.75rem;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 800;
+  font-style: italic;
   font-size: 1.75rem;
+  line-height: 1.05;
+  text-transform: uppercase;
   outline: none;
 }
 
@@ -143,8 +148,8 @@
 .chip.chip {
   min-height: 44px;
   padding: 0 1.125rem;
-  border-radius: 1.375rem;
-  font-size: 1.0625rem;
+  border-radius: 2px;
+  font-size: max(12px, 0.9375rem);
 }
 
 .dim {

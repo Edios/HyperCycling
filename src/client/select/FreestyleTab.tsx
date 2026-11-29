@@ -150,7 +150,7 @@ export function FreestyleTab() {
           {loaded ? t('free.count', { n: shown.length }) : ''}
         </span>
         <div className={styles.actions}>
-          <Button className={styles.link} onClick={() => setImporting(true)}>
+          <Button variant="text" className={styles.link} onClick={() => setImporting(true)}>
             {t('free.importFile')}
           </Button>
           <Button variant="primary" onClick={() => void navigate('/editor/new')}>
@@ -191,7 +191,7 @@ export function FreestyleTab() {
           {t(hint.filter === 'zone2' ? 'free.hintAfterHard' : 'free.hintAfterEasy', {
             kind: t(tagKey(hint.last)),
           })}
-          <Button className={styles.link} onClick={() => setFilter(hint.filter)}>
+          <Button variant="text" className={styles.link} onClick={() => setFilter(hint.filter)}>
             {t('free.hintShow')}
           </Button>
         </p>

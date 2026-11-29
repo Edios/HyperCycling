@@ -3,7 +3,12 @@
 }
 .name {
   margin: 0 0 0.25rem;
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  text-transform: uppercase;
 }
 .sum {
   margin: 0 0 0.75rem;
@@ -17,10 +22,12 @@
   display: grid;
   gap: 0.75rem;
 }
+/* v3 row: a 1 px frame, square corners, the accent bar on the left edge. */
 .song {
-  border: 1px solid var(--line, #2a2f3a);
-  border-radius: 0.5rem;
-  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  box-shadow: inset 3px 0 0 var(--acc);
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
 }
 .head {
   display: flex;
@@ -69,5 +76,6 @@
   .song {
     break-inside: avoid;
     border-color: #888;
+    box-shadow: inset 3px 0 0 #000;
   }
 }

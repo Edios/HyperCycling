@@ -53,6 +53,18 @@
   --zone: var(--z4);
   --zone-next: var(--z4);
 
+  /* Redesign v3 card: a dark gradient and one cut corner pair (top right, bottom left). */
+  --card-bg: linear-gradient(160deg, #121827, #0b0f18);
+  --cut: 14px;
+  --card-clip: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
 }
@@ -70,6 +82,7 @@
   /* Quiet text on white: 5.8:1 (the dark-theme value is only 3.1:1 here). */
   --dim: #5d6679;
   --glass: rgb(255 255 255 / 0.78);
+  --card-bg: var(--s1);
 }
 
 body {
