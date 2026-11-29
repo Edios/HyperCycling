@@ -432,8 +432,8 @@ test('overlay layouts (World): music chip, round buttons, no clipping at phone a
   const bad: string[] = [];
   for (const size of VIEWPORTS) {
     await page.setViewportSize({ width: size.width, height: size.height });
-    // H cycles the layouts (Classic, Cockpit, Column, Focus).
-    for (let i = 0; i < 4; i += 1) {
+    // H cycles the layouts (Classic, Cockpit, Column).
+    for (let i = 0; i < 3; i += 1) {
       await page.waitForTimeout(350);
       const id = await page.locator('[data-testid^="layout-"]').first().getAttribute('data-testid');
       await shot(page, `${size.name}-${id}`);
@@ -496,8 +496,8 @@ test('live sensors on overlay layouts (World): rows fit in every layout, also wi
   const bad: string[] = [];
   for (const size of SENSOR_VIEWPORTS) {
     await page.setViewportSize({ width: size.width, height: size.height });
-    // H cycles the layouts (Classic, Cockpit, Column, Focus).
-    for (let i = 0; i < 4; i += 1) {
+    // H cycles the layouts (Classic, Cockpit, Column).
+    for (let i = 0; i < 3; i += 1) {
       await page.waitForTimeout(350);
       const id = await page.locator('[data-testid^="layout-"]').first().getAttribute('data-testid');
       await shot(page, `${size.name}-${id}-sensors`);
@@ -589,10 +589,9 @@ test('music player on overlay layouts (World): the controls and the timeline are
   const bad: string[] = [];
   for (const size of PLAYER_VIEWPORTS) {
     await page.setViewportSize({ width: size.width, height: size.height });
-    // Before the first layout: a Focus layout leaves the HUD inert, the switch needs a live one.
     await showPlayer(page);
-    // H cycles the layouts (Classic, Cockpit, Column, Focus).
-    for (let i = 0; i < 4; i += 1) {
+    // H cycles the layouts (Classic, Cockpit, Column).
+    for (let i = 0; i < 3; i += 1) {
       await page.waitForTimeout(350);
       const id = await page.locator('[data-testid^="layout-"]').first().getAttribute('data-testid');
       await wakeControls(page);

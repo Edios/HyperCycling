@@ -1,6 +1,10 @@
 export const en = {
   app: { title: 'HyperCycling' },
   intro: { skip: 'Click or press any key to skip' },
+  hudFocus: {
+    label: 'Focus mode',
+    hint: 'Only the ring, power, the clock and the coach, bigger.',
+  },
   nav: {
     profile: 'Profile',
     plan: 'Plan',

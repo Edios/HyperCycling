@@ -24,7 +24,6 @@ import { spotifyErrorKey } from '../music/spotify/messages';
 import { isSpotifyError } from '../music/spotify/errors';
 import { parseYoutubeUrl } from '../youtube/parseYoutubeUrl';
 import { YouTubeBackground, type YoutubeFailure } from '../youtube/YouTubeBackground';
-import { Immersive } from './layouts/overlay/Immersive';
 import {
   layoutChoices,
   defaultLayout,
@@ -36,15 +35,12 @@ import {
   type LayoutKind,
 } from './overlay-layouts';
 import { ridersHintKey } from '../setup/model';
-import { FOCUS_INPUT_HOLD_MS, focusVisible } from './focus-visibility';
-import { FocusBadge, FocusRest } from './layouts/FocusRest';
-import { FOCUS_IN_MS, FOCUS_OUT_MS, fadeStyle } from './hud/motion';
-import { monotonicNowMs, useLastInput } from './useLastInput';
 import { bikeKindOf, bikeShowsWatts, hasKnob } from '../../domain/bike';
 import {
   resolveResistanceMode,
   resolveTrainerSettings,
   type SessionConfig,
+  type Settings,
 } from '../../domain/settings';
 import {
   Navigate,
@@ -174,7 +170,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const muted = useSessionStore((s) => s.muted);
   const reducedMotion = useReducedMotion() || settings.effectsIntensity === 0;
   const controlsIdle = useIdleHide(CONTROLS_HIDE_MS);
-  const lastInputMs = useLastInput(FOCUS_INPUT_HOLD_MS);
 
   const hasPlayers = runtime.players.length > 0;
   const wantsWorld = runtime.config.background === 'hyperride';
@@ -250,6 +245,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // rider's choice in the axis caption holds for this ride, also across a rotation.
   const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
+  // Focus (R10) is a saved setting: the rider's screen, not this ride.
+  const hudFocus = settings.hudFocus === true;
   const axisMode = axisChoice ?? defaultAxisMode(phoneScreen);
   const toggleAxis = useCallback(
     () =>
@@ -262,6 +259,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       void updateSettings({ showMusicPlayer: on }).catch((err) =>
         console.warn('Saving the music player choice failed', err),
       );
+    },
+    [updateSettings],
+  );
+  /** Focus is saved at once: it is the rider's screen, not this ride. */
+  const saveHud = useCallback(
+    (patch: Pick<Settings, 'hudFocus'>): void => {
+      void updateSettings(patch).catch((err) => console.warn('Saving the HUD choice failed', err));
     },
     [updateSettings],
   );
@@ -697,8 +701,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const playersOn = showPlayers && hasPlayers && supportsRiders(kind);
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
-  // HUD v3 shows the riders zone only in a group ride (two riders or more); Focus keeps its own.
-  const soloTiles = kind !== 'focus' && runtime.players.length === 1;
+  // HUD v3 shows the riders zone only in a group ride (two riders or more).
+  const soloTiles = runtime.players.length === 1;
   const ridersAvailable = hasPlayers && !soloTiles;
 
   const togglePlayers = useCallback(() => {
@@ -766,8 +770,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setYoutubeFailure(undefined);
     setYoutubeToastDismissed(false);
     // HUD v3: every layout works on every background, and each background opens with its own
-    // default (Basic Classic, World and Experience Cockpit, YouTube Column); Focus stays Focus.
-    const next = kind === 'focus' ? kind : defaultLayout(bg, isExperience);
+    // default (Basic Classic, World and Experience Cockpit, YouTube Column).
+    const next = defaultLayout(bg, isExperience);
     if (next !== kind) setKind(next);
     if (url) setSessionYoutubeUrl(url);
     applyChoice(bg, storedHud(next, playersOn, plainTilesOf(bg, isExperience)), url);
@@ -891,20 +895,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // A background that fell back to Basic always shows the plain tiles, as before.
   const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
   const tiled = renderKind === 'classic';
-  const focusOn = renderKind === 'focus';
-  const lastSeg = runtime.segments[runtime.segments.length - 1];
-  const workoutTotalSec = lastSeg ? lastSeg.startSec + lastSeg.durationSec : 0;
-  const hudShown =
-    !focusOn ||
-    focusVisible({
-      status,
-      nowMs: monotonicNowMs(),
-      lastInputMs,
-      blockElapsedSec: view.durationSec - view.remainingSec,
-      blockRemainingSec: view.remainingSec,
-      workoutRemainingSec: workoutTotalSec - view.elapsedSec,
-      dialogOpen: confirmEnd || quickOpen,
-    });
   const layoutProps = {
     view,
     segments: runtime.segments,
@@ -924,8 +914,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
   const rootStyle: CSSProperties & Record<'--zone', string> = { '--zone': view.color };
-  // Group S, the song label. HUD v3 keeps it in the band of the controls (a strip at the top on a
-  // phone in portrait); Focus places it as before.
+  // Group S, the song label: in the band of the controls (a strip at the top on a phone in
+  // portrait).
   const nowPlayingLabel =
     runtime.config.music && nowPlaying ? (
       <NowPlaying
@@ -940,8 +930,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           : {})}
       />
     ) : null;
-  // HUD v3 (R8) for every layout but Focus, which keeps the corner HUD until R10 reworks it.
-  const hudLayer = !focusOn ? (
+  const hudLayer = (
     <div className={styles.layout} data-hud-layer="v3">
       <HudV3
         {...layoutProps}
@@ -951,21 +940,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         axisMode={axisMode}
         ghost={ghost}
         onToggleAxis={toggleAxis}
+        focus={hudFocus}
       />
-    </div>
-  ) : (
-    <div
-      className={[
-        styles.layout,
-        styles.overlayLayer,
-        styles.focusLayer,
-        !hudShown ? styles.focusHidden : '',
-      ].join(' ')}
-      style={fadeStyle(hudShown, FOCUS_IN_MS, FOCUS_OUT_MS, reducedMotion)}
-      data-testid="focus-layer"
-      data-hud-visible={hudShown}
-    >
-      <Immersive {...layoutProps} withPlayers={playersOn} />
     </div>
   );
 
@@ -973,7 +949,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     <div
       ref={rootRef}
       data-testid="training-screen"
-      data-hud-version={focusOn ? undefined : 'v3'}
+      data-hud-version="v3"
       data-theme={wantsOverlay || !tiled ? 'dark' : settings.basicTheme}
       data-status={status}
       data-background={world ? 'hyperride' : youtube !== null ? 'youtube' : 'basic'}
@@ -982,15 +958,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       data-chip={runtime.config.music && nowPlaying !== null ? 'true' : undefined}
       // The HUD steps aside for the music player: a column on its left, or on a phone in portrait
       // a band at the bottom (the HUD is laid out in what is left, smaller).
-      // The overlay layouts (World) keep their own place in portrait: the player overlays them
-      // ('over'), above the controls.
-      data-player={
-        playerShown && nowPlaying?.provider === 'youtube'
-          ? portraitPhone && focusOn
-            ? 'over'
-            : 'true'
-          : undefined
-      }
+      data-player={playerShown && nowPlaying?.provider === 'youtube' ? 'true' : undefined}
       className={`${styles.root} ${hideControls ? styles.noCursor : ''}`}
       style={rootStyle}
     >
@@ -1004,11 +972,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             {...(motionOn ? { onSway } : {})}
             onUnavailable={() => setWorldFailed(true)}
           />
-          {focusOn ? (
-            <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />
-          ) : (
-            <div className={styles.topbar} aria-hidden="true" />
-          )}
+          <div className={styles.topbar} aria-hidden="true" />
           {hudLayer}
         </>
       ) : youtube !== null ? (
@@ -1020,29 +984,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             reducedMotion={reducedMotion}
             onFail={onYoutubeFail}
           />
-          {focusOn ? (
-            <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />
-          ) : (
-            <div className={styles.topbar} aria-hidden="true" />
-          )}
-          {hudLayer}
-        </>
-      ) : !focusOn ? (
-        <>
           <div className={styles.topbar} aria-hidden="true" />
           {hudLayer}
         </>
       ) : (
         <>
-          <div className={styles.zoneBackdrop} aria-hidden="true" />
-          {focusOn && (
-            <FocusRest
-              view={view}
-              active={!hudShown}
-              reducedMotion={reducedMotion}
-              showFtp={showsWatts}
-            />
-          )}
+          <div className={styles.topbar} aria-hidden="true" />
           {hudLayer}
         </>
       )}
@@ -1098,7 +1045,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           />
         )}
       </ToastStack>
-      {focusOn && nowPlayingLabel}
       {runtime.config.music && (
         <MusicPlayerDock
           track={nowPlaying}
@@ -1203,6 +1149,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           onLayout={changeLayout}
           onSounds={(on) => useSessionStore.getState().setOptions({ sounds: on })}
           onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
+          focus={hudFocus}
+          onFocus={(on) => saveHud({ hudFocus: on })}
           onClose={() => setQuickOpen(false)}
         />
       )}

@@ -283,3 +283,24 @@ describe('HudV3 layouts', () => {
     expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-material', 'solid');
   });
 });
+
+describe('HudV3 Focus mode (R10)', () => {
+  it('keeps only the ring with power, the clock, the axis and the coach, bigger', () => {
+    renderHud({
+      focus: true,
+      trainer: trainer(),
+      live: sensors,
+      players: riders,
+      withPlayers: true,
+    });
+    expect(screen.getByTestId('layout-solo')).toHaveAttribute('data-focus', 'true');
+    expect(screen.getByTestId('effort-group').style.getPropertyValue('--k')).toBe('1.15');
+    expect(screen.getByTestId('block-timer').style.getPropertyValue('--k')).toBe('1.12');
+    expect(screen.getByTestId('power-axis')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline')).toBeInTheDocument();
+    expect(screen.getByTestId('coach-slot')).toBeInTheDocument();
+    for (const id of ['rpm-value', 'hr-zone-panel', 'next-block', 'players-list']) {
+      expect(screen.queryByTestId(id), id).toBeNull();
+    }
+  });
+});

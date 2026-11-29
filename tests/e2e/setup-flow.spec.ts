@@ -141,13 +141,13 @@ test.describe('phone 390x844', () => {
     await bar.getByTestId('bar-layout').click();
     const dialog = page.getByRole('dialog', { name: 'Screen layout' });
     await expect(dialog).toBeVisible();
-    await dialog.getByText('Focus', { exact: true }).click();
+    await dialog.getByText('Column', { exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(bar.getByTestId('bar-layout')).toContainText('Focus');
+    await expect(bar.getByTestId('bar-layout')).toContainText('Column');
 
     await bar.getByTestId('bar-more').click();
     await expect(page.getByTestId('advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('radio', { name: 'Focus' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Column' })).toBeChecked();
   });
 });
 

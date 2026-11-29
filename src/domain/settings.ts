@@ -81,6 +81,8 @@ export interface Settings {
   recentYoutubeUrls: string[];
   /** Smart trainer control; absent = defaults (TRAINER_DEFAULTS). */
   trainer?: TrainerSettings;
+  /** Focus mode of the ride HUD (R10): only the ring, power, the clock and the coach, bigger. */
+  hudFocus?: boolean;
 }
 
 export interface TrainerSettings {
@@ -153,6 +155,7 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
     .object({ sprintMode: z.boolean(), cadenceGuard: z.boolean() })
     .optional()
     .catch(undefined),
+  hudFocus: z.boolean().optional().catch(undefined),
 }) as unknown as z.ZodType<Settings>; // optional-field inference caveat
 
 export const DEFAULT_SETTINGS: Settings = {

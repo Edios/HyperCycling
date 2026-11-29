@@ -3,6 +3,10 @@ import type { Messages } from './en';
 export const pl: Messages = {
   app: { title: 'HyperCycling' },
   intro: { skip: 'Kliknij lub naciśnij dowolny klawisz, aby pominąć' },
+  hudFocus: {
+    label: 'Tryb Focus',
+    hint: 'Tylko pierścień, moc, zegar i komendy coacha, większe.',
+  },
   nav: {
     profile: 'Profil',
     plan: 'Plan',

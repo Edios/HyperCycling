@@ -7,8 +7,6 @@ import type { ComponentType } from 'react';
 import { buildTrainingView } from '../view';
 import { HudV3 } from '../hud/v3/HudV3';
 import type { HudV3Layout } from '../hud/v3/model';
-import { Immersive } from './overlay/Immersive';
-import { FocusRest } from './FocusRest';
 import type { BasicLayoutProps } from './types';
 
 const v3 = (layout: HudV3Layout): ComponentType<BasicLayoutProps> =>
@@ -63,13 +61,12 @@ function props(index: number, elapsed: number, hideRpmTile: boolean): BasicLayou
   };
 }
 
-// HUD v3 layouts, plus the corner HUD that Focus still shows (until R10).
+// HUD v3 layouts (Focus is a mode of each since R10).
 const LAYOUTS: Record<string, ComponentType<BasicLayoutProps>> = {
   portrait: v3('portrait'),
   classic: v3('classic'),
   cockpit: v3('cockpit'),
   column: v3('column'),
-  focus: Immersive,
 };
 
 describe('every layout shows exactly one position badge', () => {
@@ -86,12 +83,6 @@ describe('every layout shows exactly one position badge', () => {
       expect(document.body.textContent ?? '').not.toMatch(/undefined/);
     });
   }
-
-  it('focus at rest shows the badge too', () => {
-    const p = props(0, 10, false);
-    render(<FocusRest view={p.view} active reducedMotion />);
-    expect(screen.getAllByTestId('position-badge')).toHaveLength(1);
-  });
 
   for (const [name, Layout] of Object.entries(LAYOUTS)) {
     it(`${name}: NEXT shows the next block position`, () => {

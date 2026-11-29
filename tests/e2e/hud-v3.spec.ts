@@ -245,8 +245,8 @@ for (const device of Object.keys(DEVICES) as Device[]) {
         }
       } else {
         // A phone in portrait has no layout choice: Classic, Cockpit and Column all draw the one
-        // portrait layout (Focus, reworked in R10, keeps its own screen).
-        for (let i = 0; i < 4; i += 1) {
+        // portrait layout.
+        for (let i = 0; i < 3; i += 1) {
           await page.keyboard.press('KeyH');
           await page.waitForTimeout(200);
           if ((await page.getByTestId('focus-layer').count()) > 0) continue;

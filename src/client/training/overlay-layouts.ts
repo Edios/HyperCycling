@@ -12,8 +12,11 @@ export type OverlayHudId = 'immersive' | 'column' | 'cockpit' | 'tunnelTime' | '
 /** 'classic' is the tiled screen (Klasyczny); since HUD v3 it works on every background. */
 export type LayoutKind = 'classic' | OverlayHudId;
 
-/** What a phone in landscape and a PC offer (HUD v3), plus Focus until R10 reworks it. */
-const CHOICES: readonly LayoutKind[] = ['classic', 'cockpit', 'column', 'focus'];
+/**
+ * What a phone in landscape and a PC offer (HUD v3). Focus is a mode of every layout since R10
+ * (a setting), no longer a layout of its own; a stored 'focus' opens the background default.
+ */
+const CHOICES: readonly LayoutKind[] = ['classic', 'cockpit', 'column'];
 
 /** Minimal had no room for the riders panel; every HUD v3 layout has. */
 const WITHOUT_RIDERS: readonly LayoutKind[] = ['tunnelTime'];
@@ -37,7 +40,7 @@ export function defaultLayout(background: Background, experience = false): Layou
 /** The layout for a stored id on a background. */
 export function layoutKindOf(hud: Hud, background: Background, experience = false): LayoutKind {
   if (hud === 'classic') return 'classic';
-  if (hud === 'cockpit' || hud === 'column' || hud === 'focus') return hud;
+  if (hud === 'cockpit' || hud === 'column') return hud;
   // Solo / Players are how Basic has always stored its tiles; on any other background (and for an
   // Experience) they are the untouched default, so the background picks.
   if ((hud === 'solo' || hud === 'players') && plainTilesOf(background, experience)) {

@@ -251,7 +251,7 @@ describe('SetupScreen', () => {
     renderSetup(`/setup/${scalable.id}`);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
-    for (const name of ['Classic', 'Cockpit', 'Column', 'Focus']) {
+    for (const name of ['Classic', 'Cockpit', 'Column']) {
       expect(screen.getByRole('radio', { name })).toBeEnabled();
     }
     expect(screen.queryByRole('radio', { name: 'Corners' })).toBeNull();
@@ -295,7 +295,7 @@ describe('SetupScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^World/ }));
     expect(screen.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /Mirek/ }));
-    for (const name of ['Classic', 'Cockpit', 'Column', 'Focus']) {
+    for (const name of ['Classic', 'Cockpit', 'Column']) {
       expect(screen.getByRole('radio', { name })).toBeEnabled();
     }
     fireEvent.click(screen.getByRole('radio', { name: 'Column' }));
@@ -465,9 +465,9 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
 
     fireEvent.click(within(bar).getByTestId('bar-layout'));
     const dialog = screen.getByRole('dialog', { name: 'Screen layout' });
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Focus' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Column' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(within(bar).getByTestId('bar-layout')).toHaveTextContent('Focus');
+    expect(within(bar).getByTestId('bar-layout')).toHaveTextContent('Column');
 
     fireEvent.click(within(bar).getByTestId('bar-more'));
     expect(screen.getByTestId('advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
@@ -521,7 +521,7 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     expect(groups).toEqual(['Music', 'Screen', 'Coach', 'Equipment']);
     expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('cockpit');
     expect(screen.getAllByRole('option')).toHaveLength(
-      4 + 3, // Classic, Cockpit, Column, Focus and the three music sources
+      3 + 3, // Classic, Cockpit, Column and the three music sources
     );
     expect(screen.getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     expect(screen.queryByRole('switch', { name: 'Show riders' })).not.toBeInTheDocument();

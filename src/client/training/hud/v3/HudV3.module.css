@@ -120,7 +120,7 @@
   background: var(--pbg);
   border: 1px solid var(--pbd);
   padding: calc(var(--hu) * 0.8) calc(var(--hu) * 1.4);
-  --u: calc(var(--hu) * 0.92);
+  --u: calc(var(--hu) * 0.92 * var(--axk, 1));
 }
 
 .root[data-material='glass'] .timeline {
@@ -162,6 +162,16 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+/* Focus (R10): nothing is left on the right in Klasyczny, so time and the ring share the width. */
+.root[data-focus] .L-classic {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-areas: 'l c' 'cs cs' 'ct ct' 'ax ax';
+}
+
+.root[data-focus] .L-classic .r {
+  display: none;
 }
 
 .L-classic .c > .zPower {
