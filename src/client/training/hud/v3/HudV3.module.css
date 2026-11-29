@@ -1,0 +1,1029 @@
+/*
+ * HUD v3 (redesign R8, prototype-v3 `hudHtml`). The HUD measures its own box: the root is a size
+ * container and --hu is the HUD unit, 1/128 of the width and 1/72 of the height in landscape
+ * (whichever is smaller), 1/48 x 1/100 on a phone in portrait. --hu and the ring sizes are
+ * registered lengths, so they resolve where they are set and inner containers (the ring box)
+ * inherit pixels, not container units of their own.
+ */
+@property --hu {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 6px;
+}
+
+@property --rgs {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 120px;
+}
+
+@property --nrs {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 32px;
+}
+
+.root {
+  position: absolute;
+  inset: 0;
+  container: hud / size;
+  color: #eef1f7;
+  font-family: var(--font-body);
+  --k: 1;
+  --zt: var(--zone);
+  --sub: #a3adc0;
+  --pbg: linear-gradient(160deg, #151c2b, #0d121c);
+  --pbd: #263044;
+  --track: #232c3d;
+  /* Text on the panels: strong, regular and quiet; chips and rules. Light Basic redefines them. */
+  --tx1: #dfe4ee;
+  --tx2: #c9d1e0;
+  --tx3: #8a95aa;
+  --chip-bg: rgba(5, 7, 12, 0.5);
+  --chip-bd: #3a4456;
+  --rule: rgba(255, 255, 255, 0.08);
+  --warn: #ffd23f;
+}
+
+.root[data-material='glass'] {
+  --pbg: rgba(7, 10, 18, 0.58);
+  --pbd: rgba(255, 255, 255, 0.1);
+  --sub: #c9d0dc;
+  --track: rgba(255, 255, 255, 0.16);
+  --tx3: #c2c9d6;
+}
+
+:global([data-theme='light']) .root[data-material='solid'] {
+  color: var(--fg);
+  --zt: color-mix(in srgb, var(--zone) 52%, #000);
+  --sub: var(--mut);
+  --pbg: var(--s1);
+  --pbd: var(--line);
+  --track: color-mix(in srgb, var(--fg) 14%, transparent);
+  --tx1: var(--fg);
+  --tx2: var(--fg);
+  --tx3: var(--mut);
+  --chip-bg: var(--s2);
+  --chip-bd: var(--line);
+  --rule: var(--line);
+  --warn: color-mix(in srgb, #ffd23f 40%, #000);
+  --erg-ink: var(--fg);
+}
+
+/* Over a background: a faint zone light on the edges and a vignette (the edge flash is separate). */
+.edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--zone) 14%, transparent) 0%,
+      transparent 20%,
+      transparent 80%,
+      color-mix(in srgb, var(--zone) 14%, transparent) 100%
+    ),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+/* ---------------------------------------------------------------- grid */
+.lay {
+  --hu: min(calc(100cqw / 128), calc(100cqh / 72));
+  position: absolute;
+  inset: calc(var(--hu) * 2.6) calc(var(--hu) * 1.4) calc(var(--hu) * 1.2);
+  display: grid;
+  gap: calc(var(--hu) * 1.2);
+  z-index: 2;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--hu) * 1.2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.c {
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.ax {
+  grid-area: ax;
+  min-width: 0;
+}
+
+/* The Timeline keeps its production look; it only gets a panel behind it. */
+.timeline {
+  background: var(--pbg);
+  border: 1px solid var(--pbd);
+  padding: calc(var(--hu) * 0.8) calc(var(--hu) * 1.4);
+  --u: calc(var(--hu) * 0.92);
+}
+
+.root[data-material='glass'] .timeline {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+/* Cadence and heart rate: stacked normally, side by side where height is short. */
+.duo {
+  display: contents;
+}
+
+/* Klasyczny: time (+ riders) | ring | cadence, heart rate, next; coach row; axis. */
+.L-classic {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'l c r' 'cs cs cs' 'ct ct ct' 'ax ax ax';
+}
+
+.L-classic .l {
+  grid-area: l;
+}
+
+.L-classic .c {
+  grid-area: c;
+}
+
+.L-classic .r {
+  grid-area: r;
+}
+
+.L-classic .coach {
+  grid-area: cs;
+}
+
+.L-classic .col > .pn,
+.L-classic .duo > .pn {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.L-classic .c > .zPower {
+  flex: 1;
+  width: 100%;
+  --rs: 30;
+}
+
+/* Kokpit: the wings lean in (tilted plates), the middle stays free for the scene and the coach. */
+.L-cockpit {
+  grid-template-columns: minmax(0, var(--wing, 27%)) minmax(0, 1fr) minmax(0, var(--wing, 27%));
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+}
+
+.L-cockpit .l {
+  grid-area: l;
+  justify-content: safe center;
+  transform: perspective(calc(var(--hu) * 90)) rotateY(13deg);
+  transform-origin: 0 50%;
+}
+
+.L-cockpit .r {
+  grid-area: r;
+  justify-content: safe center;
+  transform: perspective(calc(var(--hu) * 90)) rotateY(-13deg);
+  transform-origin: 100% 50%;
+}
+
+.L-cockpit .c {
+  grid-area: c;
+}
+
+.L-cockpit .l .pn {
+  padding-left: calc(var(--hu) * 2.4);
+}
+
+.L-cockpit .r .pn {
+  padding-right: calc(var(--hu) * 2.4);
+}
+
+.L-cockpit .col > .pn {
+  flex: 0 1 auto;
+}
+
+.L-cockpit .zPower {
+  --rs: 26;
+}
+
+/* Kolumna: data on the left, riders and next on the right, the picture (video) in the middle. */
+.L-column {
+  grid-template-columns: minmax(0, var(--wing, 27%)) minmax(0, 1fr) minmax(0, var(--wing2, 22%));
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+}
+
+.L-column .l {
+  grid-area: l;
+}
+
+.L-column .c {
+  grid-area: c;
+}
+
+.L-column .r {
+  grid-area: r;
+  justify-content: flex-start;
+}
+
+.L-column .l > .pn:not(.zPower) {
+  flex: 0 0 auto;
+}
+
+.L-column .zPower {
+  --rs: 24;
+  --cs: 6.4;
+}
+
+.L-column .zTime {
+  --cs: 6.4;
+}
+
+/* Phone in portrait: one layout. Time on top, the ring fills the middle, the metrics in a row. */
+.L-portrait {
+  --hu: min(calc(100cqw / 48), calc(100cqh / 100));
+  inset: calc(var(--hu) * 2.6) calc(var(--hu) * 1.2) calc(var(--hu) * 1.2);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-areas: 't' 'c' 'cs' 'm' 'rd' 'ct' 'ax';
+}
+
+.L-portrait .tp {
+  grid-area: t;
+}
+
+.L-portrait .c {
+  grid-area: c;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 0;
+}
+
+.L-portrait .c > .zPower {
+  flex: 1 1 0;
+  --rs: 40;
+}
+
+.L-portrait .mrow {
+  grid-area: m;
+  display: grid;
+  grid-template-columns: repeat(var(--mcols, 3), minmax(0, 1fr));
+  gap: calc(var(--hu) * 1);
+}
+
+/* The next block needs the widest cell: effort, rpm and length on one line. */
+.L-portrait .mrow[data-cols='3'] {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+}
+
+.L-portrait .mrow[data-cols='2'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+
+.L-portrait .mrow[data-cols='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.L-portrait .nLabel {
+  display: none;
+}
+
+.L-portrait .rdrow {
+  grid-area: rd;
+}
+
+.L-portrait .zTime {
+  --cs: 7.2;
+}
+
+.L-portrait .pn {
+  padding-left: calc(var(--hu) * 1);
+  padding-right: calc(var(--hu) * 1);
+}
+
+.L-portrait .vrow {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.L-portrait .vrow .vv {
+  margin-left: 0;
+  font-size: calc(var(--hu) * 5.2 * var(--k));
+}
+
+.L-portrait .vv small,
+.L-portrait .lbText {
+  display: none;
+}
+
+.L-portrait .zNext .lbText,
+.L-portrait .zTime .lbText {
+  display: inline;
+}
+
+.L-portrait .nx .nd span {
+  font-size: calc(var(--hu) * 1.55 * var(--k));
+}
+
+.L-portrait .ename {
+  font-size: calc(var(--hu) * 2 * var(--k));
+}
+
+.L-portrait .pwr {
+  max-width: none;
+}
+
+/* ---------------------------------------------------------------- panels */
+.pn {
+  position: relative;
+  box-sizing: border-box;
+  background: var(--pbg);
+  border: 1px solid var(--pbd);
+  padding: calc(var(--hu) * 1.2 * var(--k)) calc(var(--hu) * 1.5 * var(--k));
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--hu) * 1.2) 0,
+    100% calc(var(--hu) * 1.2),
+    100% 100%,
+    calc(var(--hu) * 1.2) 100%,
+    0 calc(100% - var(--hu) * 1.2)
+  );
+  min-width: 0;
+  overflow: hidden;
+}
+
+.root[data-material='glass'] .pn {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* The effort panel carries the zone: a 2px line on top and a faint tint. */
+.zoned {
+  border-top: 2px solid color-mix(in srgb, var(--zone) 80%, transparent);
+  background:
+    linear-gradient(color-mix(in srgb, var(--zone) 7%, transparent), transparent 60%), var(--pbg);
+}
+
+.lb {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 0.6);
+  font: 700 max(11px, calc(var(--hu) * 1.25 * var(--k))) var(--font-body);
+  color: var(--sub);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.lbText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb .tg {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--tx2);
+}
+
+.ico {
+  display: inline-flex;
+  width: max(18px, calc(var(--hu) * 2.2 * var(--k)));
+  height: max(18px, calc(var(--hu) * 2.2 * var(--k)));
+  flex: none;
+  color: var(--zone);
+  filter: drop-shadow(0 0 calc(var(--hu) * 0.5) color-mix(in srgb, var(--zone) 60%, transparent));
+}
+
+.ico[data-state='near'] {
+  color: #ffd23f;
+}
+
+.ico[data-state='off'] {
+  color: #ff4d4d;
+}
+
+.heart {
+  color: var(--hz);
+  filter: drop-shadow(0 0 calc(var(--hu) * 0.5) color-mix(in srgb, var(--hz) 60%, transparent));
+}
+
+.vrow {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 1);
+  min-width: 0;
+}
+
+.vv {
+  margin-left: auto;
+  font: 800 italic calc(var(--hu) * 5 * var(--k)) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vv small {
+  font: 700 max(10px, calc(var(--hu) * 1.3 * var(--k))) var(--font-body);
+  font-style: normal;
+  color: var(--sub);
+  margin-left: calc(var(--hu) * 0.4);
+}
+
+.missing {
+  opacity: 0.45;
+}
+
+.bar {
+  height: max(7px, calc(var(--hu) * 1.1 * var(--k)));
+  margin-top: calc(var(--hu) * 0.8);
+  border-radius: 0;
+  background: var(--track);
+  --act: var(--zone);
+}
+
+.bar > div:first-child {
+  border-radius: 0;
+}
+
+.rbl {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--hu) * 0.8);
+  font: 600 max(10px, calc(var(--hu) * 1.05 * var(--k))) var(--font-body);
+  color: var(--tx3);
+  margin-top: calc(var(--hu) * 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Heart rate: five zone cells, the current one lit. */
+.hrz {
+  display: flex;
+  gap: 2px;
+  height: max(7px, calc(var(--hu) * 1.1 * var(--k)));
+  margin-top: calc(var(--hu) * 0.8);
+}
+
+.hrz i {
+  flex: 1;
+  opacity: 0.25;
+}
+
+.hrz i[data-lit] {
+  opacity: 1;
+  box-shadow: 0 0 calc(var(--hu) * 0.8) currentColor;
+}
+
+.zMetric,
+.zNext,
+.zRiders {
+  min-width: 0;
+}
+
+/*
+ * In a short column the ring gives way first and the riders list scrolls; every other panel
+ * keeps its whole content. Overflow, if any, goes down (safe), never above the screen.
+ */
+.col > .pn:not(.zPower, .zRiders),
+.duo > .pn {
+  flex-shrink: 0;
+}
+
+.col {
+  justify-content: safe center;
+}
+
+.zRiders {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.zRiders .rdList {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------- 1 · power / effort */
+.zPower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  gap: calc(var(--hu) * 0.5);
+}
+
+/* Only the ring gives way when the panel is short; the name, the axis and the chips keep their lines. */
+.zPower > :not(.rgbox) {
+  flex-shrink: 0;
+}
+
+.rgbox {
+  /* The ring's own size as the basis: wings that fit their content still get a full ring, the
+     tiles and the portrait panel that fill their cell grow it further. */
+  flex: 1 1 calc(var(--hu) * var(--rs, 26) * var(--k));
+  min-height: calc(var(--hu) * 4);
+  width: 100%;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rg {
+  --rgs: min(100cqw, 100cqh, calc(var(--hu) * var(--rs, 26) * var(--k)));
+  position: relative;
+  width: var(--rgs);
+  height: var(--rgs);
+  filter: drop-shadow(0 0 calc(var(--hu) * 1) color-mix(in srgb, var(--zone) 55%, transparent));
+}
+
+.rg > div {
+  width: var(--rgs) !important;
+  height: var(--rgs) !important;
+}
+
+.rg [data-testid='trainer-power'],
+.rg [data-testid='effort-value-number'] {
+  font-size: calc(var(--rgs) * 0.31) !important;
+  text-shadow: 0 0 calc(var(--hu) * 1.6) color-mix(in srgb, var(--zone) 50%, transparent);
+}
+
+.rw {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  font: 700 max(11px, calc(var(--rgs) * 0.065)) var(--font-body);
+  color: var(--tx2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.ename {
+  font: 600 max(12px, calc(var(--hu) * 1.35 * var(--k))) var(--font-body);
+  color: var(--tx1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-align: center;
+}
+
+.tap {
+  cursor: pointer;
+}
+
+.pwr {
+  width: 100%;
+  max-width: calc(var(--hu) * 34);
+}
+
+.meter {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--hu) * 0.5);
+  color: var(--zone);
+}
+
+.meter b {
+  font: 800 italic calc(var(--hu) * 3 * var(--k)) / 1 var(--font-display);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter small {
+  font: 600 max(10px, calc(var(--hu) * 1.1)) var(--font-body);
+  color: var(--sub);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--hu) * 0.6);
+  font-size: max(12px, calc(var(--hu) * 1.3 * var(--k)));
+  --u: calc(var(--hu) * 0.55);
+  --lbl: max(12px, calc(var(--hu) * 1.3 * var(--k)));
+}
+
+.chip {
+  min-height: max(26px, calc(var(--hu) * 2.8 * var(--k)));
+  padding: 0 max(7px, calc(var(--hu) * 1));
+  border: 1px solid var(--chip-bd);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--hu) * 0.5);
+  font: 800 italic max(12px, calc(var(--hu) * 1.3 * var(--k))) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tx1);
+  background: var(--chip-bg);
+}
+
+.warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.erg {
+  font-size: max(12px, calc(var(--hu) * 1.3));
+  --cap: max(12px, calc(var(--hu) * 1.3));
+}
+
+/* ---------------------------------------------------------------- 2 · next */
+.nx {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 1);
+  margin-top: calc(var(--hu) * 0.6);
+  min-width: 0;
+}
+
+.nr {
+  --nrs: calc(var(--hu) * 5.2 * var(--k));
+  position: relative;
+  width: var(--nrs);
+  height: var(--nrs);
+  flex: none;
+}
+
+.L-portrait .nr {
+  --nrs: calc(var(--hu) * 4.2 * var(--k));
+}
+
+.nr > div {
+  width: var(--nrs) !important;
+  height: var(--nrs) !important;
+}
+
+.nr > div > span {
+  display: none !important;
+}
+
+.nr b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 italic calc(var(--nrs) * 0.38) var(--font-display);
+}
+
+.nd {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--hu) * 0.25);
+  min-width: 0;
+}
+
+.nd > span {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 0.4);
+  font: 800 italic max(13px, calc(var(--hu) * 1.8 * var(--k))) / 1.1 var(--font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Room for the italic overhang of the last digit ("0:30"), which the clip would cut. */
+  padding-right: 0.2em;
+}
+
+.nd svg {
+  color: var(--sub);
+  flex: none;
+}
+
+.nLabel {
+  display: inline;
+}
+
+.nName {
+  min-width: 0;
+}
+
+.nd .nPos {
+  font: 600 max(11px, calc(var(--hu) * 1.3 * var(--k))) var(--font-body);
+  color: var(--sub);
+}
+
+/* ---------------------------------------------------------------- 3 · time */
+.zTime {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: inline-size;
+}
+
+.clock {
+  font: 800 italic min(calc(var(--hu) * var(--cs, 9) * var(--k)), calc(150cqw / var(--len, 4))) /
+    0.95 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  transform-origin: left bottom;
+  white-space: nowrap;
+}
+
+.L-classic .zTime {
+  --cs: 10;
+}
+
+.L-cockpit .zTime {
+  --cs: 7.5;
+}
+
+.pulse {
+  animation: pulse 1s ease-in-out infinite;
+  color: var(--zone);
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.dash {
+  display: flex;
+  gap: calc(var(--hu) * 0.4);
+  margin-top: calc(var(--hu) * 0.9);
+}
+
+.dash i {
+  flex: 1;
+  height: max(4px, calc(var(--hu) * 0.55));
+  background: var(--track);
+  transform: skewX(-20deg);
+}
+
+.dash i[data-on] {
+  background: var(--zone);
+  box-shadow: 0 0 calc(var(--hu) * 0.6) color-mix(in srgb, var(--zone) 60%, transparent);
+}
+
+/* ---------------------------------------------------------------- 4 · riders */
+.rdList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rd {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 0.8);
+  padding: calc(var(--hu) * 0.45) 0;
+  border-top: 1px solid var(--rule);
+  font: 600 max(12px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
+  min-width: 0;
+}
+
+.rd:first-child {
+  border-top: 0;
+}
+
+.rdName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd b {
+  margin-left: auto;
+  font: 800 italic max(18px, calc(var(--hu) * 2.2 * var(--k))) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rd b small {
+  font: 700 max(10px, calc(var(--hu) * 1.1)) var(--font-body);
+  color: var(--sub);
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.zRiders.ridersRow {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--hu) * 1.4);
+  padding-top: calc(var(--hu) * 0.6);
+  padding-bottom: calc(var(--hu) * 0.6);
+}
+
+.ridersRow .rdList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--hu) * 2.4);
+}
+
+.ridersRow .rd {
+  border: 0;
+  padding: 0;
+}
+
+.ridersRow .rd b {
+  margin-left: calc(var(--hu) * 0.6);
+}
+
+/* ---------------------------------------------------------------- coach */
+/* The reserved plate: always free of tiles. In Kokpit and Kolumna it sits above the horizon. */
+.coach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--hu) * 6);
+  pointer-events: none;
+  --cue-fs: max(26px, calc(var(--hu) * 4.6));
+}
+
+.L-cockpit .coach,
+.L-column .coach {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+}
+
+/* Portrait: a row of its own between the ring and the metrics, tall enough for two lines. */
+.L-portrait .coach {
+  grid-area: cs;
+  min-height: calc(var(--hu) * 8.5);
+  --cue-fs: max(20px, calc(var(--hu) * 3.2));
+}
+
+/* ---------------------------------------------------------------- controls */
+/*
+ * A band of its own right above the block axis, so the buttons never sit on a zone; they fade
+ * out while riding (ControlsBar) and the band stays.
+ */
+.controls {
+  grid-area: ct;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: max(44px, var(--btn, 44px));
+  z-index: 6;
+}
+
+/*
+ * The song label (group S) on the left of the band, short of the centred controls. The label is
+ * a fixed element of its own elsewhere; here it is placed in the band instead.
+ */
+.chipSlot {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: min(30cqw, calc(50cqw - 40 * var(--u)), calc(50cqw - 230px));
+  min-width: 0;
+}
+
+.chipSlot > :global([data-testid='now-playing']) {
+  position: static !important;
+  max-width: 100% !important;
+}
+
+/* A phone in portrait: the label stays the strip at the top; the HUD starts under it. */
+.L-portrait .chipSlot {
+  position: static;
+  transform: none;
+  max-width: none;
+}
+
+.L-portrait .chipSlot > :global([data-testid='now-playing']) {
+  position: fixed !important;
+}
+
+.root[data-chip='true'] .L-portrait {
+  top: calc(var(--hu) * 2.6 + 44px);
+}
+
+/* ---------------------------------------------------------------- phone on its side */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .lay {
+    gap: calc(var(--hu) * 0.9);
+    inset: calc(var(--hu) * 2.2) calc(var(--hu) * 1.1) calc(var(--hu) * 0.9);
+    --wing: 32%;
+    --wing2: 28%;
+  }
+
+  .duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--hu) * 0.9);
+  }
+
+  .duo[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duo .pn {
+    padding-left: calc(var(--hu) * 1.1);
+    padding-right: calc(var(--hu) * 1.1);
+  }
+
+  .duo .vrow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .duo .vrow .vv {
+    margin-left: 0;
+    font-size: calc(var(--hu) * 5.2 * var(--k));
+  }
+
+  .duo .vv small,
+  .duo .lbText,
+  .rbl {
+    display: none;
+  }
+
+  .zTime {
+    --cs: 10 !important;
+  }
+
+  .zPower .pwr .rbl,
+  .nLabel {
+    display: none;
+  }
+
+  /* The group on one or two lines: names and watts side by side. */
+  .zRiders .lbText {
+    display: none;
+  }
+
+  .zRiders .rdList {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: calc(var(--hu) * 1.6);
+    row-gap: 2px;
+  }
+
+  .zRiders .rd {
+    border: 0;
+    padding: 0;
+  }
+
+  .zRiders .rd b {
+    margin-left: calc(var(--hu) * 0.6);
+  }
+}
+
+/*
+ * A very short HUD (a phone on its side with the browser bars, a small phone with the music
+ * player band): the effort name goes (the power axis says the target), the ring may get small.
+ */
+@container hud (max-height: 340px) {
+  .ename {
+    display: none;
+  }
+
+  .rgbox {
+    min-height: 0;
+  }
+}
+
+/*
+ * A short portrait HUD (a phone with the music player band): the coach plate is laid over the
+ * bottom of the ring panel instead of keeping its own row, so the data keeps the height.
+ */
+@container hud (max-height: 640px) and (orientation: portrait) {
+  .L-portrait {
+    grid-template-rows: auto minmax(0, 1fr) 0 auto auto auto auto;
+  }
+
+  .L-portrait .coach {
+    min-height: 0;
+    align-self: end;
+    transform: translateY(calc(var(--hu) * -1.5));
+  }
+
+  .ename,
+  .zPower .pwr .rbl {
+    display: none;
+  }
+
+  .rgbox {
+    min-height: 0;
+  }
+}

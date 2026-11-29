@@ -168,7 +168,7 @@ describe('SetupScreen', () => {
     );
   });
 
-  it('says why Show riders is unavailable: no rider, or a layout without room', async () => {
+  it('says why Show riders is unavailable: no rider (every v3 layout has room)', async () => {
     renderSetup(`/setup/${scalable.id}`);
     expect(await screen.findByTestId('layout-hint')).toHaveTextContent(/Select a rider/);
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
@@ -178,8 +178,8 @@ describe('SetupScreen', () => {
     expect(screen.queryByTestId('layout-hint')).toBeNull();
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Cockpit' }));
-    expect(screen.getByTestId('layout-hint')).toHaveTextContent(/Cockpit and Minimal/);
-    expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
+    expect(screen.queryByTestId('layout-hint')).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Show riders' })).toBeEnabled();
   });
 
   it('shows the reason under a disabled Music toggle', async () => {
@@ -251,9 +251,11 @@ describe('SetupScreen', () => {
     renderSetup(`/setup/${scalable.id}`);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
-    for (const name of ['Classic', 'Corners', 'Column', 'Cockpit', 'Minimal', 'Focus']) {
+    for (const name of ['Classic', 'Cockpit', 'Column', 'Focus']) {
       expect(screen.getByRole('radio', { name })).toBeEnabled();
     }
+    expect(screen.queryByRole('radio', { name: 'Corners' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Minimal' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Mirek/ }));
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeChecked();
     fireEvent.click(screen.getByRole('switch', { name: 'Show riders' }));
@@ -288,13 +290,12 @@ describe('SetupScreen', () => {
     expect(saved[0]).toMatchObject({ bikeSetupDone: true, sounds: DEFAULT_SETTINGS.sounds });
   });
 
-  it('World offers every layout (Corners by default), with or without riders', async () => {
+  it('World offers every layout (Cockpit by default), with or without riders', async () => {
     renderSetup(`/setup/${scalable.id}`);
     fireEvent.click(await screen.findByRole('button', { name: /^World/ }));
-    expect(screen.getByRole('radio', { name: 'Corners' })).toBeChecked();
-    expect(screen.queryByRole('radio', { name: 'Classic' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /Mirek/ }));
-    for (const name of ['Corners', 'Column', 'Cockpit', 'Minimal', 'Focus']) {
+    for (const name of ['Classic', 'Cockpit', 'Column', 'Focus']) {
       expect(screen.getByRole('radio', { name })).toBeEnabled();
     }
     fireEvent.click(screen.getByRole('radio', { name: 'Column' }));
@@ -518,9 +519,9 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     await screen.findByTestId('advanced-toggle');
     const groups = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(groups).toEqual(['Music', 'Screen', 'Coach', 'Equipment']);
-    expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('immersive');
+    expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('cockpit');
     expect(screen.getAllByRole('option')).toHaveLength(
-      5 + 3, // the five layouts and the three music sources
+      4 + 3, // Classic, Cockpit, Column, Focus and the three music sources
     );
     expect(screen.getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     expect(screen.queryByRole('switch', { name: 'Show riders' })).not.toBeInTheDocument();
@@ -568,14 +569,14 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     };
     renderSetup('/setup/class-neon-grid-45?exp=neon-grid-45');
     await screen.findByRole('heading', { level: 1, name: 'Neon Grid 45' });
-    expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('immersive');
+    expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('cockpit');
     expect(screen.getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: 'Music in this ride' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'hyperride',
-      hud: 'immersive',
+      hud: 'cockpit',
       music: true,
     });
   });

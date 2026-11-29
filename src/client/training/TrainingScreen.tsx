@@ -24,15 +24,13 @@ import { spotifyErrorKey } from '../music/spotify/messages';
 import { isSpotifyError } from '../music/spotify/errors';
 import { parseYoutubeUrl } from '../youtube/parseYoutubeUrl';
 import { YouTubeBackground, type YoutubeFailure } from '../youtube/YouTubeBackground';
-import { Cockpit } from './layouts/overlay/Cockpit';
-import { Column } from './layouts/overlay/Column';
 import { Immersive } from './layouts/overlay/Immersive';
-import { TunnelTime } from './layouts/overlay/TunnelTime';
 import {
-  COLUMN_VIEW_OFFSET,
   layoutChoices,
+  defaultLayout,
   layoutKindOf,
   nextLayout,
+  plainTilesOf,
   storedHud,
   supportsRiders,
   type LayoutKind,
@@ -78,14 +76,14 @@ import { CoachOverlay } from './hud/CoachOverlay';
 import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
+import { HudV3 } from './hud/v3/HudV3';
+import { hudLayoutFor } from './hud/v3/model';
 import { bindTrainingKeys } from './keyboard';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
 import { consumeAutostart, keepForAgain } from './ride-again';
 import { backTarget, originStore, readOrigin } from './ride-origin';
-import { BasicPlayers } from './layouts/BasicPlayers';
-import { BasicSolo } from './layouts/BasicSolo';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
 import { createSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
@@ -208,10 +206,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const onYoutubeFail = useCallback((reason: YoutubeFailure) => setYoutubeFailure(reason), []);
   // An Experience carries its own background; its menus offer only the layout and Lite.
   const isExperience = runtime.options?.experienceId !== undefined;
+  // HUD v3: a stored layout v3 no longer offers (Corners, Minimal) opens the background's default.
   const [kind, setKind] = useState<LayoutKind>(() =>
-    isExperience && runtime.config.background === 'basic' && runtime.config.hud === 'solo'
-      ? 'immersive'
-      : layoutKindOf(runtime.config.hud, runtime.config.background),
+    layoutKindOf(runtime.config.hud, runtime.config.background, isExperience),
   );
   // Saved Solo means "no riders panel"; every other stored layout shows riders when there are any.
   const [showPlayers, setShowPlayers] = useState(
@@ -679,8 +676,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const playersOn = showPlayers && hasPlayers && supportsRiders(kind);
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
-  const classicTiles = (wantsOverlay && !overlay) || kind === 'classic';
-  const soloTiles = classicTiles && runtime.players.length === 1;
+  // HUD v3 shows the riders zone only in a group ride (two riders or more); Focus keeps its own.
+  const soloTiles = kind !== 'focus' && runtime.players.length === 1;
   const ridersAvailable = hasPlayers && !soloTiles;
 
   const togglePlayers = useCallback(() => {
@@ -747,21 +744,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setUnavailableDismissed(false);
     setYoutubeFailure(undefined);
     setYoutubeToastDismissed(false);
-    // Every layout works on every background; only the Basic tiles (Classic) stay on Basic.
-    let next = kind;
-    if ((bg !== 'basic' || isExperience) && kind === 'classic') {
-      next = 'immersive';
-      setKind(next);
-    }
+    // HUD v3: every layout works on every background, and each background opens with its own
+    // default (Basic Classic, World and Experience Cockpit, YouTube Column); Focus stays Focus.
+    const next = kind === 'focus' ? kind : defaultLayout(bg, isExperience);
+    if (next !== kind) setKind(next);
     if (url) setSessionYoutubeUrl(url);
-    applyChoice(bg, storedHud(next, playersOn), url);
+    applyChoice(bg, storedHud(next, playersOn, plainTilesOf(bg, isExperience)), url);
   };
 
   const changeLayout = (next: LayoutKind): void => {
     setKind(next);
     applyChoice(
       background,
-      storedHud(next, playersOn && supportsRiders(next)),
+      storedHud(next, playersOn && supportsRiders(next), plainTilesOf(background, isExperience)),
       background === 'youtube' ? youtubeUrl : undefined,
     );
   };
@@ -875,15 +870,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // A background that fell back to Basic always shows the plain tiles, as before.
   const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
   const tiled = renderKind === 'classic';
-  const Layout = playersOn && !soloTiles ? BasicPlayers : BasicSolo;
-  const Overlay = {
-    immersive: Immersive,
-    column: Column,
-    cockpit: Cockpit,
-    tunnelTime: TunnelTime,
-    focus: Immersive, // Focus shows the corner HUD; it only comes and goes
-    classic: Immersive,
-  }[renderKind];
   const focusOn = renderKind === 'focus';
   const lastSeg = runtime.segments[runtime.segments.length - 1];
   const workoutTotalSec = lastSeg ? lastSeg.startSec + lastSeg.durationSec : 0;
@@ -917,23 +903,45 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
   const rootStyle: CSSProperties & Record<'--zone', string> = { '--zone': view.color };
-  const hudLayer = tiled ? (
-    <div className={styles.layout}>
-      <Layout {...layoutProps} />
+  // Group S, the song label. HUD v3 keeps it in the band of the controls (a strip at the top on a
+  // phone in portrait); Focus places it as before.
+  const nowPlayingLabel =
+    runtime.config.music && nowPlaying ? (
+      <NowPlaying
+        track={nowPlaying}
+        muted={!musicAudible}
+        // The thumbs come with the controls, so the HUD stays clean while riding.
+        {...(rateOn
+          ? {
+              feedback: songFeedback[trackKey(nowPlaying)],
+              onRate: (tap: RateTap) => rate(nowPlaying, view.segment, tap),
+            }
+          : {})}
+      />
+    ) : null;
+  // HUD v3 (R8) for every layout but Focus, which keeps the corner HUD until R10 reworks it.
+  const hudLayer = !focusOn ? (
+    <div className={styles.layout} data-hud-layer="v3">
+      <HudV3
+        {...layoutProps}
+        layout={hudLayoutFor(renderKind, portraitPhone)}
+        withPlayers={playersOn}
+        chip={nowPlayingLabel}
+      />
     </div>
   ) : (
     <div
       className={[
         styles.layout,
         styles.overlayLayer,
-        focusOn ? styles.focusLayer : '',
-        focusOn && !hudShown ? styles.focusHidden : '',
+        styles.focusLayer,
+        !hudShown ? styles.focusHidden : '',
       ].join(' ')}
-      style={focusOn ? fadeStyle(hudShown, FOCUS_IN_MS, FOCUS_OUT_MS, reducedMotion) : undefined}
-      data-testid={focusOn ? 'focus-layer' : undefined}
-      data-hud-visible={focusOn ? hudShown : undefined}
+      style={fadeStyle(hudShown, FOCUS_IN_MS, FOCUS_OUT_MS, reducedMotion)}
+      data-testid="focus-layer"
+      data-hud-visible={hudShown}
     >
-      <Overlay {...layoutProps} withPlayers={playersOn} />
+      <Immersive {...layoutProps} withPlayers={playersOn} />
     </div>
   );
 
@@ -941,6 +949,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     <div
       ref={rootRef}
       data-testid="training-screen"
+      data-hud-version={focusOn ? undefined : 'v3'}
       data-theme={wantsOverlay || !tiled ? 'dark' : settings.basicTheme}
       data-status={status}
       data-background={world ? 'hyperride' : youtube !== null ? 'youtube' : 'basic'}
@@ -953,7 +962,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       // ('over'), above the controls.
       data-player={
         playerShown && nowPlaying?.provider === 'youtube'
-          ? portraitPhone && !tiled
+          ? portraitPhone && focusOn
             ? 'over'
             : 'true'
           : undefined
@@ -968,11 +977,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             quality={settings.hyperrideQuality}
             onAutoLowered={() => setAutoLowered(true)}
             world={resolveWorld(worldId)}
-            viewOffsetX={renderKind === 'column' && !playersOn ? COLUMN_VIEW_OFFSET : 0}
             {...(motionOn ? { onSway } : {})}
             onUnavailable={() => setWorldFailed(true)}
           />
-          {focusOn && <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />}
+          {focusOn ? (
+            <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />
+          ) : (
+            <div className={styles.topbar} aria-hidden="true" />
+          )}
           {hudLayer}
         </>
       ) : youtube !== null ? (
@@ -984,10 +996,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             reducedMotion={reducedMotion}
             onFail={onYoutubeFail}
           />
-          {focusOn && <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />}
+          {focusOn ? (
+            <FocusBadge view={view} active={!hudShown} reducedMotion={reducedMotion} />
+          ) : (
+            <div className={styles.topbar} aria-hidden="true" />
+          )}
           {hudLayer}
         </>
-      ) : tiled ? (
+      ) : !focusOn ? (
         <>
           <div className={styles.topbar} aria-hidden="true" />
           {hudLayer}
@@ -1058,19 +1074,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           />
         )}
       </ToastStack>
-      {runtime.config.music && nowPlaying && (
-        <NowPlaying
-          track={nowPlaying}
-          muted={!musicAudible}
-          // The thumbs come with the controls, so the HUD stays clean while riding.
-          {...(rateOn
-            ? {
-                feedback: songFeedback[trackKey(nowPlaying)],
-                onRate: (tap: RateTap) => rate(nowPlaying, view.segment, tap),
-              }
-            : {})}
-        />
-      )}
+      {focusOn && nowPlayingLabel}
       {runtime.config.music && (
         <MusicPlayerDock
           track={nowPlaying}

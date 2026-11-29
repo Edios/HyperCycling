@@ -16,13 +16,24 @@ async function requireWebgl(page: Page): Promise<void> {
 async function startWorld(page: Page, withPlayer: boolean): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
   await page.getByRole('button', { name: /^World/ }).click();
-  await expect(page.getByRole('radio', { name: 'Corners' })).toBeChecked();
+  // HUD v3: World opens in Cockpit (the perspective meets in the middle of the screen).
+  await expect(page.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
   if (withPlayer) {
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
-    const form = page.getByTestId('add-player-form');
-    await form.getByLabel('Name').fill('Mirek');
-    await form.getByLabel('FTP (W)', { exact: true }).fill('250');
-    await form.getByRole('button', { name: 'Add rider' }).click();
+    // Two riders: the riders zone is for group rides.
+    for (const [name, ftp] of [
+      ['Mirek', '250'],
+      ['Ania', '190'],
+    ] as const) {
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      const form = page.getByTestId('add-player-form');
+      await form.getByLabel('Name').fill(name);
+      await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
+      await form.getByRole('button', { name: 'Add rider' }).click();
+    }
+    for (const name of [/Mirek/, /Ania/]) {
+      const chip = page.getByRole('button', { name });
+      if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+    }
     const riders = page.getByRole('switch', { name: 'Show riders' });
     await expect(riders).toBeEnabled();
     if (!(await riders.isChecked())) await riders.click();
@@ -60,29 +71,27 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
   };
 
-  // With a rider: Corners and Column show players; Cockpit and Minimal have no room for them.
-  await expect(page.getByTestId('layout-immersive')).toBeVisible();
+  // A group ride: every HUD v3 layout shows the riders. H: Cockpit → Column → Focus → Classic.
+  await expect(page.getByTestId('layout-cockpit')).toBeVisible();
   await expect(page.getByTestId('players-list')).toBeVisible();
-  await shot('immersive-players');
+  await shot('cockpit-players');
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('layout-column')).toBeVisible();
   await expect(page.getByTestId('players-list')).toBeVisible();
   await shot('column-players');
   await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-cockpit')).toBeVisible();
-  await expect(page.getByTestId('players-list')).toHaveCount(0);
-  await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-tunnel')).toBeVisible();
-  await page.keyboard.press('KeyH');
   await expect(page.getByTestId('focus-layer')).toBeVisible();
   await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-immersive')).toBeVisible();
+  await expect(page.getByTestId('layout-players')).toBeVisible();
   await expect(page.getByTestId('focus-layer')).toHaveCount(0);
+  await shot('classic-players');
+  await page.keyboard.press('KeyH');
+  await expect(page.getByTestId('layout-cockpit')).toBeVisible();
 
-  // G hides the rider.
+  // G hides the riders.
   await page.keyboard.press('KeyG');
   await expect(page.getByTestId('players-list')).toHaveCount(0);
-  await shot('immersive');
+  await shot('cockpit');
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('layout-column')).toBeVisible();
   await shot('column');
@@ -92,15 +101,12 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
     .evaluate((n) => parseFloat(getComputedStyle(n).fontSize));
   expect(numPx).toBeGreaterThanOrEqual(96);
   await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-cockpit')).toBeVisible();
-  await shot('cockpit');
-  await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-tunnel')).toBeVisible();
-  await shot('tunnel-time');
-  await page.keyboard.press('KeyH');
   await expect(page.getByTestId('focus-layer')).toBeVisible();
   await page.keyboard.press('KeyH');
-  await expect(page.getByTestId('layout-immersive')).toBeVisible();
+  await expect(page.getByTestId('layout-solo')).toBeVisible();
+  await shot('classic');
+  await page.keyboard.press('KeyH');
+  await expect(page.getByTestId('layout-cockpit')).toBeVisible();
 
   // A hard block: the floor (group P) is the timeline with the current block marked.
   for (let i = 0; i < 12; i += 1) {
@@ -113,14 +119,11 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
   }
   await expect(page.getByTestId('timeline')).toHaveAttribute('data-g', 'P');
   await expect(page.getByTestId('timeline').locator('[data-state="current"]')).toHaveCount(1);
-  await shot('immersive-high-effort');
+  await shot('cockpit-high-effort');
 
-  // Phone portrait, Column without riders: the timeline sits at the bottom, not mid-screen.
+  // Phone portrait has one layout: the timeline sits at the bottom, not mid-screen.
   await page.setViewportSize({ width: 390, height: 844 });
-  while ((await page.getByTestId('layout-column').count()) === 0) {
-    await page.keyboard.press('KeyH');
-    await page.waitForTimeout(150);
-  }
+  await expect(page.getByTestId('layout-portrait')).toBeVisible();
   await page.waitForTimeout(400);
   const floor = (await page.getByTestId('timeline').boundingBox())!;
   expect(floor.y + floor.height).toBeGreaterThan(844 - 24);
@@ -133,7 +136,7 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
   expect(errors).toEqual([]);
 });
 
-test('Phone: riders panel lists every rider with FTP and target, unclipped between Time and Cadence', async ({
+test('Phone: riders zone lists every rider with their target, unclipped and clear of the others', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'pages', 'runs on the pages build only');
@@ -161,14 +164,16 @@ test('Phone: riders panel lists every rider with FTP and target, unclipped betwe
 
   const list = page.getByTestId('players-list');
   await expect(list).toBeVisible();
+  // HUD v3: who rides and how many watts, nothing else (owner review 28.11).
   for (const name of ['Mirek', 'Ania', 'Bartek']) await expect(list).toContainText(name);
-  await expect(list).toContainText('FTP 250 W');
-  await expect(list).toContainText('FTP 190 W');
-  await expect(list).toContainText('FTP 300 W');
-  await expect(list).toContainText(/\d+ W/);
+  await expect(list.locator('li b')).toHaveCount(3);
+  for (const watts of await list.locator('li b').allTextContents()) {
+    expect(watts).toMatch(/^\d+ W$/);
+  }
+  await expect(list).not.toContainText('FTP');
 
   const box = (await list.boundingBox())!;
-  expect(box.height).toBeGreaterThan(80);
+  expect(box.height).toBeGreaterThan(24);
   const fits = await list.evaluate((el) => {
     const ul = el.querySelector('ul')!;
     return {
@@ -183,12 +188,12 @@ test('Phone: riders panel lists every rider with FTP and target, unclipped betwe
     expect(r.y).toBeGreaterThanOrEqual(box.y - 1);
     expect(r.y + r.height).toBeLessThanOrEqual(box.y + box.height + 1);
   }
-  for (const g of ['C', 'M']) {
-    const other = page.locator(`[data-testid^="layout-"] > [data-g="${g}"]`).first();
+  for (const zone of ['power', 'time', 'cadence', 'next']) {
+    const other = page.locator(`[data-hud="v3"] [data-zone="${zone}"]`).first();
     if ((await other.count()) === 0) continue;
     const o = (await other.boundingBox())!;
     const overlap = !(o.y + o.height <= box.y + 0.5 || o.y >= box.y + box.height - 0.5);
-    expect(overlap, `riders overlap panel ${g}`).toBe(false);
+    expect(overlap, `riders overlap the ${zone} zone`).toBe(false);
   }
 });
 
@@ -201,7 +206,13 @@ const GEOMETRY_VIEWPORTS = [
   { width: 568, height: 320 },
 ];
 
-const LAYOUT_TESTIDS = ['layout-immersive', 'layout-column', 'layout-cockpit', 'layout-tunnel'];
+const LAYOUT_TESTIDS = [
+  'layout-solo',
+  'layout-players',
+  'layout-cockpit',
+  'layout-column',
+  'layout-portrait',
+];
 
 interface PanelBox {
   g: string;
@@ -211,16 +222,16 @@ interface PanelBox {
   h: number;
 }
 
-/** Every visible group panel (W/C/M/R/P) with its box, plus the riders' text fit. */
+/** Every visible zone (HUD v3) or group panel (Focus) with its box, plus the riders' text fit. */
 async function readPanels(page: Page): Promise<{
   panels: PanelBox[];
   riders: { name: string; ftp: boolean; ok: boolean }[];
 }> {
   return page.evaluate(() => {
     const panels: PanelBox[] = [];
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-g]'))) {
-      const g = el.dataset.g ?? '';
-      if (!['W', 'C', 'M', 'R', 'P'].includes(g)) continue;
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-zone], [data-g]'))) {
+      const g = el.dataset.zone ?? el.dataset.g ?? '';
+      if (!el.dataset.zone && !['W', 'C', 'M', 'R', 'P'].includes(g)) continue;
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05)
@@ -235,8 +246,8 @@ async function readPanels(page: Page): Promise<{
         getComputedStyle(ul).overflowY === 'auto' || ul.scrollHeight <= ul.clientHeight;
       const lr = list.getBoundingClientRect();
       for (const li of Array.from(ul.querySelectorAll('li'))) {
-        const name = li.querySelector('span span')?.textContent ?? '';
-        const ftp = li.querySelector('[data-testid="player-ftp"]');
+        const name = li.querySelector('span')?.textContent ?? '';
+        const ftp = li.querySelector('b');
         const rr = li.getBoundingClientRect();
         const inside = rr.bottom <= lr.bottom + 1 && rr.top >= lr.top - 1;
         // A row outside the panel is fine only when the list scrolls (it can be reached).
@@ -279,8 +290,8 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
     for (const ridersOn of [true, false]) {
       const hasList = (await page.getByTestId('players-list').count()) > 0;
       if (hasList !== ridersOn && (ridersOn || hasList)) await page.keyboard.press('KeyG');
-      // Walk the five layouts (Focus last) once per state.
-      for (let step = 0; step < 5; step += 1) {
+      // Walk the four layouts (Classic, Cockpit, Column, Focus) once per state.
+      for (let step = 0; step < 4; step += 1) {
         await page.waitForTimeout(250);
         const focus = (await page.getByTestId('focus-layer').count()) > 0;
         let layout = focus ? 'focus' : '';
@@ -306,11 +317,11 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
               );
           }
         }
-        if (ridersOn && (layout === 'immersive' || layout === 'column')) {
+        if (ridersOn && layout !== 'focus' && layout !== '') {
           const names = riders.map((r) => r.name);
           if (names.join() !== 'Mirek,Ania,Bartek') problems.push(`${tag}: riders ${names.join()}`);
           for (const r of riders) {
-            if (!r.ftp) problems.push(`${tag}: ${r.name} has no FTP`);
+            if (!r.ftp) problems.push(`${tag}: ${r.name} has no watts`);
             if (!r.ok) problems.push(`${tag}: ${r.name} clipped`);
           }
         }

@@ -87,7 +87,7 @@ describe('SetupScreen YouTube background', () => {
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'youtube',
-      hud: 'immersive',
+      hud: 'column',
       youtubeUrl: GOOD,
     });
     await waitFor(() => expect(saved.length).toBeGreaterThan(0));

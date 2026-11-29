@@ -70,9 +70,8 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
   await expect(page.getByTestId('layout-solo')).toBeVisible();
   // One scale: watts and the target, no E-level in the name.
   await expect(page.getByTestId('effort-name').first()).not.toContainText('(E');
-  await expect(
-    page.getByTestId('effort-ring-word').or(page.getByTestId('effort-caption')),
-  ).toHaveText('Power');
+  // HUD v3: a bolt and the unit under the watts instead of a word.
+  await expect(page.getByTestId('effort-ring-word')).toHaveText('W');
   await expect(page.getByTestId('rpm-value-number')).toHaveText('90');
   await expect(page.getByTestId('live-hr')).toHaveText('148');
   await expect(page.getByTestId('live-power')).toHaveCount(0); // power lives in the ring now
@@ -92,20 +91,20 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
 
   // +5 %: a new target, and the trainer follows.
   await page.getByTestId('erg-harder').click();
-  await expect(page.getByTestId('erg-bias')).toHaveText('+5%');
+  await expect(page.getByTestId('erg-bias')).toHaveText('105%');
   const harder = await targetOf(page);
   expect(Math.abs(harder - target * 1.05)).toBeLessThanOrEqual(1);
   await expect(page.getByTestId('trainer-power')).toHaveText(String(harder), { timeout: 10_000 });
   // The same from the keyboard or a remote: ↑ / + is harder, ↓ / - easier.
   await page.locator('body').focus();
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByTestId('erg-bias')).toHaveText('+10%');
+  await expect(page.getByTestId('erg-bias')).toHaveText('110%');
   await page.keyboard.press('Minus');
-  await expect(page.getByTestId('erg-bias')).toHaveText('+5%');
+  await expect(page.getByTestId('erg-bias')).toHaveText('105%');
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByTestId('erg-bias')).toHaveCount(0); // back to the plan: no mark
+  await expect(page.getByTestId('erg-bias')).toHaveText('100%'); // back to the plan
   await page.keyboard.press('Equal');
-  await expect(page.getByTestId('erg-bias')).toHaveText('+5%');
+  await expect(page.getByTestId('erg-bias')).toHaveText('105%');
 
   // ERG off by hand: free ride on a flat road.
   await page.getByTestId('erg-toggle').click();

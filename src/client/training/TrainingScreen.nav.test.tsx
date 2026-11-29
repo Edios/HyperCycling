@@ -209,7 +209,9 @@ describe('quick settings', () => {
     expect(useSessionStore.getState().state).toEqual(before);
     expect(useSessionStore.getState().state.workoutElapsedSec).toBeGreaterThan(9);
     expect(useSessionStore.getState().runtime?.config.background).toBe('hyperride');
-    expect(useSessionStore.getState().runtime?.config.hud).toBe('immersive');
+    // World opens with its own default layout (HUD v3: Cockpit), stored for this ride only.
+    expect(useSessionStore.getState().runtime?.config.hud).toBe('cockpit');
+    expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
     expect(puts).toEqual([]); // this ride only: the saved defaults stay
     // Resuming carries on from the same second.
     key('Space');
@@ -228,17 +230,19 @@ describe('quick settings', () => {
       within(screen.getByRole('radiogroup', { name: 'Screen layout' }))
         .getAllByRole('radio')
         .map((r) => (r.parentElement as HTMLElement).textContent);
-    const overlays = ['Corners', 'Column', 'Cockpit', 'Minimal', 'Focus'];
-    expect(layouts()).toEqual(['Classic', ...overlays]);
+    const v3 = ['Classic', 'Cockpit', 'Column', 'Focus'];
+    expect(layouts()).toEqual(v3);
     fireEvent.click(screen.getByRole('switch', { name: 'Show riders' }));
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'World' }));
-    expect(layouts()).toEqual(overlays);
+    expect(layouts()).toEqual(v3);
+    expect(screen.getByTestId('layout-cockpit')).toHaveAttribute('data-players', 'true');
     fireEvent.click(screen.getByRole('radio', { name: 'Column' }));
     expect(useSessionStore.getState().runtime?.config.hud).toBe('column');
-    fireEvent.click(screen.getByRole('radio', { name: 'Cockpit' }));
-    expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
-    expect(screen.getByTestId('quick-riders-hint')).toHaveTextContent(/Cockpit and Minimal/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Classic' }));
+    // Classic off Basic is stored as itself (solo / players would read back as the default).
+    expect(useSessionStore.getState().runtime?.config.hud).toBe('classic');
+    expect(screen.getByRole('switch', { name: 'Show riders' })).toBeEnabled();
   });
 
   it('YouTube needs a link: disabled without one, available from the recent links', async () => {

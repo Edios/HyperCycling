@@ -149,6 +149,16 @@ export const en = {
       plus: '+5%',
       bias: '{pct}%',
     },
+    hud: {
+      block: 'Block',
+      nextIn: 'in {time}',
+      lastBlock: 'last block',
+      ergTarget: 'Power target',
+      targetRange: 'target {low}–{high}',
+      zoneOf: 'zone {zone} of 5',
+      group: 'Group · block target',
+      effortOf: '{effort}/10',
+    },
     live: {
       power: 'Power',
       heartRate: 'Heart rate',

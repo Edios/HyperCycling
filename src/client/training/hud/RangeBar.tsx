@@ -7,6 +7,7 @@ export interface RangeBarProps {
   low: number;
   high: number;
   testId?: string;
+  className?: string;
 }
 
 /**
@@ -15,7 +16,7 @@ export interface RangeBarProps {
  * it carry the meaning, and live values are not announced). The marker moves with a transform
  * transition, so a new reading glides instead of jumping.
  */
-export function RangeBar({ value, low, high, testId }: RangeBarProps) {
+export function RangeBar({ value, low, high, testId, className }: RangeBarProps) {
   // No signal: nothing to place on the bar, and the "—" already says so; the space goes back
   // to the HUD (tight phone layouts).
   if (value === null) return null;
@@ -23,7 +24,7 @@ export function RangeBar({ value, low, high, testId }: RangeBarProps) {
   const inside = value !== null && value >= low && value <= high;
   return (
     <div
-      className={styles.bar}
+      className={className ? `${styles.bar} ${className}` : styles.bar}
       aria-hidden="true"
       data-testid={testId}
       data-in={value === null ? undefined : inside}
