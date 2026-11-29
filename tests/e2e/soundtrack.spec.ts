@@ -220,7 +220,7 @@ test.describe('Match music', () => {
     page,
   }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
-    await page.goto('./#/settings');
+    await page.goto('./#/settings?section=music');
     const toggle = page.getByRole('switch', { name: 'Show the music player' });
     await expect(toggle).toBeChecked();
     // The explanation sits under the row's "?".

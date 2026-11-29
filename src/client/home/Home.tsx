@@ -168,8 +168,8 @@ export function Home() {
                   })
                 : t('home.monthNone')}
             </div>
-            {/* History lives under the profile avatar, which opens the riders until Profile arrives. */}
-            <Link to="/players" className={styles.more}>
+            {/* The ride history lives in the Profile. */}
+            <Link to="/profile" className={styles.more}>
               {t('home.history')} ›
             </Link>
           </Card>

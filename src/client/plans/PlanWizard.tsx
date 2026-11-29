@@ -431,7 +431,7 @@ function Wizard({ me }: { me: Player | undefined }) {
                         })}
                       </span>
                     </div>
-                    <Link to="/settings" className={styles.link}>
+                    <Link to="/profile" className={styles.link}>
                       {t('wizard.ftp.guide')}
                     </Link>
                   </>

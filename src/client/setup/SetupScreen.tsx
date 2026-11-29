@@ -450,7 +450,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 <p>{t('setup.sourceHelp')}</p>
                 {!spotifyConnected && (
                   <p>
-                    <Link to="/settings" data-testid="exp-music-connect">
+                    <Link to="/settings?section=music" data-testid="exp-music-connect">
                       {t('experience.music.connect')}
                     </Link>
                   </p>
@@ -648,7 +648,6 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   return (
     <div data-testid="setup-screen" data-mode={mode} className={styles.page}>
-
       <div className={styles.grid}>
         <Card className={styles.summary}>
           {plan && (

@@ -373,7 +373,8 @@ export function BpmField({
 
       {!client && rpm !== undefined && (
         <small className={styles.caption} data-testid="bpm-needs-key">
-          {t('editor.bpm.needKey')} <Link to="/settings">{t('editor.bpm.needKeyLink')}</Link>
+          {t('editor.bpm.needKey')}{' '}
+          <Link to="/settings?section=music">{t('editor.bpm.needKeyLink')}</Link>
         </small>
       )}
       {track?.bpmSource !== undefined &&
