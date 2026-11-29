@@ -23,8 +23,10 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
+  font-style: italic;
   font-size: 1.75rem;
+  text-transform: uppercase;
 }
 
 .empty {
@@ -38,8 +40,10 @@
 }
 
 .groupLabel {
-  font-size: 0.9375rem;
-  color: var(--mut);
+  font: 700 0.8125rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
 }
 
 .levels {

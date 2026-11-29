@@ -74,6 +74,116 @@ export function OwnTracksPanel({
 }) {
   const t = useT();
   const tracks = useOwnTracks((s) => s.tracks);
+  const byVideo = useMemo(() => catalogByVideo(catalog), [catalog]);
+  const [removeError, setRemoveError] = useState(false);
+
+  const remove = async (id: string): Promise<void> => {
+    setRemoveError(false);
+    if (!(await removeOwnTrack(id))) setRemoveError(true);
+  };
+
+  const energyLabel = useEnergyLabel();
+
+  return (
+    <div className={styles.own}>
+      <Disclosure
+        title={t('soundtrack.own.title')}
+        summary={tracks.length > 0 ? t('soundtrack.own.summary', { n: tracks.length }) : undefined}
+        testId="soundtrack-own"
+        defaultOpen={use && tracks.length > 0}
+      >
+        <Toggle
+          label={t('soundtrack.own.use')}
+          checked={use && tracks.length > 0}
+          disabled={tracks.length === 0}
+          onChange={onUseChange}
+        />
+        <p className={styles.help}>{t('soundtrack.own.useHelp')}</p>
+        {use && tracks.length > 0 && onShareChange && (
+          <div className={styles.continuity} data-testid="soundtrack-own-share">
+            <Segmented
+              label={t('soundtrack.own.share')}
+              value={share}
+              options={OWN_SHARES.map((value) => ({
+                value,
+                label: t(`soundtrack.own.${SHARE_LABEL[value]}`),
+              }))}
+              onChange={onShareChange}
+            />
+            <p className={styles.help}>{t('soundtrack.own.shareHelp')}</p>
+          </div>
+        )}
+        {tracks.length === 0 ? (
+          <p className={styles.help}>{t('soundtrack.own.empty')}</p>
+        ) : (
+          <ul className={styles.ownList} aria-label={t('soundtrack.own.list')}>
+            {tracks.map((tr) => {
+              // A song added before the catalog check: the planner plays the catalog's one instead.
+              const inCatalog = byVideo.get(tr.youtubeId);
+              return (
+                <li key={tr.id} data-testid="soundtrack-own-song">
+                  <span className={styles.ownName}>
+                    {tr.artist ? `${tr.artist} – ${tr.title}` : tr.title}
+                  </span>
+                  <span className={styles.ownMeta}>
+                    {t('soundtrack.own.bpm', { bpm: tr.bpm })}
+                    {tr.energy !== undefined ? ` · ${energyLabel(tr.energy)}` : ''}
+                  </span>
+                  {inCatalog && (
+                    <span className={styles.ownNote}>
+                      {t('soundtrack.own.inCatalog', { name: catalogName(inCatalog) })}
+                    </span>
+                  )}
+                  <Button
+                    aria-label={t('soundtrack.own.removeLabel', { title: tr.title })}
+                    onClick={() => void remove(tr.id)}
+                  >
+                    {t('soundtrack.own.remove')}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {removeError && (
+          <p className={styles.ownError} role="alert">
+            {t('soundtrack.own.errRemove')}
+          </p>
+        )}
+        <OwnTrackForm
+          catalog={catalog}
+          onAdded={(first) => {
+            // The first song turns "use my songs" on: that is why it was added.
+            if (first) onUseChange(true);
+          }}
+        />
+      </Disclosure>
+    </div>
+  );
+}
+
+/** "4: strong": the energy level with its word. */
+function useEnergyLabel(): (n: TrackEnergy) => string {
+  const t = useT();
+  return (n) => t('soundtrack.own.energyLevel', { n, label: t(`soundtrack.own.energy${n}`) });
+}
+
+/**
+ * The form that adds one own song: a YouTube link, a title, a typed tempo; artist, energy and
+ * length optional. Nothing is looked up online. Shared by the wizard and the Music tab.
+ */
+export function OwnTrackForm({
+  catalog = [],
+  onAdded,
+}: {
+  /** The song catalog: a video already in it is not added again (it plays from there). */
+  catalog?: readonly CatalogTrack[];
+  /** After a song was added; `first` when it is the rider's first own song. */
+  onAdded?: (first: boolean) => void;
+}) {
+  const t = useT();
+  const tracks = useOwnTracks((s) => s.tracks);
+  const energyLabel = useEnergyLabel();
   const [link, setLink] = useState('');
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
@@ -139,203 +249,128 @@ export function OwnTracksPanel({
       setBpm('');
       setEnergy('');
       setLength('');
-      // The first song turns "use my songs" on: that is why it was added.
-      if (tracks.length === 0) onUseChange(true);
+      onAdded?.(tracks.length === 0);
     } else {
       setStatus({ text: t(`soundtrack.own.${RESULT_ERROR[result]}`), error: true });
     }
   };
 
-  const remove = async (id: string): Promise<void> => {
-    setStatus(undefined);
-    if (!(await removeOwnTrack(id))) {
-      setStatus({ text: t('soundtrack.own.errRemove'), error: true });
-    }
-  };
-
-  const energyLabel = (n: TrackEnergy): string =>
-    t('soundtrack.own.energyLevel', { n, label: t(`soundtrack.own.energy${n}`) });
-
   return (
-    <div className={styles.own}>
-      <Disclosure
-        title={t('soundtrack.own.title')}
-        summary={tracks.length > 0 ? t('soundtrack.own.summary', { n: tracks.length }) : undefined}
-        testId="soundtrack-own"
-        defaultOpen={use && tracks.length > 0}
+    <form className={styles.ownForm} onSubmit={(e) => void submit(e)} noValidate>
+      <Field
+        label={t('soundtrack.own.link')}
+        hint={t('soundtrack.own.linkHint')}
+        error={errors.errLink ? t('soundtrack.own.errLink') : undefined}
       >
-        <Toggle
-          label={t('soundtrack.own.use')}
-          checked={use && tracks.length > 0}
-          disabled={tracks.length === 0}
-          onChange={onUseChange}
-        />
-        <p className={styles.help}>{t('soundtrack.own.useHelp')}</p>
-        {use && tracks.length > 0 && onShareChange && (
-          <div className={styles.continuity} data-testid="soundtrack-own-share">
-            <Segmented
-              label={t('soundtrack.own.share')}
-              value={share}
-              options={OWN_SHARES.map((value) => ({
-                value,
-                label: t(`soundtrack.own.${SHARE_LABEL[value]}`),
-              }))}
-              onChange={onShareChange}
-            />
-            <p className={styles.help}>{t('soundtrack.own.shareHelp')}</p>
-          </div>
+        {(id) => (
+          <input
+            id={id}
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={link}
+            data-testid="soundtrack-own-link"
+            onChange={(e) => setLink(e.target.value)}
+          />
         )}
-        {tracks.length === 0 ? (
-          <p className={styles.help}>{t('soundtrack.own.empty')}</p>
-        ) : (
-          <ul className={styles.ownList} aria-label={t('soundtrack.own.list')}>
-            {tracks.map((tr) => {
-              // A song added before the catalog check: the planner plays the catalog's one instead.
-              const inCatalog = byVideo.get(tr.youtubeId);
-              return (
-                <li key={tr.id} data-testid="soundtrack-own-song">
-                  <span className={styles.ownName}>
-                    {tr.artist ? `${tr.artist} – ${tr.title}` : tr.title}
-                  </span>
-                  <span className={styles.ownMeta}>
-                    {t('soundtrack.own.bpm', { bpm: tr.bpm })}
-                    {tr.energy !== undefined ? ` · ${energyLabel(tr.energy)}` : ''}
-                  </span>
-                  {inCatalog && (
-                    <span className={styles.ownNote}>
-                      {t('soundtrack.own.inCatalog', { name: catalogName(inCatalog) })}
-                    </span>
-                  )}
-                  <Button
-                    aria-label={t('soundtrack.own.removeLabel', { title: tr.title })}
-                    onClick={() => void remove(tr.id)}
-                  >
-                    {t('soundtrack.own.remove')}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+      </Field>
+      <Field
+        label={t('soundtrack.own.songTitle')}
+        error={errors.errTitle ? t('soundtrack.own.errTitle') : undefined}
+      >
+        {(id) => (
+          <input
+            id={id}
+            maxLength={120}
+            value={title}
+            data-testid="soundtrack-own-title"
+            onChange={(e) => setTitle(e.target.value)}
+          />
         )}
-        <form className={styles.ownForm} onSubmit={(e) => void submit(e)} noValidate>
-          <Field
-            label={t('soundtrack.own.link')}
-            hint={t('soundtrack.own.linkHint')}
-            error={errors.errLink ? t('soundtrack.own.errLink') : undefined}
+      </Field>
+      <Field label={t('soundtrack.own.artist')}>
+        {(id) => (
+          <input
+            id={id}
+            maxLength={120}
+            value={artist}
+            data-testid="soundtrack-own-artist"
+            onChange={(e) => setArtist(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        label={t('soundtrack.own.tempo')}
+        hint={t('soundtrack.own.tempoHint')}
+        error={
+          errors.errTempo ? t('soundtrack.own.errTempo', { min: BPM_MIN, max: BPM_MAX }) : undefined
+        }
+      >
+        {(id) => (
+          <input
+            id={id}
+            inputMode="decimal"
+            value={bpm}
+            data-testid="soundtrack-own-bpm"
+            onChange={(e) => setBpm(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={t('soundtrack.own.energy')}>
+        {(id) => (
+          <select
+            id={id}
+            value={energy}
+            data-testid="soundtrack-own-energy"
+            onChange={(e) => setEnergy(e.target.value)}
           >
-            {(id) => (
-              <input
-                id={id}
-                type="url"
-                inputMode="url"
-                autoComplete="off"
-                value={link}
-                data-testid="soundtrack-own-link"
-                onChange={(e) => setLink(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field
-            label={t('soundtrack.own.songTitle')}
-            error={errors.errTitle ? t('soundtrack.own.errTitle') : undefined}
-          >
-            {(id) => (
-              <input
-                id={id}
-                maxLength={120}
-                value={title}
-                data-testid="soundtrack-own-title"
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t('soundtrack.own.artist')}>
-            {(id) => (
-              <input
-                id={id}
-                maxLength={120}
-                value={artist}
-                data-testid="soundtrack-own-artist"
-                onChange={(e) => setArtist(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field
-            label={t('soundtrack.own.tempo')}
-            hint={t('soundtrack.own.tempoHint')}
-            error={
-              errors.errTempo
-                ? t('soundtrack.own.errTempo', { min: BPM_MIN, max: BPM_MAX })
-                : undefined
-            }
-          >
-            {(id) => (
-              <input
-                id={id}
-                inputMode="decimal"
-                value={bpm}
-                data-testid="soundtrack-own-bpm"
-                onChange={(e) => setBpm(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t('soundtrack.own.energy')}>
-            {(id) => (
-              <select
-                id={id}
-                value={energy}
-                data-testid="soundtrack-own-energy"
-                onChange={(e) => setEnergy(e.target.value)}
-              >
-                <option value="">{t('soundtrack.own.energyAuto')}</option>
-                {ENERGIES.map((n) => (
-                  <option key={n} value={String(n)}>
-                    {energyLabel(n)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            label={t('soundtrack.own.length')}
-            hint={t('soundtrack.own.lengthHint')}
-            error={
-              errors.errLength
-                ? t('soundtrack.own.errLength')
-                : errors.errStartNoLength || errors.errStartLate
-                  ? t(
-                      errors.errStartLate
-                        ? 'soundtrack.own.errStartLate'
-                        : 'soundtrack.own.errStartNoLength',
-                      { start: formatClock(checkedStart) },
-                    )
-                  : undefined
-            }
-          >
-            {(id) => (
-              <input
-                id={id}
-                inputMode="numeric"
-                placeholder="3:45"
-                value={length}
-                data-testid="soundtrack-own-length"
-                onChange={(e) => setLength(e.target.value)}
-              />
-            )}
-          </Field>
-          <Button type="submit" disabled={busy} data-testid="soundtrack-own-add">
-            {t('soundtrack.own.add')}
-          </Button>
-          {status && (
-            <p
-              className={status.error ? styles.ownError : styles.help}
-              role={status.error ? 'alert' : 'status'}
-            >
-              {status.text}
-            </p>
-          )}
-        </form>
-      </Disclosure>
-    </div>
+            <option value="">{t('soundtrack.own.energyAuto')}</option>
+            {ENERGIES.map((n) => (
+              <option key={n} value={String(n)}>
+                {energyLabel(n)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field
+        label={t('soundtrack.own.length')}
+        hint={t('soundtrack.own.lengthHint')}
+        error={
+          errors.errLength
+            ? t('soundtrack.own.errLength')
+            : errors.errStartNoLength || errors.errStartLate
+              ? t(
+                  errors.errStartLate
+                    ? 'soundtrack.own.errStartLate'
+                    : 'soundtrack.own.errStartNoLength',
+                  { start: formatClock(checkedStart) },
+                )
+              : undefined
+        }
+      >
+        {(id) => (
+          <input
+            id={id}
+            inputMode="numeric"
+            placeholder="3:45"
+            value={length}
+            data-testid="soundtrack-own-length"
+            onChange={(e) => setLength(e.target.value)}
+          />
+        )}
+      </Field>
+      <Button type="submit" disabled={busy} data-testid="soundtrack-own-add">
+        {t('soundtrack.own.add')}
+      </Button>
+      {status && (
+        <p
+          className={status.error ? styles.ownError : styles.help}
+          role={status.error ? 'alert' : 'status'}
+        >
+          {status.text}
+        </p>
+      )}
+    </form>
   );
 }
