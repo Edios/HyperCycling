@@ -111,10 +111,12 @@ afterEach(() => {
 });
 
 const layouts = [
-  ['immersive', 'layout-immersive'],
-  ['column', 'layout-column'],
   ['cockpit', 'layout-cockpit'],
-  ['tunnelTime', 'layout-tunnel'],
+  ['column', 'layout-column'],
+  ['classic', 'layout-solo'],
+  // Retired layouts open the World default (Cockpit).
+  ['immersive', 'layout-cockpit'],
+  ['tunnelTime', 'layout-cockpit'],
 ] as const;
 
 describe('overlay layouts', () => {
@@ -131,12 +133,12 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('effort-value')).toHaveTextContent('3');
   });
 
-  it('passes the quality setting and no view offset by default', async () => {
+  it('passes the quality setting and no view offset', async () => {
     stored = { ...DEFAULT_SETTINGS, hyperrideQuality: 'low' };
-    load('immersive');
+    load('column');
     await renderScreen();
     expect(lastCanvas().quality).toBe('low');
-    expect(lastCanvas().viewOffsetX).toBe(0);
+    expect(lastCanvas().viewOffsetX ?? 0).toBe(0);
   });
 
   it('passes the registered world and lets the quick settings pick another one live', async () => {
@@ -151,18 +153,8 @@ describe('overlay layouts', () => {
     expect(lastCanvas().world).toBe('neon-tunnel');
   });
 
-  it('Column without players offsets the view by 0.11, with players it does not', async () => {
-    load('column', true);
-    await renderScreen();
-    expect(screen.getByTestId('players-list')).toBeInTheDocument();
-    expect(lastCanvas().viewOffsetX).toBe(0);
-    key('KeyG');
-    expect(screen.queryByTestId('players-list')).toBeNull();
-    expect(lastCanvas().viewOffsetX).toBe(0.11);
-  });
-
-  it('shows players in Immersive and G toggles them', async () => {
-    load('immersive', true);
+  it('shows the group (two riders) in Cockpit and G toggles it', async () => {
+    load('cockpit', true);
     await renderScreen();
     expect(screen.getByTestId('players-list')).toHaveTextContent('Mirek');
     key('KeyG');
@@ -171,24 +163,24 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
   });
 
-  it('H cycles all five layouts, Focus included', async () => {
-    load('immersive');
+  it('H cycles Cockpit, Column, Focus and Classic', async () => {
+    load('cockpit');
     await renderScreen();
     const seen: string[] = [];
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const focus = screen.queryByTestId('focus-layer') !== null;
       seen.push(focus ? 'focus' : (screen.getByTestId(/^layout-/).dataset['layout'] ?? ''));
       key('KeyH');
     }
-    expect(seen).toEqual(['immersive', 'column', 'cockpit', 'tunnel', 'focus']);
-    expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
+    expect(seen).toEqual(['cockpit', 'column', 'focus', 'classic']);
+    expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
   });
 
   it('uses the glass material over a background', async () => {
-    load('immersive');
+    load('cockpit');
     await renderScreen();
     expect(screen.getByTestId('training-screen')).toHaveAttribute('data-material', 'glass');
-    expect(screen.getByTestId('layout-immersive')).toHaveAttribute('data-material', 'glass');
+    expect(screen.getByTestId('layout-cockpit')).toHaveAttribute('data-material', 'glass');
   });
 
   it('Focus over a background keeps a glass badge for its rest state', async () => {
@@ -205,30 +197,17 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
   });
 
-  it('H does not skip any layout while players are shown; they show where there is room', async () => {
-    load('immersive', true);
+  it('H keeps the group in every layout', async () => {
+    load('cockpit', true);
     await renderScreen();
     key('KeyH');
     expect(screen.getByTestId('layout-column')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
     key('KeyH');
-    expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
-    expect(screen.queryByTestId('players-list')).toBeNull();
-    key('KeyH');
-    key('KeyH');
     expect(screen.getByTestId('focus-layer')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
     key('KeyH');
-    expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
-  });
-
-  it('turning players on in Cockpit moves to Immersive', async () => {
-    load('cockpit', true);
-    await renderScreen();
-    // Cockpit has no room for the riders panel: showing the riders switches to Immersive.
-    expect(screen.queryByTestId('players-list')).toBeNull();
-    key('KeyG');
-    expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
+    expect(screen.getByTestId('layout-players')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
   });
 
@@ -287,10 +266,10 @@ describe('overlay layouts', () => {
 
 describe('overlay layout rules', () => {
   it('maps stored huds and cycles through every layout', () => {
-    expect(layoutKindOf('solo', 'hyperride')).toBe('immersive');
+    expect(layoutKindOf('solo', 'hyperride')).toBe('cockpit');
     expect(layoutKindOf('cockpit', 'hyperride')).toBe('cockpit');
-    expect(nextLayout('column', 'hyperride')).toBe('cockpit');
-    expect(nextLayout('focus', 'hyperride')).toBe('immersive');
+    expect(nextLayout('column', 'hyperride')).toBe('focus');
+    expect(nextLayout('focus', 'hyperride')).toBe('classic');
   });
 });
 

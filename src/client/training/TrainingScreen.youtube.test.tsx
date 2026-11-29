@@ -95,7 +95,8 @@ describe('YouTube background in the training screen', () => {
     load('https://youtu.be/dQw4w9WgXcQ?t=1m30s');
     await renderScreen();
     expect(screen.getByTestId('youtube-background')).toBeInTheDocument();
-    expect(screen.getByTestId('layout-immersive')).toBeInTheDocument();
+    // HUD v3: YouTube opens in Column (the video keeps the middle).
+    expect(screen.getByTestId('layout-column')).toBeInTheDocument();
     expect(screen.getByTestId('training-screen')).toHaveAttribute('data-background', 'youtube');
     expect(props()).toMatchObject({ videoId: 'dQw4w9WgXcQ', startSec: 90, paused: false });
   });
@@ -169,10 +170,12 @@ describe('YouTube background in the training screen', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('H cycles the overlay layouts on YouTube', async () => {
+  it('H cycles the layouts on YouTube', async () => {
     load('https://youtu.be/dQw4w9WgXcQ');
     await renderScreen();
     act(() => void fireEvent.keyDown(window, { code: 'KeyH', key: 'h' }));
-    expect(screen.getByTestId('layout-column')).toBeInTheDocument();
+    expect(screen.getByTestId('focus-layer')).toBeInTheDocument();
+    act(() => void fireEvent.keyDown(window, { code: 'KeyH', key: 'h' }));
+    expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
   });
 });

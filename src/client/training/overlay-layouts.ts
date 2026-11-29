@@ -82,6 +82,3 @@ export function storedHud(kind: LayoutKind, ridersShown: boolean, plainTiles = t
 export function plainTilesOf(background: Background, experience = false): boolean {
   return background === 'basic' && !experience;
 }
-
-/** Column without players pushes the tunnel to the side of the glass panel. */
-export const COLUMN_VIEW_OFFSET = 0.11;
