@@ -3,6 +3,7 @@ import { targetWatts } from '../../../../domain/effort';
 import { Timeline } from '../Timeline';
 import type { AxisMode, GhostPoint } from '../axis';
 import type { BasicLayoutProps } from '../../layouts/types';
+import { GRID_COLS, GRID_ROWS, type BlockPlacement, type HudBlockId } from './custom-layout';
 import { isGroupRide, type HudV3Layout } from './model';
 import {
   CadenceZone,
@@ -29,6 +30,11 @@ export interface HudV3Props extends BasicLayoutProps {
   onToggleAxis?: () => void;
   /** Focus mode (R10): only the ring, power, the clock and the coach, bigger. */
   focus?: boolean;
+  /**
+   * The rider's own layout (R15): where each block sits on the grid. Ignored on a phone in
+   * portrait, which keeps its one layout; without it the chosen base layout is drawn.
+   */
+  custom?: readonly BlockPlacement[];
 }
 
 /** Focus makes what it keeps bigger (prototype `.hud.focus`). */
@@ -68,7 +74,9 @@ export function HudV3({
   ghost,
   onToggleAxis,
   focus = false,
+  custom,
 }: HudV3Props) {
+  const own = custom && layout !== 'portrait' ? custom : null;
   // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach;
   // a group ride also keeps who rides and their watts, dimmed and compact (owner, R10).
   const shown = {
@@ -156,7 +164,35 @@ export function HudV3({
   );
 
   let body;
-  if (layout === 'portrait') {
+  if (own) {
+    const blocks: Record<HudBlockId, ReactNode> = {
+      power,
+      time,
+      next,
+      cadence,
+      hr: heart,
+      riders,
+      coach: coachSlot,
+    };
+    body = (
+      <div className={styles.cgrid} data-testid="hud-custom-grid">
+        {own.map((it) => (
+          <div
+            key={it.id}
+            className={`${styles.col} ${styles.cell}`}
+            data-block={it.id}
+            data-place={`${it.x},${it.y},${it.w},${it.h}`}
+            style={{
+              gridColumn: `${it.x + 1} / span ${it.w}`,
+              gridRow: `${it.y + 1} / span ${it.h}`,
+            }}
+          >
+            {blocks[it.id]}
+          </div>
+        ))}
+      </div>
+    );
+  } else if (layout === 'portrait') {
     body = (
       <>
         <div className={styles.tp}>{time}</div>
@@ -223,14 +259,20 @@ export function HudV3({
     );
   }
 
-  const testId =
-    layout === 'classic' ? (group ? 'layout-players' : 'layout-solo') : `layout-${layout}`;
+  const testId = own
+    ? 'layout-custom'
+    : layout === 'classic'
+      ? group
+        ? 'layout-players'
+        : 'layout-solo'
+      : `layout-${layout}`;
+  const drawn = own ? 'custom' : layout;
   return (
     <div
       className={styles.root}
       data-testid={testId}
       data-hud="v3"
-      data-layout={layout}
+      data-layout={drawn}
       data-material={glass ? 'glass' : 'solid'}
       data-players={group}
       data-chip={chip ? 'true' : undefined}
@@ -241,7 +283,10 @@ export function HudV3({
       data-rider-in-power={(!!live?.power || !!trainer) && players.length <= 1}
     >
       {glass && <div className={styles.edge} aria-hidden="true" />}
-      <div className={`${styles.lay} ${styles[`L-${layout}`]}`}>
+      <div
+        className={`${styles.lay} ${styles[`L-${drawn}`]}`}
+        style={own ? ({ '--gc': GRID_COLS, '--gr': GRID_ROWS } as CSSProperties) : undefined}
+      >
         {body}
         <div className={styles.controls}>
           {chip && <div className={styles.chipSlot}>{chip}</div>}

@@ -254,6 +254,43 @@
   --cs: 6.4;
 }
 
+/*
+ * The rider's own layout (R15): the blocks on a grid above the controls and the axis, each in the
+ * cells it was given in the editor. A block fills its cell; the ring grows with it.
+ */
+.L-custom {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'g' 'ct' 'ax';
+}
+
+.cgrid {
+  grid-area: g;
+  display: grid;
+  grid-template-columns: repeat(var(--gc, 24), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--gr, 12), minmax(0, 1fr));
+  gap: inherit;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cell > .pn {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cell > .zPower {
+  width: 100%;
+  --rs: 60;
+}
+
+.cell > .coach {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 /* Phone in portrait: one layout. Time on top, the ring fills the middle, the metrics in a row. */
 .L-portrait {
   --hu: min(calc(100cqw / 48), calc(100cqh / 100));
