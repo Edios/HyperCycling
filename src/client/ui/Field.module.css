@@ -1,7 +1,9 @@
+/* min-width 0: the field shrinks with a narrow column instead of pushing out of its card. */
 .field {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .field label {
@@ -9,8 +11,13 @@
   color: var(--mut);
 }
 
+/* border-box: as wide as the field with its padding and border, never wider (a phone's form
+   stuck out of its card); 3rem keeps the earlier 46 px box plus the border. */
 .field input {
-  height: 2.875rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
   border-radius: 0.625rem;
   background: var(--bg);
   border: 1px solid var(--line);

@@ -142,160 +142,174 @@ export function FreestyleTab() {
       return next;
     });
 
+  const actions = (
+    <div className={styles.actions}>
+      <Button variant="text" className={styles.link} onClick={() => setImporting(true)}>
+        {t('free.importFile')}
+      </Button>
+      <Button variant="primary" onClick={() => void navigate('/editor/new')}>
+        {t('free.newWorkout')}
+      </Button>
+    </div>
+  );
+  // Wide screens: the preview is a column of its own from the top of the page, so its Ride button
+  // is on screen without scrolling (a tablet on its side); Import and New move next to the search.
+  const pane = active && !narrow;
+
   return (
-    <div className={styles.page}>
-      <div className={styles.titleRow}>
-        <h1 className={styles.title}>{t('nav.freestyle')}</h1>
-        <span className={styles.count} aria-live="polite">
-          {loaded ? t('free.count', { n: shown.length }) : ''}
-        </span>
-        <div className={styles.actions}>
-          <Button variant="text" className={styles.link} onClick={() => setImporting(true)}>
-            {t('free.importFile')}
-          </Button>
-          <Button variant="primary" onClick={() => void navigate('/editor/new')}>
-            {t('free.newWorkout')}
-          </Button>
+    <div className={`${styles.page} ${pane ? styles.withPane : ''}`}>
+      <div className={styles.main}>
+        <div className={styles.titleRow}>
+          <h1 className={styles.title}>{t('nav.freestyle')}</h1>
+          <span className={styles.count} aria-live="polite">
+            {loaded ? t('free.count', { n: shown.length }) : ''}
+          </span>
+          {narrow && actions}
         </div>
-      </div>
-      <label className={styles.searchBox}>
-        <svg
-          className={styles.searchIcon}
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.9" />
-          <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-        </svg>
-        <input
-          type="search"
-          className={styles.search}
-          aria-label={t('free.searchLabel')}
-          placeholder={t('free.searchPlaceholder')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <div className={styles.chips} role="group" aria-label={t('free.filterLabel')}>
-        {FILTER_IDS.map((id) => (
-          <Chip key={id} on={filter === id} onClick={() => setFilter(id)}>
-            {t(`free.filters.${id}`)}
-          </Chip>
-        ))}
-      </div>
-      {hint && filter === 'all' && query.trim() === '' && (
-        <p className={styles.hint} data-testid="rotation-hint">
-          {t(hint.filter === 'zone2' ? 'free.hintAfterHard' : 'free.hintAfterEasy', {
-            kind: t(tagKey(hint.last)),
-          })}
-          <Button variant="text" className={styles.link} onClick={() => setFilter(hint.filter)}>
-            {t('free.hintShow')}
-          </Button>
-        </p>
-      )}
-      {!loaded ? (
-        <div className={styles.ghosts} aria-busy="true" data-testid="freestyle-loading">
-          <p className={styles.loading} role="status">
-            {t('free.loading')}
-          </p>
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className={styles.ghost} aria-hidden="true">
-              <i />
-              <i />
-            </div>
+        <div className={styles.searchRow}>
+          <label className={styles.searchBox}>
+            <svg
+              className={styles.searchIcon}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.9" />
+              <path d="M20 20l-4-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              className={styles.search}
+              aria-label={t('free.searchLabel')}
+              placeholder={t('free.searchPlaceholder')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {!narrow && actions}
+        </div>
+        <div className={styles.chips} role="group" aria-label={t('free.filterLabel')}>
+          {FILTER_IDS.map((id) => (
+            <Chip key={id} on={filter === id} onClick={() => setFilter(id)}>
+              {t(`free.filters.${id}`)}
+            </Chip>
           ))}
         </div>
-      ) : shown.length === 0 ? (
-        <div className={styles.empty} data-testid="freestyle-empty">
-          <div className={styles.zones} aria-hidden="true" />
-          <h2 className={styles.emptyTitle}>
-            {query.trim() !== '' ? t('free.emptyFor', { q: query.trim() }) : t('free.empty')}
-          </h2>
-          {query.trim() !== '' && <p>{t('free.emptyHint')}</p>}
-          {query.trim() !== '' && (
-            <Button onClick={() => setQuery('')}>{t('free.clearSearch')}</Button>
-          )}
-        </div>
-      ) : (
-        <div className={styles.layout}>
-          {groups ? (
-            <div className={styles.groups}>
-              {groups.map((g) => {
-                const title = t(`free.groups.${g.id}`);
-                const more = g.workouts.length - GROUP_LIMIT;
-                // HIIT and Short leave the music classes to Recommended: the chip has them all.
-                const chip = g.id === 'hiit' || g.id === 'short' ? g.id : undefined;
-                const total = chip ? filterLibrary(shown, chip, '', lang).length : 0;
-                return (
-                  <section
-                    key={g.id}
-                    className={styles.group}
-                    aria-labelledby={`grp-${g.id}`}
-                    data-testid={`group-${g.id}`}
-                  >
-                    <div className={styles.groupHead}>
-                      <h2 id={`grp-${g.id}`} className={styles.groupTitle}>
-                        {title} <span className={styles.groupCount}>{g.workouts.length}</span>
-                      </h2>
-                      {chip && total > g.workouts.length && (
+        {hint && filter === 'all' && query.trim() === '' && (
+          <p className={styles.hint} data-testid="rotation-hint">
+            {t(hint.filter === 'zone2' ? 'free.hintAfterHard' : 'free.hintAfterEasy', {
+              kind: t(tagKey(hint.last)),
+            })}
+            <Button variant="text" className={styles.link} onClick={() => setFilter(hint.filter)}>
+              {t('free.hintShow')}
+            </Button>
+          </p>
+        )}
+        {!loaded ? (
+          <div className={styles.ghosts} aria-busy="true" data-testid="freestyle-loading">
+            <p className={styles.loading} role="status">
+              {t('free.loading')}
+            </p>
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className={styles.ghost} aria-hidden="true">
+                <i />
+                <i />
+              </div>
+            ))}
+          </div>
+        ) : shown.length === 0 ? (
+          <div className={styles.empty} data-testid="freestyle-empty">
+            <div className={styles.zones} aria-hidden="true" />
+            <h2 className={styles.emptyTitle}>
+              {query.trim() !== '' ? t('free.emptyFor', { q: query.trim() }) : t('free.empty')}
+            </h2>
+            {query.trim() !== '' && <p>{t('free.emptyHint')}</p>}
+            {query.trim() !== '' && (
+              <Button onClick={() => setQuery('')}>{t('free.clearSearch')}</Button>
+            )}
+          </div>
+        ) : (
+          <div className={styles.layout}>
+            {groups ? (
+              <div className={styles.groups}>
+                {groups.map((g) => {
+                  const title = t(`free.groups.${g.id}`);
+                  const more = g.workouts.length - GROUP_LIMIT;
+                  // HIIT and Short leave the music classes to Recommended: the chip has them all.
+                  const chip = g.id === 'hiit' || g.id === 'short' ? g.id : undefined;
+                  const total = chip ? filterLibrary(shown, chip, '', lang).length : 0;
+                  return (
+                    <section
+                      key={g.id}
+                      className={styles.group}
+                      aria-labelledby={`grp-${g.id}`}
+                      data-testid={`group-${g.id}`}
+                    >
+                      <div className={styles.groupHead}>
+                        <h2 id={`grp-${g.id}`} className={styles.groupTitle}>
+                          {title} <span className={styles.groupCount}>{g.workouts.length}</span>
+                        </h2>
+                        {chip && total > g.workouts.length && (
+                          <Button
+                            variant="text"
+                            className={styles.more}
+                            data-testid={`group-all-${g.id}`}
+                            // Starts with the visible text (axe label-content-name-mismatch).
+                            aria-label={t(`free.groupAllLabel.${chip}`, { n: total })}
+                            title={t('free.groupAllHint', {
+                              n: total - g.workouts.length,
+                            })}
+                            onClick={() => setFilter(chip)}
+                          >
+                            {t('free.groupAll', { n: total })}
+                          </Button>
+                        )}
+                      </div>
+                      <WorkoutList
+                        workouts={groupRows(g.id, g.workouts)}
+                        activeId={activeId}
+                        onSelect={select}
+                        onKeyDown={onListKey}
+                        label={title}
+                      />
+                      {more > 0 && (
                         <Button
                           variant="text"
                           className={styles.more}
-                          data-testid={`group-all-${g.id}`}
-                          // Starts with the visible text (axe label-content-name-mismatch).
-                          aria-label={t(`free.groupAllLabel.${chip}`, { n: total })}
-                          title={t('free.groupAllHint', {
-                            n: total - g.workouts.length,
-                          })}
-                          onClick={() => setFilter(chip)}
+                          aria-expanded={expanded.has(g.id)}
+                          data-testid={`group-more-${g.id}`}
+                          onClick={() => toggleGroup(g.id)}
                         >
-                          {t('free.groupAll', { n: total })}
+                          {expanded.has(g.id)
+                            ? t('free.showLess')
+                            : t('free.showMore', { n: more })}
                         </Button>
                       )}
-                    </div>
-                    <WorkoutList
-                      workouts={groupRows(g.id, g.workouts)}
-                      activeId={activeId}
-                      onSelect={select}
-                      onKeyDown={onListKey}
-                      label={title}
-                    />
-                    {more > 0 && (
-                      <Button
-                        variant="text"
-                        className={styles.more}
-                        aria-expanded={expanded.has(g.id)}
-                        data-testid={`group-more-${g.id}`}
-                        onClick={() => toggleGroup(g.id)}
-                      >
-                        {expanded.has(g.id) ? t('free.showLess') : t('free.showMore', { n: more })}
-                      </Button>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          ) : (
-            <WorkoutList
-              workouts={shown}
-              activeId={activeId}
-              onSelect={select}
-              onKeyDown={onListKey}
-            />
-          )}
-          {active && !narrow && (
-            <aside
-              className={styles.pane}
-              aria-label={t('free.previewLabel')}
-              data-testid="preview-pane"
-            >
-              <WorkoutPreview key={active.id} workout={active} />
-            </aside>
-          )}
-        </div>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <WorkoutList
+                workouts={shown}
+                activeId={activeId}
+                onSelect={select}
+                onKeyDown={onListKey}
+              />
+            )}
+          </div>
+        )}
+      </div>
+      {pane && (
+        <aside
+          className={styles.pane}
+          aria-label={t('free.previewLabel')}
+          data-testid="preview-pane"
+        >
+          <WorkoutPreview key={active.id} workout={active} />
+        </aside>
       )}
       {sheetShown && active && (
         <>
