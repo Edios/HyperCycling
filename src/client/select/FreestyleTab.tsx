@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Workout } from '../../domain/workout';
 import { ImportModal } from '../editor/ImportModal';
 import { useLibrary } from '../data/useLibrary';
@@ -49,8 +49,20 @@ export function FreestyleTab() {
   const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState<FilterId>('all');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // A link or shortcut to a workout (`/freestyle?w=<id>`) opens its preview; nothing starts.
+  // A new link while the tab is open (a shortcut tapped again) selects that workout too.
+  const [params] = useSearchParams();
+  const linkedId = params.get('w');
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId);
+  const [sheetOpen, setSheetOpen] = useState(linkedId !== null);
+  const [seenLink, setSeenLink] = useState(linkedId);
+  if (linkedId !== seenLink) {
+    setSeenLink(linkedId);
+    if (linkedId !== null) {
+      setSelectedId(linkedId);
+      setSheetOpen(true);
+    }
+  }
   const lastRide = useLastSession();
   const [now] = useState(() => Date.now());
   const hint = useMemo(() => {
@@ -72,13 +84,16 @@ export function FreestyleTab() {
   // The rows on screen, top to bottom: what the arrow keys walk through.
   const visible = groups ? groups.flatMap((g) => groupRows(g.id, g.workouts)) : shown;
   // The pane always shows something on wide screens; on phones only a tapped row is selected.
+  // The linked workout stays selected even when its group shows only its first rows.
   const activeId =
-    selectedId !== null && visible.some((w) => w.id === selectedId)
+    selectedId !== null &&
+    (visible.some((w) => w.id === selectedId) ||
+      (selectedId === linkedId && shown.some((w) => w.id === selectedId)))
       ? selectedId
       : narrow
         ? null
         : (visible[0]?.id ?? null);
-  const active = visible.find((w) => w.id === activeId);
+  const active = visible.find((w) => w.id === activeId) ?? shown.find((w) => w.id === activeId);
   const sheetShown = narrow && sheetOpen && active !== undefined;
 
   useEffect(() => {

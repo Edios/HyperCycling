@@ -58,7 +58,7 @@ test('solo: countdown, running, block change, pause, skip, finish, summary', asy
   await expect(page.getByTestId('summary-status')).toHaveText('Completed');
 
   // A Freestyle ride goes back to the Freestyle list, not to the plan.
-  await page.getByRole('button', { name: 'Back to Freestyle' }).click();
+  await page.getByRole('button', { name: 'Done · back to Freestyle' }).click();
   await expect(page).toHaveURL(/#\/freestyle$/);
   expect(errors).toEqual([]);
 });
@@ -217,7 +217,9 @@ test('pause, switch background in quick settings, resume: the time carries on', 
   await expect(page.getByTestId('timeline')).toContainText('block 1 of');
 });
 
-test('Menu: leave without saving goes home and forgets the ride', async ({ page }) => {
+test('Menu: leave without saving goes back to the tab it came from and forgets the ride', async ({
+  page,
+}) => {
   await openTraining(page, 'Ride');
   await page.keyboard.press('Space');
   await page.clock.runFor(5000);
@@ -226,5 +228,6 @@ test('Menu: leave without saving goes home and forgets the ride', async ({ page 
   await page.getByRole('dialog').getByRole('button', { name: 'Leave without saving' }).click();
   await expect(page.getByTestId('training-screen')).toBeHidden();
   await expect(page.getByTestId('summary-screen')).toBeHidden();
+  await expect(page).toHaveURL(/#\/freestyle$/);
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
 });

@@ -14,6 +14,9 @@ import { useLang, useT, type MessageKey } from '../i18n';
 import { formatClock } from '../training/format';
 import { saveSongOrder, useSoundtrackSession } from '../soundtrack/session';
 import { useLastResult, type LastResult } from '../training/last-result';
+import { againRuntime, requestAutostart } from '../training/ride-again';
+import { backTarget, originStore, readOrigin } from '../training/ride-origin';
+import { useSessionStore } from '../training/session-store';
 import { NoticePage } from '../screens/NoticePage';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -132,12 +135,45 @@ function Summary({ result }: { result: LastResult }) {
   const name = experience
     ? experienceText(experience, lang).title
     : localizedText(result.workout, lang).name;
-  // Back to where the ride came from: an Experience, a plan, or the Freestyle list.
-  const back: { to: string; key: MessageKey } = experience
-    ? { to: '/experiences', key: 'summary.backToExperience' }
-    : result.plan !== undefined
-      ? { to: '/plan', key: 'summary.backToPlan' }
-      : { to: '/freestyle', key: 'summary.backToFreestyle' };
+  // "Done" goes back to the tab the ride was started from (else the ride's own kind).
+  const back = useMemo(
+    () =>
+      backTarget(readOrigin(originStore()), {
+        experience: experience !== undefined,
+        plan: result.plan !== undefined,
+      }),
+    [experience, result.plan],
+  );
+  const done = (): void => leave(back.to, true);
+  // "Ride again": the same workout and settings, straight into the countdown. Without the kept
+  // ride (after a reload) it opens the setup screen as before.
+  const rideAgain = (): void => {
+    const rt = restored ? undefined : againRuntime(result.workout.id);
+    if (!rt) {
+      leave(setupPath(result), false);
+      return;
+    }
+    useSessionStore.getState().load(rt);
+    requestAutostart();
+    leave('/train', true);
+  };
+  // Escape is "Done": the ride is already saved. Not while typing or with a dialog open.
+  const doneRef = useRef(done);
+  useEffect(() => {
+    doneRef.current = done;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      doneRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const testKind = ftpTestKindOf(result.workout.id);
   const showFtp = testKind !== undefined && settings.equipment.showsWatts && !restored;
 
@@ -224,9 +260,11 @@ function Summary({ result }: { result: LastResult }) {
         {result.config.music && <SongOrderCard workoutId={result.workout.id} />}
 
         <div className={styles.buttons}>
-          <Button onClick={() => leave(setupPath(result), false)}>{t('summary.again')}</Button>
-          <Button variant="primary" onClick={() => leave(back.to, true)} data-testid="summary-back">
-            {t(back.key)}
+          <Button onClick={rideAgain} data-testid="summary-again">
+            {t('summary.again')}
+          </Button>
+          <Button variant="primary" onClick={done} data-testid="summary-back">
+            {t('summary.done', { where: t(`summary.backTab.${back.tab}`) })}
           </Button>
         </div>
       </div>

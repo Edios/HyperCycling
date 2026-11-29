@@ -82,6 +82,8 @@ import { bindTrainingKeys } from './keyboard';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
+import { consumeAutostart, keepForAgain } from './ride-again';
+import { backTarget, originStore, readOrigin } from './ride-origin';
 import { BasicPlayers } from './layouts/BasicPlayers';
 import { BasicSolo } from './layouts/BasicSolo';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
@@ -566,16 +568,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ...(rideRecord ? { ride: rideRecord } : {}),
       });
       ended.current = true;
+      keepForAgain(rt); // "Ride again" on the summary: the same workout and settings
       navigate('/summary');
     },
     [navigate, execution, ride, riderFtp, hrMax],
   );
 
-  /** Leave for the main menu: no summary, and the unmount cleanup drops the session. */
+  /** Leave without a summary, back to the tab the ride came from; the unmount cleanup drops it. */
   const leaveWithoutSaving = useCallback(() => {
+    const rt = useSessionStore.getState().runtime;
     ended.current = true;
     ride.finish();
-    navigate('/');
+    navigate(
+      backTarget(readOrigin(originStore()), {
+        experience: rt?.options?.experienceId !== undefined,
+        plan: rt?.plan !== undefined,
+      }).to,
+    );
   }, [navigate, ride]);
 
   // Engine events: beeps, edge flash, coach cue, finish.
@@ -619,6 +628,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         break;
     }
   }, [sound]);
+
+  // "Ride again" on the summary: straight into the countdown (once; never after a reload).
+  // Deferred a tick, so a development double mount (StrictMode) cannot pause it again at once.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (consumeAutostart() && useSessionStore.getState().state.status === 'idle') toggle();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [toggle]);
 
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();

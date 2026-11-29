@@ -81,6 +81,9 @@ vi.setConfig({ testTimeout: 20_000 });
 import { builtinPlans, builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useLastResult, type LastResult } from '../training/last-result';
+import { consumeAutostart, keepForAgain, resetRideAgainForTests } from '../training/ride-again';
+import { RIDE_ORIGIN_KEY } from '../training/ride-origin';
+import { useSessionStore, type SessionRuntime } from '../training/session-store';
 import { SummaryScreen } from './SummaryScreen';
 
 const plan = builtinPlans.find(
@@ -154,6 +157,9 @@ beforeEach(() => {
   delete db.failGetNo;
   resetSettingsForTests();
   useLastResult.getState().clear();
+  sessionStorage.removeItem(RIDE_ORIGIN_KEY);
+  resetRideAgainForTests();
+  useSessionStore.getState().stop();
 });
 
 const toggle = () => screen.findByRole('switch', { name: 'Count toward plan' });
@@ -502,7 +508,7 @@ describe('SummaryScreen', () => {
       renderSummary(true);
       await toggle();
       await waitFor(() => expect(db.progressPuts).toHaveLength(1));
-      const btn = screen.getByRole('button', { name: 'Back to plan' });
+      const btn = screen.getByRole('button', { name: 'Done · back to Plan' });
       fireEvent.click(btn);
       fireEvent.click(btn);
       await screen.findByTestId('where');
@@ -511,20 +517,20 @@ describe('SummaryScreen', () => {
       expect(db.progressPuts).toHaveLength(1);
     });
 
-    it('the way back fits the ride: Freestyle list, Experience list', async () => {
+    it('without a remembered tab, Done fits the ride: Freestyle list, Experience list', async () => {
       useLastResult.getState().set(result());
       const { unmount } = renderSummary();
-      fireEvent.click(await screen.findByRole('button', { name: 'Back to Freestyle' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Done · back to Freestyle' }));
       expect(await screen.findByTestId('where')).toHaveTextContent('/freestyle');
       unmount();
 
       useLastResult.getState().set(result({ experienceId: 'neon-grid-45' }));
       renderSummary();
-      fireEvent.click(await screen.findByRole('button', { name: 'Back to Experience' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Done · back to Experience' }));
       expect(await screen.findByTestId('where')).toHaveTextContent('/experiences');
     });
 
-    it('Ride again goes back to setup with the same plan query', async () => {
+    it('Ride again after a reload (no kept ride) opens setup with the same plan query', async () => {
       useLastResult.getState().set(result({ plan: { ...planRef, week: 2 } }));
       renderSummary();
       await toggle();
@@ -548,6 +554,51 @@ describe('SummaryScreen', () => {
       await toggle();
       fireEvent.click(screen.getByRole('button', { name: 'Ride again' }));
       expect(await screen.findByTestId('where')).toHaveTextContent(`/setup/${freestyleWorkout.id}`);
+    });
+
+    it('Done goes back to the tab the ride was started from, with its name', async () => {
+      sessionStorage.setItem(RIDE_ORIGIN_KEY, '/');
+      useLastResult.getState().set(result({ plan: planRef }));
+      renderSummary();
+      fireEvent.click(await screen.findByRole('button', { name: 'Done · back to Start' }));
+      expect(await screen.findByTestId('where')).toHaveTextContent(/^\/$/);
+    });
+
+    it('Escape is Done (the ride is already saved)', async () => {
+      sessionStorage.setItem(RIDE_ORIGIN_KEY, '/freestyle');
+      useLastResult.getState().set(result({ workout: freestyleWorkout }));
+      renderSummary();
+      await screen.findByRole('button', { name: 'Done · back to Freestyle' });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(await screen.findByTestId('where')).toHaveTextContent('/freestyle');
+      await waitFor(() => expect(useLastResult.getState().result).toBeUndefined());
+    });
+
+    it('Escape while typing does not leave', async () => {
+      useLastResult.getState().set(result({ workout: freestyleWorkout }));
+      renderSummary();
+      await screen.findByTestId('summary-back');
+      const input = document.createElement('input');
+      document.body.append(input);
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(screen.getByTestId('summary-screen')).toBeInTheDocument();
+      input.remove();
+    });
+
+    it('Ride again with the kept ride loads it and goes straight to the countdown', async () => {
+      const kept = {
+        workout: freestyleWorkout,
+        segments: flattenWorkout(freestyleWorkout),
+        config: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+        players: [],
+      } as unknown as SessionRuntime;
+      keepForAgain(kept);
+      useLastResult.getState().set(result({ workout: freestyleWorkout }));
+      renderSummary();
+      fireEvent.click(await screen.findByRole('button', { name: 'Ride again' }));
+      expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+      expect(useSessionStore.getState().runtime?.workout.id).toBe(freestyleWorkout.id);
+      expect(consumeAutostart()).toBe(true);
     });
 
     it('counting a freestyle ride records the freestyle slot of the open week', async () => {

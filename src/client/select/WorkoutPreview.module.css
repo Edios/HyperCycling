@@ -194,3 +194,15 @@ a.cardBtn {
   align-items: center;
   text-decoration: none;
 }
+
+/* "✓ Done today": the ride was saved today (after "Done" on its summary). */
+.done {
+  color: var(--plan);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+[data-theme='light'] .done {
+  color: #11693a;
+}
