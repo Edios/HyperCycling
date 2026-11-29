@@ -137,6 +137,17 @@
   background: rgba(10, 30, 60, 0.85);
   pointer-events: none;
   white-space: nowrap;
+  /* The block's own content says what it is: the name shows only while it is being handled, so
+     it never covers whether the content fits. */
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.tile:hover .tileLabel,
+.tile:focus-visible .tileLabel,
+.tile:global(.react-draggable-dragging) .tileLabel,
+.tile:global(.resizing) .tileLabel {
+  opacity: 1;
 }
 
 /* A finger-sized corner to resize (the library's 20 px is too small to hit on a phone). */
@@ -214,6 +225,5 @@
   .tileLabel {
     font-size: 10px;
     padding: 1px 4px;
-    opacity: 0.9;
   }
 }

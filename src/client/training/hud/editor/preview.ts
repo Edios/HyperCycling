@@ -72,8 +72,8 @@ export const PREVIEW_VIEW: TrainingView = {
   elapsedSec: 385,
   position: 'seated',
   stepIndex: 0,
-  stepCount: 1,
-  nextStepInSec: null,
+  stepCount: 3,
+  nextStepInSec: 40,
   resistanceCommand: null,
   pulse: false,
 };

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createHashRouter, Outlet, RouterProvider, type RouteObject } from 'react-router-dom';
 import { Intro } from './brand/Intro';
 import { GlobalDiagnostics } from './diagnostics/GlobalDiagnostics';
@@ -28,7 +29,11 @@ import { DevWorld } from './screens/DevWorld';
 import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
-import { HudLayoutEditor } from './training/hud/editor/HudLayoutEditor';
+
+/** The HUD layout editor (and its grid library) loads only when it is opened (R15). */
+const HudLayoutEditor = lazy(() =>
+  import('./training/hud/editor/HudLayoutEditor').then((m) => ({ default: m.HudLayoutEditor })),
+);
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
 const DEV_ROUTE =
@@ -122,7 +127,14 @@ function routes(): RouteObject[] {
         { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
         { path: '/dev/world', element: <DevWorld /> },
         { path: '/train', element: <TrainingScreen /> },
-        { path: '/hud-editor', element: <HudLayoutEditor /> },
+        {
+          path: '/hud-editor',
+          element: (
+            <Suspense fallback={null}>
+              <HudLayoutEditor />
+            </Suspense>
+          ),
+        },
         { path: '/plans/wizard', element: <PlanWizard /> },
         // Developer shortcut (see DEV_ROUTE): rides any built-in workout with demo players.
         ...(DEV_ROUTE ? [{ path: '/dev', element: <DevHome /> }] : []),

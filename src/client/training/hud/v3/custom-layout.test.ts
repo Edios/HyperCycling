@@ -12,7 +12,7 @@ import {
   GRID_ROWS,
   HUD_BLOCKS,
   hasOverlap,
-  MIN_SIZE,
+  MIN_SIZES,
   normalizeSlot,
   parseStore,
   saveSlot,
@@ -27,14 +27,18 @@ const moved = (): HudLayoutSlot => {
 };
 
 describe('base layouts', () => {
-  it.each(BASE_LAYOUTS)('%s places every block once, on the grid, without overlap', (base) => {
-    const items = baseItems(base);
-    expect(items.map((i) => i.id).sort()).toEqual([...HUD_BLOCKS].sort());
-    expect(hasOverlap(items)).toBe(false);
-    for (const it of items) {
-      expect(clampItem(it)).toEqual(it);
-    }
-  });
+  it.each(BASE_LAYOUTS)(
+    '%s places every block once, on the grid, without overlap, at least its minimum on a PC and a phone',
+    (base) => {
+      const items = baseItems(base);
+      expect(items.map((i) => i.id).sort()).toEqual([...HUD_BLOCKS].sort());
+      expect(hasOverlap(items)).toBe(false);
+      for (const it of items) {
+        expect(clampItem(it, 'pc')).toEqual(it);
+        expect(clampItem(it, 'phone')).toEqual(it);
+      }
+    },
+  );
 
   it('hands out copies, so editing one never changes the base', () => {
     const a = baseItems('cockpit');
@@ -45,18 +49,20 @@ describe('base layouts', () => {
 
 describe('clamp to the screen', () => {
   it('moves a block back inside the grid', () => {
-    expect(clampItem({ id: 'time', x: 30, y: -3, w: 5, h: 3 })).toEqual({
+    expect(clampItem({ id: 'time', x: 30, y: -3, w: 5, h: 4 }, 'pc')).toEqual({
       id: 'time',
       x: GRID_COLS - 5,
       y: 0,
       w: 5,
-      h: 3,
+      h: 4,
     });
   });
 
-  it('keeps the minimum size and never exceeds the grid', () => {
-    expect(clampItem({ id: 'power', x: 0, y: 0, w: 1, h: 1 })).toMatchObject(MIN_SIZE.power);
-    expect(clampItem({ id: 'coach', x: 3, y: 5, w: 80, h: 40 })).toEqual({
+  it('keeps the minimum size of the device class and never exceeds the grid', () => {
+    const tiny = { id: 'power' as const, x: 0, y: 0, w: 1, h: 1 };
+    expect(clampItem(tiny, 'pc')).toMatchObject(MIN_SIZES.pc.power);
+    expect(clampItem(tiny, 'phone')).toMatchObject(MIN_SIZES.phone.power);
+    expect(clampItem({ id: 'coach', x: 3, y: 5, w: 80, h: 40 }, 'pc')).toEqual({
       id: 'coach',
       x: 0,
       y: 0,
@@ -66,7 +72,7 @@ describe('clamp to the screen', () => {
   });
 
   it('rounds fractions and replaces non-numbers', () => {
-    expect(clampItem({ id: 'hr', x: 2.4, y: Number.NaN, w: 3.6, h: 2 })).toEqual({
+    expect(clampItem({ id: 'hr', x: 2.4, y: Number.NaN, w: 3.6, h: 2 }, 'pc')).toEqual({
       id: 'hr',
       x: 2,
       y: 0,
@@ -78,21 +84,41 @@ describe('clamp to the screen', () => {
 
 describe('normalizeSlot', () => {
   it('fills missing blocks from the base and drops unknown or repeated ones', () => {
-    const s = normalizeSlot({
-      base: 'column',
-      items: [
-        { id: 'power', x: 0, y: 0, w: 7, h: 6 },
-        { id: 'power', x: 10, y: 10, w: 4, h: 4 },
-        { id: 'speed' as never, x: 0, y: 0, w: 2, h: 2 },
-      ],
-    });
+    const s = normalizeSlot(
+      {
+        base: 'column',
+        items: [
+          { id: 'power', x: 0, y: 0, w: 7, h: 7 },
+          { id: 'power', x: 10, y: 10, w: 4, h: 4 },
+          { id: 'speed' as never, x: 0, y: 0, w: 2, h: 2 },
+        ],
+      },
+      'phone',
+    );
     expect(s.items).toHaveLength(HUD_BLOCKS.length);
-    expect(s.items.find((i) => i.id === 'power')).toEqual({ id: 'power', x: 0, y: 0, w: 7, h: 6 });
+    expect(s.items.find((i) => i.id === 'power')).toEqual({ id: 'power', x: 0, y: 0, w: 7, h: 7 });
   });
 
   it('falls back to the base layout when blocks overlap', () => {
     const items = baseItems('classic').map((it) => ({ ...it, x: 0, y: 0 }));
-    expect(normalizeSlot({ base: 'classic', items })).toEqual(baseSlot('classic'));
+    expect(normalizeSlot({ base: 'classic', items }, 'pc')).toEqual(baseSlot('classic'));
+  });
+
+  it("a block grown to the phone's minimum that then overlaps falls back to the base", () => {
+    // Fits a PC (power 5 x 4 above cadence), but the phone's ring needs 7 rows.
+    const items = baseItems('cockpit').map((it) =>
+      it.id === 'power' ? { ...it, w: 5, h: 4 } : it.id === 'cadence' ? { ...it, y: 4 } : it,
+    );
+    expect(normalizeSlot({ base: 'cockpit', items }, 'pc').items).toEqual(
+      expect.arrayContaining(items),
+    );
+    expect(normalizeSlot({ base: 'cockpit', items }, 'phone')).toEqual(baseSlot('cockpit'));
+  });
+
+  it('a phone needs at least as much room as a PC for every block', () => {
+    for (const id of HUD_BLOCKS) {
+      expect(MIN_SIZES.phone[id].h, id).toBeGreaterThanOrEqual(MIN_SIZES.pc[id].h);
+    }
   });
 });
 

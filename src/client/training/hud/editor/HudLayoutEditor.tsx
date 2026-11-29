@@ -26,7 +26,7 @@ import {
   GRID_ROWS,
   hasOverlap,
   loadHudLayouts,
-  MIN_SIZE,
+  minSize,
   saveHudLayouts,
   saveSlot,
   SLOT_COUNT,
@@ -110,11 +110,11 @@ function Editor({ device, onClose }: { device: DeviceClass; onClose: () => void 
   /** Takes a block change if it keeps every block on screen and none overlap. */
   const apply = useCallback(
     (items: BlockPlacement[]): void => {
-      const clamped = items.map(clampItem);
+      const clamped = items.map((it) => clampItem(it, device));
       if (hasOverlap(clamped)) return;
       setDraft({ base: draft.base, items: clamped });
     },
-    [draft.base, setDraft],
+    [draft.base, device, setDraft],
   );
 
   const save = (): void => {
@@ -150,8 +150,8 @@ function Editor({ device, onClose }: { device: DeviceClass; onClose: () => void 
     y: it.y,
     w: it.w,
     h: it.h,
-    minW: MIN_SIZE[it.id].w,
-    minH: MIN_SIZE[it.id].h,
+    minW: minSize(it.id, device).w,
+    minH: minSize(it.id, device).h,
   }));
   // Only a finished gesture changes the draft: the library also reports layouts it was handed.
   const onGestureEnd = (next: Layout): void => {

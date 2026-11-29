@@ -49,16 +49,40 @@ export interface HudLayoutStore {
   phone: DeviceLayouts;
 }
 
-/** The smallest a block may get, so its content still reads (grid units). */
-export const MIN_SIZE: Readonly<Record<HudBlockId, { w: number; h: number }>> = {
-  power: { w: 4, h: 4 },
-  time: { w: 4, h: 2 },
-  next: { w: 4, h: 2 },
-  cadence: { w: 3, h: 2 },
-  hr: { w: 3, h: 2 },
-  riders: { w: 4, h: 3 },
-  coach: { w: 6, h: 1 },
+type Size = { w: number; h: number };
+
+/**
+ * The smallest a block may get, so its content still reads (grid units), per device class: a grid
+ * row is ~25 px on a phone held sideways (844 x 390) and ~55 px on a PC (1280 x 800). Measured in
+ * the editor's preview, whose stage is shorter than the ride's, with every block's fullest content
+ * (a stepped block, two riders, cadence and heart rate): nothing sticks out of its cell and the
+ * ring keeps at least 60 px. The clock and the ring grow with the width, so the heights hold for
+ * any wider block too. Guarded by e2e (hud-layout-min.spec.ts).
+ */
+export const MIN_SIZES: Readonly<Record<DeviceClass, Readonly<Record<HudBlockId, Size>>>> = {
+  phone: {
+    power: { w: 5, h: 7 },
+    time: { w: 4, h: 4 },
+    next: { w: 4, h: 4 },
+    cadence: { w: 3, h: 3 },
+    hr: { w: 3, h: 2 },
+    riders: { w: 4, h: 3 },
+    coach: { w: 6, h: 2 },
+  },
+  pc: {
+    power: { w: 5, h: 4 },
+    time: { w: 4, h: 3 },
+    next: { w: 4, h: 3 },
+    cadence: { w: 3, h: 3 },
+    hr: { w: 3, h: 2 },
+    riders: { w: 4, h: 3 },
+    coach: { w: 6, h: 2 },
+  },
 };
+
+export function minSize(id: HudBlockId, device: DeviceClass): Size {
+  return MIN_SIZES[device][id];
+}
 
 const p = (id: HudBlockId, x: number, y: number, w: number, h: number): BlockPlacement => ({
   id,
@@ -84,22 +108,22 @@ const BASES: Readonly<Record<BaseLayout, readonly BlockPlacement[]>> = {
     p('coach', 0, 10, 24, 2),
   ],
   cockpit: [
-    p('power', 0, 0, 7, 6),
-    p('cadence', 0, 6, 7, 3),
-    p('hr', 0, 9, 7, 3),
+    p('power', 0, 0, 7, 7),
+    p('cadence', 0, 7, 7, 3),
+    p('hr', 0, 10, 7, 2),
     p('coach', 7, 5, 10, 2),
     p('time', 17, 0, 7, 4),
-    p('next', 17, 4, 7, 3),
-    p('riders', 17, 7, 7, 5),
+    p('next', 17, 4, 7, 4),
+    p('riders', 17, 8, 7, 4),
   ],
   column: [
-    p('power', 0, 0, 7, 6),
-    p('cadence', 0, 6, 7, 3),
-    p('hr', 0, 9, 7, 3),
+    p('power', 0, 0, 7, 7),
+    p('cadence', 0, 7, 7, 3),
+    p('hr', 0, 10, 7, 2),
     p('coach', 7, 5, 12, 2),
     p('time', 19, 0, 5, 4),
-    p('next', 19, 4, 5, 3),
-    p('riders', 19, 7, 5, 5),
+    p('next', 19, 4, 5, 4),
+    p('riders', 19, 8, 5, 4),
   ],
 };
 
@@ -118,11 +142,11 @@ function int(n: number, fallback: number): number {
 }
 
 /**
- * Keeps a block on screen: at least its minimum size, no bigger than the grid, and moved back
- * inside when it hangs over an edge.
+ * Keeps a block on screen: at least its minimum size on that device class, no bigger than the
+ * grid, and moved back inside when it hangs over an edge.
  */
-export function clampItem(item: BlockPlacement): BlockPlacement {
-  const min = MIN_SIZE[item.id];
+export function clampItem(item: BlockPlacement, device: DeviceClass): BlockPlacement {
+  const min = minSize(item.id, device);
   const w = Math.min(GRID_COLS, Math.max(min.w, int(item.w, min.w)));
   const h = Math.min(GRID_ROWS, Math.max(min.h, int(item.h, min.h)));
   const x = Math.min(GRID_COLS - w, Math.max(0, int(item.x, 0)));
@@ -148,11 +172,11 @@ export function hasOverlap(items: readonly BlockPlacement[]): boolean {
  * A slot made safe to draw: every block once, clamped to the screen. Blocks it lacks come from its
  * base; if clamping makes blocks overlap, the base layout is used instead of a broken screen.
  */
-export function normalizeSlot(slot: HudLayoutSlot): HudLayoutSlot {
+export function normalizeSlot(slot: HudLayoutSlot, device: DeviceClass): HudLayoutSlot {
   const byId = new Map<HudBlockId, BlockPlacement>();
   for (const it of slot.items) {
     if ((HUD_BLOCKS as readonly string[]).includes(it.id) && !byId.has(it.id)) {
-      byId.set(it.id, clampItem(it));
+      byId.set(it.id, clampItem(it, device));
     }
   }
   const base = baseItems(slot.base);
@@ -190,12 +214,17 @@ const storeSchema = z.object({
   phone: deviceSchema.optional(),
 });
 
-function readDevice(raw: z.infer<typeof deviceSchema> | undefined): DeviceLayouts {
+function readDevice(
+  raw: z.infer<typeof deviceSchema> | undefined,
+  device: DeviceClass,
+): DeviceLayouts {
   const out = emptyDevice();
   if (!raw) return out;
   for (let i = 0; i < SLOT_COUNT; i++) {
     const s = raw.slots?.[i];
-    out.slots[i] = s ? normalizeSlot({ base: s.base, items: s.items as BlockPlacement[] }) : null;
+    out.slots[i] = s
+      ? normalizeSlot({ base: s.base, items: s.items as BlockPlacement[] }, device)
+      : null;
   }
   const a = raw.active;
   out.active = typeof a === 'number' && a >= 0 && a < SLOT_COUNT && out.slots[a] ? a : null;
@@ -216,7 +245,11 @@ export function parseStore(raw: string | null | undefined): HudLayoutStore {
   }
   const parsed = storeSchema.safeParse(json);
   if (!parsed.success) return emptyStore();
-  return { version: 1, pc: readDevice(parsed.data.pc), phone: readDevice(parsed.data.phone) };
+  return {
+    version: 1,
+    pc: readDevice(parsed.data.pc, 'pc'),
+    phone: readDevice(parsed.data.phone, 'phone'),
+  };
 }
 
 function validIndex(index: number): boolean {
@@ -241,7 +274,7 @@ export function saveSlot(
   if (!validIndex(index)) return store;
   const d = store[device];
   const slots = d.slots.slice();
-  slots[index] = normalizeSlot(slot);
+  slots[index] = normalizeSlot(slot, device);
   return withDevice(store, device, { active: index, slots });
 }
 
