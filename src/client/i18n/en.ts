@@ -149,6 +149,11 @@ export const en = {
       plus: '+5%',
       bias: '{pct}%',
     },
+    axis: {
+      fixed: 'Fixed',
+      follow: 'Follow',
+      toggle: 'Block axis: the whole ride or following the ride',
+    },
     hud: {
       block: 'Block',
       nextIn: 'in {time}',

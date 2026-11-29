@@ -49,11 +49,82 @@
   height: var(--tl, calc(8.3 * var(--u)));
 }
 
+/* The visible part of the ride: the bars strip can be wider than it (follow mode, R9). */
+.viewport {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
 .bars {
   display: flex;
   align-items: flex-end;
   gap: 2px;
   height: 100%;
+}
+
+/*
+ * Ghost line (R9): the actual power over the ride so far, on the bars' scale, as in Rouvy. A
+ * white line on a dark halo, above the bars and under the playhead.
+ */
+.ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ghostHalo,
+.ghostLine {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ghostHalo {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 4px;
+}
+
+.ghostLine {
+  stroke: #fff;
+  stroke-width: 2px;
+}
+
+[data-theme='light'] .ghostHalo {
+  stroke: rgba(255, 255, 255, 0.8);
+}
+
+[data-theme='light'] .ghostLine {
+  stroke: var(--fg);
+}
+
+/* The axis mode as a small switch at the end of the caption: "Fixed" / "Follow". */
+.mode {
+  margin-left: calc(1.6 * var(--u));
+  /* A 24 px target that does not make the caption taller: the axis keeps its height. */
+  padding: 0 calc(0.8 * var(--u));
+  line-height: 1.2;
+  min-height: 24px;
+  margin-block: -6px;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--act);
+  font: inherit;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+[data-theme='light'] .mode {
+  color: color-mix(in srgb, var(--act) 50%, #000);
 }
 
 .bar {
