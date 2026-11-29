@@ -274,6 +274,11 @@
   min-height: 0;
 }
 
+/* A cell is a size container: blocks adapt to the room they were given (F2 review). */
+.cell {
+  container: cell / size;
+}
+
 .cell > .pn {
   flex: 1 1 0;
   display: flex;
@@ -803,6 +808,55 @@
 .nd svg {
   color: var(--sub);
   flex: none;
+}
+
+/* The rpm and the length: each a group that never splits. */
+.nPart {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--hu) * 0.4);
+  white-space: nowrap;
+}
+
+/*
+ * The next block in a narrow own-layout cell (F2 review): stacked like portrait, the ring beside
+ * the name and position, the rpm and the length under them, the length on a line of its own when
+ * even that is too narrow, so it is never cut.
+ */
+@container cell (max-width: 300px) {
+  .cell .nx {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'r n' 'r p' 'l l';
+    column-gap: calc(var(--hu) * 0.8);
+    row-gap: 2px;
+    align-items: center;
+  }
+
+  .cell .nd {
+    display: contents;
+  }
+
+  .cell .nr {
+    grid-area: r;
+    --nrs: min(calc(var(--hu) * 7 * var(--k)), 34cqh);
+  }
+
+  .cell .nName {
+    grid-area: n;
+  }
+
+  .cell .nd .nPos {
+    grid-area: p;
+  }
+
+  .cell .nd .nLine {
+    grid-area: l;
+    flex-wrap: wrap;
+    column-gap: calc(var(--hu) * 0.8);
+    row-gap: 0;
+    overflow: visible;
+  }
 }
 
 /* The next block's target cadence carries its unit, like the cadence zone (F2). */

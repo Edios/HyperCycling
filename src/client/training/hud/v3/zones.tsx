@@ -379,15 +379,18 @@ export function NextZone({ next, inSec, k = 1 }: { next?: Segment; inSec: number
           <span className={styles.nd}>
             <span className={styles.nName}>{t(`effort.${row.labelKey}`)}</span>
             <span className={styles.nLine}>
+              {/* Two groups that never split: a narrow cell moves the length to a line of its own. */}
               {next.rpm !== undefined && (
-                <>
+                <span className={styles.nPart}>
                   <Icon name="cadence" size="1em" />
                   <span data-testid="next-rpm">{next.rpm}</span>
                   <small className={styles.nUnit}>{t('training.hud.rpmUnit')}</small>
-                </>
+                </span>
               )}
-              <Icon name="clock" size="1em" />
-              <span data-testid="next-duration">{formatClock(next.durationSec)}</span>
+              <span className={styles.nPart}>
+                <Icon name="clock" size="1em" />
+                <span data-testid="next-duration">{formatClock(next.durationSec)}</span>
+              </span>
             </span>
             <span className={styles.nPos}>
               {t(positionOf(next) === 'standing' ? 'training.standing' : 'training.seated')}
