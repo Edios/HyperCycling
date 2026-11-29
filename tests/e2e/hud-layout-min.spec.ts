@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { cellFits, packAtMinimum, storeWith } from './hud-fit';
+import { cellFits, cutBy, packAtMinimum, storeWith } from './hud-fit';
 
 // R15 review: every HUD block at the editor's minimum size still shows all of its content, on a
 // phone held sideways (one grid row ~25 px) and on a PC. Checked in the editor's preview, whose
@@ -32,6 +32,8 @@ for (const [device, viewport] of [
       expect(f.overflow, `${f.block}: ${f.what} sticks out`).toBeLessThanOrEqual(2);
     }
     expect(fits.find((f) => f.block === 'power')?.ring ?? 0).toBeGreaterThanOrEqual(56);
+    // The next block's length is never cut off its line (F2 review).
+    expect(await cutBy(page, 'next-duration'), 'next block length').toBeNull();
     const dir = process.env.SHOTS_DIR;
     if (dir) await page.screenshot({ path: `${dir}/hud-min-${device}.png` });
   });
@@ -68,6 +70,8 @@ for (const [device, viewport] of [
       expect(f.overflow, `${f.block}: ${f.what} sticks out`).toBeLessThanOrEqual(2);
     }
     expect(fits.find((f) => f.block === 'power')?.ring ?? 0).toBeGreaterThanOrEqual(56);
+    // The next block's length is never cut off its line (F2 review).
+    expect(await cutBy(page, 'next-duration'), 'next block length').toBeNull();
     const dir = process.env.SHOTS_DIR;
     if (dir) await page.screenshot({ path: `${dir}/hud-min-ride-${device}.png` });
   });

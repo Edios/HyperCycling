@@ -123,6 +123,13 @@ describe('HudV3 zones', () => {
     expect(next).toHaveTextContent('Standing');
   });
 
+  it('cadence and the next block target carry the rpm unit (F2)', () => {
+    renderHud({ live: sensors });
+    expect(screen.getByTestId('rpm-value')).toHaveTextContent(/88\s*rpm/);
+    expect(screen.getByTestId('next-rpm')).toHaveTextContent('70');
+    expect(screen.getByTestId('next-rpm').nextElementSibling).toHaveTextContent('rpm');
+  });
+
   it('the last block says Finish', () => {
     renderHud({ view: view({ next: undefined, segment: segments[1]!, index: 1 }) });
     expect(screen.getByTestId('next-block')).toHaveAttribute('data-finish', 'true');

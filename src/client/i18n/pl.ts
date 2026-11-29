@@ -199,6 +199,8 @@ export const pl: Messages = {
     hud: {
       block: 'Blok',
       nextIn: 'za {time}',
+      /** The cadence unit on the HUD, shown as RPM (owner, F2). */
+      rpmUnit: 'rpm',
       lastBlock: 'ostatni blok',
       ergTarget: 'Cel mocy',
       targetRange: 'cel {low}–{high}',

@@ -103,3 +103,34 @@ export function cellFits(page: Page): Promise<CellFit[]> {
     return out;
   });
 }
+
+/**
+ * Whether an element is shown whole: inside every box between it and its own-layout cell that
+ * clips (overflow), the cell included. Returns what cuts it, or null.
+ */
+export function cutBy(page: Page, testId: string): Promise<string | null> {
+  return page.evaluate((testId) => {
+    const el = document.querySelector(`[data-testid="${testId}"]`);
+    if (!el) return 'missing';
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return 'hidden';
+    const cell = el.closest('[data-block]');
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const ps = getComputedStyle(p);
+      const clips = ps.overflowX !== 'visible' || ps.overflowY !== 'visible' || p === cell;
+      if (clips) {
+        const q = p.getBoundingClientRect();
+        if (
+          r.left < q.left - 1 ||
+          r.right > q.right + 1 ||
+          r.top < q.top - 1 ||
+          r.bottom > q.bottom + 1
+        ) {
+          return `${p.className || p.tagName} (${Math.round(r.right - q.right)} px right, ${Math.round(r.bottom - q.bottom)} px down)`;
+        }
+      }
+      if (p === cell) break;
+    }
+    return null;
+  }, testId);
+}
