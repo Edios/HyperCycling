@@ -1276,6 +1276,7 @@ export const pl: Messages = {
     add: 'Dodaj utwór',
     addHide: 'Schowaj formularz',
     energy: 'Energia {n} z 5',
+    bpmUnit: 'BPM',
     taste: 'Twój gust',
     tasteHint: 'Z tych rodzajów dobieramy muzykę do jazd (to samo co w „Dobierz muzykę”).',
     seamless: 'Bez przerw między utworami',

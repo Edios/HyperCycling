@@ -1269,6 +1269,7 @@ export const en = {
     add: 'Add song',
     addHide: 'Hide the form',
     energy: 'Energy {n} of 5',
+    bpmUnit: 'BPM',
     taste: 'Your taste',
     tasteHint: 'We pick the music for your rides from these kinds (also in “Match music”).',
     seamless: 'No gaps between songs',

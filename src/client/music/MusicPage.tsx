@@ -8,6 +8,7 @@ import { useT } from '../i18n';
 import { OwnTrackForm } from '../soundtrack/OwnTracksPanel';
 import { loadOwnTracks, removeOwnTrack, useOwnTracks } from '../soundtrack/own-tracks';
 import { loadSoundtrackPrefs, saveSoundtrackPrefs } from '../soundtrack/prefs';
+import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
 import { Toggle } from '../ui/Toggle';
@@ -86,6 +87,9 @@ function MyMusic({ onFirstSong }: { onFirstSong: () => void }) {
   const t = useT();
   const tracks = useOwnTracks((s) => s.tracks);
   const [adding, setAdding] = useState(false);
+  // The catalog, as the wizard gives it: a video already in it is not added again. Loaded only
+  // once the form is open (its own chunk).
+  const { catalog } = useSoundtrackCatalog(adding);
   const [removeError, setRemoveError] = useState(false);
   useEffect(() => {
     void loadOwnTracks();
@@ -137,7 +141,7 @@ function MyMusic({ onFirstSong }: { onFirstSong: () => void }) {
                 </span>
                 <span className={styles.bpm}>
                   {tr.bpm}
-                  <small> BPM</small>
+                  <small> {t('musicTab.bpmUnit')}</small>
                 </span>
                 <button
                   type="button"
@@ -160,6 +164,7 @@ function MyMusic({ onFirstSong }: { onFirstSong: () => void }) {
       {adding && (
         <div className={styles.form}>
           <OwnTrackForm
+            catalog={catalog}
             onAdded={(first) => {
               if (first) onFirstSong();
             }}

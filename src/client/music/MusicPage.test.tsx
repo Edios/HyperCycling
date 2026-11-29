@@ -19,8 +19,13 @@ vi.mock('../data/repositories', () => ({
       },
     }),
 }));
+// The catalog has one song whose video the rider may try to add again as an own song.
+const shelf = vi.hoisted(() => ({ tracks: [] as unknown[], loads: 0 }));
 vi.mock('../data/soundtrack-catalog', () => ({
-  loadSoundtrackCatalog: () => Promise.resolve([]),
+  loadSoundtrackCatalog: () => {
+    shelf.loads += 1;
+    return Promise.resolve(shelf.tracks);
+  },
 }));
 
 import { setLang } from '../i18n';
@@ -37,6 +42,8 @@ function renderPage(): void {
 }
 
 beforeEach(() => {
+  shelf.tracks = [];
+  shelf.loads = 0;
   db.records.clear();
   resetOwnTracksForTests();
   localStorage.removeItem(SOUNDTRACK_PREFS_KEY);
@@ -77,6 +84,52 @@ describe('MusicPage', () => {
     expect(row).toHaveTextContent('128 BPM');
     expect(screen.getByRole('heading', { name: 'My music · 1' })).toBeInTheDocument();
     await waitFor(() => expect(loadSoundtrackPrefs().includeLibrary).toBe(true));
+  });
+
+  it('does not add a video that is already in the catalog (same check as the wizard)', async () => {
+    shelf.tracks = [
+      {
+        id: 'band-hit',
+        artist: 'Band',
+        title: 'Hit',
+        bpm: 128,
+        durationSec: 200,
+        youtube: [{ id: 'catalog0001' }],
+        categories: ['rock'],
+        roles: ['steady'],
+        energy: 3,
+        beat: 'steady',
+        clean: true,
+        verified: '2026-11-01',
+      },
+    ];
+    renderPage();
+    fireEvent.click(screen.getByTestId('music-add-toggle'));
+    // The tab hands the catalog to the form up front, as the wizard does.
+    await waitFor(() => expect(shelf.loads).toBeGreaterThan(0));
+    fireEvent.change(screen.getByTestId('soundtrack-own-link'), {
+      target: { value: 'https://youtu.be/catalog0001' },
+    });
+    fireEvent.change(screen.getByTestId('soundtrack-own-title'), { target: { value: 'Hit' } });
+    fireEvent.change(screen.getByTestId('soundtrack-own-bpm'), { target: { value: '128' } });
+    fireEvent.click(screen.getByTestId('soundtrack-own-add'));
+    expect(await screen.findByText(/already in the catalog as “Band – Hit”/)).toBeInTheDocument();
+    expect(screen.queryByTestId('music-own-song')).toBeNull();
+    expect(db.records.size).toBe(0);
+  });
+
+  it('writes the tempo unit from the dictionary', async () => {
+    db.records.set('o1', {
+      id: 'o1',
+      youtubeId: 'abcdefghijk',
+      title: 'Old Song',
+      artist: '',
+      bpm: 120,
+      createdAt: '2026-11-01T00:00:00.000Z',
+    });
+    setLang('pl');
+    renderPage();
+    expect(await screen.findByTestId('music-own-song')).toHaveTextContent('120 BPM');
   });
 
   it('removes an own song', async () => {
