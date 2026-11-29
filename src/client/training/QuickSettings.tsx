@@ -9,6 +9,8 @@ import { Toggle } from '../ui/Toggle';
 import { useRestoreFocus } from '../ui/useRestoreFocus';
 import styles from './QuickSettings.module.css';
 import { Icon } from '../ui/Icon';
+import { OwnLayoutPick } from './hud/editor/OwnLayoutPick';
+import type { DeviceLayouts } from './hud/v3/custom-layout';
 
 type Background = SessionConfig['background'];
 
@@ -46,6 +48,11 @@ export interface QuickSettingsProps {
   /** Focus mode (R10): a saved setting, also in Settings -> Ride screen. */
   focus?: boolean;
   onFocus?: (on: boolean) => void;
+  /** Own layouts (R15) of this screen; offered only once one is saved. */
+  ownLayouts?: DeviceLayouts;
+  /** Which own layout is on screen now (null: the layout above). */
+  ownActive?: number | null;
+  onOwnLayout?: (index: number | null) => void;
   onClose(): void;
 }
 
@@ -69,9 +76,22 @@ export function QuickSettings(p: QuickSettingsProps) {
     first?.focus();
   }, []);
   const backgrounds: Background[] = ['basic', 'hyperride', 'youtube'];
-  // Focus (R10), in both menus.
+  // Focus (R10) and the own layouts (R15), in both menus.
+  const own =
+    p.ownLayouts && p.onOwnLayout && p.ownLayouts.slots.some((x) => x !== null) ? (
+      <div data-testid="quick-own-layout" style={{ display: 'contents' }}>
+        <span className={styles.label} aria-hidden="true">
+          {t('hudEditor.use')}
+        </span>
+        <OwnLayoutPick
+          layouts={{ ...p.ownLayouts, active: p.ownActive ?? null }}
+          onChange={p.onOwnLayout}
+        />
+      </div>
+    ) : null;
   const screen = (
     <>
+      {own}
       {p.onFocus && (
         <>
           <Toggle label={t('hudFocus.label')} checked={p.focus ?? false} onChange={p.onFocus} />

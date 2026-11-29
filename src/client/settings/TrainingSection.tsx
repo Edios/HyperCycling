@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { SessionConfig } from '../../domain/settings';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
@@ -9,6 +10,15 @@ import { Toggle } from '../ui/Toggle';
 import { effectiveHud, layoutOptions, type Background } from '../setup/model';
 import { layoutKindOf } from '../training/overlay-layouts';
 import { useSave } from './save';
+import { Button } from '../ui/Button';
+import { useMediaQuery } from '../training/useMediaQuery';
+import { OwnLayoutPick } from '../training/hud/editor/OwnLayoutPick';
+import {
+  deviceClassOf,
+  loadHudLayouts,
+  saveHudLayouts,
+  setActive,
+} from '../training/hud/v3/custom-layout';
 import styles from './Settings.module.css';
 
 const FALLBACK_SESSION: SessionConfig = {
@@ -30,6 +40,18 @@ export function TrainingSection() {
   const { settings } = useSettings();
   // The intro choice is read before the first paint, so it lives in localStorage, not Settings.
   const [introPref, setIntroPref] = useState<IntroPref>(readIntroPref);
+  // Own HUD layouts (R15) live on the device, per screen kind, not in the synced settings.
+  const navigate = useNavigate();
+  const portraitPhone = useMediaQuery('(max-width: 760px) and (orientation: portrait)');
+  const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
+  const hudDevice = deviceClassOf(portraitPhone, phoneScreen);
+  const [hudLayouts, setHudLayouts] = useState(loadHudLayouts);
+  const pickOwn = (index: number | null): void => {
+    if (!hudDevice) return;
+    const next = setActive(hudLayouts, hudDevice, index);
+    saveHudLayouts(next);
+    setHudLayouts(next);
+  };
   const last = settings.lastSession ?? FALLBACK_SESSION;
   const hasPlayers = last.playerIds.length > 0;
   // A saved Solo means "riders panel off"; any other saved layout shows riders when there are any.
@@ -154,6 +176,24 @@ export function TrainingSection() {
               })
             }
           />
+        </div>
+        <div className={styles.field} data-testid="settings-hud-own">
+          <span className={styles.fieldLabel}>{t('hudEditor.use')}</span>
+          {hudDevice ? (
+            <>
+              {hudLayouts[hudDevice].slots.some((x) => x !== null) && (
+                <OwnLayoutPick layouts={hudLayouts[hudDevice]} onChange={pickOwn} />
+              )}
+              <span className={styles.note}>{t('hudEditor.openHint')}</span>
+              <div>
+                <Button onClick={() => void navigate('/hud-editor')} data-testid="hud-editor-open">
+                  {t('hudEditor.open')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <span className={styles.note}>{t('hudEditor.openPortrait')}</span>
+          )}
         </div>
         <div className={styles.field}>
           <Toggle
