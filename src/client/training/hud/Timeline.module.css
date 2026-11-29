@@ -34,6 +34,23 @@
   flex: none;
 }
 
+/*
+ * A narrow axis (a phone in portrait, a long caption) wraps the facts onto a second line instead
+ * of pushing the mode switch out of the panel (review #200). Wide axes keep one line.
+ */
+.wrap {
+  flex-wrap: wrap;
+  row-gap: calc(0.6 * var(--u));
+}
+
+.wrap .facts {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: calc(0.6 * var(--u));
+  min-width: 0;
+}
+
 /* Grey rectangular dash as a separator. */
 .sep {
   display: inline-block;
@@ -50,6 +67,33 @@
 }
 
 /* The visible part of the ride: the bars strip can be wider than it (follow mode, R9). */
+/*
+ * The ghost line lies in a row laid out like the bars (same grow, same 2 px gaps), one cell per
+ * block, so it can never drift off the bars or ahead of the playhead (review #200).
+ */
+.ghostRow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.ghostCell {
+  position: relative;
+  flex-basis: 0;
+  min-width: 2px;
+  overflow: hidden;
+}
+
+.ghostCell > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
 .viewport {
   position: relative;
   height: 100%;
@@ -67,14 +111,6 @@
  * Ghost line (R9): the actual power over the ride so far, on the bars' scale, as in Rouvy. A
  * white line on a dark halo, above the bars and under the playhead.
  */
-.ghost {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
 
 .ghostHalo,
 .ghostLine {

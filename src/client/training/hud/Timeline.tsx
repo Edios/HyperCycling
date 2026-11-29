@@ -34,6 +34,25 @@ const MAX_EFFORT = 10;
 const BAR_GAP_PX = 2;
 type BarState = 'past' | 'current' | 'future';
 
+/**
+ * The ghost line's pieces over one block: the points inside it plus one on each side, so the line
+ * runs on to the block's edges (each piece is clipped to its own bar).
+ */
+function ghostPieces(points: readonly GhostPoint[], start: number, duration: number): string[] {
+  const end = start + duration;
+  const first = points.findIndex((p) => p.t >= start);
+  if (first === -1) return [];
+  let last = first;
+  while (last + 1 < points.length && points[last + 1]!.t <= end) last += 1;
+  const from = Math.max(0, first - 1);
+  const to = Math.min(points.length - 1, last + 1);
+  if (points[first]!.t > end && from === first - 1 && points[from]!.t < start) {
+    // No point inside the block: only the stretch between its neighbours crosses it.
+    return ghostPolylines(points.slice(from, first + 1), MAX_EFFORT);
+  }
+  return ghostPolylines(points.slice(from, to + 1), MAX_EFFORT);
+}
+
 /** Group P, the floor: workout name, block n of m, elapsed and remaining, and the whole timeline. */
 export function Timeline({
   segments,
@@ -68,7 +87,7 @@ export function Timeline({
   const stripStyle: CSSProperties | undefined = follow
     ? { width: `${(total / span) * 100}%`, transform: `translateX(${(-x0 / total) * 100}%)` }
     : undefined;
-  const lines = ghost && ghost.length > 1 ? ghostPolylines(ghost, MAX_EFFORT) : [];
+  const hasGhost = ghost !== undefined && ghost.length > 1 && span > 0;
   const blockText =
     blockIndex === undefined
       ? undefined
@@ -85,7 +104,7 @@ export function Timeline({
       data-window={follow ? `${Math.round(x0)}-${Math.round(x0 + span)}` : undefined}
       className={`${hud.sec} ${styles.root}${className ? ` ${className}` : ''}`}
     >
-      <div className={styles.meta}>
+      <div className={`${styles.meta} ${styles.wrap}`}>
         {!mini && title ? <b className={styles.title}>{title}</b> : <span />}
         <span className={styles.facts}>
           {blockText !== undefined && (
@@ -158,22 +177,41 @@ export function Timeline({
               );
             })}
           </div>
-          {lines.length > 0 && span > 0 && (
-            <svg
-              className={styles.ghost}
-              viewBox={`${x0} 0 ${span} 100`}
-              preserveAspectRatio="none"
+          {hasGhost && (
+            <div
+              className={styles.ghostRow}
+              style={stripStyle}
               aria-hidden="true"
               data-testid="ghost-line"
               data-points={ghost?.length}
             >
-              {lines.map((pts, i) => (
-                <g key={i}>
-                  <polyline points={pts} className={styles.ghostHalo} />
-                  <polyline points={pts} className={styles.ghostLine} />
-                </g>
-              ))}
-            </svg>
+              {segments.map((s) => {
+                const lines = ghost ? ghostPieces(ghost, s.startSec, s.durationSec) : [];
+                return (
+                  <div
+                    key={s.index}
+                    data-ghost-cell
+                    className={styles.ghostCell}
+                    style={{ flexGrow: s.durationSec }}
+                  >
+                    {lines.length > 0 && (
+                      <svg
+                        viewBox={`${s.startSec} 0 ${s.durationSec} 100`}
+                        preserveAspectRatio="none"
+                        data-block={s.index}
+                      >
+                        {lines.map((pts, i) => (
+                          <g key={i}>
+                            <polyline points={pts} className={styles.ghostHalo} />
+                            <polyline points={pts} className={styles.ghostLine} />
+                          </g>
+                        ))}
+                      </svg>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
         <div data-cursor className={styles.cursor} style={{ left: cursorLeft }} />

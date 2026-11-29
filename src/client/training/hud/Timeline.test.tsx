@@ -82,28 +82,57 @@ describe('Timeline axis modes (R9)', () => {
 });
 
 describe('ghost line (R9)', () => {
-  it('draws the ridden power over the bars in the window', () => {
+  it('draws the ridden power over the bars of the ridden blocks', () => {
     const ghost = [
       { t: 0, level: 3 },
       { t: 2, level: 3.5 },
       { t: 4, level: 4 },
     ];
     render(<Timeline segments={segments} elapsedSec={4} mode="fixed" ghost={ghost} />);
-    const svg = screen.getByTestId('ghost-line');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 1800 100');
-    expect(svg.querySelectorAll('polyline')).toHaveLength(2); // the halo and the line
-    expect(svg.querySelector('polyline')?.getAttribute('points')).toBe(
+    const line = screen.getByTestId('ghost-line');
+    const piece = line.querySelector('svg[data-block="0"]')!;
+    expect(piece.getAttribute('viewBox')).toBe('0 0 300 100');
+    expect(piece.querySelectorAll('polyline')).toHaveLength(2); // the halo and the line
+    expect(piece.querySelector('polyline')?.getAttribute('points')).toBe(
       '0.0,70.0 2.0,65.0 4.0,60.0',
+    );
+    // Nothing drawn over blocks not ridden yet.
+    expect(line.querySelector('svg[data-block="1"]')).toBeNull();
+  });
+
+  // Review #200: the bars are separated by 2 px gaps and the playhead allows for them, but one
+  // line over the whole width did not: on a ride with many short blocks its tip ran ahead of the
+  // playhead, into the next bar. Each block's piece now sits in a cell of the same flex row as
+  // its bar (same grow, same gap), so the line cannot drift off the bars.
+  it('lays the line out like the bars: one cell per block, the same grow and the same gaps', () => {
+    const ghost = [
+      { t: 290, level: 4 },
+      { t: 296, level: 4 },
+      { t: 302, level: 5 },
+      { t: 308, level: 5 },
+    ];
+    render(<Timeline segments={segments} elapsedSec={308} ghost={ghost} />);
+    const line = screen.getByTestId('ghost-line');
+    const cells = line.querySelectorAll<HTMLElement>('[data-ghost-cell]');
+    expect(cells).toHaveLength(segments.length);
+    cells.forEach((cell, i) => expect(cell.style.flexGrow).toBe(String(segments[i]!.durationSec)));
+    // A piece that crosses a block border is drawn in both blocks, each clipped to its own bar.
+    expect(line.querySelector('svg[data-block="0"]')?.getAttribute('viewBox')).toBe('0 0 300 100');
+    expect(line.querySelector('svg[data-block="1"]')?.getAttribute('viewBox')).toBe(
+      '300 0 300 100',
     );
   });
 
-  it('follows the window when the axis follows', () => {
+  it('follows the window when the axis follows: the line moves with the bars', () => {
     const ghost = [
       { t: 590, level: 5 },
       { t: 600, level: 5 },
     ];
     render(<Timeline segments={segments} elapsedSec={600} mode="follow" ghost={ghost} />);
-    expect(screen.getByTestId('ghost-line').getAttribute('viewBox')).toBe('540 0 240 100');
+    const line = screen.getByTestId('ghost-line');
+    const bars = screen.getByTestId('timeline-bars');
+    expect(line.style.width).toBe(bars.style.width);
+    expect(line.style.transform).toBe(bars.style.transform);
   });
 
   it('nothing to draw without at least two points', () => {

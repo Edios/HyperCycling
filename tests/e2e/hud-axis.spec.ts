@@ -110,3 +110,49 @@ test('no trainer: no ghost line, the axis still follows on a phone', async ({ pa
   await page.waitForTimeout(3000);
   await expect(page.getByTestId('ghost-line')).toHaveCount(0);
 });
+
+// Review #200: on a phone in portrait a long caption ("Class: Neon Grid 45 · block 31 of 64 ·
+// 24:42 / 45:00 · remaining 20:18") left no room for the mode switch, which stuck out of the
+// axis panel. The whole caption and the switch must stay inside the panel.
+for (const size of [
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+]) {
+  test(`the axis caption and its switch fit a ${size.width} px phone with a long caption`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize(size);
+    await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+    await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    const screenEl = page.getByTestId('training-screen');
+    await expect(async () => {
+      if ((await screenEl.getAttribute('data-status')) === 'idle')
+        await page.keyboard.press('Space');
+      await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+    // Two-digit blocks of a long ride: the longest caption.
+    for (let i = 0; i < 30; i += 1) await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('block-counter')).toContainText('of 64');
+    await page.waitForTimeout(300);
+    const axis = page.getByTestId('timeline');
+    const panel = (await axis.boundingBox())!;
+    const pad = await axis.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+    const button = (await page.getByTestId('axis-mode').boundingBox())!;
+    expect(button.x).toBeGreaterThanOrEqual(panel.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(panel.x + panel.width - pad + 0.5);
+    expect(button.height).toBeGreaterThanOrEqual(24);
+    // Nothing in the caption runs past the panel's padding either.
+    const overflow = await axis.evaluate((el) => {
+      const right =
+        el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+      const caption = el.firstElementChild as HTMLElement;
+      return [...caption.querySelectorAll<HTMLElement>('span, b, button')]
+        .filter((n) => n.getBoundingClientRect().width > 0)
+        .filter((n) => n.getBoundingClientRect().right > right + 0.5)
+        .map((n) => n.textContent);
+    });
+    expect(overflow).toEqual([]);
+  });
+}
