@@ -7,6 +7,7 @@ import type { TrainingView } from '../../view';
 import type { TrainerHud } from '../ErgControls';
 import { HudV3, type HudV3Props } from './HudV3';
 import type { HudV3Layout } from './model';
+import { baseItems } from './custom-layout';
 
 function seg(p: Partial<Segment> & { index: number; startSec: number }): Segment {
   return {
@@ -336,5 +337,44 @@ describe('HudV3 Focus mode (R10)', () => {
   it('outside Focus the group list is the regular one', () => {
     renderHud({ players: riders, withPlayers: true });
     expect(screen.getByTestId('players-list')).not.toHaveAttribute('data-dim');
+  });
+});
+
+describe('HudV3 own layout (R15)', () => {
+  it('places every block in its grid cell, the controls and the axis below', () => {
+    const items = baseItems('cockpit');
+    renderHud({
+      layout: 'classic',
+      custom: items,
+      players: riders,
+      withPlayers: true,
+      live: sensors,
+    });
+    const root = screen.getByTestId('layout-custom');
+    expect(root).toHaveAttribute('data-layout', 'custom');
+    const grid = screen.getByTestId('hud-custom-grid');
+    const cell = (id: string) => grid.querySelector(`[data-block="${id}"]`)!;
+    expect(cell('power')).toContainElement(screen.getByTestId('effort-group'));
+    expect(cell('time')).toContainElement(screen.getByTestId('block-timer'));
+    expect(cell('next')).toContainElement(screen.getByTestId('next-block'));
+    expect(cell('riders')).toContainElement(screen.getByTestId('players-list'));
+    expect(cell('coach')).toContainElement(screen.getByTestId('coach-slot'));
+    expect(cell('coach')).toHaveAttribute('data-place', '7,5,10,2');
+    expect((cell('coach') as HTMLElement).style.gridColumn).toBe('8 / span 10');
+    // The controls and the axis stay outside the grid, where every layout has them.
+    expect(grid).not.toContainElement(screen.getByTestId('controls-stub'));
+    expect(grid).not.toContainElement(screen.getByTestId('timeline'));
+  });
+
+  it('a block with nothing to show leaves its cell empty', () => {
+    renderHud({ custom: baseItems('classic') });
+    const grid = screen.getByTestId('hud-custom-grid');
+    expect(grid.querySelector('[data-block="riders"]')).toBeEmptyDOMElement();
+  });
+
+  it('a phone in portrait keeps its one layout', () => {
+    renderHud({ layout: 'portrait', custom: baseItems('classic') });
+    expect(screen.queryByTestId('hud-custom-grid')).toBeNull();
+    expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-layout', 'portrait');
   });
 });

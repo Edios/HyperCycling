@@ -28,6 +28,7 @@ import { DevWorld } from './screens/DevWorld';
 import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
+import { HudLayoutEditor } from './training/hud/editor/HudLayoutEditor';
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
 const DEV_ROUTE =
@@ -121,6 +122,7 @@ function routes(): RouteObject[] {
         { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
         { path: '/dev/world', element: <DevWorld /> },
         { path: '/train', element: <TrainingScreen /> },
+        { path: '/hud-editor', element: <HudLayoutEditor /> },
         { path: '/plans/wizard', element: <PlanWizard /> },
         // Developer shortcut (see DEV_ROUTE): rides any built-in workout with demo players.
         ...(DEV_ROUTE ? [{ path: '/dev', element: <DevHome /> }] : []),

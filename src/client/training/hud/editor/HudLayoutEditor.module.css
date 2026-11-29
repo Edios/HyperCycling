@@ -1,0 +1,219 @@
+/* The HUD layout editor (R15): a slim bar on top, the HUD preview with its grid below. */
+.root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--s1);
+  z-index: 3;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  font: 700 16px/1.2 var(--font-display);
+  display: flex;
+  flex-direction: column;
+}
+
+.title small {
+  font: 500 12px var(--font-body);
+  color: var(--mut);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.status {
+  margin: 0;
+  min-width: 10ch;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.status:empty {
+  display: none;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--zone) 7%, var(--bg));
+}
+
+.preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  z-index: 4;
+}
+
+.fakeControls {
+  width: 180px;
+  height: 44px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.sampleCue {
+  font: 800 italic max(22px, calc(var(--hu) * 4)) / 1 var(--font-display);
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+
+.tile {
+  border: 2px dashed rgba(120, 200, 255, 0.75);
+  background: rgba(60, 140, 255, 0.08);
+  cursor: grab;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+.tile:focus-visible {
+  outline: 3px solid #7cc4ff;
+  outline-offset: 2px;
+}
+
+.tile:global(.react-draggable-dragging) {
+  cursor: grabbing;
+  background: rgba(60, 140, 255, 0.2);
+}
+
+.tileLabel {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 2px 6px;
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e9f4ff;
+  background: rgba(10, 30, 60, 0.85);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* A finger-sized corner to resize (the library's 20 px is too small to hit on a phone). */
+.tile :global(.react-resizable-handle) {
+  width: 32px;
+  height: 32px;
+  background: none;
+  touch-action: none;
+}
+
+.tile :global(.react-resizable-handle-se)::after {
+  right: 6px;
+  bottom: 6px;
+  width: 12px;
+  height: 12px;
+  border-right: 3px solid #e9f4ff;
+  border-bottom: 3px solid #e9f4ff;
+}
+
+.overlay :global(.react-grid-placeholder) {
+  background: #7cc4ff;
+  opacity: 0.25;
+}
+
+.portrait {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* A phone held sideways: one slim row, so the preview keeps most of the height a ride has. */
+@media (max-height: 500px) {
+  .bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 4px 8px;
+  }
+
+  .title,
+  .status {
+    display: none;
+  }
+
+  .close {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bar [role='radiogroup'] > label {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .label {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .actions button {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .tileLabel {
+    font-size: 10px;
+    padding: 1px 4px;
+    opacity: 0.9;
+  }
+}
