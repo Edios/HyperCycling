@@ -649,6 +649,7 @@ export const en = {
       noWatts: 'Bike without watts',
       noWattsBody: 'The plan goes by effort 1–10 and heart rate. No power measuring.',
       askWatts: 'My bike shows watts: ask about FTP',
+      bikeChange: 'Starting the plan changes Your bike to “{bike}” (Settings > Devices).',
     },
     reason: {
       test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {days}× a week, {minutes} min each.',

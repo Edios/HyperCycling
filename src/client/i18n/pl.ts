@@ -651,6 +651,7 @@ export const pl: Messages = {
       noWatts: 'Rower bez pomiaru mocy',
       noWattsBody: 'Plan pojedzie na wysiłku 1–10 i tętnie. Bez mierzenia mocy.',
       askWatts: 'Mój rower pokazuje waty: zapytaj o FTP',
+      bikeChange: 'Start planu zmieni „Twój rower” na „{bike}” (Ustawienia → Urządzenia).',
     },
     reason: {
       test: 'Zaczynasz od testu 20 min, bo nie znasz swojego FTP. Potem {weeks} stopniowej progresji, {days}× w tygodniu po {minutes} min.',

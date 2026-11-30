@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bikeKindOf,
+  bikeForWattsAnswer,
   bikeOf,
   bikePairsTrainer,
   bikePreset,
@@ -82,5 +83,24 @@ describe('bikeSettings: one bike writes every field at once', () => {
   });
   it('only a plain knob bike is never offered a trainer', () => {
     expect(BIKE_KINDS.filter((k) => !bikePairsTrainer(k))).toEqual(['knob']);
+  });
+});
+
+describe('bikeForWattsAnswer: no plan path leaves a mixed bike', () => {
+  it('a bike that measures power keeps itself; a knob bike that measures becomes knob + meter', () => {
+    expect(bikeForWattsAnswer('smart', true)).toBe('smart');
+    expect(bikeForWattsAnswer('knobPower', true)).toBe('knobPower');
+    expect(bikeForWattsAnswer('knob', true)).toBe('knobPower');
+    expect(bikeForWattsAnswer('knob', false)).toBe('knob');
+  });
+  it('every kind x answer writes a bike that reads back as itself with the asked watts', () => {
+    for (const kind of BIKE_KINDS) {
+      for (const watts of [true, false]) {
+        const next = bikeForWattsAnswer(kind, watts);
+        const written = bikeSettings(next, eq(!watts), true);
+        expect(bikeOf(written)).toBe(next);
+        expect(written.equipment.showsWatts).toBe(watts);
+      }
+    }
   });
 });

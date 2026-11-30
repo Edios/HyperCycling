@@ -88,3 +88,14 @@ export function bikeSettings(
 export function bikePairsTrainer(kind: BikeKind): boolean {
   return kind !== 'knob';
 }
+
+/**
+ * The bike after a "does it measure watts?" answer from a plan path (wizard or plan detail): a
+ * bike that measures power stays as it is, a plain knob bike that does becomes knob + power
+ * meter, and "no watts" is a plain knob bike. Written with {@link bikeSettings}, never as a loose
+ * watts switch, so a plan path cannot leave a mixed bike behind.
+ */
+export function bikeForWattsAnswer(kind: BikeKind, measuresWatts: boolean): BikeKind {
+  if (!measuresWatts) return 'knob';
+  return kind === 'knob' ? 'knobPower' : kind;
+}

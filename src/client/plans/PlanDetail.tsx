@@ -14,11 +14,13 @@ import type { Player } from '../../domain/player';
 import { scaleForPlan } from '../../domain/scale';
 import { flattenWorkout } from '../../domain/segments';
 import type { Workout } from '../../domain/workout';
+import { BIKE_KINDS, bikeOf, bikeSettings, type BikeKind } from '../../domain/bike';
+import { switchBike } from '../bike/switch-bike';
 import { builtinPlans } from '../data/builtin';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
 import { useLibrary } from '../data/useLibrary';
-import { updateSettings, useSettings } from '../data/useSettings';
+import { useSettings } from '../data/useSettings';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { minutesOf } from '../select/model';
 import { Button } from '../ui/Button';
@@ -32,6 +34,7 @@ import { activatePlan } from './activate-plan';
 import { effectiveSession } from './effective-session';
 import { LoadBars } from './LoadBars';
 import { PlanCalendar } from './PlanCalendar';
+import { BIKE_NAME } from './PlanWizard';
 import { DayPicker } from './DayPicker';
 import { hoursPerWeek, planLoad, sessionsPerWeek, testWeeks } from './model';
 import { useWeeksLabel } from './useWeeksLabel';
@@ -105,12 +108,13 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
   const handedState = location.state as {
     settings?: unknown;
     ftp?: unknown;
-    showsWatts?: unknown;
+    bike?: unknown;
   } | null;
   const handed = planSettingsSchema.safeParse(handedState?.settings);
   const handedFtp = typeof handedState?.ftp === 'number' ? handedState.ftp : undefined;
-  const handedWatts =
-    typeof handedState?.showsWatts === 'boolean' ? handedState.showsWatts : undefined;
+  // The wizard's answer may change the bike (a knob rider who has watts): shown and saved as a
+  // whole bike, never as a loose watts switch.
+  const handedBike = BIKE_KINDS.find((k) => k === handedState?.bike);
   const initial = handed.success ? handed.data : (stored ?? DEFAULT_PLAN_SETTINGS);
 
   const [cfg, setCfg] = useState<PlanSettings>(initial);
@@ -121,12 +125,14 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
   const [confirming, setConfirming] = useState<false | 'choose' | 'reset'>(false);
   const [error, setError] = useState<string | undefined>();
 
+  const bike = bikeOf(settings);
+  const nextBike: BikeKind = handedBike ?? bike;
   const equipment = useMemo(
     () =>
-      handedWatts === undefined || handedWatts === settings.equipment.showsWatts
+      nextBike === bike
         ? settings.equipment
-        : { ...settings.equipment, showsWatts: handedWatts },
-    [settings.equipment, handedWatts],
+        : bikeSettings(nextBike, settings.equipment, settings.equipment.showsCadence).equipment,
+    [settings.equipment, nextBike, bike],
   );
   const text = localizedText(plan, lang);
   const byId = useMemo(() => new Map(workouts.map((w) => [w.id, w])), [workouts]);
@@ -152,14 +158,10 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
   ];
 
   async function commit(mode: 'keep' | 'reset'): Promise<void> {
-    const before = settings.equipment;
-    let equipmentChanged = false;
+    let undoBike: (() => Promise<void>) | undefined;
     try {
-      // The wizard's "bike without watts" answer is stored along with the plan.
-      if (equipment.showsWatts !== before.showsWatts) {
-        await updateSettings({ equipment });
-        equipmentChanged = true;
-      }
+      // The wizard's bike answer is stored along with the plan, as a whole bike.
+      undoBike = await switchBike(settings, nextBike);
       await activatePlan({
         plan,
         settings: cfg,
@@ -170,11 +172,7 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
       });
     } catch (err) {
       console.warn('Saving the plan failed', err);
-      if (equipmentChanged) {
-        await updateSettings({ equipment: before }).catch((e: unknown) =>
-          console.warn('Restoring the equipment failed', e),
-        );
-      }
+      await undoBike?.().catch((e: unknown) => console.warn('Restoring the bike failed', e));
       setConfirming(false);
       setError(t('plans.saveFailed'));
       return;
@@ -387,6 +385,12 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
               )}
             </Field>
           </div>
+        )}
+
+        {nextBike !== bike && (
+          <p className={styles.mut} role="note" data-testid="plan-bike-change">
+            {t('wizard.ftp.bikeChange', { bike: t(BIKE_NAME[nextBike]) })}
+          </p>
         )}
 
         <PlanCalendar plan={plan} settings={cfg} equipment={equipment} />

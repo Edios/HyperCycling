@@ -9,10 +9,12 @@ import {
   type FtpAnswer,
   type WizardGoal,
 } from '../../domain/plan-wizard';
+import { bikeForWattsAnswer, bikeOf, bikeSettings, type BikeKind } from '../../domain/bike';
+import { switchBike } from '../bike/switch-bike';
 import { builtinPlans } from '../data/builtin';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
-import { updateSettings, useSettings } from '../data/useSettings';
+import { useSettings } from '../data/useSettings';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -30,6 +32,12 @@ const GOALS: readonly WizardGoal[] = ['backToForm', 'buildForm', 'keepFit', 'sho
 const DAYS = [2, 3] as const;
 const MINUTES = [30, 45, 60] as const;
 type FtpKind = FtpAnswer['kind'];
+
+export const BIKE_NAME: Record<BikeKind, MessageKey> = {
+  knob: 'bike.kindKnob',
+  knobPower: 'bike.kindKnobPower',
+  smart: 'bike.kindSmart',
+};
 const STEP_KEYS = [
   'wizard.stepGoal',
   'wizard.stepTime',
@@ -111,9 +119,11 @@ function Wizard({ me }: { me: Player | undefined }) {
   const [error, setError] = useState<string | undefined>();
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // A bike that already reports no watts starts on that answer.
-  const ftpKind: FtpKind =
-    pickedKind ?? (settings.equipment.showsWatts || askFtp ? 'unknown' : 'noWatts');
+  // The bike is read, not asked again: one that measures power is never offered "no watts"; a
+  // plain knob bike starts on "no watts" and skips the FTP step (the summary offers it back).
+  const bike = bikeOf(settings);
+  const measures = bike !== 'knob';
+  const ftpKind: FtpKind = pickedKind ?? (measures || askFtp ? 'unknown' : 'noWatts');
   const ftpValue = validFtp(ftpText);
   const ftpAnswer: FtpAnswer =
     ftpKind === 'known' && ftpValue !== undefined
@@ -122,7 +132,7 @@ function Wizard({ me }: { me: Player | undefined }) {
         ? { kind: 'unknown' }
         : { kind: ftpKind };
 
-  const skipFtp = !settings.equipment.showsWatts && !askFtp;
+  const skipFtp = !measures && !askFtp;
   const flow: readonly number[] = skipFtp ? [0, 1, 3, LAST] : [0, 1, 2, 3, LAST];
   const pos = Math.max(0, flow.indexOf(step));
   const go = (delta: 1 | -1): void => setStep(flow[pos + delta] ?? step);
@@ -151,7 +161,19 @@ function Wizard({ me }: { me: Player | undefined }) {
   const alt = builtinPlans.find((p) => p.id === rec?.alternativePlanId);
   const altGoal = alt ? goalOfPlan(alt.id) : undefined;
   const altName = alt ? localizedText(alt, lang).name : '';
-  const equipment = { ...settings.equipment, showsWatts: ftpKind !== 'noWatts' };
+  // The bike the plan will ride on: a knob rider who answers with watts becomes knob + meter.
+  const nextBike = bikeForWattsAnswer(bike, ftpKind !== 'noWatts');
+  const equipment = bikeSettings(
+    nextBike,
+    settings.equipment,
+    settings.equipment.showsCadence,
+  ).equipment;
+  const bikeNote =
+    nextBike !== bike ? (
+      <p className={styles.note} role="note" data-testid="wizard-bike-change">
+        {t('wizard.ftp.bikeChange', { bike: t(BIKE_NAME[nextBike]) })}
+      </p>
+    ) : null;
 
   const canGoOn =
     step === 0
@@ -187,14 +209,10 @@ function Wizard({ me }: { me: Player | undefined }) {
 
   async function commit(mode: 'keep' | 'reset'): Promise<void> {
     if (!rec || !plan) return;
-    const before = settings.equipment;
-    const wantWatts = ftpKind !== 'noWatts';
-    let equipmentChanged = false;
+    let undoBike: (() => Promise<void>) | undefined;
     try {
-      if (before.showsWatts !== wantWatts) {
-        await updateSettings({ equipment: { ...before, showsWatts: wantWatts } });
-        equipmentChanged = true;
-      }
+      // Only through the whole bike (never a loose watts switch), so no mixed bike is stored.
+      undoBike = await switchBike(settings, nextBike);
       await activatePlan({
         plan,
         settings: rec.settings,
@@ -206,11 +224,7 @@ function Wizard({ me }: { me: Player | undefined }) {
       });
     } catch (err) {
       console.warn('Saving the plan failed', err);
-      if (equipmentChanged) {
-        await updateSettings({ equipment: before }).catch((e: unknown) =>
-          console.warn('Restoring the equipment failed', e),
-        );
-      }
+      await undoBike?.().catch((e: unknown) => console.warn('Restoring the bike failed', e));
       setConfirming(false);
       setError(t('plans.saveFailed'));
       return;
@@ -437,18 +451,21 @@ function Wizard({ me }: { me: Player | undefined }) {
                   </>
                 )}
               </div>
-              <div className={styles.ftpCard} data-checked={ftpKind === 'noWatts'}>
-                <Choice
-                  name="ftp"
-                  checked={ftpKind === 'noWatts'}
-                  onSelect={() => setPickedKind('noWatts')}
-                  className={styles.ftpHead}
-                >
-                  <b className={styles.title}>{t('wizard.ftp.noWatts')}</b>
-                </Choice>
-                <p className={styles.desc}>{t('wizard.ftp.noWattsBody')}</p>
-              </div>
+              {bike === 'knob' && (
+                <div className={styles.ftpCard} data-checked={ftpKind === 'noWatts'}>
+                  <Choice
+                    name="ftp"
+                    checked={ftpKind === 'noWatts'}
+                    onSelect={() => setPickedKind('noWatts')}
+                    className={styles.ftpHead}
+                  >
+                    <b className={styles.title}>{t('wizard.ftp.noWatts')}</b>
+                  </Choice>
+                  <p className={styles.desc}>{t('wizard.ftp.noWattsBody')}</p>
+                </div>
+              )}
             </div>
+            {bikeNote}
           </>
         )}
 
@@ -556,6 +573,7 @@ function Wizard({ me }: { me: Player | undefined }) {
                   {t('wizard.ftp.askWatts')}
                 </button>
               )}
+              {bikeNote}
             </div>
             <Card className={styles.calendar}>
               <PlanCalendar plan={plan} settings={rec.settings} equipment={equipment} />
@@ -589,7 +607,7 @@ function Wizard({ me }: { me: Player | undefined }) {
                   state: {
                     settings: rec.settings,
                     ftp: ftpAnswer.kind === 'known' ? ftpAnswer.ftp : undefined,
-                    showsWatts: ftpKind !== 'noWatts',
+                    bike: nextBike,
                   },
                 })
               }
