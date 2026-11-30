@@ -17,8 +17,11 @@ async function addRider(page: Page, name: string, ftp: string): Promise<void> {
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill(name);
-  await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
-  await form.getByRole('button', { name: 'Add rider' }).click();
+  const ftpField = form.getByLabel('FTP (W)', { exact: true });
+  await ftpField.fill(ftp);
+  // Enter submits: on a phone a focused field moves the layout (the sticky Start hides for the
+  // keyboard), so a tap on "Add rider" can land on the moving button.
+  await ftpField.press('Enter');
   // Saved and picked: the form closes once the rider is stored.
   await expect(form).toBeHidden();
 }

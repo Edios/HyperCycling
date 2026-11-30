@@ -38,8 +38,11 @@ async function ride(page: Page, trainer: boolean): Promise<void> {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill('Mirek');
-    await form.getByLabel('FTP (W)', { exact: true }).fill('250');
-    await form.getByRole('button', { name: 'Add rider' }).click();
+    const ftp = form.getByLabel('FTP (W)', { exact: true });
+    await ftp.fill('250');
+    // Enter submits; on a short screen a click on "Add rider" can land while the layout moves.
+    await ftp.press('Enter');
+    await expect(form).toBeHidden();
   }
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   const screenEl = page.getByTestId('training-screen');
