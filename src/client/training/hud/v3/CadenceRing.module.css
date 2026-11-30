@@ -1,0 +1,93 @@
+/* The cadence ring (review v3): the target inside, one pulse per crank turn. */
+.ring {
+  --cr: calc(var(--hu, 6px) * var(--crs, 9) * var(--k, 1));
+  position: relative;
+  flex: none;
+  width: var(--cr);
+  height: var(--cr);
+  display: grid;
+  place-items: center;
+  color: var(--ic-cadence, #35d07f);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.track {
+  fill: none;
+  stroke: var(--track, #232c3d);
+  stroke-width: 6;
+}
+
+.arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 60%, transparent));
+}
+
+/* One pulse: the ring flares out and fades, a short flash at the start of each crank turn. */
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: calc(var(--cr) * 0.06) solid currentColor;
+  box-shadow:
+    0 0 calc(var(--cr) * 0.18) currentColor,
+    inset 0 0 calc(var(--cr) * 0.12) color-mix(in srgb, currentColor 50%, transparent);
+  animation: turn 0.42s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes turn {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+}
+
+.mid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: calc(var(--cr) * 0.02);
+}
+
+.mid b {
+  font: 800 italic calc(var(--cr) * 0.36) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx1, #eef1f7);
+  padding-right: 0.08em;
+}
+
+.mid small {
+  font: 700 max(10px, calc(var(--cr) * 0.1)) var(--font-body);
+  color: var(--sub, #a3adc0);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mid .cap {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}

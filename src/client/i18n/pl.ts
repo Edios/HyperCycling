@@ -117,7 +117,6 @@ export const pl: Messages = {
       sprint: 'Sprint',
       sprintChorus: 'Sprint na refren',
       sprintDrop: 'Sprint na drop',
-      beat: 'Kręć w rytm',
     },
     step: 'Krok {n}/{total}',
     resistanceAdd: 'Dodaj opór',
@@ -210,6 +209,8 @@ export const pl: Messages = {
       nextSection: 'Następna sekcja',
       /** The cadence unit on the HUD, shown as RPM (owner, F2). */
       rpmUnit: 'rpm',
+      /** Under the number in the cadence ring: it is the block's target (review v3). */
+      cadenceTarget: 'cel',
       lastBlock: 'ostatni blok',
       ergTarget: 'Cel mocy',
       targetRange: 'cel {low}–{high}',

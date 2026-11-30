@@ -3,6 +3,7 @@ import { targetWatts } from '../../../../domain/effort';
 import { Timeline } from '../Timeline';
 import type { AxisMode, GhostPoint } from '../axis';
 import type { BasicLayoutProps } from '../../layouts/types';
+import type { SongBeat } from '../../../../domain/cadence-pulse';
 import { GRID_COLS, GRID_ROWS, type BlockPlacement, type HudBlockId } from './custom-layout';
 import { isGroupRide, type HudV3Layout } from './model';
 import {
@@ -35,6 +36,8 @@ export interface HudV3Props extends BasicLayoutProps {
    * portrait, which keeps its one layout; without it the chosen base layout is drawn.
    */
   custom?: readonly BlockPlacement[];
+  /** The beat grid of the song playing now (with music); the cadence ring takes its phase. */
+  cadenceSong?: () => SongBeat | null;
 }
 
 /** Focus makes what it keeps bigger (prototype `.hud.focus`). */
@@ -75,6 +78,7 @@ export function HudV3({
   onToggleAxis,
   focus = false,
   custom,
+  cadenceSong,
 }: HudV3Props) {
   const own = custom && layout !== 'portrait' ? custom : null;
   // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach;
@@ -111,6 +115,9 @@ export function HudV3({
         {...(view.segment.rpm !== undefined ? { rpm: view.segment.rpm } : {})}
         isTarget={rpmIsTarget}
         {...(live ? { live } : {})}
+        ring={!live?.cadence && !trainer}
+        reducedMotion={reducedMotion}
+        {...(cadenceSong ? { getSong: cadenceSong } : {})}
       />
     ) : null;
   const heart = shown.hr && live?.hr ? <HeartZone hr={live.hr} /> : null;

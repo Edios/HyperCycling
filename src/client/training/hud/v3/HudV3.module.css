@@ -548,6 +548,20 @@
   overflow: hidden;
 }
 
+/* Cadence without a reading: the target in the pulsing ring (review v3), centred in its tile. */
+.ringBox {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: calc(var(--hu) * 0.6);
+  min-height: 0;
+}
+
+/* Portrait: the ring shares the metrics row, which stays a slim row under the effort ring. */
+.L-portrait .zRing {
+  --crs: 7;
+}
+
 /* Heart rate: five zone cells, the current one lit. */
 .hrz {
   display: flex;
@@ -1125,6 +1139,11 @@
   .duo .lbText,
   .rbl {
     display: none;
+  }
+
+  /* The ring is read from the saddle: as big as the short tile allows. */
+  .zRing {
+    --crs: 13;
   }
 
   /*

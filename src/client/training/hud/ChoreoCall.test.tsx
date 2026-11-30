@@ -92,7 +92,8 @@ describe('ChoreoCall', () => {
     setEngine({ segmentRemainingSec: 0.4 });
     run(1100);
     expect(screen.getByTestId('choreo-call')).toHaveAttribute('data-count', '1');
-    expect(screen.getByTestId('choreo-beat')).toBeInTheDocument(); // 63 rpm goes with 126 BPM
+    // The beat light is gone (review v3): the cadence ring pulses per crank turn instead.
+    expect(screen.queryByTestId('choreo-beat')).toBeNull();
   });
 
   it('speaks Polish', () => {
@@ -109,7 +110,7 @@ describe('ChoreoCall', () => {
     expect(screen.getByTestId('choreo-call')).toHaveTextContent('Wstajemy na refren');
   });
 
-  it('shows no beat with reduced motion, but still counts in', () => {
+  it('counts in with reduced motion too', () => {
     setEngine({ segmentRemainingSec: 1.5 });
     render(
       <ChoreoCall

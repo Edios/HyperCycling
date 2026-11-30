@@ -14,33 +14,6 @@
   color: var(--c);
 }
 
-/* The beat: a ring that flares on every beat, stronger on beat 1 of the bar. */
-.beat {
-  width: calc(3.2 * var(--vh));
-  height: calc(3.2 * var(--vh));
-  border-radius: 50%;
-  border: 2px solid var(--c);
-  opacity: 0.35;
-  animation: beat var(--beat, 500ms) ease-out both;
-}
-
-.downbeat {
-  background: color-mix(in srgb, var(--c) 45%, transparent);
-}
-
-@keyframes beat {
-  0% {
-    opacity: 1;
-    transform: scale(1.35);
-    box-shadow: 0 0 calc(2 * var(--vh)) var(--c);
-  }
-  100% {
-    opacity: 0.35;
-    transform: scale(1);
-    box-shadow: none;
-  }
-}
-
 .call {
   display: flex;
   align-items: baseline;

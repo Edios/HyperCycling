@@ -116,7 +116,6 @@ export const en = {
       sprint: 'Sprint',
       sprintChorus: 'Sprint on the chorus',
       sprintDrop: 'Sprint on the drop',
-      beat: 'Pedal on the beat',
     },
     step: 'Step {n}/{total}',
     resistanceAdd: 'Turn up',
@@ -209,6 +208,8 @@ export const en = {
       nextSection: 'Next section',
       /** The cadence unit on the HUD, shown as RPM (owner, F2). */
       rpmUnit: 'rpm',
+      /** Under the number in the cadence ring: it is the block's target (review v3). */
+      cadenceTarget: 'target',
       lastBlock: 'last block',
       ergTarget: 'Power target',
       targetRange: 'target {low}–{high}',

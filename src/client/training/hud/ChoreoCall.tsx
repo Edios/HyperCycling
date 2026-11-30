@@ -16,7 +16,7 @@ export interface ChoreoCallProps {
   getSongPosition: () => { track: TrackRef; sec: number } | null;
   segments: readonly Segment[];
   color: string;
-  /** No beat pulse and no motion; the count-in still shows. */
+  /** No motion; the count-in still shows. */
   reducedMotion?: boolean;
 }
 
@@ -47,7 +47,8 @@ const CALL_KEYS = {
 
 /**
  * Choreography of a song with a cue sheet: "Stand up on the chorus in 4… 3… 2… 1" counted on the
- * song's beat, and a light that pulses on the beat while the block's cadence goes with the song.
+ * song's beat. (Its beat light is gone: the cadence ring pulses on every crank turn instead,
+ * review v3.)
  * Runs on the player's own clock; without one (no cue sheet, an advert, nothing playing) it shows
  * nothing and the ride is as before.
  */
@@ -139,15 +140,6 @@ export function ChoreoCall({
           data-section={frame.section}
           data-on-beat={frame.onBeat ? 'true' : 'false'}
         >
-          {frame.onBeat && !reducedMotion && (
-            <span
-              key={frame.beat}
-              className={`${styles.beat} ${frame.beatInBar === 0 ? styles.downbeat : ''}`}
-              data-testid="choreo-beat"
-              aria-hidden="true"
-              title={t('training.choreo.beat')}
-            />
-          )}
           {call && (
             <div
               className={styles.call}
