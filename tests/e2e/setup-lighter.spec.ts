@@ -74,10 +74,16 @@ test('a connected trainer is the bike: the bike line goes and FTP is asked with 
     location.hash = '#/setup/demo-mixed';
   });
   await expect(page.getByTestId('bike-line')).toBeVisible();
+  // A plain knob bike is never offered a trainer: the rider says it is a smart trainer first.
+  await expect(page.getByTestId('setup-screen').getByTestId('device-trainer')).toHaveCount(0);
+  await page.getByTestId('bike-open').click();
+  await page.getByTestId('bike-kind-smart').click();
+  await page.getByTestId('bike-next').click();
+  await page.getByTestId('bike-ftp-unknown').click();
+  await expect(page.getByTestId('bike-wizard')).toBeHidden();
   const trainer = page.getByTestId('setup-screen').getByTestId('device-trainer');
   await trainer.getByRole('button', { name: 'Connect trainer' }).click();
   await expect(trainer).toHaveAttribute('data-status', 'connected');
-  await expect(page.getByTestId('bike-line')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByLabel('FTP (W)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Help: FTP/ }).click();

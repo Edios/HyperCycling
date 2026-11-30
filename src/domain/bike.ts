@@ -1,4 +1,9 @@
-import type { Equipment, ResistanceMode } from './settings';
+import {
+  resolveResistanceMode,
+  type Equipment,
+  type ResistanceMode,
+  type Settings,
+} from './settings';
 
 /** What the rider sits on; the setup step maps it onto the existing equipment settings. */
 export const BIKE_KINDS = ['knob', 'knobPower', 'smart'] as const;
@@ -33,11 +38,53 @@ export function bikeKindOf(mode: ResistanceMode, eq: Pick<Equipment, 'showsWatts
  * that is connected (it measures power whatever the switch says). One answer for the setup and
  * the whole ride, so a fresh profile with a trainer rides in trainer mode.
  */
-export function bikeShowsWatts(eq: Pick<Equipment, 'showsWatts'>, trainerPresent: boolean): boolean {
+export function bikeShowsWatts(
+  eq: Pick<Equipment, 'showsWatts'>,
+  trainerPresent: boolean,
+): boolean {
   return eq.showsWatts || trainerPresent;
 }
 
 /** Whether this bike has a manual resistance knob (no per-rider calibration; effort is 1-10). */
 export function hasKnob(kind: BikeKind): boolean {
   return kind !== 'smart';
+}
+
+/**
+ * The bike a stored profile rides: the one source of truth the UI shows and edits. Read from the
+ * stored mode and watts switch, so settings saved before the bike card keep working unchanged
+ * (a knob saved with watts reads as knob + power meter; no mode at all stays a smart trainer,
+ * which the one-time KnobPrompt asks about).
+ */
+export function bikeOf(s: Pick<Settings, 'resistanceMode' | 'equipment'>): BikeKind {
+  return bikeKindOf(resolveResistanceMode(s), s.equipment);
+}
+
+/**
+ * The settings one bike writes, all at once, so no contradictory mix can be stored. The kind sets
+ * the ramps and the watts; cadence is the rider's answer for a knob bike (a smart trainer always
+ * reports it). Other equipment fields (the hidden cadence tile) are kept.
+ */
+export function bikeSettings(
+  kind: BikeKind,
+  equipment: Equipment,
+  showsCadence: boolean,
+): Pick<Settings, 'resistanceMode' | 'equipment'> {
+  const preset = bikePreset(kind);
+  return {
+    resistanceMode: preset.resistanceMode,
+    equipment: {
+      ...equipment,
+      showsWatts: preset.showsWatts,
+      showsCadence: kind === 'smart' ? true : showsCadence,
+    },
+  };
+}
+
+/**
+ * Whether the bike can pair a Bluetooth trainer or power meter (and run the trainer test). A
+ * plain knob bike measures nothing, so it is never offered "Connect trainer".
+ */
+export function bikePairsTrainer(kind: BikeKind): boolean {
+  return kind !== 'knob';
 }

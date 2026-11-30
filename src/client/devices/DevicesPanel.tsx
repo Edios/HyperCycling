@@ -22,6 +22,8 @@ export interface DevicesPanelProps {
   showWatts: boolean;
   /** The ride setup links to the trainer test in Settings; the test window itself does not. */
   testLink?: boolean;
+  /** The Bluetooth log under the rows (`full` only); Settings shows it under Diagnostics instead. */
+  log?: boolean;
 }
 
 const ICON: Record<DeviceKind, IconName> = { trainer: 'trainer', hr: 'heart' };
@@ -46,6 +48,7 @@ export function DevicesPanel({
   showTrainer,
   showWatts,
   testLink = false,
+  log = true,
 }: DevicesPanelProps) {
   const t = useT();
   const store = useDeviceStore();
@@ -86,7 +89,9 @@ export function DevicesPanel({
   const kinds: DeviceKind[] = showTrainer ? ['trainer', 'hr'] : ['hr'];
   return (
     <div className={`${styles.panel} ${full ? styles.full : ''}`} data-testid="devices">
-      {full && <p className={styles.intro}>{t('devices.intro')}</p>}
+      {full && (
+        <p className={styles.intro}>{t(showTrainer ? 'devices.intro' : 'devices.introHr')}</p>
+      )}
       <ul className={styles.rows}>
         {kinds.map((kind) => (
           <DeviceRow
@@ -125,7 +130,7 @@ export function DevicesPanel({
           </ul>
         </details>
       )}
-      {full && <BleLogExport log={store.log} />}
+      {full && log && <BleLogExport log={store.log} />}
     </div>
   );
 }

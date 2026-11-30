@@ -207,17 +207,15 @@ describe('General', () => {
 });
 
 describe('Devices', () => {
-  it('saves the three bike toggles', async () => {
+  it('shows the bike as one card, changed through the bike setup', async () => {
     db.settings = METERED_SETTINGS;
     renderScreen();
     const eq = await section('equipment');
-    fireEvent.click(within(eq).getByRole('switch', { name: 'Bike shows watts' }));
-    await waitFor(() => expect(db.settings?.equipment.showsWatts).toBe(false));
-    fireEvent.click(within(eq).getByRole('switch', { name: 'Bike shows cadence' }));
-    await waitFor(() => expect(db.settings?.equipment.showsCadence).toBe(false));
+    expect(within(eq).getByTestId('bike-card')).toBeInTheDocument();
+    expect(within(eq).queryByRole('switch', { name: 'Bike shows watts' })).toBeNull();
+    expect(within(eq).queryByRole('switch', { name: 'Bike shows cadence' })).toBeNull();
     fireEvent.click(within(eq).getByRole('switch', { name: 'Hide the cadence tile' }));
     await waitFor(() => expect(db.settings?.equipment.hideRpmTile).toBe(true));
-    expect(db.settings?.equipment.showsWatts).toBe(false);
   });
 });
 

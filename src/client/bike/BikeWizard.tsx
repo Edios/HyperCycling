@@ -1,41 +1,46 @@
 import { useState } from 'react';
-import { BIKE_KINDS, bikeKindOf, bikePreset, type BikeKind } from '../../domain/bike';
+import { BIKE_KINDS, bikeOf, bikePreset, bikeSettings, type BikeKind } from '../../domain/bike';
 import { isValidFtp } from '../../domain/ftp-test';
-import { resolveResistanceMode } from '../../domain/settings';
 import { updateSettings, useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
 import { useMePlayer } from '../settings/useMePlayer';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
+import { Segmented } from '../ui/Segmented';
 import styles from './Bike.module.css';
 
-const KIND_KEYS: Record<BikeKind, { label: MessageKey; hint: MessageKey }> = {
-  knob: { label: 'bike.kindKnob', hint: 'bike.kindKnobHint' },
-  knobPower: { label: 'bike.kindKnobPower', hint: 'bike.kindKnobPowerHint' },
-  smart: { label: 'bike.kindSmart', hint: 'bike.kindSmartHint' },
+const KIND_KEYS: Record<BikeKind, { label: MessageKey; hint: MessageKey; ride: MessageKey }> = {
+  knob: { label: 'bike.kindKnob', hint: 'bike.kindKnobHint', ride: 'bike.rideKnob' },
+  knobPower: {
+    label: 'bike.kindKnobPower',
+    hint: 'bike.kindKnobPowerHint',
+    ride: 'bike.rideKnobPower',
+  },
+  smart: { label: 'bike.kindSmart', hint: 'bike.kindSmartHint', ride: 'bike.rideSmart' },
 };
 
-type StepId = 'kind' | 'ftp';
+type StepId = 'kind' | 'details';
 
-/** "Your bike": one or two short, skippable screens (bike type; FTP only for bikes that measure power). */
+/**
+ * "Your bike": first the bike, then only what fits it. A knob bike is asked whether its display
+ * shows cadence; a bike that measures power is asked for FTP; a smart trainer reports cadence
+ * itself. Both screens are skippable, and saving writes the whole bike at once (bikeSettings).
+ */
 export function BikeWizard({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { settings } = useSettings();
   const { me, saveFtp } = useMePlayer();
-  const [kind, setKind] = useState<BikeKind>(
-    bikeKindOf(resolveResistanceMode(settings), settings.equipment),
-  );
+  const [kind, setKind] = useState<BikeKind>(bikeOf(settings));
+  const [cadence, setCadence] = useState(settings.equipment.showsCadence);
   const [ftp, setFtp] = useState<string | undefined>();
-  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState<StepId>('kind');
   const [error, setError] = useState<'ftp' | 'save' | undefined>();
   const [busy, setBusy] = useState(false);
 
   // A manual knob has no watts, so it is never asked for FTP (effort is a relative 1-10 scale).
-  const order: StepId[] = bikePreset(kind).showsWatts ? ['kind', 'ftp'] : ['kind'];
-  const pos = Math.min(index, order.length - 1);
-  const current = order[pos] ?? 'kind';
-  const last = pos === order.length - 1;
+  const asksFtp = bikePreset(kind).showsWatts;
+  const asksCadence = kind !== 'smart';
   const ftpText = ftp ?? (me ? String(me.ftp) : '');
 
   const skip = (): void => {
@@ -46,13 +51,11 @@ export function BikeWizard({ onClose }: { onClose: () => void }) {
   const finish = async (ftpValue: string | undefined): Promise<void> => {
     setBusy(true);
     try {
-      const preset = bikePreset(kind);
       await updateSettings({
-        resistanceMode: preset.resistanceMode,
-        equipment: { ...settings.equipment, showsWatts: preset.showsWatts },
+        ...bikeSettings(kind, settings.equipment, cadence),
         bikeSetupDone: true,
       });
-      if (bikePreset(kind).showsWatts && me && ftpValue !== undefined && ftpValue.trim() !== '')
+      if (asksFtp && me && ftpValue !== undefined && ftpValue.trim() !== '')
         await saveFtp(Number(ftpValue));
       onClose();
     } catch {
@@ -62,32 +65,27 @@ export function BikeWizard({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const advance = (ftpValue: string | undefined): void => {
-    if (last) void finish(ftpValue);
-    else setIndex(pos + 1);
-  };
-
   const next = (): void => {
     setError(undefined);
-    if (
-      current === 'ftp' &&
-      me &&
-      ftp !== undefined &&
-      ftp.trim() !== '' &&
-      !isValidFtp(Number(ftp))
-    ) {
+    if (step === 'kind') {
+      setStep('details');
+      return;
+    }
+    if (asksFtp && me && ftp !== undefined && ftp.trim() !== '' && !isValidFtp(Number(ftp))) {
       setError('ftp');
       return;
     }
-    advance(ftp);
+    void finish(asksFtp ? ftp : undefined);
   };
 
   return (
     <Modal title={t('bike.title')} onClose={onClose}>
-      <div className={styles.body} data-testid="bike-wizard">
-        <p className={styles.progress}>{t('bike.stepOf', { n: pos + 1, total: order.length })}</p>
+      <div className={styles.body} data-testid="bike-wizard" data-kind={kind}>
+        <p className={styles.progress}>
+          {t('bike.stepOf', { n: step === 'kind' ? 1 : 2, total: 2 })}
+        </p>
 
-        {current === 'kind' && (
+        {step === 'kind' && (
           <section className={styles.body}>
             <h3>{t('bike.kindTitle')}</h3>
             <div className={styles.kinds}>
@@ -109,30 +107,52 @@ export function BikeWizard({ onClose }: { onClose: () => void }) {
           </section>
         )}
 
-        {current === 'ftp' && (
-          <section className={styles.body}>
-            <h3>{t('bike.ftpTitle')}</h3>
-            <p className={styles.note}>{t('bike.ftpHint')}</p>
-            {me ? (
-              <Field
-                label={t('settings.equipment.ftpValue')}
-                {...(error === 'ftp' ? { error: t('bike.ftpInvalid') } : {})}
-              >
-                {(id) => (
-                  <input
-                    id={id}
-                    inputMode="numeric"
-                    value={ftpText}
-                    aria-invalid={error === 'ftp'}
-                    data-testid="bike-ftp"
-                    onChange={(e) => setFtp(e.target.value)}
-                  />
-                )}
-              </Field>
-            ) : (
-              <p className={styles.note}>{t('bike.ftpNoMe')}</p>
+        {step === 'details' && (
+          <section className={styles.body} data-testid="bike-details">
+            <h3>{t(KIND_KEYS[kind].label)}</h3>
+            <p className={styles.note} data-testid="bike-ride-note">
+              {t(KIND_KEYS[kind].ride)}
+            </p>
+            {asksCadence && (
+              <div className={styles.body} data-testid="bike-cadence">
+                <b>{t('bike.cadenceTitle')}</b>
+                <Segmented<'yes' | 'no'>
+                  label={t('bike.cadenceTitle')}
+                  value={cadence ? 'yes' : 'no'}
+                  options={[
+                    { value: 'yes', label: t('bike.cadenceYes') },
+                    { value: 'no', label: t('bike.cadenceNo') },
+                  ]}
+                  onChange={(v) => setCadence(v === 'yes')}
+                />
+              </div>
             )}
-            <p className={styles.note}>{t('bike.ftpUnknownNote')}</p>
+            {asksFtp && (
+              <div className={styles.body}>
+                <b>{t('bike.ftpTitle')}</b>
+                <p className={styles.note}>{t('bike.ftpHint')}</p>
+                {me ? (
+                  <Field
+                    label={t('settings.equipment.ftpValue')}
+                    {...(error === 'ftp' ? { error: t('bike.ftpInvalid') } : {})}
+                  >
+                    {(id) => (
+                      <input
+                        id={id}
+                        inputMode="numeric"
+                        value={ftpText}
+                        aria-invalid={error === 'ftp'}
+                        data-testid="bike-ftp"
+                        onChange={(e) => setFtp(e.target.value)}
+                      />
+                    )}
+                  </Field>
+                ) : (
+                  <p className={styles.note}>{t('bike.ftpNoMe')}</p>
+                )}
+                <p className={styles.note}>{t('bike.ftpUnknownNote')}</p>
+              </div>
+            )}
           </section>
         )}
 
@@ -144,28 +164,32 @@ export function BikeWizard({ onClose }: { onClose: () => void }) {
 
         <div className={styles.actions}>
           <div>
-            {pos > 0 && <Button onClick={() => setIndex(pos - 1)}>{t('bike.back')}</Button>}
+            {step === 'details' && (
+              <Button data-testid="bike-back" onClick={() => setStep('kind')}>
+                {t('bike.back')}
+              </Button>
+            )}
           </div>
           <div>
-            {current === 'ftp' ? (
+            {step === 'details' && asksFtp ? (
               <Button
                 data-testid="bike-ftp-unknown"
                 disabled={busy}
                 onClick={() => {
                   setFtp(undefined);
                   setError(undefined);
-                  advance(undefined);
+                  void finish(undefined);
                 }}
               >
                 {t('bike.ftpUnknown')}
               </Button>
-            ) : (
+            ) : step === 'kind' ? (
               <Button data-testid="bike-skip" onClick={skip}>
                 {t('bike.skip')}
               </Button>
-            )}
+            ) : null}
             <Button variant="primary" data-testid="bike-next" disabled={busy} onClick={next}>
-              {last ? t('bike.done') : t('bike.next')}
+              {step === 'kind' ? t('bike.next') : t('bike.done')}
             </Button>
           </div>
         </div>

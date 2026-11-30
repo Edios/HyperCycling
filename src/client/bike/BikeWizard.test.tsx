@@ -58,18 +58,32 @@ describe('BikeWizard', () => {
     expect(db.players[0]?.ftp).toBe(210);
   });
 
-  it('wizard: manual knob is one screen, never asks for FTP and saves no watts', async () => {
+  it('wizard: manual knob asks only about cadence, never FTP, and saves no watts', async () => {
     await loadSettings();
     render(<BikeWizard onClose={() => undefined} />);
     fireEvent.click(screen.getByTestId('bike-kind-knob'));
-    expect(screen.getByText('Step 1 of 1')).toBeInTheDocument();
-    expect(screen.queryByTestId('knob-steps')).toBeNull();
+    fireEvent.click(screen.getByTestId('bike-next'));
+    expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
+    expect(screen.getByTestId('bike-ride-note')).toHaveTextContent('effort 1–10');
+    expect(screen.queryByTestId('bike-ftp')).toBeNull();
+    expect(screen.queryByTestId('bike-ftp-unknown')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'No' }));
     fireEvent.click(screen.getByTestId('bike-next'));
     await waitFor(() => expect(db.settings?.bikeSetupDone).toBe(true));
-    expect(screen.queryByTestId('bike-ftp')).toBeNull();
     expect(db.settings?.resistanceMode).toBe('knob');
     expect(db.settings?.equipment.showsWatts).toBe(false);
+    expect(db.settings?.equipment.showsCadence).toBe(false);
     expect(db.players[0]?.ftp).toBe(150);
+  });
+
+  it('wizard: a smart trainer is never asked about cadence (it reports it)', async () => {
+    await loadSettings();
+    render(<BikeWizard onClose={() => undefined} />);
+    fireEvent.click(screen.getByTestId('bike-kind-smart'));
+    fireEvent.click(screen.getByTestId('bike-next'));
+    expect(screen.queryByTestId('bike-cadence')).toBeNull();
+    fireEvent.click(screen.getByTestId('bike-ftp-unknown'));
+    await waitFor(() => expect(db.settings?.equipment.showsCadence).toBe(true));
   });
 
   it('wizard: knob + power meter still asks for FTP', async () => {
@@ -90,6 +104,7 @@ describe('BikeWizard', () => {
     } as Settings;
     await loadSettings();
     render(<BikeWizard onClose={() => undefined} />);
+    fireEvent.click(screen.getByTestId('bike-next'));
     fireEvent.click(screen.getByTestId('bike-next'));
     await waitFor(() => expect(db.settings?.bikeSetupDone).toBe(true));
     expect(db.settings).not.toHaveProperty('knobSteps');
