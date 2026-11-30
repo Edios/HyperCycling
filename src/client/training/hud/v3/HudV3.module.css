@@ -1130,18 +1130,23 @@
   /*
    * The next block, read from the saddle (owner, F2), and bigger again into the room its old
    * "in 1:21" and the panel's empty lower half left (review v3): ring 13 units, lines 4 (>= 20 px
-   * on a 844 x 390 or 740 x 360 phone).
+   * on a 844 x 390 or 740 x 360 phone). The panel is a size reference: on a narrower phone
+   * (667 x 375, 568 x 320) the ring and lines shrink with its width, so the length is never cut.
    */
+  .zNext {
+    container-type: inline-size;
+  }
+
   .nr {
-    --nrs: calc(var(--hu) * 13 * var(--k));
+    --nrs: min(calc(var(--hu) * 13 * var(--k)), 29cqw);
   }
 
   .nd > span {
-    font-size: calc(var(--hu) * 4 * var(--k));
+    font-size: min(calc(var(--hu) * 4 * var(--k)), 10cqw);
   }
 
   .nd .nPos {
-    font-size: max(14px, calc(var(--hu) * 2.9 * var(--k)));
+    font-size: max(12px, min(calc(var(--hu) * 2.9 * var(--k)), 7cqw));
   }
 
   .zNext > .lb {
