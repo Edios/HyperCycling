@@ -567,7 +567,7 @@
  * the heart rate's, the unit stays, the "target" caption goes.
  */
 .L-portrait .zRing {
-  --crs: 9.2;
+  --crs: 9;
   display: flex;
   flex-direction: row;
   align-items: center;
