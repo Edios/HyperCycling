@@ -310,6 +310,8 @@ export const en = {
       none: 'Select a rider below to show riders.',
       noRoom: 'Cockpit and Minimal have no room for the riders panel.',
       solo: 'With one rider, Classic shows the target under the ring.',
+      phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
+      trainer: 'A smart trainer is ridden alone: one rider, no group panel.',
     },
     who: 'Who is riding?',
     add: 'Add',

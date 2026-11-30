@@ -75,6 +75,8 @@ import { AdvancedPanel, Group, readAdvancedOpen, saveAdvancedOpen } from './Adva
 import { StartBar } from './StartBar';
 import styles from './SetupScreen.module.css';
 import { Icon } from '../ui/Icon';
+import { useMediaQuery } from '../training/useMediaQuery';
+import { PHONE_QUERY, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
 
 const BIKE_LABEL: Record<BikeKind, MessageKey> = {
   knob: 'bike.shortKnob',
@@ -190,6 +192,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     ? 'smart'
     : bikeKindOf(resolveResistanceMode(settings), settings.equipment);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
+  // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const solo = soloReason(phone, trainerConnected);
+  const riders = soloRiders(selected, solo);
   const spotifyConnected = useSpotifyConnected();
   // Songs the rider matched to their Spotify for this Experience (kept in this browser only).
   const [matched, setMatched] = useState<Choices>(() =>
@@ -272,7 +278,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     });
   };
   const text = localizedText(workout, lang);
-  const hasPlayers = selected.length > 0;
+  const hasPlayers = riders.length > 0;
   const layout = effectiveLayout(background, chosenHud, experience !== undefined);
   const ridersOk = ridersAvailable(layout, hasPlayers);
   const ridersHint = ridersHintKey(layout, hasPlayers);
@@ -300,6 +306,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
 
   const togglePlayer = (id: string): void => {
+    if (solo) {
+      setSelected(riders.includes(id) ? [] : [id]);
+      return;
+    }
     setSelected((cur) => {
       if (cur.includes(id)) return cur.filter((x) => x !== id);
       return cur.length >= MAX_SESSION_PLAYERS ? cur : [...cur, id];
@@ -312,7 +322,9 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const repos = await getRepositories();
     await repos.players.put(p);
     setPlayers((cur) => [...cur, p]);
-    setSelected((cur) => (cur.length >= MAX_SESSION_PLAYERS ? cur : [...cur, p.id]));
+    setSelected((cur) =>
+      solo ? [p.id] : cur.length >= MAX_SESSION_PLAYERS ? cur : [...cur, p.id],
+    );
     setShowRiders(true);
     setAdding(false);
   };
@@ -331,13 +343,13 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         background,
         hud: experience ? layout : chosenHud,
         showRiders,
-        playerIds: selected,
+        playerIds: riders,
         music,
         ...(background === 'youtube' ? { youtubeUrl: youtubeTrimmed } : {}),
       },
       hasCues,
     );
-    const runtime = buildRuntime(scaled, segments, config, pickPlayers(players, selected), plan);
+    const runtime = buildRuntime(scaled, segments, config, pickPlayers(players, riders), plan);
     // The choices on this screen are for this ride only (they live in the runtime); the saved
     // defaults change in Settings. Only the list of recent links is remembered.
     if (config.youtubeUrl) {
@@ -568,15 +580,18 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             onChange={setChosenHud}
           />
         </div>
-        <div className={styles.ridersRow}>
-          <Toggle
-            label={t('setup.riders')}
-            checked={ridersOk && showRiders}
-            onChange={setShowRiders}
-            disabled={!ridersOk}
-          />
-        </div>
-        {ridersHint && (
+        {/* A solo ride (phone, smart trainer) has no group panel to switch: the note at the riders says why. */}
+        {!solo && (
+          <div className={styles.ridersRow}>
+            <Toggle
+              label={t('setup.riders')}
+              checked={ridersOk && showRiders}
+              onChange={setShowRiders}
+              disabled={!ridersOk}
+            />
+          </div>
+        )}
+        {!solo && ridersHint && (
           <p className={styles.note} data-testid="layout-hint">
             {t(ridersHint)}
           </p>
@@ -759,13 +774,13 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             </h2>
             <div className={styles.chips}>
               {players.map((p) => {
-                const on = selected.includes(p.id);
+                const on = riders.includes(p.id);
                 return (
                   <Chip
                     key={p.id}
                     on={on}
                     className={styles.person}
-                    disabled={!on && selected.length >= MAX_SESSION_PLAYERS}
+                    disabled={!solo && !on && selected.length >= MAX_SESSION_PLAYERS}
                     onClick={() => togglePlayer(p.id)}
                   >
                     <span className={styles.avatar} aria-hidden="true">
@@ -784,8 +799,14 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 {t('setup.add')}
               </Chip>
             </div>
-            {selected.length >= MAX_SESSION_PLAYERS && (
-              <p className={styles.note}>{t('setup.maxPlayers')}</p>
+            {solo ? (
+              <p className={styles.note} data-testid="solo-note" data-solo={solo}>
+                {t(SOLO_HINT[solo])}
+              </p>
+            ) : (
+              selected.length >= MAX_SESSION_PLAYERS && (
+                <p className={styles.note}>{t('setup.maxPlayers')}</p>
+              )
             )}
             {adding && (
               <AddPlayerForm
