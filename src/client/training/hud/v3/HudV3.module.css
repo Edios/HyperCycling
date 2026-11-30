@@ -562,9 +562,30 @@
   --cr: min(calc(var(--hu) * var(--crs, 9) * var(--k)), 40cqh, 70cqw);
 }
 
-/* Portrait: the ring shares the metrics row, which stays a slim row under the effort ring. */
+/*
+ * Portrait: the ring sits beside heart rate (V3), as tall as that tile; its number is as big as
+ * the heart rate's, the unit stays, the "target" caption goes.
+ */
 .L-portrait .zRing {
-  --crs: 7;
+  --crs: 9.2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--hu) * 0.6);
+}
+
+.L-portrait .zRing .ringBox {
+  margin-top: 0;
+  flex: 1;
+}
+
+.L-portrait .zRing .ringBox b {
+  font-size: calc(var(--cr) * 0.55);
+}
+
+.L-portrait .zRing .ringBox small:last-child {
+  display: none;
 }
 
 /* Heart rate: five zone cells, the current one lit. */
