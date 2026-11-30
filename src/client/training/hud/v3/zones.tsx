@@ -185,6 +185,21 @@ export function PowerZone({
         </div>
       )}
       <div className={styles.chips}>
+        {/*
+         * Knob bikes: the command is the thing to do now, so it is big (twice a chip) and flashes
+         * once when it changes, at every new step (audit A1). Not with a smart trainer (no knob).
+         */}
+        {resistanceCommand && (
+          <span
+            key={`${resistanceCommand}-${view.index}-${view.stepIndex}`}
+            className={`${styles.cmd}${motion ? ` ${styles.cmdFlash}` : ''}`}
+            data-testid="resistance-command"
+            data-command={resistanceCommand}
+            role="status"
+          >
+            {t(COMMAND_KEYS[resistanceCommand])}
+          </span>
+        )}
         <PositionBadge
           position={view.position}
           upcoming={view.upcomingPosition}
@@ -192,15 +207,6 @@ export function PowerZone({
           reducedMotion={!motion}
         />
         <HrTarget segment={view.segment} elapsedInSegSec={view.durationSec - view.remainingSec} />
-        {resistanceCommand && (
-          <span
-            className={styles.chip}
-            data-testid="resistance-command"
-            data-command={resistanceCommand}
-          >
-            {t(COMMAND_KEYS[resistanceCommand])}
-          </span>
-        )}
         {/* ERG rides a stepped ramp smoothly: no step line in trainer mode. */}
         {!trainer && view.stepCount > 1 && (
           <span className={styles.chip} data-testid="step-line">

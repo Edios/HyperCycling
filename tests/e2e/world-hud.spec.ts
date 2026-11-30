@@ -125,7 +125,8 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
   const phoneNum = await page
     .getByTestId('effort-value-number')
     .evaluate((n) => parseFloat(getComputedStyle(n).fontSize));
-  expect(phoneNum).toBeGreaterThanOrEqual(63.9);
+  // A knob bike's big command (audit A1) shares the panel: the ring gives a little (was 64).
+  expect(phoneNum).toBeGreaterThanOrEqual(56);
   await page.keyboard.press('KeyG');
   await expect(page.getByTestId('players-list')).toBeVisible();
   expect(errors).toEqual([]);

@@ -236,6 +236,28 @@ describe('HudV3 training data', () => {
     expect(screen.getByTestId('rpm-value')).not.toHaveAttribute('data-mode', 'ring');
   });
 
+  it('a knob bike gets the command big, first in its row, flashing on a new step (A1)', () => {
+    const { unmount } = renderHud({
+      knobCommand: true,
+      reducedMotion: false,
+      view: view({ resistanceCommand: 'add', stepIndex: 1, stepCount: 4 }),
+    });
+    const cmd = screen.getByTestId('resistance-command');
+    expect(cmd).toHaveTextContent('Turn up');
+    expect(cmd).toHaveAttribute('data-command', 'add');
+    expect(cmd.className).toMatch(/cmdFlash/);
+    expect(cmd.parentElement?.firstElementChild).toBe(cmd);
+    unmount();
+    // Reduced motion: the same big command, no flash.
+    renderHud({ knobCommand: true, view: view({ resistanceCommand: 'hold' }) });
+    expect(screen.getByTestId('resistance-command').className).not.toMatch(/cmdFlash/);
+  });
+
+  it('a smart trainer has no knob command', () => {
+    renderHud({ knobCommand: false, trainer: trainer(), view: view({ resistanceCommand: 'add' }) });
+    expect(screen.queryByTestId('resistance-command')).toBeNull();
+  });
+
   it('heart rate shows its zone of five', () => {
     renderHud({ live: sensors });
     expect(screen.getByTestId('live-hr')).toHaveTextContent('148');

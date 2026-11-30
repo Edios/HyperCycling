@@ -119,3 +119,43 @@ for (const size of [...PORTRAIT, ...LANDSCAPE, ...WIDE]) {
     }
   });
 }
+
+// Audit A1 review: on a short phone held upright (360x640) the coach plate lies over the ring
+// panel; it must never cover the knob command ("Turn up"), which it often announces itself.
+test('knob bike at 360x640: the coach cue never covers the knob command', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./#/setup/demo-mixed');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const screenEl = page.getByTestId('training-screen');
+  await expect(async () => {
+    if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
+    await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  let checked = 0;
+  for (let i = 0; i < 12 && checked < 3; i += 1) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(500);
+    const boxes = await page.evaluate(() => {
+      const cue = document.querySelector<HTMLElement>('[data-testid="coach-overlay"]');
+      const cmd = document.querySelector<HTMLElement>('[data-testid="resistance-command"]');
+      if (!cue || !cmd) return null;
+      cue.getAnimations().forEach((a) => a.cancel());
+      const range = document.createRange();
+      range.selectNodeContents(cue);
+      const a = range.getBoundingClientRect();
+      const b = cmd.getBoundingClientRect();
+      return {
+        x: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+        y: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+      };
+    });
+    if (!boxes) continue;
+    checked += 1;
+    expect(boxes.x > 1 && boxes.y > 1, 'cue over the knob command').toBe(false);
+  }
+  expect(checked, 'a cue and a knob command were on screen together').toBeGreaterThan(0);
+});
