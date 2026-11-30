@@ -1338,10 +1338,15 @@
     grid-template-rows: auto minmax(0, 1fr) 0 auto auto auto auto;
   }
 
+  /*
+   * The coach plate lies over the TOP of the ring panel: its bottom holds the knob command
+   * ("Dodaj opór"), which must stay readable while the coach announces it (audit A1 review).
+   */
   .L-portrait .coach {
+    grid-area: c;
     min-height: 0;
-    align-self: end;
-    transform: translateY(calc(var(--hu) * -1.5));
+    align-self: start;
+    transform: translateY(calc(var(--hu) * 1.5));
   }
 
   .ename {
