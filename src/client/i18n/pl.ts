@@ -323,6 +323,7 @@ export const pl: Messages = {
       solo: 'Przy jednej osobie układ Klasyczny pokazuje cel pod pierścieniem.',
       phone: 'Na telefonie jedzie jedna osoba; jazda grupowa na laptopie albo telewizorze.',
       trainer: 'Na trenażerze smart jedzie jedna osoba, bez panelu grupy.',
+      noWatts: 'Bez watów na rowerze panel graczy nie ma czego pokazać: cel jest w pierścieniu.',
     },
     who: 'Kto jedzie?',
     add: 'Dodaj',

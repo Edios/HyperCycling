@@ -322,6 +322,7 @@ export const en = {
       solo: 'With one rider, Classic shows the target under the ring.',
       phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
       trainer: 'A smart trainer is ridden alone: one rider, no group panel.',
+      noWatts: 'Without watts on the bike the riders panel has nothing to show: the target is in the ring.',
     },
     who: 'Who is riding?',
     add: 'Add',

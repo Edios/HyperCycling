@@ -313,15 +313,17 @@ describe('TrainingScreen', () => {
     expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
   });
 
-  it('players layout shows names only when the bike has no power', async () => {
+  it('no riders panel when the bike has no power: it would show bare names (A2)', async () => {
     stored = {
       ...METERED_SETTINGS,
       equipment: { ...METERED_SETTINGS.equipment, showsWatts: false },
     };
     load('players', true);
     await renderScreen();
-    await screen.findByTestId('layout-players');
-    expect(screen.getByTestId('players-list')).not.toHaveTextContent('W');
+    await screen.findByTestId('layout-solo');
+    expect(screen.queryByTestId('players-list')).toBeNull();
+    key('KeyG');
+    expect(screen.queryByTestId('players-list')).toBeNull();
   });
 
   it('G does nothing without players', async () => {
