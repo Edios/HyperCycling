@@ -412,6 +412,39 @@ describe('SetupScreen', () => {
     expect(screen.getByRole('button', { name: /Rider10 / })).toBeDisabled();
   });
 
+  it('on a phone one rider rides: picking another replaces the first, no group switch', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('pointer: coarse'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      db.settings = {
+        ...DEFAULT_SETTINGS,
+        equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+        // Saved from a group ride on the laptop: the phone keeps only the first.
+        lastSession: { background: 'basic', hud: 'players', playerIds: ['p1', 'p2'], music: false },
+      };
+      renderSetup(`/setup/${scalable.id}`);
+      const mirekChip = await screen.findByRole('button', { name: /Mirek/ });
+      const aniaChip = screen.getByRole('button', { name: /Ania/ });
+      expect(mirekChip).toHaveAttribute('aria-pressed', 'true');
+      expect(aniaChip).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByTestId('solo-note')).toHaveAttribute('data-solo', 'phone');
+      expect(screen.queryByRole('switch', { name: 'Show riders' })).not.toBeInTheDocument();
+      fireEvent.click(aniaChip);
+      expect(aniaChip).toHaveAttribute('aria-pressed', 'true');
+      expect(mirekChip).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+      expect(useSessionStore.getState().runtime!.players).toEqual([ania]);
+      expect(useSessionStore.getState().runtime!.config.playerIds).toEqual(['p2']);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it('an unknown workout goes back home', async () => {
     renderSetup('/setup/nope');
     expect(await screen.findByTestId('where')).toHaveTextContent('/');

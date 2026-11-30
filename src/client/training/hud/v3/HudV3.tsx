@@ -198,16 +198,15 @@ export function HudV3({
         <div className={styles.tp}>{time}</div>
         <div className={`${styles.col} ${styles.c}`}>{power}</div>
         {coachSlot}
-        {(cadence || heart || next) && (
-          <div
-            className={styles.mrow}
-            data-cols={(cadence ? 1 : 0) + (heart ? 1 : 0) + (next ? 1 : 0)}
-          >
+        {/* Cadence and heart rate big, side by side; the next block a tile of its own under them
+            (owner, review v3: a phone is ridden alone, the group row is gone). */}
+        {(cadence || heart) && (
+          <div className={styles.mrow} data-cols={(cadence ? 1 : 0) + (heart ? 1 : 0)}>
             {cadence}
             {heart}
-            {next}
           </div>
         )}
+        {next && <div className={styles.nxrow}>{next}</div>}
         {riders && <div className={styles.rdrow}>{riders}</div>}
       </>
     );

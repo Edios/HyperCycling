@@ -122,8 +122,8 @@ for (const vp of VIEWPORTS) {
         await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
         await form.getByRole('button', { name: 'Add rider' }).click();
       }
-      const riders = page.getByRole('switch', { name: 'Show riders' });
-      if (!(await riders.isChecked())) await riders.click();
+      // A smart trainer is ridden alone (review v3): no group switch, one rider.
+      await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Start', exact: true }).click();
       const screenEl = page.getByTestId('training-screen');
       await expect(screenEl).toHaveAttribute('data-theme', 'light');
@@ -136,7 +136,7 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
         timeout: 15_000,
       });
-      await expect(page.getByTestId('players-list')).toBeVisible();
+      await expect(page.getByTestId('players-list')).toHaveCount(0);
       await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
       await page.waitForTimeout(500);
       expect(await seriousViolations(page), 'running').toEqual([]);

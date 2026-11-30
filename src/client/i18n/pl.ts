@@ -313,6 +313,8 @@ export const pl: Messages = {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',
       noRoom: 'Kokpit i Minimal nie mają miejsca na panel graczy.',
       solo: 'Przy jednej osobie układ Klasyczny pokazuje cel pod pierścieniem.',
+      phone: 'Na telefonie jedzie jedna osoba; jazda grupowa na laptopie albo telewizorze.',
+      trainer: 'Na trenażerze smart jedzie jedna osoba, bez panelu grupy.',
     },
     who: 'Kto jedzie?',
     add: 'Dodaj',

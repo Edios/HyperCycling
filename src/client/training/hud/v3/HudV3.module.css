@@ -301,8 +301,12 @@
   --hu: min(calc(100cqw / 48), calc(100cqh / 100));
   inset: calc(var(--hu) * 2.6) calc(var(--hu) * 1.2) calc(var(--hu) * 1.2);
   grid-template-columns: minmax(0, 1fr);
+  /*
+   * No empty band above the axis (review v3, audit A5): the controls fade in over the bottom of
+   * the next tile instead of keeping a row of their own; the tiles and the ring get the height.
+   */
   grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
-  grid-template-areas: 't' 'c' 'cs' 'm' 'rd' 'ct' 'ax';
+  grid-template-areas: 't' 'c' 'cs' 'm' 'nx' 'rd' 'ax';
 }
 
 .L-portrait .tp {
@@ -328,46 +332,36 @@
   gap: calc(var(--hu) * 1);
 }
 
-/*
- * The next block needs the widest cell, big enough to read from the saddle (owner, F2). Beside
- * cadence and heart rate it stacks: the ring with the name and position, the rpm and length
- * under them, so the row (and the ring panel above it) keeps its height.
- */
-.L-portrait .mrow[data-cols='3'] {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1.3fr);
+/* The next block: a full-width tile under cadence and heart rate (review v3). */
+.L-portrait .nxrow {
+  grid-area: nx;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.L-portrait .mrow[data-cols='3'] .nx {
+/* Two lines beside its ring: the name with the position, then the rpm and the length. */
+.L-portrait .nxrow .nd {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'r n' 'r p' 'l l';
-  column-gap: calc(var(--hu) * 0.8);
-  row-gap: 2px;
-  align-items: center;
+  align-items: baseline;
+  column-gap: calc(var(--hu) * 1);
 }
 
-.L-portrait .mrow[data-cols='3'] .nd {
-  display: contents;
+.L-portrait .nxrow .nName {
+  grid-area: 1 / 1;
 }
 
-.L-portrait .mrow[data-cols='3'] .nr {
-  grid-area: r;
+.L-portrait .nxrow .nd .nPos {
+  grid-area: 1 / 2;
 }
 
-.L-portrait .mrow[data-cols='3'] .nName {
-  grid-area: n;
-}
-
-.L-portrait .mrow[data-cols='3'] .nPos {
-  grid-area: p;
-}
-
-.L-portrait .mrow[data-cols='3'] .nLine {
-  grid-area: l;
+.L-portrait .nxrow .nLine {
+  grid-area: 2 / 1 / 3 / 3;
 }
 
 .L-portrait .mrow[data-cols='2'] {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .L-portrait .mrow[data-cols='1'] {
@@ -399,7 +393,8 @@
 
 .L-portrait .vrow .vv {
   margin-left: 0;
-  font-size: calc(var(--hu) * 5.2 * var(--k));
+  /* Read from the saddle: cadence and heart rate are the phone's big numbers after the ring. */
+  font-size: calc(var(--hu) * 6.2 * var(--k));
 }
 
 .L-portrait .vv small,
@@ -407,13 +402,9 @@
   display: none;
 }
 
-/*
- * Cadence and heart rate keep their unit (RPM, BPM): a bare number could be either (F2). Under
- * the number, so the narrow cells stay as wide as the number.
- */
+/* Cadence and heart rate keep their unit (RPM, BPM): a bare number could be either (F2). */
 .L-portrait .zMetric .vv small {
-  display: block;
-  margin: 2px 0 0;
+  display: inline;
 }
 
 .L-portrait .zNext .lbText,
@@ -422,11 +413,11 @@
 }
 
 .L-portrait .nx .nd span {
-  font-size: calc(var(--hu) * 1.9 * var(--k));
+  font-size: calc(var(--hu) * 2.4 * var(--k));
 }
 
 .L-portrait .nx .nd .nPos {
-  font-size: calc(var(--hu) * 1.7 * var(--k));
+  font-size: calc(var(--hu) * 2 * var(--k));
 }
 
 .L-portrait .ename {
@@ -765,7 +756,7 @@
 }
 
 .L-portrait .nr {
-  --nrs: calc(var(--hu) * 5.6 * var(--k));
+  --nrs: calc(var(--hu) * 5.8 * var(--k));
 }
 
 .nr > div {
@@ -1041,6 +1032,12 @@
   --cue-fs: max(20px, calc(var(--hu) * 3.2));
 }
 
+/* Portrait: the controls fade in over the bottom of the next tile, never a band of their own. */
+.L-portrait .controls {
+  grid-area: nx;
+  align-self: end;
+}
+
 /* ---------------------------------------------------------------- controls */
 /*
  * A band of its own right above the block axis, so the buttons never sit on a zone; they fade
@@ -1206,6 +1203,17 @@
 }
 
 /*
+ * A phone upright with its browser bars (a HUD under ~760 px): the small print under the power
+ * axis and under cadence and heart rate goes, so the ring keeps its size (review v3).
+ */
+@container hud (max-height: 760px) and (orientation: portrait) {
+  .zPower .pwr .rbl,
+  .L-portrait .zMetric .rbl {
+    display: none;
+  }
+}
+
+/*
  * A short portrait HUD (a phone with the music player band): the coach plate is laid over the
  * bottom of the ring panel instead of keeping its own row, so the data keeps the height.
  */
@@ -1220,8 +1228,7 @@
     transform: translateY(calc(var(--hu) * -1.5));
   }
 
-  .ename,
-  .zPower .pwr .rbl {
+  .ename {
     display: none;
   }
 

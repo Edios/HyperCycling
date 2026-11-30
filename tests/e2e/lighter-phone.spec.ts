@@ -44,7 +44,9 @@ test.describe('HUD on a phone in portrait (390x844)', () => {
     expect(Math.max(...boxes.map((b) => b.bottom))).toBeLessThanOrEqual(chart!.y + 2);
   });
 
-  test('NEXT sits under the ring, in one row with the cadence (HUD v3)', async ({ page }, info) => {
+  test('NEXT sits under the ring and the cadence, a full-width tile (HUD v3, review v3)', async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
     await startExperience(page);
     const ring = await page.getByTestId('effort-ring-box').boundingBox();
@@ -53,11 +55,11 @@ test.describe('HUD on a phone in portrait (390x844)', () => {
     expect(ring).not.toBeNull();
     expect(next).not.toBeNull();
     expect(cadence).not.toBeNull();
-    // Under the ring, not beside it, and a slim row rather than a column.
+    // Under the ring and the cadence, not beside them; a slim full-width row, not a column.
     expect(next!.y).toBeGreaterThanOrEqual(ring!.y + ring!.height - 4);
-    expect(next!.height).toBeLessThan(ring!.height * 0.5);
-    expect(Math.abs(next!.y - cadence!.y)).toBeLessThan(2);
-    expect(next!.x).toBeGreaterThan(cadence!.x + cadence!.width - 1);
+    expect(next!.y).toBeGreaterThanOrEqual(cadence!.y + cadence!.height - 1);
+    expect(next!.height).toBeLessThan(ring!.height * 0.6);
+    expect(next!.width).toBeGreaterThan(390 * 0.8);
   });
 
   test('a toast stacks above the controls, not over the chart', async ({ page }, info) => {

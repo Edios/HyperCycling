@@ -84,6 +84,7 @@ import {
   setActive,
 } from './hud/v3/custom-layout';
 import { bindTrainingKeys } from './keyboard';
+import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
@@ -251,6 +252,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Block axis (R9): a phone (either way round) follows the ride, a PC shows all of it; the
   // rider's choice in the axis caption holds for this ride, also across a rotation.
   const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
+  const phone = useMediaQuery(PHONE_QUERY);
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
   // Focus (R10) is a saved setting: the rider's screen, not this ride.
   const hudFocus = settings.hudFocus === true;
@@ -721,12 +723,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     else void document.documentElement.requestFullscreen().catch(() => undefined);
   }, []);
 
-  const playersOn = showPlayers && hasPlayers && supportsRiders(kind);
+  // A phone or a smart trainer is a solo ride (review v3): never a group panel there.
+  const solo = soloReason(phone, trainerHud !== undefined);
+  const playersOn = showPlayers && hasPlayers && supportsRiders(kind) && !solo;
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
   // HUD v3 shows the riders zone only in a group ride (two riders or more).
   const soloTiles = runtime.players.length === 1;
-  const ridersAvailable = hasPlayers && !soloTiles;
+  const ridersAvailable = hasPlayers && !soloTiles && !solo;
 
   const togglePlayers = useCallback(() => {
     if (!ridersAvailable) return;
@@ -1157,7 +1161,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           layoutChoices={layoutChoices(background, isExperience)}
           experience={isExperience}
           riders={playersOn}
-          ridersHint={soloTiles ? 'setup.ridersHint.solo' : ridersHintKey(kind, hasPlayers)}
+          ridersHint={
+            solo
+              ? SOLO_HINT[solo]
+              : soloTiles
+                ? 'setup.ridersHint.solo'
+                : ridersHintKey(kind, hasPlayers)
+          }
           onRiders={(on) => {
             if (on !== playersOn) togglePlayers();
           }}

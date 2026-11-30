@@ -2,7 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
-// background (Basic, World, Experience, YouTube), with ERG on and off and a group ride on and off.
+// background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden
+// alone (review v3): two riders picked with a trainer connected leave one, and no group panel. A
+// group ride (strap only, no trainer) is checked on Basic and YouTube, on and off.
 // Fake trainer and strap from the e2e build hook, a stub YouTube player. Pages build only (its own
 // IndexedDB per test). Set SHOTS_DIR to save the screenshots for the PR.
 
@@ -64,6 +66,8 @@ async function addRider(page: Page, name: string, ftp: string): Promise<void> {
   await form.getByLabel('Name').fill(name);
   await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
   await form.getByRole('button', { name: 'Add rider' }).click();
+  // Saved and picked: the form closes once the rider is stored.
+  await expect(form).toBeHidden();
 }
 
 async function pick(page: Page, name: RegExp): Promise<void> {
@@ -72,8 +76,11 @@ async function pick(page: Page, name: RegExp): Promise<void> {
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
 }
 
-/** Sensors on, two riders, the background chosen; the training screen is open (idle). */
-async function openRide(page: Page, bg: Background): Promise<void> {
+/**
+ * The strap (and with `trainer` the smart trainer) on, two riders picked, the background chosen;
+ * the training screen is open (idle).
+ */
+async function openRide(page: Page, bg: Background, trainer: boolean): Promise<void> {
   await page.route('https://www.youtube.com/iframe_api', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: FAKE_API }),
   );
@@ -89,7 +96,7 @@ async function openRide(page: Page, bg: Background): Promise<void> {
     location.hash = '#/setup/demo-mixed';
   });
   const setup = page.getByTestId('setup-screen');
-  await setup.getByRole('button', { name: 'Connect trainer' }).click();
+  if (trainer) await setup.getByRole('button', { name: 'Connect trainer' }).click();
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
   if (bg === 'experience') {
@@ -113,7 +120,15 @@ async function openRide(page: Page, bg: Background): Promise<void> {
     // A phone hides the sticky Start while the keyboard (a focused field) is up.
     await link.blur();
   }
-  if (bg !== 'experience') {
+  if (trainer) {
+    // Solo: the last pick replaced the first, and there is no group switch.
+    await expect(page.getByRole('button', { name: /Ania/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await expect(page.getByTestId('solo-note')).toHaveAttribute('data-solo', 'trainer');
+    await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
+  } else if (bg !== 'experience') {
     const riders = page.getByRole('switch', { name: 'Show riders' });
     if (!(await riders.isChecked())) await riders.click();
   }
@@ -175,9 +190,40 @@ async function shot(page: Page, info: { outputPath(n: string): string }, name: s
   await page.screenshot({ path: dir ? `${dir}/${name}.png` : info.outputPath(`${name}.png`) });
 }
 
+/** H cycles the other layouts on a landscape screen; a phone in portrait keeps its one. */
+async function otherLayouts(
+  page: Page,
+  device: Device,
+  layout: string,
+  info: { outputPath(n: string): string },
+  tag: string,
+): Promise<void> {
+  const root = page.locator('[data-hud="v3"]');
+  if (device !== 'phone-portrait') {
+    for (const next of ['classic', 'cockpit', 'column'] as const) {
+      if (next === layout) continue;
+      await expect(async () => {
+        await page.keyboard.press('KeyH');
+        await expect(root).toHaveAttribute('data-layout', next, { timeout: 500 });
+      }).toPass({ timeout: 10_000 });
+      await checkGeometry(page, device);
+      if (device === 'pc') await shot(page, info, `${tag}-${device}-${next}`);
+    }
+  } else {
+    // A phone in portrait has no layout choice: Classic, Cockpit and Column all draw the one
+    // portrait layout.
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('KeyH');
+      await page.waitForTimeout(200);
+      if ((await page.getByTestId('focus-layer').count()) > 0) continue;
+      await expect(root).toHaveAttribute('data-layout', 'portrait');
+    }
+  }
+}
+
 for (const device of Object.keys(DEVICES) as Device[]) {
   for (const bg of ['basic', 'world', 'experience', 'youtube'] as const) {
-    test(`HUD v3 · ${bg} on ${device}: zones, ERG on and off, group on and off`, async ({
+    test(`HUD v3 · ${bg} on ${device}: zones, ERG on and off, a trainer rides solo`, async ({
       page,
     }, info) => {
       test.setTimeout(120_000);
@@ -188,13 +234,13 @@ for (const device of Object.keys(DEVICES) as Device[]) {
         await page.goto('about:blank');
         test.skip(!(await webgl(page)), 'WebGL is not available in this headless browser');
       }
-      await openRide(page, bg);
+      await openRide(page, bg, true);
       const portrait = device === 'phone-portrait';
       const layout = portrait ? 'portrait' : DEFAULT_LAYOUT[bg];
       const root = page.locator('[data-hud="v3"]');
       await expect(root).toHaveAttribute('data-layout', layout);
       await expect(root).toHaveAttribute('data-material', bg === 'basic' ? 'solid' : 'glass');
-      await expect(root).toHaveAttribute('data-players', 'true');
+      await expect(root).toHaveAttribute('data-players', 'false');
 
       await run(page);
       // ERG on: watts in the ring, the power axis, "Power target 100%" with − and +.
@@ -206,16 +252,16 @@ for (const device of Object.keys(DEVICES) as Device[]) {
       await expect(page.getByTestId('erg-target')).toContainText('100%');
       await expect(page.getByTestId('erg-easier')).toBeVisible();
       await expect(page.getByTestId('erg-harder')).toBeVisible();
-      // Cadence and heart rate with their bars, the next block, block time, the group, the axis.
+      // Cadence and heart rate with their bars, the next block, block time, the axis; no group.
       await expect(page.getByTestId('rpm-value')).toBeVisible();
       await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
       await expect(page.getByTestId('live-hr')).toHaveText('148');
       await expect(page.getByTestId('next-block')).toBeVisible();
       await expect(page.getByTestId('block-timer')).toBeVisible();
-      await expect(page.getByTestId('players-list').locator('li')).toHaveCount(2);
+      await expect(page.getByTestId('players-list')).toHaveCount(0);
       await expect(page.getByTestId('timeline')).toBeVisible();
       await checkGeometry(page, device);
-      await shot(page, info, `${bg}-${device}-erg-group`);
+      await shot(page, info, `${bg}-${device}-erg`);
 
       // ERG off: the ring keeps the watts, the ± target goes.
       await page.getByTestId('erg-toggle').click();
@@ -225,34 +271,47 @@ for (const device of Object.keys(DEVICES) as Device[]) {
       await expect(page.getByTestId('erg-target')).toHaveCount(0);
       await expect(page.getByTestId('trainer-power')).toBeVisible();
 
-      // Group off (G): the riders zone goes, the rest stays on screen.
+      // G does not bring a group to a trainer ride.
+      await page.keyboard.press('KeyG');
+      await page.waitForTimeout(200);
+      await expect(page.getByTestId('players-list')).toHaveCount(0);
+      await expect(root).toHaveAttribute('data-players', 'false');
+
+      await otherLayouts(page, device, layout, info, bg);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  for (const bg of ['basic', 'youtube'] as const) {
+    test(`HUD v3 · ${bg} on ${device}: a group ride without a trainer, group on and off`, async ({
+      page,
+    }, info) => {
+      test.setTimeout(120_000);
+      const errors: string[] = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.setViewportSize(DEVICES[device]);
+      await openRide(page, bg, false);
+      const portrait = device === 'phone-portrait';
+      const layout = portrait ? 'portrait' : DEFAULT_LAYOUT[bg];
+      const root = page.locator('[data-hud="v3"]');
+      await expect(root).toHaveAttribute('data-layout', layout);
+      await expect(root).toHaveAttribute('data-players', 'true');
+      await run(page);
+      await expect(page.getByTestId('players-list').locator('li')).toHaveCount(2);
+      await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
+      await expect(page.getByTestId('next-block')).toBeVisible();
+      await checkGeometry(page, device);
+      await shot(page, info, `${bg}-${device}-group`);
+
+      // Group off (G): the riders zone goes, the rest stays on screen; on again for the layouts.
       await page.keyboard.press('KeyG');
       await expect(page.getByTestId('players-list')).toHaveCount(0);
       await expect(root).toHaveAttribute('data-players', 'false');
       await checkGeometry(page, device);
-      await shot(page, info, `${bg}-${device}-solo`);
+      await page.keyboard.press('KeyG');
+      await expect(root).toHaveAttribute('data-players', 'true');
 
-      if (!portrait) {
-        // The other two layouts on this background (H cycles Classic → Cockpit → Column).
-        for (const next of ['classic', 'cockpit', 'column'] as const) {
-          if (next === layout) continue;
-          await expect(async () => {
-            await page.keyboard.press('KeyH');
-            await expect(root).toHaveAttribute('data-layout', next, { timeout: 500 });
-          }).toPass({ timeout: 10_000 });
-          await checkGeometry(page, device);
-          if (device === 'pc') await shot(page, info, `${bg}-${device}-${next}`);
-        }
-      } else {
-        // A phone in portrait has no layout choice: Classic, Cockpit and Column all draw the one
-        // portrait layout.
-        for (let i = 0; i < 3; i += 1) {
-          await page.keyboard.press('KeyH');
-          await page.waitForTimeout(200);
-          if ((await page.getByTestId('focus-layer').count()) > 0) continue;
-          await expect(root).toHaveAttribute('data-layout', 'portrait');
-        }
-      }
+      await otherLayouts(page, device, layout, info, `${bg}-group`);
       expect(errors).toEqual([]);
     });
   }

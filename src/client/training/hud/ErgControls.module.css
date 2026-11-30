@@ -14,7 +14,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
-  min-height: max(28px, 2.1em);
+  /* Touch targets: at least 44 px on every screen (review v3, audit A5). */
+  min-height: max(44px, 2.1em);
   padding: 0 0.8em;
   border-radius: 999px;
   border: 1px solid var(--chip-bd, #3a4456);
@@ -58,11 +59,11 @@
   border: 1px solid var(--act);
   color: var(--act);
   background: var(--chip-bg, rgba(5, 7, 12, 0.5));
-  min-height: max(32px, 2.3em);
+  min-height: max(44px, 2.3em);
 }
 
 .step {
-  min-width: max(34px, 2.2em);
+  min-width: max(44px, 2.2em);
   border: 0;
   background: transparent;
   color: var(--act);
@@ -112,9 +113,30 @@
   .valueLabel {
     display: none;
   }
+}
 
+/*
+ * A phone with the music player band or its browser bars (held sideways, a HUD under ~340 px, or
+ * upright, under 760 px): no room for 44 px rows, the chips get slimmer so the ring panel keeps
+ * its content.
+ */
+@container (max-height: 340px) {
   .chip {
-    min-height: max(24px, 1.8em);
+    min-height: max(30px, 1.8em);
+  }
+
+  .target {
+    min-height: max(32px, 2em);
+  }
+}
+
+@container (max-height: 760px) and (orientation: portrait) {
+  .chip {
+    min-height: max(30px, 1.8em);
+  }
+
+  .target {
+    min-height: max(32px, 2em);
   }
 }
 

@@ -290,6 +290,16 @@ describe('HudV3 layouts', () => {
     renderHud({ layout: 'portrait' });
     expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-material', 'solid');
   });
+
+  it('portrait: cadence and heart rate share a row, the next block is a tile of its own (v3)', () => {
+    renderHud({ layout: 'portrait', live: sensors });
+    const cadence = screen.getByTestId('rpm-value');
+    const heart = screen.getByTestId('hr-zone-panel');
+    const next = screen.getByTestId('next-block');
+    expect(cadence.parentElement).toBe(heart.parentElement);
+    expect(cadence.parentElement).toHaveAttribute('data-cols', '2');
+    expect(next.parentElement).not.toBe(cadence.parentElement);
+  });
 });
 
 describe('HudV3 Focus mode (R10)', () => {
