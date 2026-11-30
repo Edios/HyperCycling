@@ -19,14 +19,14 @@ describe('HUD v3 layouts', () => {
     expect(defaultLayout('youtube', true)).toBe('cockpit');
   });
 
-  it('offers Classic, Cockpit and Column everywhere (Focus is a mode since R10); H cycles them', () => {
+  it('offers Classic, Cockpit, Column and Focus everywhere (review v3); H cycles them', () => {
+    const all = ['classic', 'cockpit', 'column', 'focus'];
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
-      expect(layoutChoices(bg)).toEqual(['classic', 'cockpit', 'column']);
-      expect(layoutChoices(bg, true)).toEqual(['classic', 'cockpit', 'column']);
+      expect(layoutChoices(bg)).toEqual(all);
+      expect(layoutChoices(bg, true)).toEqual(all);
     }
     expect(nextLayout('classic', 'basic')).toBe('cockpit');
-    expect(nextLayout('column', 'basic')).toBe('classic');
-    // The old Focus layout is not in the list any more.
+    expect(nextLayout('column', 'basic')).toBe('focus');
     expect(nextLayout('focus', 'basic')).toBe('classic');
     // A retired layout is not in the list: H moves on to the first one.
     expect(nextLayout('immersive', 'hyperride')).toBe('classic');
@@ -37,7 +37,7 @@ describe('HUD v3 layouts', () => {
     expect(layoutKindOf('players', 'basic')).toBe('classic');
     expect(layoutKindOf('classic', 'hyperride')).toBe('classic');
     expect(layoutKindOf('column', 'hyperride')).toBe('column');
-    expect(layoutKindOf('focus', 'youtube')).toBe('column'); // Focus is a setting since R10
+    expect(layoutKindOf('focus', 'youtube')).toBe('focus'); // a layout again (review v3)
     expect(layoutKindOf('immersive', 'basic')).toBe('classic');
     expect(layoutKindOf('immersive', 'hyperride')).toBe('cockpit');
     expect(layoutKindOf('tunnelTime', 'youtube')).toBe('column');
@@ -56,13 +56,13 @@ describe('HUD v3 layouts', () => {
     expect(plainTilesOf('hyperride')).toBe(false);
     // What is stored reads back as the same layout.
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
-      for (const kind of ['classic', 'cockpit', 'column'] as const) {
+      for (const kind of ['classic', 'cockpit', 'column', 'focus'] as const) {
         expect(layoutKindOf(storedHud(kind, true, plainTilesOf(bg)), bg)).toBe(kind);
       }
     }
   });
 
-  it('has room for the riders in every offered layout', () => {
-    for (const kind of layoutChoices()) expect(supportsRiders(kind)).toBe(true);
+  it('has room for the riders in every offered layout but Focus, one tile for the room', () => {
+    for (const kind of layoutChoices()) expect(supportsRiders(kind)).toBe(kind !== 'focus');
   });
 });

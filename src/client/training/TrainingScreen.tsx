@@ -40,7 +40,6 @@ import {
   resolveResistanceMode,
   resolveTrainerSettings,
   type SessionConfig,
-  type Settings,
 } from '../../domain/settings';
 import {
   Navigate,
@@ -256,8 +255,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
   const phone = useMediaQuery(PHONE_QUERY);
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
-  // Focus (R10) is a saved setting: the rider's screen, not this ride.
-  const hudFocus = settings.hudFocus === true;
   const axisMode = axisChoice ?? defaultAxisMode(phoneScreen);
   // Own layouts (R15) of this screen, kept on the device: none saved, nothing changes. Picking a
   // layout of the menu or H switches the own one off for this ride.
@@ -287,13 +284,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       void updateSettings({ showMusicPlayer: on }).catch((err) =>
         console.warn('Saving the music player choice failed', err),
       );
-    },
-    [updateSettings],
-  );
-  /** Focus is saved at once: it is the rider's screen, not this ride. */
-  const saveHud = useCallback(
-    (patch: Pick<Settings, 'hudFocus'>): void => {
-      void updateSettings(patch).catch((err) => console.warn('Saving the HUD choice failed', err));
     },
     [updateSettings],
   );
@@ -733,11 +723,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     else void document.documentElement.requestFullscreen().catch(() => undefined);
   }, []);
 
-  // A phone or a smart trainer is a solo ride (review v3): never a group panel there.
+  // A phone or a smart trainer is a solo ride (review v3): never a group panel there. A phone in
+  // portrait draws its one layout whatever was picked (Focus too), riders included.
   const solo = soloReason(phone, trainerHud !== undefined);
   // Without watts on the bikes the riders panel would show bare names with nothing to read
   // (the effort target is the same for everyone and already in the ring): no panel (audit A2).
-  const playersOn = showPlayers && hasPlayers && supportsRiders(kind) && !solo && showsWatts;
+  const playersOn =
+    showPlayers && hasPlayers && (supportsRiders(kind) || portraitPhone) && !solo && showsWatts;
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
   // HUD v3 shows the riders zone only in a group ride (two riders or more).
@@ -750,8 +742,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setShowPlayers(false);
       return;
     }
-    // Cockpit and Minimal have no room for riders: showing them switches to the corner layout.
-    if (!supportsRiders(kind)) setKind('immersive');
+    // Focus has no riders panel: showing them switches to Klasyczny.
+    if (!supportsRiders(kind)) setKind('classic');
     setShowPlayers(true);
   }, [ridersAvailable, playersOn, kind]);
 
@@ -986,7 +978,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         axisMode={axisMode}
         ghost={ghost}
         onToggleAxis={toggleAxis}
-        focus={hudFocus}
         {...(ownSlot ? { custom: ownSlot.items } : {})}
         {...(runtime.config.music ? { cadenceSong } : {})}
       />
@@ -1205,8 +1196,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           onLayout={changeLayout}
           onSounds={(on) => useSessionStore.getState().setOptions({ sounds: on })}
           onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
-          focus={hudFocus}
-          onFocus={(on) => saveHud({ hudFocus: on })}
           {...(hudDevice && HUD_LAYOUT_EDITOR
             ? {
                 ownLayouts: hudLayouts[hudDevice],

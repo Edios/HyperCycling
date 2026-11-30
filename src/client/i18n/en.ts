@@ -1,10 +1,6 @@
 export const en = {
   app: { title: 'HyperCycling' },
   intro: { skip: 'Click or press any key to skip' },
-  hudFocus: {
-    label: 'Focus mode',
-    hint: 'Only the ring, power, the clock and the coach, bigger.',
-  },
   hudEditor: {
     title: 'HUD layout',
     open: 'Customize layout',
@@ -210,6 +206,10 @@ export const en = {
       rpmUnit: 'rpm',
       /** Under the number in the cadence ring: it is the block's target (review v3). */
       cadenceTarget: 'target',
+      /** Focus (review v3): the tile's time and tempo. */
+      toSectionEnd: 'To the end of the section',
+      tempo: 'Tempo',
+      tempoFree: 'Your own pace',
       lastBlock: 'last block',
       ergTarget: 'Power target',
       targetRange: 'target {low}–{high}',
@@ -320,7 +320,7 @@ export const en = {
     riders: 'Show riders',
     ridersHint: {
       none: 'Select a rider below to show riders.',
-      noRoom: 'Cockpit and Minimal have no room for the riders panel.',
+      noRoom: 'Focus is one tile for the whole room, without the riders panel.',
       solo: 'With one rider, Classic shows the target under the ring.',
       phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
       trainer: 'A smart trainer is ridden alone: one rider, no group panel.',

@@ -527,6 +527,94 @@ export function TimeZone({
   );
 }
 
+/* ------------------------------------------------------------------ Focus */
+
+/**
+ * Focus (owner review v3): ONE big tile for a group riding to a big screen (laptop, TV). The
+ * three things the room needs: the effort with standing or seated, the time to the end of the
+ * section, and the tempo, the target cadence in the pulsing cadence ring.
+ */
+export function FocusZone({
+  view,
+  reducedMotion,
+  getSong,
+}: {
+  view: TrainingView;
+  reducedMotion: boolean;
+  getSong?: () => SongBeat | null;
+}) {
+  const t = useT();
+  const pulsing = view.pulse && !reducedMotion;
+  const blockName = view.segment.label ? translateContentText(view.segment.label, 'label') : '';
+  const clock = formatClock(view.remainingSec);
+  const rpm = view.segment.rpm;
+  return (
+    <div
+      className={`${styles.pn} ${styles.zoned} ${styles.zFocus}`}
+      data-zone="focus"
+      data-testid="focus-tile"
+    >
+      <div className={styles.fCell} data-testid="focus-effort">
+        <div className={styles.lb}>
+          <span className={styles.lbText}>{t('training.effort')}</span>
+        </div>
+        <div className={styles.fRing}>
+          <EffortRing
+            effort={view.effort}
+            size="100%"
+            outline="#4a556b"
+            numColor="var(--zt)"
+            numberTestId="effort-value-number"
+            motion={!reducedMotion}
+          />
+        </div>
+        <div className={styles.fName}>{t(`effort.${view.labelKey}`)}</div>
+        <PositionBadge
+          position={view.position}
+          upcoming={view.upcomingPosition}
+          inSec={view.upcomingInSec}
+          reducedMotion={reducedMotion}
+        />
+      </div>
+      <div className={styles.fCell} data-testid="focus-time">
+        <div className={styles.lb}>
+          <Icon name="clock" size="1.2em" />
+          <span className={styles.lbText}>
+            {t('training.hud.toSectionEnd')}
+            {blockName ? ` · ${blockName}` : ''}
+          </span>
+        </div>
+        <div
+          data-testid="block-timer-value"
+          className={`${styles.fClock}${pulsing ? ` ${styles.pulse}` : ''}`}
+          style={{ '--len': clock.length } as CSSProperties}
+        >
+          {clock}
+        </div>
+      </div>
+      <div className={styles.fCell} data-testid="focus-tempo">
+        <div className={styles.lb}>
+          <span className={styles.ico}>
+            <Icon name="cadence" size="100%" />
+          </span>
+          <span className={styles.lbText}>{t('training.hud.tempo')}</span>
+        </div>
+        {rpm !== undefined ? (
+          <div className={styles.fTempo}>
+            <CadenceRing
+              rpm={rpm}
+              reducedMotion={reducedMotion}
+              {...(getSong ? { getSong } : {})}
+            />
+          </div>
+        ) : (
+          <div className={styles.fFree}>{t('training.hud.tempoFree')}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ 4 · riders */
 
 function wattsOf(p: Player, ftpPct: number): string {

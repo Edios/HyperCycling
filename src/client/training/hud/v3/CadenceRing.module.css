@@ -1,4 +1,12 @@
 /* The cadence ring (review v3): the target inside, one pulse per crank turn. */
+
+/* A registered length: resolved where it is set, so the ring's insides inherit pixels. */
+@property --cr {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 54px;
+}
+
 .ring {
   --cr: calc(var(--hu, 6px) * var(--crs, 9) * var(--k, 1));
   position: relative;

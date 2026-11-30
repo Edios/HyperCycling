@@ -71,7 +71,8 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
     await page.screenshot({ path: info.outputPath(`${name}.png`) });
   };
 
-  // A group ride: every HUD v3 layout shows the riders. H: Cockpit → Column → Classic.
+  // A group ride: every HUD v3 layout but Focus shows the riders. H: Cockpit → Column → Focus →
+  // Classic.
   await expect(page.getByTestId('layout-cockpit')).toBeVisible();
   await expect(page.getByTestId('players-list')).toBeVisible();
   await shot('cockpit-players');
@@ -79,6 +80,9 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
   await expect(page.getByTestId('layout-column')).toBeVisible();
   await expect(page.getByTestId('players-list')).toBeVisible();
   await shot('column-players');
+  await page.keyboard.press('KeyH');
+  await expect(page.getByTestId('layout-focus')).toBeVisible();
+  await expect(page.getByTestId('players-list')).toHaveCount(0);
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('layout-players')).toBeVisible();
   await shot('classic-players');
@@ -97,6 +101,9 @@ test('World: canvas renders under the HUD, H cycles layouts, G toggles players',
     .getByTestId('effort-value-number')
     .evaluate((n) => parseFloat(getComputedStyle(n).fontSize));
   expect(numPx).toBeGreaterThanOrEqual(96);
+  await page.keyboard.press('KeyH');
+  await expect(page.getByTestId('layout-focus')).toBeVisible();
+  await shot('focus');
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('layout-solo')).toBeVisible();
   await shot('classic');
@@ -207,6 +214,7 @@ const LAYOUT_TESTIDS = [
   'layout-players',
   'layout-cockpit',
   'layout-column',
+  'layout-focus',
   'layout-portrait',
 ];
 
@@ -286,8 +294,8 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
     for (const ridersOn of [true, false]) {
       const hasList = (await page.getByTestId('players-list').count()) > 0;
       if (hasList !== ridersOn && (ridersOn || hasList)) await page.keyboard.press('KeyG');
-      // Walk the three layouts (Classic, Cockpit, Column) once per state.
-      for (let step = 0; step < 3; step += 1) {
+      // Walk the four layouts (Classic, Cockpit, Column, Focus) once per state.
+      for (let step = 0; step < 4; step += 1) {
         await page.waitForTimeout(250);
         const focus = (await page.getByTestId('focus-layer').count()) > 0;
         let layout = focus ? 'focus' : '';

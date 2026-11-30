@@ -98,7 +98,7 @@ test('editor off (review v3): no Settings entry, no route, a saved layout is not
     storeWith('pc', packAtMinimum('pc')),
   );
   await page.goto('./#/settings?section=training');
-  await expect(page.getByText('Focus mode', { exact: false }).first()).toBeVisible();
+  await expect(page.getByTestId('settings-training')).toBeVisible();
   await expect(page.getByTestId('settings-hud-own')).toHaveCount(0);
   await expect(page.getByTestId('hud-editor-open')).toHaveCount(0);
   await page.goto('./#/hud-editor');

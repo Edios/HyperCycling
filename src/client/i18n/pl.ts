@@ -3,10 +3,6 @@ import type { Messages } from './en';
 export const pl: Messages = {
   app: { title: 'HyperCycling' },
   intro: { skip: 'Kliknij lub naciśnij dowolny klawisz, aby pominąć' },
-  hudFocus: {
-    label: 'Tryb Focus',
-    hint: 'Tylko pierścień, moc, zegar i komendy coacha, większe.',
-  },
   hudEditor: {
     title: 'Układ HUD',
     open: 'Dostosuj układ',
@@ -211,6 +207,10 @@ export const pl: Messages = {
       rpmUnit: 'rpm',
       /** Under the number in the cadence ring: it is the block's target (review v3). */
       cadenceTarget: 'cel',
+      /** Focus (review v3): the tile's time and tempo. */
+      toSectionEnd: 'Do końca sekcji',
+      tempo: 'Tempo',
+      tempoFree: 'Własne tempo',
       lastBlock: 'ostatni blok',
       ergTarget: 'Cel mocy',
       targetRange: 'cel {low}–{high}',
@@ -317,11 +317,11 @@ export const pl: Messages = {
     layoutColumn: 'Kolumna',
     layoutCockpit: 'Kokpit',
     layoutTunnel: 'Minimal',
-    layoutFocus: 'Skupienie',
+    layoutFocus: 'Focus',
     riders: 'Pokaż graczy',
     ridersHint: {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',
-      noRoom: 'Kokpit i Minimal nie mają miejsca na panel graczy.',
+      noRoom: 'Focus to jeden kafel dla całej sali, bez panelu graczy.',
       solo: 'Przy jednej osobie układ Klasyczny pokazuje cel pod pierścieniem.',
       phone: 'Na telefonie jedzie jedna osoba; jazda grupowa na laptopie albo telewizorze.',
       trainer: 'Na trenażerze smart jedzie jedna osoba, bez panelu grupy.',

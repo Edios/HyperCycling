@@ -70,12 +70,13 @@ describe('ridersHintKey / ridersAvailable', () => {
 });
 
 describe('layoutOptions', () => {
-  it('every background offers Classic, Cockpit and Column (Focus is a setting since R10)', () => {
+  it('every background offers Classic, Cockpit, Column and Focus (review v3)', () => {
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
       expect(layoutOptions(bg).map((o) => o.value)).toEqual([
         'classic',
         'cockpit',
         'column',
+        'focus',
       ]);
     }
   });
