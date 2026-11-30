@@ -1,27 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// R10: Focus mode, set in Settings -> Ride screen and in the ride's quick settings: only the ring,
-// power, the clock and the coach, bigger. Pages build only (its own IndexedDB per test). Set SHOTS_DIR to save the PR screenshots.
+// Review v3: Focus is a layout again, the one for a group riding to a big screen. One big tile:
+// the effort with standing / seated, the time to the end of the section, the tempo (the target
+// cadence in the pulsing ring); the coach and the axis stay; no riders panel. Picked in the ride
+// setup's layout choice and by H. Pages build only. Set SHOTS_DIR to save the PR screenshots.
 
 test.beforeEach(({ browserName }, info) => {
   void browserName; // Playwright needs a destructured fixture argument
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
 });
 
-const PC = { width: 1280, height: 800 };
-const PHONE = { width: 390, height: 844 };
-
-async function startRide(page: Page): Promise<void> {
-  await page.goto('./#/setup/demo-mixed');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const screenEl = page.getByTestId('training-screen');
-  await expect(screenEl).toBeVisible();
-  await expect(async () => {
-    if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
-    await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
-  }).toPass({ timeout: 20_000 });
-}
+const hud = (page: Page) => page.locator('[data-hud="v3"]');
 
 async function shot(page: Page, name: string): Promise<void> {
   const dir = process.env.SHOTS_DIR;
@@ -30,139 +20,98 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
-const hud = (page: Page) => page.locator('[data-hud="v3"]');
-
-/** The controls fade out while riding: a pointer move brings them back. */
-async function openQuick(page: Page): Promise<void> {
-  await expect(async () => {
-    await page.mouse.move(10, 10);
-    await page.mouse.move(30, 30, { steps: 2 });
-    await page.getByRole('button', { name: 'Quick settings' }).click({ timeout: 1500 });
-    await expect(page.getByTestId('quick-settings')).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-}
-
-for (const [device, size] of [
-  ['pc', PC],
-  ['phone', PHONE],
-] as const) {
-  test(`Focus on ${device}: set in Settings, only the ring, the clock and the coach, off from the ride menu`, async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize(size);
-    await page.goto('./#/settings?section=training');
-    const section = page.getByTestId('settings-training');
-    const focus = section.getByRole('switch', { name: 'Focus mode' });
-    await focus.click();
-    await expect(focus).toBeChecked();
-
-    await startRide(page);
-    await expect(hud(page)).toHaveAttribute('data-focus', 'true');
-    await expect(page.getByTestId('effort-group')).toBeVisible();
-    await expect(page.getByTestId('block-timer')).toBeVisible();
-    await expect(page.getByTestId('coach-slot')).toBeAttached();
-    for (const id of ['rpm-value', 'next-block', 'players-list']) {
-      await expect(page.getByTestId(id), id).toHaveCount(0);
-    }
-    // Bigger: the ring zone and the clock carry their Focus scale.
-    await expect(page.getByTestId('effort-group')).toHaveAttribute('style', /--k:\s*1\.15/);
-    await shot(page, `focus-${device}`);
-
-    // The ride's menu turns it off again, and it stays off (a saved setting).
-    await openQuick(page);
-    const quick = page.getByTestId('quick-settings').getByRole('switch', { name: 'Focus mode' });
-    await expect(quick).toBeChecked();
-    await quick.click();
-    await expect(quick).not.toBeChecked();
-    await expect(hud(page)).not.toHaveAttribute('data-focus', 'true');
-    await expect(page.getByTestId('next-block')).toBeVisible();
-    await page.goto('./#/settings?section=training');
-    await expect(
-      page.getByTestId('settings-training').getByRole('switch', { name: 'Focus mode' }),
-    ).not.toBeChecked();
-  });
-}
-
-type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box): boolean =>
-  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
-  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
-
-async function focusOn(page: Page): Promise<void> {
-  await page.goto('./#/settings?section=training');
-  const focus = page.getByTestId('settings-training').getByRole('switch', { name: 'Focus mode' });
-  await focus.click();
-  await expect(focus).toBeChecked();
-}
-
-async function rideWith(page: Page, riders: readonly (readonly [string, string])[]) {
+/** Two riders, Focus picked in the setup's layout shortcut, the ride running. */
+async function rideFocus(page: Page): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
-  for (const [name, ftp] of riders) {
+  for (const [name, ftp] of [
+    ['Ania', '250'],
+    ['Tomek', '300'],
+  ] as const) {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill(name);
-    await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
-    await form.getByRole('button', { name: 'Add rider' }).click();
+    const field = form.getByLabel('FTP (W)', { exact: true });
+    await field.fill(ftp);
+    await field.press('Enter');
+    await expect(form).toBeHidden();
   }
-  const show = page.getByRole('switch', { name: 'Show riders' });
-  if ((await show.isEnabled()) && !(await show.isChecked())) await show.click();
+  await page.getByTestId('bar-layout').click();
+  const dialog = page.getByRole('dialog', { name: 'Screen layout' });
+  await dialog.getByText('Focus', { exact: true }).click();
+  await expect(page.getByTestId('bar-layout')).toContainText('Focus');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
     await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
   }).toPass({ timeout: 20_000 });
+  // A block with a target cadence, so the tempo ring shows.
+  await expect(async () => {
+    if ((await page.getByTestId('cadence-ring').count()) === 0)
+      await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('cadence-ring')).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }
 
-// Owner (R10 addition): in Focus a group ride keeps who rides and their target watts, dimmed and
-// compact, never over the ring, the clock or the coach. One rider: nothing extra.
+type Box = { x: number; y: number; width: number; height: number };
+const inside = (a: Box, b: Box): boolean =>
+  a.x >= b.x - 1 &&
+  a.y >= b.y - 1 &&
+  a.x + a.width <= b.x + b.width + 1 &&
+  a.y + a.height <= b.y + b.height + 1;
+
 for (const [device, size] of [
-  ['pc', PC],
-  ['phone', PHONE],
+  ['laptop', { width: 1280, height: 800 }],
+  ['tv', { width: 1920, height: 1080 }],
+  ['phone-landscape', { width: 844, height: 390 }],
 ] as const) {
-  test(`Focus with a group on ${device}: a dimmed, compact riders list clear of the ring, clock and coach`, async ({
+  test(`Focus on ${device}: one tile with effort, time and tempo, nothing else`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
     await page.setViewportSize(size);
-    await focusOn(page);
-    await rideWith(page, [
-      ['Ania', '250'],
-      ['Tomek', '300'],
-    ]);
-    await expect(hud(page)).toHaveAttribute('data-focus', 'true');
-    const list = page.getByTestId('players-list');
-    await expect(list).toBeVisible();
-    await expect(list).toHaveAttribute('data-dim', 'true');
-    await expect(list).toContainText('Ania');
-    await expect(list).toContainText('Tomek');
-    await expect(list.locator('li b')).toHaveCount(2);
-    for (const watts of await list.locator('li b').allTextContents()) {
-      expect(watts).toMatch(/^\d+ W$/);
+    await rideFocus(page);
+    await expect(hud(page)).toHaveAttribute('data-layout', 'focus');
+    const tile = page.getByTestId('focus-tile');
+    await expect(tile).toBeVisible();
+    await expect(tile.getByTestId('effort-value-number')).toBeVisible();
+    await expect(tile.getByTestId('position-badge')).toBeVisible();
+    await expect(tile.getByTestId('block-timer-value')).toHaveText(/^\d+:\d\d$/);
+    await expect(tile.getByTestId('cadence-ring')).toContainText(/\d+\s*rpm/i);
+    await expect(page.getByTestId('timeline')).toBeVisible();
+    await expect(page.getByTestId('coach-slot')).toBeAttached();
+    for (const id of ['players-list', 'next-block', 'rpm-value', 'hr-zone-panel']) {
+      await expect(page.getByTestId(id), id).toHaveCount(0);
     }
-    // Still readable: the names keep a usable size.
-    const size12 = await list
-      .locator('li span')
-      .first()
-      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(size12).toBeGreaterThanOrEqual(11);
-    // Never over the ring, the clock or the coach plate.
-    const box = (await list.boundingBox())!;
-    for (const id of ['effort-group', 'block-timer', 'coach-slot']) {
-      const other = (await page.getByTestId(id).boundingBox())!;
-      expect(overlaps(box, other), `riders over ${id}`).toBe(false);
+    // Read from the room: everything inside the tile, the tile on screen, big numbers.
+    const t = (await tile.boundingBox())!;
+    expect(t.x + t.width).toBeLessThanOrEqual(size.width + 1);
+    expect(t.y + t.height).toBeLessThanOrEqual(size.height + 1);
+    for (const id of ['focus-effort', 'focus-time', 'focus-tempo']) {
+      expect(inside((await page.getByTestId(id).boundingBox())!, t), id).toBe(true);
     }
-    await shot(page, `focus-group-${device}`);
+    const px = (id: string) =>
+      tile.getByTestId(id).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const minBig = device === 'phone-landscape' ? 36 : 80;
+    expect(await px('block-timer-value')).toBeGreaterThanOrEqual(minBig);
+    expect(await px('effort-value-number')).toBeGreaterThanOrEqual(minBig * 0.6);
+    await shot(page, `focus-${device}`);
   });
 }
 
-test('Focus with one rider: nothing extra', async ({ page }) => {
+test('H reaches Focus and leaves it; the group panel comes back outside Focus', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
-  await page.setViewportSize(PC);
-  await focusOn(page);
-  await rideWith(page, [['Ania', '250']]);
-  await expect(hud(page)).toHaveAttribute('data-focus', 'true');
-  await expect(page.getByTestId('effort-group')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await rideFocus(page);
+  await expect(hud(page)).toHaveAttribute('data-layout', 'focus');
+  await page.keyboard.press('KeyH');
+  await expect(hud(page)).toHaveAttribute('data-layout', 'classic');
+  await expect(page.getByTestId('players-list')).toBeVisible();
+  for (const next of ['cockpit', 'column', 'focus'] as const) {
+    await page.keyboard.press('KeyH');
+    await expect(hud(page)).toHaveAttribute('data-layout', next);
+  }
   await expect(page.getByTestId('players-list')).toHaveCount(0);
 });

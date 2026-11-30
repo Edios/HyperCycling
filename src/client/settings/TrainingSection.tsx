@@ -203,14 +203,6 @@ export function TrainingSection() {
         )}
         <div className={styles.field}>
           <Toggle
-            label={t('hudFocus.label')}
-            checked={settings.hudFocus === true}
-            onChange={(hudFocus) => void save({ hudFocus })}
-          />
-          <span className={styles.note}>{t('hudFocus.hint')}</span>
-        </div>
-        <div className={styles.field}>
-          <Toggle
             label={t('settings.training.music')}
             checked={last.music}
             onChange={(music) => void save({ lastSession: { ...last, music } })}

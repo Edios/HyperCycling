@@ -45,9 +45,6 @@ export interface QuickSettingsProps {
   onWorld(w: WorldSettingId): void;
   onSounds(on: boolean): void;
   onCoach(on: boolean): void;
-  /** Focus mode (R10): a saved setting, also in Settings -> Ride screen. */
-  focus?: boolean;
-  onFocus?: (on: boolean) => void;
   /** Own layouts (R15) of this screen; offered only once one is saved. */
   ownLayouts?: DeviceLayouts;
   /** Which own layout is on screen now (null: the layout above). */
@@ -76,7 +73,7 @@ export function QuickSettings(p: QuickSettingsProps) {
     first?.focus();
   }, []);
   const backgrounds: Background[] = ['basic', 'hyperride', 'youtube'];
-  // Focus (R10) and the own layouts (R15), in both menus.
+  // The own layouts (R15), in both menus.
   const own =
     p.ownLayouts && p.onOwnLayout && p.ownLayouts.slots.some((x) => x !== null) ? (
       <div data-testid="quick-own-layout" style={{ display: 'contents' }}>
@@ -89,19 +86,7 @@ export function QuickSettings(p: QuickSettingsProps) {
         />
       </div>
     ) : null;
-  const screen = (
-    <>
-      {own}
-      {p.onFocus && (
-        <>
-          <Toggle label={t('hudFocus.label')} checked={p.focus ?? false} onChange={p.onFocus} />
-          <p className={styles.hint} data-testid="quick-focus-hint">
-            {t('hudFocus.hint')}
-          </p>
-        </>
-      )}
-    </>
-  );
+  const screen = <>{own}</>;
   const player = p.onMusicPlayer ? (
     <>
       <Toggle

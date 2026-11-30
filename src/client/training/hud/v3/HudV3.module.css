@@ -262,6 +262,143 @@
 }
 
 /*
+ * Focus (review v3): ONE big tile for a group on a big screen - effort with the position, the
+ * time to the end of the section, the tempo ring - over the coach plate, the controls and the
+ * axis. Sizes follow the tile's own box, so a laptop and a TV read the same from the room.
+ */
+.L-focus {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'c' 'cs' 'ct' 'ax';
+}
+
+.L-focus .c {
+  grid-area: c;
+  align-items: stretch;
+  /* The tile's box: its insides size from it (a container cannot query itself). */
+  container: focus / size;
+}
+
+.L-focus .coach {
+  grid-area: cs;
+}
+
+.zFocus {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  padding: calc(var(--hu) * 2) calc(var(--hu) * 2.4);
+}
+
+.fCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqh;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 1.5cqw;
+  container-type: inline-size;
+}
+
+.fCell + .fCell {
+  border-left: 1px solid var(--rule);
+}
+
+.zFocus .lb {
+  font-size: max(16px, 4.2cqh);
+}
+
+.fRing {
+  --rgs: min(80cqw, 52cqh);
+  position: relative;
+  width: var(--rgs);
+  height: var(--rgs);
+  filter: drop-shadow(0 0 calc(var(--hu) * 1) color-mix(in srgb, var(--zone) 55%, transparent));
+}
+
+.fRing > div {
+  width: var(--rgs) !important;
+  height: var(--rgs) !important;
+}
+
+.fRing [data-testid='effort-value-number'] {
+  font-size: calc(var(--rgs) * 0.36) !important;
+}
+
+.fName {
+  font: 700 max(18px, 6.4cqh) var(--font-body);
+  color: var(--tx1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fCell :global([data-testid='position-badge']) {
+  --lbl: max(18px, 5.6cqh);
+  --u: max(5px, 1.2cqh);
+}
+
+.fClock {
+  font: 800 italic min(24cqh, calc(150cqw / var(--len, 4))) / 0.95 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fClock.pulse {
+  color: var(--zone);
+}
+
+.fTempo {
+  display: flex;
+  justify-content: center;
+}
+
+.fTempo > div {
+  --cr: min(80cqw, 52cqh);
+}
+
+/* A tall tile (a tablet upright): the time across the top, effort and tempo side by side. */
+@container focus (orientation: portrait) {
+  .zFocus {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .zFocus [data-testid='focus-time'] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-bottom: 3cqh;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .zFocus [data-testid='focus-effort'] {
+    border-left: 0;
+  }
+
+  .fRing,
+  .fTempo > div {
+    --rgs: min(80cqw, 34cqh);
+    --cr: min(80cqw, 34cqh);
+  }
+
+  .fClock {
+    font-size: min(18cqh, calc(150cqw / var(--len, 4)));
+  }
+}
+
+.fFree {
+  font: 700 max(16px, 5cqh) var(--font-body);
+  color: var(--tx2);
+  text-align: center;
+}
+
+/*
  * The rider's own layout (R15): the blocks on a grid above the controls and the axis, each in the
  * cells it was given in the editor. A block fills its cell; the ring grows with it.
  */

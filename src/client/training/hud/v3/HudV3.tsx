@@ -9,6 +9,7 @@ import { isGroupRide, type HudV3Layout } from './model';
 import {
   CadenceZone,
   hasCadence,
+  FocusZone,
   HeartZone,
   NextZone,
   PowerZone,
@@ -29,8 +30,6 @@ export interface HudV3Props extends BasicLayoutProps {
   ghost?: readonly GhostPoint[];
   /** Switches the axis mode from its caption. */
   onToggleAxis?: () => void;
-  /** Focus mode (R10): only the ring, power, the clock and the coach, bigger. */
-  focus?: boolean;
   /**
    * The rider's own layout (R15): where each block sits on the grid. Ignored on a phone in
    * portrait, which keeps its one layout; without it the chosen base layout is drawn.
@@ -40,12 +39,8 @@ export interface HudV3Props extends BasicLayoutProps {
   cadenceSong?: () => SongBeat | null;
 }
 
-/** Focus makes what it keeps bigger (prototype `.hud.focus`). */
-const FOCUS_RING_K = 1.15;
-const FOCUS_TIME_K = 1.12;
+/** Focus (review v3) draws the axis a little thinner: the one tile is what the room reads. */
 const FOCUS_AXIS_K = 0.8;
-/** Focus keeps a group's riders, smaller and dimmed (owner, R10). */
-const FOCUS_RIDERS_K = 0.8;
 
 /**
  * HUD v3 (redesign R8): the ride screen in five zones - 1 training data (ring with effort or power,
@@ -76,19 +71,18 @@ export function HudV3({
   axisMode = 'fixed',
   ghost,
   onToggleAxis,
-  focus = false,
   custom,
   cadenceSong,
 }: HudV3Props) {
   const own = custom && layout !== 'portrait' ? custom : null;
-  // Focus keeps the ring, power (in the ring zone), the clock, the axis (thinner) and the coach;
-  // a group ride also keeps who rides and their watts, dimmed and compact (owner, R10).
+  // Focus (review v3): one big tile for a group on a big screen, with the coach and the axis.
+  const focus = layout === 'focus' && !own;
   const shown = {
     cadence: !focus,
     hr: !focus,
     next: !focus,
   };
-  const group = isGroupRide(players, withPlayers);
+  const group = isGroupRide(players, withPlayers) && !focus;
   const solo = players.length === 1 ? players[0] : undefined;
   const soloTargetW =
     showsWatts && !trainer && solo && Number.isFinite(solo.ftp) && solo.ftp > 0
@@ -106,7 +100,6 @@ export function HudV3({
       knobCommand={knobCommand}
       motion={motion}
       glass={glass}
-      k={focus ? FOCUS_RING_K : 1}
     />
   );
   const cadence =
@@ -129,22 +122,14 @@ export function HudV3({
       </div>
     ) : null;
   const next = shown.next ? <NextZone {...(view.next ? { next: view.next } : {})} /> : null;
-  const time = (
-    <TimeZone
-      view={view}
-      layout={layout}
-      reducedMotion={reducedMotion}
-      k={focus ? FOCUS_TIME_K : 1}
-    />
-  );
+  const time = <TimeZone view={view} layout={layout} reducedMotion={reducedMotion} />;
   const riders = group ? (
     <RidersZone
       players={players}
       ftpPct={view.ftpPct}
       effort={view.effort}
       showsWatts={showsWatts}
-      row={layout === 'portrait' || focus}
-      {...(focus ? { dim: true, k: FOCUS_RIDERS_K } : {})}
+      row={layout === 'portrait'}
     />
   ) : null;
   const coachSlot = (
@@ -196,6 +181,19 @@ export function HudV3({
           </div>
         ))}
       </div>
+    );
+  } else if (focus) {
+    body = (
+      <>
+        <div className={`${styles.col} ${styles.c}`}>
+          <FocusZone
+            view={view}
+            reducedMotion={reducedMotion}
+            {...(cadenceSong ? { getSong: cadenceSong } : {})}
+          />
+        </div>
+        {coachSlot}
+      </>
     );
   } else if (layout === 'portrait') {
     body = (
