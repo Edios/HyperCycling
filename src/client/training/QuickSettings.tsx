@@ -123,12 +123,14 @@ export function QuickSettings(p: QuickSettingsProps) {
         <span className={styles.label} aria-hidden="true">
           {t('training.quickLayout')}
         </span>
-        <Segmented
-          label={t('training.quickLayout')}
-          value={p.layout}
-          options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
-          onChange={p.onLayout}
-        />
+        <div className={styles.layouts}>
+          <Segmented
+            label={t('training.quickLayout')}
+            value={p.layout}
+            options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
+            onChange={p.onLayout}
+          />
+        </div>
         {screen}
         <Toggle
           label={t('experience.lite')}
@@ -193,12 +195,14 @@ export function QuickSettings(p: QuickSettingsProps) {
       <span className={styles.label} aria-hidden="true">
         {t('training.quickLayout')}
       </span>
-      <Segmented
-        label={t('training.quickLayout')}
-        value={p.layout}
-        options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
-        onChange={p.onLayout}
-      />
+      <div className={styles.layouts}>
+        <Segmented
+          label={t('training.quickLayout')}
+          value={p.layout}
+          options={p.layoutChoices.map((l) => ({ value: l, label: t(layoutLabelKey(l)) }))}
+          onChange={p.onLayout}
+        />
+      </div>
       {screen}
       <Toggle
         label={t('setup.riders')}

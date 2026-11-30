@@ -26,6 +26,16 @@
   bottom: auto;
 }
 
+/* Four layouts (Focus is one again, review v3): two to a row when the panel is too narrow for
+   the four labels, never a sideways scroll. */
+.layouts > [role='radiogroup'] {
+  flex-wrap: wrap;
+}
+
+.layouts > [role='radiogroup'] > label {
+  flex: 1 1 max(6.5rem, 22%);
+}
+
 .head {
   display: flex;
   align-items: center;
