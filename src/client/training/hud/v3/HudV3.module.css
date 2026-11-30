@@ -1127,16 +1127,24 @@
     display: none;
   }
 
-  /* The next block, read from the saddle (owner, F2): a bigger ring and lines. */
+  /*
+   * The next block, read from the saddle (owner, F2), and bigger again into the room its old
+   * "in 1:21" and the panel's empty lower half left (review v3): ring 13 units, lines 4 (>= 20 px
+   * on a 844 x 390 or 740 x 360 phone).
+   */
   .nr {
-    --nrs: calc(var(--hu) * 10 * var(--k));
+    --nrs: calc(var(--hu) * 13 * var(--k));
   }
 
   .nd > span {
-    font-size: calc(var(--hu) * 3 * var(--k));
+    font-size: calc(var(--hu) * 4 * var(--k));
   }
 
   .nd .nPos {
+    font-size: max(14px, calc(var(--hu) * 2.9 * var(--k)));
+  }
+
+  .zNext > .lb {
     font-size: max(12px, calc(var(--hu) * 2.2 * var(--k)));
   }
 
@@ -1145,11 +1153,15 @@
    * little smaller there and the riders keep their room (still bigger than before F2).
    */
   .root[data-players='true'] .L-cockpit .nr {
-    --nrs: calc(var(--hu) * 7.5 * var(--k));
+    --nrs: calc(var(--hu) * 8 * var(--k));
   }
 
   .root[data-players='true'] .L-cockpit .nd > span {
-    font-size: max(13px, calc(var(--hu) * 2.5 * var(--k)));
+    font-size: max(14px, calc(var(--hu) * 2.6 * var(--k)));
+  }
+
+  .root[data-players='true'] .L-cockpit .zNext > .lb {
+    font-size: max(11px, calc(var(--hu) * 1.6 * var(--k)));
   }
 
   .root[data-players='true'] .L-cockpit .nd .nPos {
