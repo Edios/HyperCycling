@@ -20,7 +20,7 @@ test.beforeEach(({ browserName }, info) => {
   test.skip(info.project.name !== 'pages', 'live HUD runs once, on the Pages build');
 });
 
-async function rideWithSensors(page: Page): Promise<void> {
+async function rideWithSensors(page: Page, pickSmart = false): Promise<void> {
   await page.goto('./');
   await page.waitForFunction(() => window.__hcBle !== undefined);
   await page.evaluate(() => {
@@ -34,6 +34,13 @@ async function rideWithSensors(page: Page): Promise<void> {
     location.hash = '#/setup/demo-mixed';
   });
   const setup = page.getByTestId('setup-screen');
+  if (pickSmart) {
+    // A plain knob bike is never offered a trainer: the rider says it is a smart trainer first.
+    await page.getByTestId('bike-open').click();
+    await page.getByTestId('bike-kind-smart').click();
+    await page.getByTestId('bike-next').click();
+    await page.getByTestId('bike-ftp-unknown').click();
+  }
   await setup.getByRole('button', { name: 'Connect trainer' }).click();
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
@@ -275,13 +282,14 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// The real default profile (a knob bike without watts, no metered switch) with a trainer connected:
-// the setup treats the trainer as the bike, so the ride must too (ERG chip and power in the ring).
+// The real default profile (a knob bike without watts, no metered switch): the rider picks the smart
+// trainer on the setup's bike line and connects it, so the ride runs in trainer mode (ERG chip and
+// power in the ring).
 test.describe('fresh profile', () => {
   test.use({ meteredBike: false });
 
-  test('a connected trainer rides in trainer mode without the watts switch', async ({ page }) => {
-    await rideWithSensors(page);
+  test('picking the smart trainer and connecting it rides in trainer mode', async ({ page }) => {
+    await rideWithSensors(page, true);
     await startRide(page);
     await expect(page.getByTestId('erg-controls')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('trainer-power')).toBeVisible();

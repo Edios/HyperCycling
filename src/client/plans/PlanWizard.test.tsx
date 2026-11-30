@@ -3,7 +3,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Plan, PlanProgress, PlanSettings } from '../../domain/plan';
 import type { Player } from '../../domain/player';
-import { type Settings } from '../../domain/settings';
+import { bikeOf, bikeSettings } from '../../domain/bike';
+import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 import { METERED_SETTINGS } from '../test-settings';
 
 interface Db {
@@ -89,6 +90,15 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 const back = () => fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
 /** Goal -> time -> FTP, leaving the wizard on the FTP step. */
+/** A plain knob bike skips the FTP step; the summary's "my bike shows watts" brings it back. */
+async function toAskFtp() {
+  fireEvent.click(await screen.findByRole('radio', { name: /Build Form/ }));
+  next();
+  next(); // straight to heart rate
+  next();
+  fireEvent.click(screen.getByTestId('wizard-ask-ftp'));
+}
+
 async function toFtpStep(goal = 'Build Form') {
   fireEvent.click(await screen.findByRole('radio', { name: new RegExp(goal) }));
   next();
@@ -279,16 +289,52 @@ describe('PlanWizard recommendation', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('"Bike without watts" turns watts off in the settings on Start and shows no test', async () => {
-    renderWizard();
+  it('a bike that measures power is never asked "without watts" again', async () => {
+    renderWizard(); // METERED_SETTINGS: knob + power meter
     await toFtpStep();
+    expect(screen.queryByRole('radio', { name: /Bike without watts/ })).toBeNull();
+    expect(screen.queryByTestId('wizard-bike-change')).toBeNull();
+  });
+
+  it('a knob rider who says "no watts" keeps the knob bike untouched, no test', async () => {
+    db.settings = { ...DEFAULT_SETTINGS };
+    renderWizard();
+    await toAskFtp();
     fireEvent.click(screen.getByRole('radio', { name: /Bike without watts/ }));
-    next(); // heart-rate step (skipped)
+    expect(screen.queryByTestId('wizard-bike-change')).toBeNull();
+    next(); // heart-rate step
     next();
     expect(screen.queryAllByTestId('calendar-test')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Start plan' }));
     await screen.findByTestId('where');
-    expect(db.puts.settings.some((s) => s.equipment.showsWatts === false)).toBe(true);
+    // The plan is saved (activePlanId), the bike is not touched.
+    for (const saved of db.puts.settings) {
+      expect(saved.resistanceMode).toBe('knob');
+      expect(saved.equipment.showsWatts).toBe(false);
+    }
+  });
+
+  it('a knob rider who has watts becomes knob + power meter, said on screen, stored as one bike', async () => {
+    db.settings = { ...DEFAULT_SETTINGS };
+    renderWizard();
+    await toAskFtp();
+    expect(screen.getByRole('radio', { name: /I don.t know/ })).toBeChecked();
+    expect(screen.getByTestId('wizard-bike-change')).toHaveTextContent(
+      'Spin bike with a power meter',
+    );
+    next(); // heart-rate step
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Start plan' }));
+    await screen.findByTestId('where');
+    const saved = db.puts.settings.at(-1);
+    expect(saved?.resistanceMode).toBe('knobPower');
+    expect(saved?.equipment.showsWatts).toBe(true);
+    // No plan path leaves a mixed bike behind.
+    for (const s of db.puts.settings)
+      expect(bikeSettings(bikeOf(s), s.equipment, s.equipment.showsCadence)).toMatchObject({
+        resistanceMode: s.resistanceMode ?? 'smart',
+        equipment: { showsWatts: s.equipment.showsWatts },
+      });
   });
 
   it('asks before replacing another active plan that has progress', async () => {
@@ -349,15 +395,34 @@ describe('PlanWizard recommendation', () => {
     expect(screen.getByDisplayValue('231')).toBeInTheDocument();
   });
 
-  it('Customize after "bike without watts" hides the FTP field on the plan screen', async () => {
+  it('Customize after "bike without watts" (knob bike) hides the FTP field on the plan screen', async () => {
+    db.settings = { ...DEFAULT_SETTINGS };
     renderWizard();
-    await toFtpStep();
+    await toAskFtp();
     fireEvent.click(screen.getByRole('radio', { name: /Bike without watts/ }));
-    next(); // heart-rate step (skipped)
+    next(); // heart-rate step
     next();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     await screen.findByTestId('customize');
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('plan-bike-change')).toBeNull();
+  });
+
+  it('Customize after a knob rider says watts: the plan screen says the bike changes and saves it whole', async () => {
+    db.settings = { ...DEFAULT_SETTINGS };
+    renderWizard();
+    await toAskFtp();
+    next(); // heart-rate step
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    await screen.findByTestId('customize');
+    expect(screen.getByTestId('plan-bike-change')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start plan' }));
+    await screen.findByTestId('where');
+    expect(db.puts.settings.at(-1)).toMatchObject({
+      resistanceMode: 'knobPower',
+      equipment: { showsWatts: true },
+    });
   });
 
   it('asks before changing the settings of the active plan that already has entries', async () => {

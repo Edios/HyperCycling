@@ -55,6 +55,27 @@ describe('KnobPrompt (one-time question for existing profiles)', () => {
     await waitFor(() => expect(db.settings?.resistanceMode).toBe('smart'));
   });
 
+  it('Yes on a bike that shows watts stores knob + power meter, never a mixed bike', async () => {
+    db.settings = {
+      ...storedWithoutMode(),
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    };
+    await loadSettings();
+    render(<KnobPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, manual knob' }));
+    await waitFor(() => expect(db.settings?.resistanceMode).toBe('knobPower'));
+    expect(db.settings?.equipment.showsWatts).toBe(true);
+  });
+
+  it('No stores the whole smart trainer (watts on)', async () => {
+    db.settings = storedWithoutMode();
+    await loadSettings();
+    render(<KnobPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'No, smart trainer' }));
+    await waitFor(() => expect(db.settings?.resistanceMode).toBe('smart'));
+    expect(db.settings?.equipment.showsWatts).toBe(true);
+  });
+
   it('does not ask a fresh profile', async () => {
     await loadSettings();
     render(<KnobPrompt />);

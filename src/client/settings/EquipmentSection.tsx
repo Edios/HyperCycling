@@ -1,26 +1,46 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BikeWizard } from '../bike/BikeWizard';
+import { BleLogExport } from '../devices/BleLogExport';
 import { DevicesPanel } from '../devices/DevicesPanel';
 import { TrainerTest } from '../devices/TrainerTest';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { Button } from '../ui/Button';
-import { resolveResistanceMode, type ResistanceMode } from '../../domain/settings';
+import { bikeOf, bikePairsTrainer, type BikeKind } from '../../domain/bike';
 import { useSettings } from '../data/useSettings';
-import { useT } from '../i18n';
-import { Segmented } from '../ui/Segmented';
+import { useT, type MessageKey } from '../i18n';
 import { Toggle } from '../ui/Toggle';
 import { useSave } from './save';
 import styles from './Settings.module.css';
 
+const BIKE_NAME: Record<BikeKind, MessageKey> = {
+  knob: 'bike.kindKnob',
+  knobPower: 'bike.kindKnobPower',
+  smart: 'bike.kindSmart',
+};
+const BIKE_RIDE: Record<BikeKind, MessageKey> = {
+  knob: 'bike.rideKnob',
+  knobPower: 'bike.rideKnobPower',
+  smart: 'bike.rideSmart',
+};
+
+/**
+ * Bike and devices: the bike first, in one card, changed only through the bike setup (so no
+ * contradictory mix of switches can be stored). Below it only the devices this bike can use: a
+ * plain knob bike gets the heart rate strap and never "Connect trainer". The rarely needed parts
+ * (the cadence tile, the Bluetooth log, the trainer test) are folded away.
+ */
 export function EquipmentSection() {
   const t = useT();
   const save = useSave();
   const { settings } = useSettings();
   // A connected trainer measures power, whatever the bike setting says.
   const devices = useDevicesState(useDeviceStore());
+  const store = useDeviceStore();
   const trainerConnected = devices.trainer.status === 'connected';
   const [wizard, setWizard] = useState(false);
+  const kind = bikeOf(settings);
+  const pairs = bikePairsTrainer(kind) || trainerConnected;
   // `?test=trainer` (the link beside the setup's devices) opens the trainer test at once.
   const [params, setParams] = useSearchParams();
   const [testOpen, setTestOpen] = useState(params.get('test') === 'trainer');
@@ -32,62 +52,70 @@ export function EquipmentSection() {
     }
   };
   const eq = settings.equipment;
-  const set = (patch: Partial<typeof eq>): void => void save({ equipment: { ...eq, ...patch } });
+  const cadenceLine =
+    kind === 'smart'
+      ? ''
+      : ` · ${t(eq.showsCadence ? 'bike.cadenceOnBike' : 'bike.cadenceNotOnBike')}`;
+  const canTest = devices.supported && pairs;
   return (
     <div className={styles.stack}>
       <p className={styles.lead}>{t('settings.equipment.intro')}</p>
+      <section className={styles.bikeCard} data-testid="bike-card" data-kind={kind}>
+        <h3 className={styles.subTitle}>{t('settings.equipment.bikeTitle')}</h3>
+        <p>
+          <span className={styles.bikeName}>{t(BIKE_NAME[kind])}</span>
+          {cadenceLine}
+        </p>
+        <p className={styles.note}>{t(BIKE_RIDE[kind])}</p>
+        <div>
+          <Button data-testid="bike-redo" onClick={() => setWizard(true)}>
+            {t('bike.settingsRedo')}
+          </Button>
+        </div>
+      </section>
       <section aria-labelledby="equipment-devices" data-testid="equipment-devices">
         <h3 id="equipment-devices" className={styles.subTitle}>
           {t('devices.title')}
         </h3>
-        <DevicesPanel variant="full" showTrainer showWatts={eq.showsWatts || trainerConnected} />
-        {/* Nothing to test in a browser without Bluetooth (the panel above says why). */}
-        {devices.supported && (
-          <div className={styles.field}>
-            <Button onClick={() => setTestOpen(true)} data-testid="trainer-test-open">
-              {t('devices.test.open')}
-            </Button>
-            <span className={styles.note}>{t('devices.test.openHint')}</span>
-          </div>
-        )}
-        {testOpen && devices.supported && <TrainerTest onClose={closeTest} />}
+        <DevicesPanel
+          variant="full"
+          showTrainer={pairs}
+          showWatts={eq.showsWatts || trainerConnected}
+          log={false}
+        />
+        {testOpen && canTest && <TrainerTest onClose={closeTest} />}
       </section>
-      <div className={styles.toggles}>
-        <Toggle
-          label={t('settings.equipment.showsWatts')}
-          checked={eq.showsWatts}
-          onChange={(showsWatts) => set({ showsWatts })}
-        />
-        <Toggle
-          label={t('settings.equipment.showsCadence')}
-          checked={eq.showsCadence}
-          onChange={(showsCadence) => set({ showsCadence })}
-        />
-        <Toggle
-          label={t('settings.equipment.hideRpmTile')}
-          checked={eq.hideRpmTile}
-          onChange={(hideRpmTile) => set({ hideRpmTile })}
-        />
-      </div>
-      <div className={styles.field}>
-        <span className={styles.fieldLabel}>{t('settings.equipment.ramps')}</span>
-        <Segmented<ResistanceMode>
-          label={t('settings.equipment.ramps')}
-          value={resolveResistanceMode(settings)}
-          options={[
-            { value: 'knob', label: t('settings.equipment.rampsKnob') },
-            { value: 'knobPower', label: t('settings.equipment.rampsKnobPower') },
-            { value: 'smart', label: t('settings.equipment.rampsSmart') },
-          ]}
-          onChange={(resistanceMode) => void save({ resistanceMode })}
-        />
-        <span className={styles.note}>{t('settings.equipment.rampsHint')}</span>
-      </div>
-      <div>
-        <Button data-testid="bike-redo" onClick={() => setWizard(true)}>
-          {t('bike.settingsRedo')}
-        </Button>
-      </div>
+      <details className={styles.setup} data-testid="equipment-more">
+        <summary>
+          <h3 className={styles.subTitle}>{t('settings.equipment.more')}</h3>
+        </summary>
+        <div className={styles.toggles}>
+          <Toggle
+            label={t('settings.equipment.hideRpmTile')}
+            checked={eq.hideRpmTile}
+            onChange={(hideRpmTile) => void save({ equipment: { ...eq, hideRpmTile } })}
+          />
+        </div>
+      </details>
+      {/* Nothing to diagnose in a browser without Bluetooth (the panel above says why). */}
+      {devices.supported && (
+        <details className={styles.setup} data-testid="equipment-diagnostics">
+          <summary>
+            <h3 className={styles.subTitle}>{t('settings.equipment.diagnostics')}</h3>
+          </summary>
+          <div className={styles.stack}>
+            {canTest && (
+              <div className={styles.field}>
+                <Button onClick={() => setTestOpen(true)} data-testid="trainer-test-open">
+                  {t('devices.test.open')}
+                </Button>
+                <span className={styles.note}>{t('devices.test.openHint')}</span>
+              </div>
+            )}
+            <BleLogExport log={store.log} />
+          </div>
+        </details>
+      )}
       {wizard && <BikeWizard onClose={() => setWizard(false)} />}
     </div>
   );

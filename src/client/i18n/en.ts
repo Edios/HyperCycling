@@ -80,7 +80,17 @@ export const en = {
     shortKnob: 'Manual knob',
     shortKnobPower: 'Knob + power meter',
     shortSmart: 'Smart trainer',
-    settingsRedo: 'Run the bike setup again',
+    settingsRedo: 'Change bike',
+    cadenceTitle: 'Does the bike’s display show cadence (RPM)?',
+    cadenceYes: 'Yes',
+    cadenceNo: 'No',
+    rideKnob: 'You ride on effort 1–10. On ramps the screen says “add resistance”.',
+    rideKnobPower:
+      'You ride on effort 1–10 with a target in watts. On ramps the screen says “add resistance”.',
+    rideSmart:
+      'The app sets the resistance (ERG). Connect the trainer before a ride or in Settings.',
+    cadenceOnBike: 'cadence on the display',
+    cadenceNotOnBike: 'no cadence on the display',
   },
   knobPrompt: {
     title: 'Your bike',
@@ -639,6 +649,7 @@ export const en = {
       noWatts: 'Bike without watts',
       noWattsBody: 'The plan goes by effort 1–10 and heart rate. No power measuring.',
       askWatts: 'My bike shows watts: ask about FTP',
+      bikeChange: 'Starting the plan changes Your bike to “{bike}” (Settings > Devices).',
     },
     reason: {
       test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {days}× a week, {minutes} min each.',
@@ -1051,15 +1062,10 @@ export const en = {
     equipment: {
       title: 'Bike and devices',
       intro: 'What your bike reports. The workout screen shows only what it can measure.',
-      showsWatts: 'Bike shows watts',
-      showsCadence: 'Bike shows cadence',
+      bikeTitle: 'Your bike',
       hideRpmTile: 'Hide the cadence tile',
-      ramps: 'Ramps',
-      rampsKnob: 'Manual knob',
-      rampsKnobPower: 'Knob + power meter',
-      rampsSmart: 'Smooth (smart trainer)',
-      rampsHint:
-        'A manual-knob bike rides a ramp as a few steady steps with an “add resistance” cue. Smooth keeps the continuous ramp, for a smart trainer.',
+      more: 'More',
+      diagnostics: 'Diagnostics',
       ftpTitle: 'My FTP',
       ftpValue: 'FTP (W)',
       ftpFor: 'Rider: {name}',
@@ -2203,6 +2209,7 @@ export const en = {
     },
     title: 'Bluetooth devices',
     intro: 'Connect a smart trainer and a heart rate strap. Their data stays on this device.',
+    introHr: 'Connect a heart rate strap. Its data stays on this device.',
     trainer: 'Smart trainer',
     hr: 'Heart rate strap',
     connectTrainer: 'Connect trainer',

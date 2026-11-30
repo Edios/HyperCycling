@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Settings } from '../../domain/settings';
@@ -32,31 +32,62 @@ afterEach(() => {
   db.settings = undefined;
 });
 
-describe('resistance mode setting', () => {
-  it('shows an old stored profile (no field) as Smooth and saves a new choice', async () => {
-    const old = { ...DEFAULT_SETTINGS };
+const renderSection = () =>
+  render(
+    <MemoryRouter>
+      <EquipmentSection />
+    </MemoryRouter>,
+  );
+
+describe('bike card (one source of truth)', () => {
+  it('an old stored profile (no mode) shows as a smart trainer, and a new bike saves every field', async () => {
+    const old = {
+      ...DEFAULT_SETTINGS,
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    };
     delete old.resistanceMode;
     db.settings = old;
     await loadSettings();
-    render(
-      <MemoryRouter>
-        <EquipmentSection />
-      </MemoryRouter>,
-    );
-    const group = screen.getByRole('radiogroup', { name: 'Ramps' });
-    expect(group).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Smooth/ })).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: /Manual knob/ }));
+    renderSection();
+    expect(screen.getByTestId('bike-card')).toHaveAttribute('data-kind', 'smart');
+    // No loose switches or "Ramps" left to contradict the bike.
+    expect(screen.queryByRole('radiogroup', { name: 'Ramps' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Bike shows watts' })).toBeNull();
+    fireEvent.click(screen.getByTestId('bike-redo'));
+    fireEvent.click(screen.getByTestId('bike-kind-knob'));
+    fireEvent.click(screen.getByTestId('bike-next'));
+    const details = screen.getByTestId('bike-details');
+    fireEvent.click(within(details).getByRole('radio', { name: 'No' }));
+    fireEvent.click(screen.getByTestId('bike-next'));
     await waitFor(() => expect(db.settings?.resistanceMode).toBe('knob'));
+    expect(db.settings?.equipment).toMatchObject({ showsWatts: false, showsCadence: false });
   });
 
-  it('a fresh profile starts on the manual knob', async () => {
+  it('a fresh profile is a plain knob bike: the strap only, never "Connect trainer"', async () => {
     await loadSettings();
-    render(
-      <MemoryRouter>
-        <EquipmentSection />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole('radio', { name: /Manual knob/ })).toBeChecked();
+    renderSection();
+    expect(screen.getByTestId('bike-card')).toHaveAttribute('data-kind', 'knob');
+    expect(screen.getByTestId('bike-card')).toHaveTextContent('Manual knob (no watts)');
+    expect(screen.queryByRole('button', { name: 'Connect trainer' })).toBeNull();
+    expect(screen.queryByTestId('trainer-test-open')).toBeNull();
+  });
+
+  it('a knob saved with watts reads as knob + power meter and offers the trainer row', async () => {
+    db.settings = {
+      ...DEFAULT_SETTINGS,
+      resistanceMode: 'knob',
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    };
+    await loadSettings();
+    renderSection();
+    expect(screen.getByTestId('bike-card')).toHaveAttribute('data-kind', 'knobPower');
+  });
+
+  it('the cadence tile switch is kept, folded under More', async () => {
+    await loadSettings();
+    renderSection();
+    const more = screen.getByTestId('equipment-more');
+    fireEvent.click(within(more).getByRole('switch', { name: 'Hide the cadence tile' }));
+    await waitFor(() => expect(db.settings?.equipment.hideRpmTile).toBe(true));
   });
 });

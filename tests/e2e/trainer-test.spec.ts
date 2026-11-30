@@ -62,6 +62,8 @@ test('the setup links to the test; the test reads, steps ERG and says "All good"
 test('without pedalling data the test says what to do', async ({ page }) => {
   test.setTimeout(150_000);
   await withFakeDevices(page, '#/settings?section=equipment');
+  // The trainer test is folded under Diagnostics.
+  await page.getByTestId('equipment-diagnostics').locator('summary').click();
   await page.getByTestId('trainer-test-open').click();
   const box = page.getByTestId('trainer-test');
   await box.getByRole('button', { name: 'Connect trainer' }).click();

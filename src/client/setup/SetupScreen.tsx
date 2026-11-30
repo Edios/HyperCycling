@@ -3,7 +3,7 @@ import { MIN_WIZARD_SEC } from '../../domain/soundtrack-wizard';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { newId } from '../../domain/ids';
-import { bikeKindOf, bikeShowsWatts, type BikeKind } from '../../domain/bike';
+import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
 import { resolveResistanceMode, type WorldSettingId } from '../../domain/settings';
 import { DEFAULT_PLAN_SETTINGS, type PlanSettings } from '../../domain/plan';
 import { playerSchema, type Player } from '../../domain/player';
@@ -188,9 +188,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   // A connected trainer IS the bike: smart, with watts. Nothing to ask about the bike then.
   const devices = useDevicesState(useDeviceStore());
   const trainerConnected = devices.trainer.status === 'connected';
-  const bikeKind: BikeKind = trainerConnected
-    ? 'smart'
-    : bikeKindOf(resolveResistanceMode(settings), settings.equipment);
+  const bikeKind: BikeKind = trainerConnected ? 'smart' : bikeOf(settings);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
   const phone = useMediaQuery(PHONE_QUERY);
@@ -829,7 +827,13 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               </p>
             )}
             <div className={styles.devices}>
-              <DevicesPanel variant="compact" showTrainer showWatts={showsWatts} testLink />
+              {/* Only the devices this bike can use: a plain knob bike is never offered a trainer. */}
+              <DevicesPanel
+                variant="compact"
+                showTrainer={bikePairsTrainer(bikeKind)}
+                showWatts={showsWatts}
+                testLink
+              />
             </div>
           </section>
 

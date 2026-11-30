@@ -28,14 +28,17 @@ test('Start without answering: rides with the defaults, the bike line is gone ne
   await expect(page.getByTestId('bike-line')).toBeHidden();
 });
 
-test('Manual knob: one screen, no FTP, nothing to calibrate (390px: no sideways scroll)', async ({
+test('Manual knob: asked about cadence, never FTP, nothing to calibrate (390px: no sideways scroll)', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSetup(page, info);
   await page.getByTestId('bike-open').click();
   await page.getByTestId('bike-kind-knob').click();
-  await expect(page.getByTestId('bike-wizard')).toContainText('Step 1 of 1');
+  await page.getByTestId('bike-next').click();
+  await expect(page.getByTestId('bike-wizard')).toContainText('Step 2 of 2');
+  await expect(page.getByTestId('bike-cadence')).toBeVisible();
+  await expect(page.getByTestId('bike-ftp')).toHaveCount(0);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
