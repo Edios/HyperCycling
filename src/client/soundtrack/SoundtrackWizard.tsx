@@ -30,7 +30,7 @@ import { ProfileChart } from '../ui/ProfileChart';
 import { Segmented } from '../ui/Segmented';
 import { OwnTracksPanel } from './OwnTracksPanel';
 import { useOwnTracks } from './own-tracks';
-import { PartCard } from './PartCard';
+import { effortRange, PartCard } from './PartCard';
 import { freshSeed, historyIds, loadSoundtrackHistory } from './history';
 import { loadSoundtrackPrefs, saveSoundtrackPrefs } from './prefs';
 import { confirmPlan, useSoundtrackSession } from './session';
@@ -91,6 +91,9 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
   const plannedFor = useRef('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const partsRef = useRef<HTMLDivElement>(null);
+  // The part of the ride pointed at (a song group hovered or focused, or its strip part tapped):
+  // lit on the chart so the rider sees which stretch of the ride those songs play in.
+  const [activePart, setActivePart] = useState<string | null>(null);
 
   const { chips, best } = useMemo(() => categoryChips(sections, catalog), [sections, catalog]);
   const summary = useMemo(() => (plan ? planSummary(plan) : undefined), [plan]);
@@ -227,6 +230,29 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
   const bestList = best.map((c) => t(`soundtrack.category.${c}`)).join(', ');
   const previewKeyBySection = (sectionId: string): string | null =>
     preview.now && preview.now.key.startsWith(`${sectionId}:`) ? preview.now.key : null;
+  const partTitle = (sectionId: string): string => {
+    const planned = plan?.sections.find((x) => x.sectionId === sectionId);
+    const section = sectionById.get(sectionId);
+    if (!planned || !section) return '';
+    return t('soundtrack.partTitle', {
+      role: t(`soundtrack.role.${planned.role}`),
+      range: effortRange(section),
+      time: formatClock(planned.durationSec),
+    });
+  };
+  /** A tap on a part under the chart: its song group comes into view and takes the focus. */
+  const jumpToPart = (sectionId: string): void => {
+    setActivePart(sectionId);
+    const card = partsRef.current?.querySelector<HTMLElement>(
+      `[data-section="${CSS.escape(sectionId)}"]`,
+    );
+    if (!card) return;
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView?.({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+    card.focus({ preventScroll: true });
+  };
+  // Every part of the ride gets a number, shown on its strip part and on its song group.
+  const partNo = new Map(plan?.sections.map((x, i) => [x.sectionId, i + 1]));
 
   let body: ReactNode;
   if (tooShort) {
@@ -321,6 +347,13 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
             return (
               <PartCard
                 key={planned.sectionId}
+                no={partNo.get(planned.sectionId) ?? 0}
+                active={activePart === planned.sectionId}
+                onActive={(on) =>
+                  setActivePart((cur) =>
+                    on ? planned.sectionId : cur === planned.sectionId ? null : cur,
+                  )
+                }
                 planned={planned}
                 section={section}
                 catalog={byId}
@@ -403,17 +436,74 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
           <p className={styles.workoutName}>{name}</p>
           <div className={styles.profile}>
             <ProfileChart segments={segments} height="100%" />
+            {step === 2 && plan && activePart !== null && (
+              <div className={styles.bands} aria-hidden="true" data-testid="soundtrack-band">
+                {plan.sections.map((s) => (
+                  <span
+                    key={s.sectionId}
+                    className={styles.band}
+                    data-on={s.sectionId === activePart}
+                    style={{ flexGrow: s.durationSec }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
           {step === 2 && plan && (
-            <nav className={styles.strip} aria-hidden="true">
-              {plan.sections.map((s) => (
-                <span
-                  key={s.sectionId}
-                  className={styles.stripPart}
-                  data-role={s.role}
-                  style={{ flexGrow: s.durationSec }}
-                />
-              ))}
+            <nav
+              className={styles.strip}
+              aria-label={t('soundtrack.partsNav')}
+              data-active={activePart !== null}
+            >
+              {plan.sections.map((s, i) => {
+                const style = { flexGrow: s.durationSec };
+                const bar = (
+                  <>
+                    <span className={styles.stripBar} />
+                    <span className={styles.stripNo}>{i + 1}</span>
+                  </>
+                );
+                // A part that keeps the workout's own music has no song group to jump to.
+                if (s.locked || !sectionById.has(s.sectionId)) {
+                  return (
+                    <span
+                      key={s.sectionId}
+                      className={styles.stripPart}
+                      data-role={s.role}
+                      aria-hidden="true"
+                      style={style}
+                    >
+                      {bar}
+                    </span>
+                  );
+                }
+                return (
+                  <button
+                    key={s.sectionId}
+                    type="button"
+                    className={styles.stripPart}
+                    data-role={s.role}
+                    data-on={s.sectionId === activePart}
+                    data-testid="soundtrack-strip-part"
+                    aria-label={t('soundtrack.partJump', {
+                      n: i + 1,
+                      title: partTitle(s.sectionId),
+                    })}
+                    style={style}
+                    onClick={() => jumpToPart(s.sectionId)}
+                    // Hover with a mouse only: a finger's tap leaves a pointer that a scroll moves away.
+                    onPointerEnter={(e) => {
+                      if (e.pointerType !== 'touch') setActivePart(s.sectionId);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType !== 'touch')
+                        setActivePart((cur) => (cur === s.sectionId ? null : cur));
+                    }}
+                  >
+                    {bar}
+                  </button>
+                );
+              })}
             </nav>
           )}
         </aside>

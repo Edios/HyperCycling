@@ -27,9 +27,9 @@ import { useSpotifyConnected } from '../music/spotify/useSpotify';
 import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
+  autoMatchMusic,
   drawNewOrder,
   forgetPlan,
-  replaySavedOrder,
   useSoundtrackSession,
 } from '../soundtrack/session';
 import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
@@ -38,6 +38,7 @@ import { formatClock } from '../training/format';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
 import { ProfileChart } from '../ui/ProfileChart';
 import { Modal } from '../ui/Modal';
@@ -219,10 +220,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   // The music matched in this visit ("Match music") goes on top; an Experience has its own.
   const soundtrack = useSoundtrackOverlay(scaledBase, chainOpts);
   const saveFailed = useSoundtrackSession((s) => s.saveFailed);
-  // The song order of this ride: the saved one again, or a new one drawn (kept after the ride).
-  const hasSaved = useSoundtrackSession((s) => s.saved[workout.id] !== undefined);
+  // "New order" draws other songs for this ride (kept after the ride only if the rider saves them).
+  const hasPlan = useSoundtrackSession((s) => s.plans[workout.id] !== undefined);
   const drawn = useSoundtrackSession((s) => s.drawn[workout.id] === true);
-  const orderCatalog = useSoundtrackCatalog(hasSaved);
+  const orderCatalog = useSoundtrackCatalog(hasPlan);
   const drawOrder = (): void => {
     if (orderCatalog.status === 'ready') drawNewOrder(scaledBase, orderCatalog.catalog);
   };
@@ -249,8 +250,27 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     () => flattenWorkout(scaled, settings.effortTable, resolveResistanceMode(settings)),
     [scaled, settings],
   );
-  const cueCount = effectiveMusicCues(scaled).length;
+  const cues = effectiveMusicCues(scaled);
+  const cueCount = cues.length;
   const hasCues = cueCount > 0;
+  // A Freestyle or plan ride long enough for "Match music": the music switch works without songs
+  // picked first, since switching it on matches them (review v3 V7).
+  const canMatch = !experience && totalDurationSec(scaledBase) >= MIN_WIZARD_SEC;
+  const [matching, setMatching] = useState(false);
+  const [matchFailed, setMatchFailed] = useState(false);
+  const turnMusic = (on: boolean): void => {
+    setMusic(on);
+    setMatchFailed(false);
+    const nothingToPlay = soundtrack.state === 'none' || soundtrack.state === 'stale';
+    if (!on || hasCues || !canMatch || matching || !nothingToPlay) return;
+    setMatching(true);
+    void autoMatchMusic(scaledBase).then((ok) => {
+      setMatching(false);
+      if (ok) return;
+      setMatchFailed(true);
+      setMusic(false);
+    });
+  };
   const text = localizedText(workout, lang);
   const hasPlayers = selected.length > 0;
   const layout = effectiveLayout(background, chosenHud, experience !== undefined);
@@ -340,11 +360,12 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
 
   const peak = peakEffort(segments);
-  const musicOn = music && hasCues;
+  const musicOn = music && (hasCues || matching);
+  const musicAvailable = hasCues || canMatch;
   const mode = experience ? 'world' : plan ? 'plan' : 'free';
   const sourceKey = (['youtube', 'spotify', 'auto'] as const).find((k) => k === musicSource);
   const layoutLabel = t(layoutLabelKey(layout));
-  const musicStatus = !hasCues
+  const musicStatus = !musicAvailable
     ? t('setup.musicStatusNone')
     : musicOn
       ? t('setup.musicStatusOn', { source: t(`setup.source.${sourceKey ?? 'youtube'}`) })
@@ -357,61 +378,77 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup`);
   };
 
+  // What this ride will play, in order (the songs a "Match music" plan or the workout brings).
+  const songs = cues.flatMap((c) => [c.track, ...(c.queue ?? [])]);
+  const soundtrackNote =
+    soundtrack.state === 'stale'
+      ? t(
+          soundtrack.staleReason === 'ownSongGone'
+            ? 'soundtrack.setup.staleOwnSong'
+            : 'soundtrack.setup.stale',
+        )
+      : soundtrack.state === 'loading'
+        ? t('soundtrack.setup.loading')
+        : soundtrack.state === 'error'
+          ? t('soundtrack.setup.error')
+          : soundtrack.state === 'none'
+            ? t('soundtrack.setup.none')
+            : undefined;
+
   const musicGroup = (
     <Group title={t('setup.group.music')} id="setup-music">
       <SettingRow>
         <Toggle
           label={t('setup.musicInRide')}
           checked={musicOn}
-          onChange={setMusic}
-          disabled={!hasCues}
+          onChange={turnMusic}
+          disabled={!musicAvailable}
         />
       </SettingRow>
-      {!experience && totalDurationSec(scaledBase) >= MIN_WIZARD_SEC && (
+      {canMatch && (
         <div
           className={styles.matchRow}
           data-testid="setup-soundtrack"
           data-state={soundtrack.state}
         >
-          <p className={styles.note}>
-            {soundtrack.state === 'ready'
-              ? t('soundtrack.setup.on', { songs: soundtrack.songs })
-              : soundtrack.state === 'stale'
-                ? t(
-                    soundtrack.staleReason === 'ownSongGone'
-                      ? 'soundtrack.setup.staleOwnSong'
-                      : 'soundtrack.setup.stale',
-                  )
-                : soundtrack.state === 'loading'
-                  ? t('soundtrack.setup.loading')
-                  : soundtrack.state === 'error'
-                    ? t('soundtrack.setup.error')
-                    : t('soundtrack.setup.none')}
-          </p>
-          {musicOn && hasSaved && (soundtrack.state === 'ready' || drawn) && (
-            <div className={styles.matchOrder} data-testid="setup-song-order">
-              <div className={styles.orderSeg}>
-                <Segmented
-                  label={t('soundtrack.setup.order')}
-                  value={drawn ? 'new' : 'last'}
-                  options={[
-                    { value: 'last', label: t('soundtrack.setup.orderLast') },
-                    {
-                      value: 'new',
-                      label: t('soundtrack.setup.orderNew'),
-                      disabled: orderCatalog.status !== 'ready',
-                    },
-                  ]}
-                  onChange={(v) => (v === 'new' ? drawOrder() : replaySavedOrder(workout.id))}
-                />
-              </div>
-              <p className={styles.note}>
-                {t(drawn ? 'soundtrack.setup.orderNewHelp' : 'soundtrack.setup.orderLastHelp')}
-              </p>
-              {drawn && (
-                <Button onClick={drawOrder} data-testid="setup-song-order-again">
-                  {t('soundtrack.setup.orderAgain')}
+          {matching ? (
+            <p className={styles.note} role="status" data-testid="setup-soundtrack-matching">
+              {t('soundtrack.setup.matching')}
+            </p>
+          ) : matchFailed ? (
+            <p className={styles.note} role="status" data-testid="setup-soundtrack-failed">
+              {t('soundtrack.setup.matchFailed')}
+            </p>
+          ) : (
+            soundtrackNote !== undefined && <p className={styles.note}>{soundtrackNote}</p>
+          )}
+          {soundtrack.state === 'ready' && songs.length > 0 && (
+            <div className={styles.songs}>
+              <Disclosure
+                title={t('soundtrack.setup.chosen', { songs: songs.length })}
+                testId="setup-songs"
+              >
+                <ol className={styles.songList} data-testid="setup-song-list">
+                  {songs.map((song, i) => (
+                    <li key={`${i}-${song.id}`}>
+                      <b>{song.title}</b>
+                      {song.artist ? <span> · {song.artist}</span> : null}
+                    </li>
+                  ))}
+                </ol>
+                <Button
+                  variant="text"
+                  className={styles.small}
+                  onClick={() => void forgetPlan(workout.id)}
+                  data-testid="setup-match-remove"
+                >
+                  {t('soundtrack.setup.remove')}
                 </Button>
+              </Disclosure>
+              {drawn && (
+                <p className={styles.note} data-testid="setup-song-order">
+                  {t('soundtrack.setup.orderNewHelp')}
+                </p>
               )}
             </div>
           )}
@@ -428,15 +465,21 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                   ? t('soundtrack.setup.rematch')
                   : t('soundtrack.setup.change')}
             </Button>
-            {soundtrack.state !== 'none' && (
-              <Button onClick={() => void forgetPlan(workout.id)} data-testid="setup-match-remove">
-                {t('soundtrack.setup.remove')}
+            {soundtrack.state === 'ready' && (
+              <Button
+                variant="text"
+                className={styles.small}
+                onClick={drawOrder}
+                disabled={orderCatalog.status !== 'ready'}
+                data-testid="setup-song-order-again"
+              >
+                {t('soundtrack.setup.orderNew')}
               </Button>
             )}
           </div>
         </div>
       )}
-      {!hasCues && (
+      {!musicAvailable && (
         <p className={styles.note} data-testid="music-hint">
           {t('setup.musicDisabled')}
         </p>
@@ -702,7 +745,9 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           </div>
           {!experience && (
             <p className={styles.music}>
-              {hasCues ? t('setup.musicSome', { n: cueCount }) : t('setup.musicNone')}
+              {hasCues
+                ? t('setup.musicSome', { n: songs.length })
+                : t(canMatch ? 'setup.musicNoneMatch' : 'setup.musicNone')}
             </p>
           )}
         </Card>
@@ -795,12 +840,16 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         music={{
           // The state in words: a greyed-out chip alone did not say whether music was off or missing.
           label: t(
-            !hasCues ? 'setup.musicChipNone' : musicOn ? 'setup.musicChipOn' : 'setup.musicChipOff',
+            !musicAvailable
+              ? 'setup.musicChipNone'
+              : musicOn
+                ? 'setup.musicChipOn'
+                : 'setup.musicChipOff',
           ),
           icon: musicOn ? 'volume' : 'mute',
           pressed: musicOn,
-          disabled: !hasCues,
-          onClick: () => setMusic(!musicOn),
+          disabled: !musicAvailable,
+          onClick: () => turnMusic(!musicOn),
           testId: 'bar-music',
         }}
         layout={{

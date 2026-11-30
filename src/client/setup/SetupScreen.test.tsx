@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAN_SETTINGS, type PlanProgress, type PlanSettings } from '../../domain/plan';
@@ -182,10 +182,29 @@ describe('SetupScreen', () => {
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeEnabled();
   });
 
-  it('shows the reason under a disabled Music toggle', async () => {
-    renderSetup(`/setup/${scalable.id}`);
+  it('shows the reason under a disabled Music toggle (a ride too short to match music)', async () => {
+    db.workouts = [
+      {
+        ...scalable,
+        id: 'user-short',
+        source: { kind: 'user' },
+        scaling: undefined,
+        songs: undefined,
+        blocks: [{ kind: 'steady', id: 'b1', durationSec: 120, intensity: { effort: 3 } }],
+      } as (typeof builtinWorkouts)[number],
+    ];
+    renderSetup('/setup/user-short');
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByTestId('music-hint')).toHaveTextContent(/no pinned tracks/i);
+    expect(screen.getByRole('switch', { name: 'Music in this ride' })).toBeDisabled();
+    db.workouts = undefined;
+  });
+
+  it('keeps the Music toggle on offer for a long ride without songs', async () => {
+    renderSetup(`/setup/${scalable.id}`);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByTestId('music-hint')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Music in this ride' })).toBeEnabled();
   });
 
   it('says the choices are for this ride only', async () => {
@@ -308,18 +327,13 @@ describe('SetupScreen', () => {
     });
   });
 
-  it('music is disabled when the workout has no cues, enabled when it has', async () => {
-    renderSetup(`/setup/${scalable.id}`);
-    expect(await screen.findByRole('switch', { name: 'Music in this ride' })).toBeDisabled();
+  it('music with pinned songs: the switch turns it on for the ride', async () => {
     if (!withCues) return;
     renderSetup(`/setup/${withCues.id}`);
-    await waitFor(() =>
-      expect(screen.getAllByRole('switch', { name: 'Music in this ride' })).toHaveLength(2),
-    );
-    const second = screen.getAllByRole('switch', { name: 'Music in this ride' })[1]!;
-    expect(second).toBeEnabled();
-    fireEvent.click(second);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[1]!);
+    const sw = await screen.findByRole('switch', { name: 'Music in this ride' });
+    expect(sw).toBeEnabled();
+    fireEvent.click(sw);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });

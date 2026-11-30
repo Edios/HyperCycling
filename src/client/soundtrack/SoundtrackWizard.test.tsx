@@ -244,6 +244,34 @@ describe('step 2: the songs', () => {
     expect(within(first).getByTestId('soundtrack-replace')).toBeInTheDocument();
   });
 
+  it('numbers each song group like its part under the chart, and lights the part on the chart', async () => {
+    await toStep2();
+    const parts = screen.getAllByTestId('soundtrack-part');
+    const strip = screen.getByRole('navigation', { name: 'Parts of the ride on the chart' });
+    const stripParts = within(strip).getAllByTestId('soundtrack-strip-part');
+    expect(stripParts).toHaveLength(parts.length);
+    // The same number on the group and on its part, in the same order.
+    parts.forEach((part, i) => {
+      const title = within(part).getByRole('heading', { level: 3 }).textContent ?? '';
+      expect(stripParts[i]).toHaveAccessibleName(`Part ${i + 1}: ${title}`);
+      expect(part.querySelector('header')).toHaveTextContent(new RegExp(`^${i + 1}`));
+      expect(part.getAttribute('data-role')).toBe(stripParts[i]!.getAttribute('data-role'));
+    });
+    expect(screen.queryByTestId('soundtrack-band')).not.toBeInTheDocument();
+    // Pointing at a group lights its stretch of the ride on the chart.
+    fireEvent.pointerEnter(parts[1]!, { pointerType: 'mouse' });
+    expect(parts[1]).toHaveAttribute('data-active', 'true');
+    expect(stripParts[1]).toHaveAttribute('data-on', 'true');
+    const band = screen.getByTestId('soundtrack-band');
+    expect(band.querySelectorAll('[data-on="true"]')).toHaveLength(1);
+    fireEvent.pointerLeave(parts[1]!, { pointerType: 'mouse' });
+    expect(screen.queryByTestId('soundtrack-band')).not.toBeInTheDocument();
+    // A tap on a part under the chart brings its group into view and focus.
+    fireEvent.click(stripParts[2]!);
+    expect(parts[2]).toHaveFocus();
+    expect(parts[2]).toHaveAttribute('data-active', 'true');
+  });
+
   it('says what each stretch wants from the music: steady or intervals, and the energy', async () => {
     await toStep2('tabata-20-10');
     const music = screen

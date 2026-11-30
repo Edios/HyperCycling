@@ -148,7 +148,7 @@ test.describe('Match music', () => {
     await page.getByRole('button', { name: 'To the ride' }).click();
     await expect(page.getByTestId('setup-screen')).toBeVisible();
     await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
-    await expect(page.getByTestId('setup-soundtrack')).toContainText('Matched:');
+    await expect(page.getByTestId('setup-soundtrack')).toContainText('Chosen songs (');
     expect(errors).toEqual([]);
   });
 

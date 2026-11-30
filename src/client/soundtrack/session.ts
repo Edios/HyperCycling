@@ -2,10 +2,14 @@ import { create } from 'zustand';
 import type { CatalogTrack } from '../../domain/soundtrack-catalog';
 import type { SoundtrackPlan } from '../../domain/soundtrack-plan';
 import { planRecord } from '../../domain/soundtrack-store';
-import { NO_CHOICES, shufflePlan } from '../../domain/soundtrack-wizard';
+import { withOwnTracks } from '../../domain/soundtrack-own';
+import { makePlan, NO_CHOICES, planSummary, shufflePlan } from '../../domain/soundtrack-wizard';
 import type { Workout } from '../../domain/workout';
 import { getRepositories } from '../data/repositories';
-import { historyIds, loadSoundtrackHistory, recordSoundtrackRide } from './history';
+import { loadSoundtrackCatalog } from '../data/soundtrack-catalog';
+import { freshSeed, historyIds, loadSoundtrackHistory, recordSoundtrackRide } from './history';
+import { loadOwnTracks, useOwnTracks } from './own-tracks';
+import { loadSoundtrackPrefs } from './prefs';
 
 /**
  * The music matched for a workout, by workout id: what the screens read. The confirmed plan is
@@ -156,6 +160,31 @@ export function drawNewOrder(workout: Workout, catalog: readonly CatalogTrack[])
     drawn: { ...s.drawn, [workout.id]: true },
   }));
   return true;
+}
+
+/**
+ * "Music in this ride" switched on for a ride without songs: the songs are matched as the wizard
+ * would with the rider's last choices of music and a fresh seed, and kept like a plan confirmed in
+ * the wizard (the ride setup then lists them, and "New order" draws again). False when the catalog
+ * could not be read or no song fits; the ride then stays without music.
+ */
+export async function autoMatchMusic(
+  workout: Workout,
+  prefs = { ...loadSoundtrackPrefs(), seed: freshSeed() },
+): Promise<boolean> {
+  try {
+    const [catalog] = await Promise.all([loadSoundtrackCatalog(), loadOwnTracks()]);
+    const all = withOwnTracks(catalog, useOwnTracks.getState().tracks);
+    const history = historyIds(loadSoundtrackHistory());
+    const plan = makePlan(workout, all, prefs, NO_CHOICES, undefined, undefined, history);
+    if (planSummary(plan).songs === 0) return false;
+    // A failed write still leaves the plan for this ride (the setup says it was not saved).
+    await confirmPlan(plan);
+    return true;
+  } catch (err) {
+    console.warn('Matching music for the ride failed', err);
+    return false;
+  }
 }
 
 /** "Play the last order again": the saved plan of the workout replaces a drawn one. */

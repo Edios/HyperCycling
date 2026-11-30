@@ -24,6 +24,12 @@ export function effortRange(s: MusicSection): string {
 }
 
 export interface PartCardProps {
+  /** The part's number, the same as on its strip part under the chart. */
+  no: number;
+  /** Lit: the part is pointed at (its stretch of the ride is lit on the chart). */
+  active: boolean;
+  /** Hovered or focused (true), or left (false). */
+  onActive(on: boolean): void;
   planned: PlannedSection;
   section: MusicSection;
   catalog: ReadonlyMap<string, CatalogTrack>;
@@ -38,6 +44,9 @@ export interface PartCardProps {
 
 /** One stretch of the ride with its songs: title, lock, the songs and what to know about them. */
 export function PartCard({
+  no,
+  active,
+  onActive,
   planned,
   section,
   catalog,
@@ -82,10 +91,25 @@ export function PartCard({
       data-testid="soundtrack-part"
       data-section={planned.sectionId}
       data-role={planned.role}
+      data-active={active}
       tabIndex={-1}
       aria-labelledby={headId}
+      // Hover with a mouse only (a tap focuses a button inside, which lights the part too).
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'touch') onActive(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'touch') onActive(false);
+      }}
+      onFocus={() => onActive(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onActive(false);
+      }}
     >
       <header className={styles.partHead}>
+        <span className={styles.partNo} data-role={planned.role} aria-hidden="true">
+          {no}
+        </span>
         <h3 id={headId} className={styles.partTitle}>
           {title}
         </h3>

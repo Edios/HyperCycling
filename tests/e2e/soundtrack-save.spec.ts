@@ -43,18 +43,49 @@ test('the matched music is saved on the device: it is there after a reload, unti
   await page.getByRole('button', { name: 'To the ride' }).click();
   const row = page.getByTestId('setup-soundtrack');
   await expect(row).toHaveAttribute('data-state', 'ready');
-  const text = await row.textContent();
+  const chosen = (await row.getByRole('button', { name: /^Chosen songs/ }).textContent()) ?? '';
+  expect(chosen).toMatch(/Chosen songs \(\d+\)/);
   // A reload forgets the page, not the device: the songs are found again.
   await page.reload();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
-  expect(await page.getByTestId('setup-soundtrack').textContent()).toContain(
-    text?.match(/Matched: \d+ songs\./)?.[0] ?? 'Matched',
-  );
+  await expect(
+    page.getByTestId('setup-soundtrack').getByRole('button', { name: /^Chosen songs/ }),
+  ).toHaveText(chosen);
   await expect(page.getByRole('switch', { name: 'Music in this ride' })).toBeEnabled();
-  // Removing deletes the saved plan too.
+  // Removing (under the opened list of songs) deletes the saved plan too.
+  await page.getByRole('button', { name: /^Chosen songs/ }).click();
   await page.getByTestId('setup-match-remove').click();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
   await page.reload();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
+});
+
+test('"Music in this ride" switched on without songs matches them, lists them and keeps them', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./#/setup/music-climbs');
+  const row = page.getByTestId('setup-soundtrack');
+  await expect(row).toHaveAttribute('data-state', 'none');
+  const musicSwitch = page.getByRole('switch', { name: 'Music in this ride' });
+  await expect(musicSwitch).toBeEnabled();
+  await musicSwitch.check();
+  await expect(row).toHaveAttribute('data-state', 'ready');
+  await expect(musicSwitch).toBeChecked();
+  const chosen = row.getByRole('button', { name: /^Chosen songs \(\d+\)$/ });
+  await expect(chosen).toHaveAttribute('aria-expanded', 'false');
+  await chosen.click();
+  const count = Number(/\((\d+)\)/.exec((await chosen.textContent()) ?? '')?.[1]);
+  expect(count).toBeGreaterThan(0);
+  await expect(page.getByTestId('setup-song-list').getByRole('listitem')).toHaveCount(count);
+  // Kept on the device like a plan from "Match music".
+  await page.reload();
+  await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
+  // Leave the worker's database as found (the local project shares it between tests).
+  await page.getByRole('button', { name: /^Chosen songs/ }).click();
+  await page.getByTestId('setup-match-remove').click();
+  await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
+  expect(errors).toEqual([]);
 });

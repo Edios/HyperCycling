@@ -90,7 +90,7 @@ describe('the ride setup with matched music', () => {
     renderSetup();
     const row = await screen.findByTestId('setup-soundtrack');
     expect(row).toHaveAttribute('data-state', 'none');
-    expect(row).toHaveTextContent('Match songs to this ride.');
+    expect(row).toHaveTextContent('Switch the music on and we match songs to this ride');
     expect(within(row).queryByTestId('setup-match-remove')).not.toBeInTheDocument();
     fireEvent.click(within(row).getByTestId('setup-match-music'));
     expect(await screen.findByTestId('where')).toHaveTextContent(
@@ -106,7 +106,9 @@ describe('the ride setup with matched music', () => {
     const row = await screen.findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
     const songs = plan.sections.reduce((n, s) => n + s.picks.length, 0);
-    expect(row).toHaveTextContent(`Matched: ${songs} songs.`);
+    expect(
+      within(row).getByRole('button', { name: `Chosen songs (${songs})` }),
+    ).toBeInTheDocument();
     expect(within(row).getByTestId('setup-match-music')).toHaveTextContent('Change');
     expect(screen.getByRole('switch', { name: 'Music in this ride' })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -128,14 +130,55 @@ describe('the ride setup with matched music', () => {
     const row = await screen.findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
     const songs = plan.sections.reduce((n, s) => n + s.picks.length, 0);
-    expect(row).toHaveTextContent(`Matched: ${songs} songs.`);
+    expect(
+      within(row).getByRole('button', { name: `Chosen songs (${songs})` }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     const cues = effectiveMusicCues(useSessionStore.getState().runtime!.workout);
     expect(cues.length).toBe(plan.sections.length);
   });
 
-  it('plays the saved order again, or draws a new one for this ride only', async () => {
+  it('switching the music on without songs matches them and lists them', async () => {
+    renderSetup();
+    const row = await screen.findByTestId('setup-soundtrack');
+    expect(row).toHaveAttribute('data-state', 'none');
+    const sw = screen.getByRole('switch', { name: 'Music in this ride' });
+    expect(sw).toBeEnabled();
+    expect(sw).not.toBeChecked();
+    fireEvent.click(sw);
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    expect(sw).toBeChecked();
+    const plan = useSoundtrackSession.getState().plans[workout.id]!;
+    const songs = plan.sections.reduce((n, x) => n + x.picks.length, 0);
+    expect(songs).toBeGreaterThan(0);
+    // Kept like a plan confirmed in the wizard.
+    await waitFor(() => expect(db.saved.has(workout.id)).toBe(true));
+    // "Chosen songs (n)": the list opens on demand.
+    const chosen = within(row).getByRole('button', { name: `Chosen songs (${songs})` });
+    expect(chosen).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(chosen);
+    expect(chosen).toHaveAttribute('aria-expanded', 'true');
+    expect(within(screen.getByTestId('setup-song-list')).getAllByRole('listitem')).toHaveLength(
+      songs,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByTestId('where');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('the Music chip of the bar matches songs too', async () => {
+    localStorage.removeItem('hypercycling.setup.advanced');
+    renderSetup();
+    const chip = await screen.findByTestId('bar-music');
+    expect(chip).toBeEnabled();
+    expect(chip).toHaveTextContent('Music: off');
+    fireEvent.click(chip);
+    await waitFor(() => expect(useSoundtrackSession.getState().plans[workout.id]).toBeDefined());
+    await waitFor(() => expect(chip).toHaveTextContent('Music: on'));
+  });
+
+  it('"New order" draws other songs for this ride only; the saved plan stays', async () => {
     const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 4 });
     const record = planRecord(plan, new Date('2026-11-23T09:00:00.000Z'));
     db.saved.set(workout.id, record);
@@ -143,52 +186,23 @@ describe('the ride setup with matched music', () => {
     const row = await screen.findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
     musicOnInThisRide();
-    const order = within(row).getByRole('radiogroup', { name: 'Song order' });
-    expect(within(order).getByRole('radio', { name: 'Last order' })).toBeChecked();
-    expect(row).toHaveTextContent('The saved order of songs plays again.');
+    expect(within(row).queryByTestId('setup-song-order')).not.toBeInTheDocument();
     const ids = () =>
       useSoundtrackSession
         .getState()
         .plans[workout.id]!.sections.flatMap((x) => x.picks.map((p) => p.ref.id));
     const savedIds = ids();
-
-    fireEvent.click(within(order).getByRole('radio', { name: 'New order' }));
+    const again = within(row).getByRole('button', { name: 'New order' });
+    await waitFor(() => expect(again).toBeEnabled());
+    fireEvent.click(again);
     await waitFor(() => expect(ids()).not.toEqual(savedIds));
-    expect(row).toHaveTextContent(
-      'A new order of songs for this ride. You can save it after the ride.',
+    expect(within(row).getByTestId('setup-song-order')).toHaveTextContent(
+      'Newly drawn songs for this ride. You can save them after the ride.',
     );
     expect(db.saved.get(workout.id)).toBe(record);
     const firstDraw = ids();
-    fireEvent.click(within(row).getByRole('button', { name: 'Draw another' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'New order' }));
     await waitFor(() => expect(ids()).not.toEqual(firstDraw));
-
-    fireEvent.click(within(order).getByRole('radio', { name: 'Last order' }));
-    await waitFor(() => expect(ids()).toEqual(savedIds));
-    expect(within(row).queryByRole('button', { name: 'Draw another' })).not.toBeInTheDocument();
-  });
-
-  it('offers no song order choice while the music of this ride is off', async () => {
-    const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 4 });
-    db.saved.set(workout.id, planRecord(plan, new Date('2026-11-23T09:00:00.000Z')));
-    renderSetup();
-    const row = await screen.findByTestId('setup-soundtrack');
-    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
-    musicOnInThisRide();
-    expect(within(row).getByRole('radiogroup', { name: 'Song order' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('switch', { name: 'Music in this ride' }));
-    await waitFor(() =>
-      expect(within(row).queryByRole('radiogroup', { name: 'Song order' })).not.toBeInTheDocument(),
-    );
-  });
-
-  it('offers no song order choice for music not saved on this device', async () => {
-    useSoundtrackSession
-      .getState()
-      .setPlan(workout.id, planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS }));
-    renderSetup();
-    const row = await screen.findByTestId('setup-soundtrack');
-    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
-    expect(within(row).queryByRole('radiogroup', { name: 'Song order' })).not.toBeInTheDocument();
   });
 
   it('removing the matched music removes the saved plan too, for good', async () => {

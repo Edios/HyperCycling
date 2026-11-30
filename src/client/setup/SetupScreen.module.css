@@ -262,32 +262,32 @@
   margin: 0;
 }
 
-/* The song order of a saved match: the last one again, or a new one for this ride. */
-.matchOrder {
+/* "Chosen songs (8)": the songs of this ride, listed when opened. */
+.songs {
   flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
+  min-width: 0;
 }
 
-.matchOrder > button {
-  height: auto;
-  min-height: max(44px, 2.75rem);
-  padding: 0 1rem;
+.songList {
+  margin: 0.25rem 0 0.25rem;
+  padding-left: 1.75rem;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--mut);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-/* The choice keeps its words on one line (a phone held sideways squeezed it to 64 px). */
-.orderSeg {
-  flex: none;
-}
-
-.orderSeg label {
-  white-space: nowrap;
+.songList b {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 .matchActions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
@@ -296,6 +296,14 @@
   min-height: max(44px, 2.75rem);
   font-size: 1.0625rem;
   padding: 0 1rem;
+}
+
+/* The quiet actions: "New order" (draw again) and "Remove", smaller than "Change". */
+.matchActions > .small,
+.small {
+  min-height: max(44px, 2.75rem);
+  padding: 0 0.625rem;
+  font-size: 0.9375rem;
 }
 
 .addForm {
