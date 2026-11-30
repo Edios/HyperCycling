@@ -223,6 +223,10 @@ describe('quick settings', () => {
   });
 
   it('offers every layout on every background; Show riders is a switch', async () => {
+    stored = {
+      ...DEFAULT_SETTINGS,
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    }; // the riders panel needs watts (A2)
     load({}, true);
     await renderScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));

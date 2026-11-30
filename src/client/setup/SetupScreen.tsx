@@ -278,8 +278,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
   const layout = effectiveLayout(background, chosenHud, experience !== undefined);
-  const ridersOk = ridersAvailable(layout, hasPlayers);
-  const ridersHint = ridersHintKey(layout, hasPlayers);
+  // No watts on the bike: the riders panel would only list names (audit A2).
+  const ridersOk = ridersAvailable(layout, hasPlayers) && showsWatts;
+  const ridersHint =
+    hasPlayers && !showsWatts ? 'setup.ridersHint.noWatts' : ridersHintKey(layout, hasPlayers);
 
   const setAdvanced = (open: boolean): void => {
     setAdvancedOpen(open);

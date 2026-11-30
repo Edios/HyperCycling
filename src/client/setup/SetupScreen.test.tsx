@@ -253,6 +253,7 @@ describe('SetupScreen', () => {
     db.settings = {
       ...DEFAULT_SETTINGS,
       coach: false,
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
       lastSession: { background: 'basic', hud: 'players', playerIds: ['p2', 'gone'], music: false },
     };
     renderSetup(`/setup/${scalable.id}`);
@@ -443,6 +444,16 @@ describe('SetupScreen', () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+
+  it('without watts on the bike the riders panel is off, and says why (A2)', async () => {
+    db.settings = { ...DEFAULT_SETTINGS };
+    renderSetup(`/setup/${scalable.id}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Mirek/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ania/ }));
+    const riders = screen.getByRole('switch', { name: 'Show riders' });
+    expect(riders).toBeDisabled();
+    expect(screen.getByTestId('layout-hint')).toHaveTextContent('Without watts on the bike');
   });
 
   it('an unknown workout goes back home', async () => {

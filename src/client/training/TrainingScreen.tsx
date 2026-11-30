@@ -727,12 +727,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   // A phone or a smart trainer is a solo ride (review v3): never a group panel there.
   const solo = soloReason(phone, trainerHud !== undefined);
-  const playersOn = showPlayers && hasPlayers && supportsRiders(kind) && !solo;
+  // Without watts on the bikes the riders panel would show bare names with nothing to read
+  // (the effort target is the same for everyone and already in the ring): no panel (audit A2).
+  const playersOn = showPlayers && hasPlayers && supportsRiders(kind) && !solo && showsWatts;
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
   // HUD v3 shows the riders zone only in a group ride (two riders or more).
   const soloTiles = runtime.players.length === 1;
-  const ridersAvailable = hasPlayers && !soloTiles && !solo;
+  const ridersAvailable = hasPlayers && !soloTiles && !solo && showsWatts;
 
   const togglePlayers = useCallback(() => {
     if (!ridersAvailable) return;
@@ -1168,7 +1170,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               ? SOLO_HINT[solo]
               : soloTiles
                 ? 'setup.ridersHint.solo'
-                : ridersHintKey(kind, hasPlayers)
+                : hasPlayers && !showsWatts
+                  ? 'setup.ridersHint.noWatts'
+                  : ridersHintKey(kind, hasPlayers)
           }
           onRiders={(on) => {
             if (on !== playersOn) togglePlayers();

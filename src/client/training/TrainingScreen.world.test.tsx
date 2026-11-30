@@ -154,6 +154,10 @@ describe('overlay layouts', () => {
   });
 
   it('shows the group (two riders) in Cockpit and G toggles it', async () => {
+    stored = {
+      ...DEFAULT_SETTINGS,
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    }; // the riders panel needs watts (A2)
     load('cockpit', true);
     await renderScreen();
     expect(screen.getByTestId('players-list')).toHaveTextContent('Mirek');
@@ -190,6 +194,10 @@ describe('overlay layouts', () => {
   });
 
   it('H keeps the group in every layout', async () => {
+    stored = {
+      ...DEFAULT_SETTINGS,
+      equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    }; // the riders panel needs watts (A2)
     load('cockpit', true);
     await renderScreen();
     key('KeyH');
