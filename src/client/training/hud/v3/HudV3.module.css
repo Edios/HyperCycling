@@ -557,6 +557,11 @@
   min-height: 0;
 }
 
+/* In an own-layout cell (R15) the ring fits the cell it was given, however small. */
+.cell .ringBox > div {
+  --cr: min(calc(var(--hu) * var(--crs, 9) * var(--k)), 40cqh, 70cqw);
+}
+
 /* Portrait: the ring shares the metrics row, which stays a slim row under the effort ring. */
 .L-portrait .zRing {
   --crs: 7;

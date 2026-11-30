@@ -8,6 +8,14 @@
   display: grid;
   place-items: center;
   color: var(--ic-cadence, #35d07f);
+  container: cring / size;
+}
+
+/* A small ring (a tight own-layout cell) keeps only the number. */
+@container cring (max-width: 72px) {
+  .mid small {
+    display: none;
+  }
 }
 
 .svg {
