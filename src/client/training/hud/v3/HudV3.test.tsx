@@ -113,11 +113,12 @@ describe('HudV3 zones', () => {
     expect(screen.getByTestId('block-timer-value')).toHaveTextContent('0:30');
   });
 
-  it('next block: effort, rpm, length, position and when', () => {
+  it('next section: effort, rpm, length and position, without "in 0:30" (review v3)', () => {
     renderHud();
     const next = screen.getByTestId('next-block');
     expect(next).toHaveAttribute('data-effort', '8');
-    expect(next).toHaveTextContent('in 0:30');
+    expect(next).toHaveTextContent('Next section');
+    expect(next).not.toHaveTextContent('in 0:30');
     expect(next).toHaveTextContent('70');
     expect(screen.getByTestId('next-duration')).toHaveTextContent('1:00');
     expect(next).toHaveTextContent('Standing');
@@ -229,6 +230,9 @@ describe('HudV3 training data', () => {
     const cells = screen.getByTestId('hr-bar').querySelectorAll('i');
     expect(cells).toHaveLength(5);
     expect(cells[2]).toHaveAttribute('data-lit', 'true');
+    // Only the current zone carries its colour; the others are plain track (review v3).
+    expect(cells[2]?.getAttribute('style')).toContain('background');
+    for (const i of [0, 1, 3, 4]) expect(cells[i]).not.toHaveAttribute('style');
   });
 
   it('a silent sensor says so in the data zone', () => {

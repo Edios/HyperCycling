@@ -295,6 +295,16 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
         }
         const tag = `${vp.width}x${vp.height} ${layout} riders=${ridersOn}`;
         const { panels, riders } = await readPanels(page);
+        // The next block's length is whole inside its panel (review v3: 667x375, 568x320).
+        const cut = await page.evaluate(() => {
+          const len = document.querySelector('[data-testid="next-duration"]');
+          const panel = document.querySelector('[data-testid="next-block"]');
+          if (!len || !panel) return 0;
+          const a = len.getBoundingClientRect();
+          const b = panel.getBoundingClientRect();
+          return Math.max(b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom);
+        });
+        if (cut > 2) problems.push(`${tag}: next-duration ${Math.round(cut)} px out of its panel`);
         for (let i = 0; i < panels.length; i += 1) {
           const a = panels[i]!;
           if (a.x < -1 || a.y < -1 || a.x + a.w > vp.width + 1 || a.y + a.h > vp.height + 1) {

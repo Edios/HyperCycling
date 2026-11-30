@@ -121,9 +121,7 @@ export function HudV3({
         {heart}
       </div>
     ) : null;
-  const next = shown.next ? (
-    <NextZone {...(view.next ? { next: view.next } : {})} inSec={view.remainingSec} />
-  ) : null;
+  const next = shown.next ? <NextZone {...(view.next ? { next: view.next } : {})} /> : null;
   const time = (
     <TimeZone
       view={view}

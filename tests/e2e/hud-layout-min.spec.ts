@@ -1,3 +1,4 @@
+import { HUD_LAYOUT_EDITOR } from '../../src/client/training/hud/editor/flag';
 import { expect, test } from './fixtures';
 import { cellFits, cutBy, packAtMinimum, storeWith } from './hud-fit';
 
@@ -9,6 +10,7 @@ import { cellFits, cutBy, packAtMinimum, storeWith } from './hud-fit';
 test.beforeEach(({ browserName }, info) => {
   void browserName; // Playwright needs a destructured fixture argument
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  test.skip(!HUD_LAYOUT_EDITOR, 'own HUD layouts are off for now (review v3)');
 });
 
 for (const [device, viewport] of [

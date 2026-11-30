@@ -13,6 +13,7 @@ import { useSave } from './save';
 import { Button } from '../ui/Button';
 import { useMediaQuery } from '../training/useMediaQuery';
 import { OwnLayoutPick } from '../training/hud/editor/OwnLayoutPick';
+import { HUD_LAYOUT_EDITOR } from '../training/hud/editor/flag';
 import {
   deviceClassOf,
   loadHudLayouts,
@@ -177,24 +178,29 @@ export function TrainingSection() {
             }
           />
         </div>
-        <div className={styles.field} data-testid="settings-hud-own">
-          <span className={styles.fieldLabel}>{t('hudEditor.use')}</span>
-          {hudDevice ? (
-            <>
-              {hudLayouts[hudDevice].slots.some((x) => x !== null) && (
-                <OwnLayoutPick layouts={hudLayouts[hudDevice]} onChange={pickOwn} />
-              )}
-              <span className={styles.note}>{t('hudEditor.openHint')}</span>
-              <div>
-                <Button onClick={() => void navigate('/hud-editor')} data-testid="hud-editor-open">
-                  {t('hudEditor.open')}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <span className={styles.note}>{t('hudEditor.openPortrait')}</span>
-          )}
-        </div>
+        {HUD_LAYOUT_EDITOR && (
+          <div className={styles.field} data-testid="settings-hud-own">
+            <span className={styles.fieldLabel}>{t('hudEditor.use')}</span>
+            {hudDevice ? (
+              <>
+                {hudLayouts[hudDevice].slots.some((x) => x !== null) && (
+                  <OwnLayoutPick layouts={hudLayouts[hudDevice]} onChange={pickOwn} />
+                )}
+                <span className={styles.note}>{t('hudEditor.openHint')}</span>
+                <div>
+                  <Button
+                    onClick={() => void navigate('/hud-editor')}
+                    data-testid="hud-editor-open"
+                  >
+                    {t('hudEditor.open')}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <span className={styles.note}>{t('hudEditor.openPortrait')}</span>
+            )}
+          </div>
+        )}
         <div className={styles.field}>
           <Toggle
             label={t('hudFocus.label')}

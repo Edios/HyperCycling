@@ -237,8 +237,8 @@ export function hasCadence(rpm: number | undefined, shown: boolean, live?: LiveM
 }
 
 /**
- * Zone 1, cadence: the chainring icon in the zone colour (amber / red when the legs are off the
- * target), the live rpm and the same range bar as the power. Without a sensor: the plan's target.
+ * Zone 1, cadence: the green chainring icon, the live rpm and the same range bar as the power
+ * (where the legs are against the target). Without a sensor: the plan's target.
  */
 export function CadenceZone({ rpm, isTarget, live, k = 1 }: CadenceZoneProps) {
   const t = useT();
@@ -303,7 +303,7 @@ const HR_COLORS: Record<number, string> = {
   5: '#ff4d4d',
 };
 
-/** Zone 1, heart rate (with a strap only): the heart in the zone's colour and the five zones. */
+/** Zone 1, heart rate (with a strap only): the red heart and the five zones, the current one lit. */
 export function HeartZone({ hr, k = 1 }: { hr: NonNullable<LiveMeasures['hr']>; k?: number }) {
   const t = useT();
   const { bpm, zone, noContact } = hr;
@@ -329,7 +329,12 @@ export function HeartZone({ hr, k = 1 }: { hr: NonNullable<LiveMeasures['hr']>; 
       </div>
       <div className={styles.hrz} aria-hidden="true" data-testid="hr-bar">
         {hrZoneCells(zone).map((c) => (
-          <i key={c.zone} data-lit={c.lit || undefined} style={{ background: HR_COLORS[c.zone] }} />
+          // Only the current zone carries a colour; the others are plain track (owner, review v3).
+          <i
+            key={c.zone}
+            data-lit={c.lit || undefined}
+            style={c.lit ? { background: HR_COLORS[c.zone], color: HR_COLORS[c.zone] } : undefined}
+          />
         ))}
       </div>
       <div className={styles.rbl}>
@@ -348,8 +353,11 @@ export function HeartZone({ hr, k = 1 }: { hr: NonNullable<LiveMeasures['hr']>; 
 
 /* ------------------------------------------------------------------ 2 · next block */
 
-/** Zone 2: what comes next - effort, rpm, length and position - and when. */
-export function NextZone({ next, inSec, k = 1 }: { next?: Segment; inSec: number; k?: number }) {
+/**
+ * Zone 2, "Następna sekcja": what comes next - effort, rpm, length and position. No "in 1:21":
+ * the block's time left is the big clock already (owner, review v3); the room goes to the text.
+ */
+export function NextZone({ next, k = 1 }: { next?: Segment; k?: number }) {
   const t = useT();
   const nl = next ? level(next.effortStart) : undefined;
   const row = nl ? effortRow(nl) : undefined;
@@ -363,12 +371,7 @@ export function NextZone({ next, inSec, k = 1 }: { next?: Segment; inSec: number
       data-finish={next ? undefined : true}
     >
       <div className={styles.lb}>
-        <span className={styles.lbText}>{t('training.next')}</span>
-        {next && (
-          <span className={styles.tg}>
-            {t('training.hud.nextIn', { time: formatClock(inSec) })}
-          </span>
-        )}
+        <span className={styles.lbText}>{t('training.hud.nextSection')}</span>
       </div>
       {next && row && nl ? (
         <div className={styles.nx}>
