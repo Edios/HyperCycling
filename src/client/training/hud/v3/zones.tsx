@@ -15,6 +15,8 @@ import { ErgControls, type TrainerHud } from '../ErgControls';
 import { HrTarget } from '../HrTarget';
 import { PositionBadge } from '../PositionBadge';
 import { RangeBar } from '../RangeBar';
+import type { SongBeat } from '../../../../domain/cadence-pulse';
+import { CadenceRing } from './CadenceRing';
 import { hrZoneCells, litDashes, railDashes, rangeState, type HudV3Layout } from './model';
 import styles from './HudV3.module.css';
 
@@ -229,6 +231,13 @@ export interface CadenceZoneProps {
   isTarget: boolean;
   live?: LiveMeasures;
   k?: number;
+  /**
+   * No cadence reading in the app (no sensor, no smart trainer): the target in the pulsing ring
+   * (review v3) instead of a number and a bar.
+   */
+  ring?: boolean;
+  reducedMotion?: boolean;
+  getSong?: () => SongBeat | null;
 }
 
 /** Whether the cadence zone has anything to show. */
@@ -240,9 +249,39 @@ export function hasCadence(rpm: number | undefined, shown: boolean, live?: LiveM
  * Zone 1, cadence: the green chainring icon, the live rpm and the same range bar as the power
  * (where the legs are against the target). Without a sensor: the plan's target.
  */
-export function CadenceZone({ rpm, isTarget, live, k = 1 }: CadenceZoneProps) {
+export function CadenceZone({
+  rpm,
+  isTarget,
+  live,
+  k = 1,
+  ring = false,
+  reducedMotion = false,
+  getSong,
+}: CadenceZoneProps) {
   const t = useT();
   const c = live?.cadence;
+  if (ring && !c && rpm !== undefined) {
+    return (
+      <div
+        className={`${styles.pn} ${styles.zMetric} ${styles.zRing}`}
+        data-zone="cadence"
+        style={kStyle(k)}
+        data-g="M"
+        data-testid="rpm-value"
+        data-mode="ring"
+      >
+        <div className={styles.lb}>
+          <span className={styles.ico} data-testid="cadence-icon">
+            <Icon name="cadence" size="100%" />
+          </span>
+          <span className={styles.lbText}>{t('training.cadence')}</span>
+        </div>
+        <div className={styles.ringBox}>
+          <CadenceRing rpm={rpm} reducedMotion={reducedMotion} {...(getSong ? { getSong } : {})} />
+        </div>
+      </div>
+    );
+  }
   const value = c ? c.rpm : rpm === undefined ? null : Math.round(rpm);
   const state = c ? rangeState(c.rpm, c.band) : null;
   const hint =

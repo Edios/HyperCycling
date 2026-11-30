@@ -86,6 +86,7 @@ import {
 import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
 import { bindTrainingKeys } from './keyboard';
 import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
+import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
@@ -301,6 +302,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     onPlaying: setNowPlaying,
     getPlayerSlot: () => playerSlot.current,
   });
+  // The beat grid of the song playing now, for the cadence ring's phase (review v3).
+  const songPosition = music.songPosition;
+  const cadenceSong = useCallback((): SongBeat | null => {
+    const pos = songPosition();
+    const grid = pos?.track.choreo;
+    return pos && grid ? { bpm: grid.bpm, downbeatSec: grid.downbeatSec, songSec: pos.sec } : null;
+  }, [songPosition]);
   const rootRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef(settings);
   useEffect(() => {
@@ -980,6 +988,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         onToggleAxis={toggleAxis}
         focus={hudFocus}
         {...(ownSlot ? { custom: ownSlot.items } : {})}
+        {...(runtime.config.music ? { cadenceSong } : {})}
       />
     </div>
   );

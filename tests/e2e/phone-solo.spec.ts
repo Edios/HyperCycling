@@ -89,7 +89,11 @@ test.describe('portrait', () => {
       page
         .getByTestId(id)
         .evaluate((el) => parseFloat(getComputedStyle(el.parentElement!).fontSize));
-    expect(await size('rpm-value-number')).toBeGreaterThanOrEqual(48);
+    // Without a cadence sensor the target sits in the cadence ring (V5), a little smaller.
+    const ringNumber = await page
+      .getByTestId('rpm-value-number')
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(ringNumber).toBeGreaterThanOrEqual(40);
     expect(await size('live-hr')).toBeGreaterThanOrEqual(48);
     // Everything on screen.
     for (const box of [cadence, heart, next]) {

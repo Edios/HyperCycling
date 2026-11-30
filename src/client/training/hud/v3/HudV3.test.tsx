@@ -169,12 +169,16 @@ describe('HudV3 zones', () => {
 });
 
 describe('HudV3 training data', () => {
-  it('without sensors: the effort ring and the plan cadence, no heart rate', () => {
+  it('without sensors: the effort ring and the cadence ring with the target, no heart rate', () => {
     renderHud();
     expect(screen.getByTestId('effort-value-number')).toHaveTextContent('04');
     expect(screen.getByTestId('effort-ring-word')).toHaveTextContent('Effort');
-    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent('90');
-    expect(screen.getByTestId('rpm-value')).toHaveTextContent('target from plan');
+    // Review v3: the target cadence inside the pulsing ring, labelled "target".
+    expect(screen.getByTestId('rpm-value')).toHaveAttribute('data-mode', 'ring');
+    const ring = screen.getByTestId('cadence-ring');
+    expect(within(ring).getByTestId('rpm-value-number')).toHaveTextContent('90');
+    expect(ring).toHaveTextContent(/90\s*rpm\s*target/);
+    expect(screen.queryByTestId('cadence-bar')).toBeNull();
     expect(screen.queryByTestId('hr-zone-panel')).toBeNull();
     expect(screen.queryByTestId('power-axis')).toBeNull();
   });
@@ -220,6 +224,16 @@ describe('HudV3 training data', () => {
     expect(screen.getByTestId('cadence-icon')).toHaveAttribute('data-state', 'off');
     expect(screen.getByTestId('cadence-bar')).toHaveAttribute('data-in', 'false');
     expect(screen.getByTestId('rpm-value')).toHaveTextContent('Pedal faster');
+  });
+
+  it('a cadence sensor or a smart trainer keeps the number and the bar, no ring', () => {
+    const { unmount } = renderHud({ live: sensors });
+    expect(screen.queryByTestId('cadence-ring')).toBeNull();
+    expect(screen.getByTestId('cadence-bar')).toBeInTheDocument();
+    unmount();
+    renderHud({ trainer: trainer(), live: { signal: 'live' } });
+    expect(screen.queryByTestId('cadence-ring')).toBeNull();
+    expect(screen.getByTestId('rpm-value')).not.toHaveAttribute('data-mode', 'ring');
   });
 
   it('heart rate shows its zone of five', () => {
