@@ -763,6 +763,60 @@
   background: var(--chip-bg);
 }
 
+/* The knob command (audit A1): twice a chip, its own colour per command. */
+.cmd {
+  --cmd: var(--tx1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(44px, calc(var(--hu) * 4.8 * var(--k)));
+  padding: 0 max(16px, calc(var(--hu) * 2.4));
+  border: 2px solid var(--cmd);
+  color: var(--cmd);
+  background: color-mix(in srgb, var(--cmd) 14%, var(--chip-bg));
+  font: 800 italic max(24px, calc(var(--hu) * 2.6 * var(--k))) / 1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cmd[data-command='add'] {
+  --cmd: #ff8c2a;
+}
+
+.cmd[data-command='ease'] {
+  --cmd: #5bc8ff;
+}
+
+:global([data-theme='light']) .root[data-material='solid'] .cmd[data-command='add'] {
+  --cmd: color-mix(in srgb, #ff8c2a 70%, #000);
+}
+
+:global([data-theme='light']) .root[data-material='solid'] .cmd[data-command='ease'] {
+  --cmd: color-mix(in srgb, #5bc8ff 55%, #000);
+}
+
+/* A short flash when the command changes; none with reduced motion. */
+.cmdFlash {
+  animation: cmdFlash 0.9s ease-out both;
+}
+
+@keyframes cmdFlash {
+  0%,
+  30% {
+    background: var(--cmd);
+    color: #0b0f17;
+    box-shadow: 0 0 calc(var(--hu) * 2) var(--cmd);
+  }
+
+  100% {
+    background: color-mix(in srgb, var(--cmd) 14%, var(--chip-bg));
+    color: var(--cmd);
+    box-shadow: none;
+  }
+}
+
 .warn {
   border-color: var(--warn);
   color: var(--warn);
