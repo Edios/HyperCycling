@@ -11,8 +11,15 @@
   container: cring / size;
 }
 
-/* A small ring (a tight own-layout cell) keeps only the number. */
+/* A small ring keeps the number and its unit (RPM, F2); the "target" caption goes first. */
 @container cring (max-width: 72px) {
+  .mid .cap {
+    display: none;
+  }
+}
+
+/* A very small ring (a tight own-layout cell): only the number. */
+@container cring (max-width: 44px) {
   .mid small {
     display: none;
   }
