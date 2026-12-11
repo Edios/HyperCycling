@@ -28,8 +28,6 @@ export interface HudV3Props extends BasicLayoutProps {
   axisMode?: AxisMode;
   /** Actual power so far, drawn over the axis (R9). */
   ghost?: readonly GhostPoint[];
-  /** Switches the axis mode from its caption. */
-  onToggleAxis?: () => void;
   /**
    * The rider's own layout (R15): where each block sits on the grid. Ignored on a phone in
    * portrait, which keeps its one layout; without it the chosen base layout is drawn.
@@ -70,7 +68,6 @@ export function HudV3({
   chip,
   axisMode = 'fixed',
   ghost,
-  onToggleAxis,
   custom,
   cadenceSong,
 }: HudV3Props) {
@@ -147,7 +144,6 @@ export function HudV3({
         title={workoutName}
         mode={axisMode}
         {...(ghost ? { ghost } : {})}
-        {...(onToggleAxis ? { onToggleMode: onToggleAxis } : {})}
         className={styles.timeline}
       />
     </div>

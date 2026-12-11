@@ -1,4 +1,5 @@
 import type { EngineStatus } from '../../domain/session-engine';
+import type { AxisMode } from './hud/axis';
 import { useT } from '../i18n';
 import styles from './ControlsBar.module.css';
 import { Icon } from '../ui/Icon';
@@ -19,6 +20,12 @@ export interface ControlsBarProps {
   onMenu(): void;
   quickOpen: boolean;
   onQuick(): void;
+  /**
+   * The block axis: the whole ride or following it (R9). A quiet icon here, hidden with the bar,
+   * instead of a loud switch in the corner of the axis that the whole room saw (audit A7).
+   */
+  axisMode?: AxisMode;
+  onAxis?(): void;
 }
 
 export function ControlsBar(p: ControlsBarProps) {
@@ -70,6 +77,21 @@ export function ControlsBar(p: ControlsBarProps) {
       {p.hasPlayers && (
         <button type="button" aria-label={t('training.players')} onClick={click(p.onPlayers)}>
           <Icon name="players" size="1em" />
+        </button>
+      )}
+      {p.onAxis && p.axisMode && (
+        <button
+          type="button"
+          data-testid="axis-mode"
+          data-mode={p.axisMode}
+          aria-label={`${t('training.axis.toggle')}: ${t(`training.axis.${p.axisMode}`)}`}
+          title={t('training.axis.toggle')}
+          aria-pressed={p.axisMode === 'follow'}
+          // No focus on click: Space must keep pausing the ride, not press this again.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={click(p.onAxis)}
+        >
+          <Icon name={p.axisMode === 'follow' ? 'axisFollow' : 'axisFixed'} size="1em" />
         </button>
       )}
       <button

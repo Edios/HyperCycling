@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// R9: the block axis follows the ride on a phone and shows all of it on a PC; the caption switch
-// changes it; with a smart trainer the ghost line of actual power is drawn over the bars. Fake
+// R9: the block axis follows the ride on a phone and shows all of it on a PC; a quiet icon in the
+// control bar (audit A7) changes it; with a smart trainer the ghost line of actual power is drawn over the bars. Fake
 // trainer from the e2e build hook. Pages build only. Set SHOTS_DIR to save the PR screenshots.
 
 declare global {
@@ -53,6 +53,15 @@ async function ride(page: Page, trainer: boolean): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
+/** The axis icon lives in the auto-hidden control bar (A7): wake the bar, then press it. */
+async function pressAxis(page: Page): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(3, 3);
+    await page.mouse.move(9, 9);
+    await page.getByTestId('axis-mode').click({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+}
+
 async function shot(page: Page, name: string): Promise<void> {
   const dir = process.env.SHOTS_DIR;
   if (!dir) return;
@@ -65,7 +74,7 @@ for (const [device, size, mode] of [
   ['phone-landscape', { width: 844, height: 390 }, 'follow'],
   ['pc', { width: 1280, height: 800 }, 'fixed'],
 ] as const) {
-  test(`axis on ${device}: ${mode} by default, the caption switch changes it, ghost line with a trainer`, async ({
+  test(`axis on ${device}: ${mode} by default, the control bar icon changes it, ghost line with a trainer`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -93,13 +102,13 @@ for (const [device, size, mode] of [
     expect(line!.x).toBeGreaterThanOrEqual(track!.x - 1);
     await shot(page, `axis-${device}-${mode}`);
 
-    // The switch in the caption: the other mode, and back. Space still pauses afterwards.
+    // The icon in the control bar: the other mode, and back. Space still pauses afterwards.
     const other = mode === 'follow' ? 'fixed' : 'follow';
-    await page.getByTestId('axis-mode').click();
+    await pressAxis(page);
     await expect(axis).toHaveAttribute('data-mode', other);
     await expect(page.getByTestId('ghost-line')).toBeVisible();
     await shot(page, `axis-${device}-${other}`);
-    await page.getByTestId('axis-mode').click();
+    await pressAxis(page);
     await expect(axis).toHaveAttribute('data-mode', mode);
     await page.keyboard.press('Space');
     await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'paused');
@@ -115,13 +124,13 @@ test('no trainer: no ghost line, the axis still follows on a phone', async ({ pa
 });
 
 // Review #200: on a phone in portrait a long caption ("Class: Neon Grid 45 · block 31 of 64 ·
-// 24:42 / 45:00 · remaining 20:18") left no room for the mode switch, which stuck out of the
-// axis panel. The whole caption and the switch must stay inside the panel.
+// 24:42 / 45:00 · remaining 20:18") must stay inside the axis panel. The mode switch has left the
+// caption for the control bar (audit A7).
 for (const size of [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
 ]) {
-  test(`the axis caption and its switch fit a ${size.width} px phone with a long caption`, async ({
+  test(`the axis caption fits a ${size.width} px phone with a long caption, no switch in it`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -141,11 +150,9 @@ for (const size of [
     await page.waitForTimeout(300);
     const axis = page.getByTestId('timeline');
     const panel = (await axis.boundingBox())!;
-    const pad = await axis.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-    const button = (await page.getByTestId('axis-mode').boundingBox())!;
-    expect(button.x).toBeGreaterThanOrEqual(panel.x);
-    expect(button.x + button.width).toBeLessThanOrEqual(panel.x + panel.width - pad + 0.5);
-    expect(button.height).toBeGreaterThanOrEqual(24);
+    expect(panel.width).toBeGreaterThan(0);
+    await expect(axis.getByTestId('axis-mode')).toHaveCount(0);
+    await expect(page.getByTestId('controls').getByTestId('axis-mode')).toHaveCount(1);
     // Nothing in the caption runs past the panel's padding either.
     const overflow = await axis.evaluate((el) => {
       const right =
