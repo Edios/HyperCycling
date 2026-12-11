@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
+import { rideKeysReady } from './ride-keys';
 
 // Shared by soundtrack.spec.ts and training-hud-geometry.spec.ts: YouTube's IFrame API stub, the
 // way to a ride with matched music (a visible YouTube player) and the geometry the HUD must keep
@@ -57,6 +58,7 @@ export async function matchMusicInSetup(page: Page, workoutId: string): Promise<
 export async function startRunningWithMusic(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
   await expect(async () => {
     if ((await page.getByTestId('training-screen').getAttribute('data-status')) === 'idle')
       await page.keyboard.press('Space');
@@ -75,13 +77,19 @@ export async function startRunningWithMusic(page: Page): Promise<void> {
 export async function showPlayer(page: Page): Promise<void> {
   const dock = page.getByTestId('music-dock');
   if ((await dock.getAttribute('data-visible')) === 'true') return;
-  // The auto-hidden bar is inert until the pointer moves: wake it and press, again if it fell
-  // asleep in between (a busy machine).
+  // The auto-hidden bar is inert until the pointer moves: wake it and open the panel, again if the
+  // bar fell asleep in between (a busy machine). The button toggles the panel, so it is pressed
+  // only while the panel is closed: on a slow page a click can outlast its timeout yet still open
+  // the panel, and pressing again would close it (the switch then never showed). Waking first
+  // also lets such a late click land before the state is read (input is handled in order).
+  const quick = page.getByRole('button', { name: 'Quick settings' });
+  const toggle = page.getByRole('switch', { name: 'Music player' });
   await expect(async () => {
     await wakeControls(page);
-    await page.getByRole('button', { name: 'Quick settings' }).click({ timeout: 2000 });
+    if ((await quick.getAttribute('aria-pressed')) !== 'true') await quick.click({ timeout: 2000 });
+    await expect(toggle).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
-  await page.getByRole('switch', { name: 'Music player' }).check();
+  await toggle.check();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(dock).toHaveAttribute('data-visible', 'true');
 }
@@ -185,9 +193,13 @@ export function playerProblems(page: Page): Promise<string[]> {
   });
 }
 
-/** The pointer wakes the auto-hiding controls; the measurements follow after a pause. */
+/**
+ * The pointer wakes the auto-hiding controls; measure right after. They hide again 3 s after the
+ * last input, so a fixed pause here left a busy machine measuring a hidden bar: wait for the bar
+ * itself instead (it only fades, so nothing moves once it is shown).
+ */
 export async function wakeControls(page: Page): Promise<void> {
   await page.mouse.move(3, 3);
   await page.mouse.move(8, 8);
-  await page.waitForTimeout(450);
+  await expect(page.getByTestId('controls')).toHaveAttribute('data-hidden', 'false');
 }

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideKeysReady } from './ride-keys';
 
 // Ride shortcuts for keyboards, media keys and presentation remotes: "?" lists them, the media
 // Play/Pause key pauses and resumes, and the trainer keys do nothing without a trainer.
@@ -10,6 +11,7 @@ async function openTraining(page: Page): Promise<void> {
   const row = page.getByTestId('workout-row').filter({ hasText: 'Demo mix' });
   await row.getByRole('button', { name: 'Ride', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
 }
 
 test('ride shortcuts: "?" help, media play/pause, trainer keys without a trainer', async ({

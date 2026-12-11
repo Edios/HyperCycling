@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideKeysReady } from './ride-keys';
 
 /** The page clock is installed before navigation so performance.now and rAF are controllable. */
 async function openTraining(page: Page, buttonName: 'Ride' | 'Ride with players'): Promise<void> {
@@ -9,6 +10,7 @@ async function openTraining(page: Page, buttonName: 'Ride' | 'Ride with players'
   const row = page.getByTestId('workout-row').filter({ hasText: 'Demo mix' });
   await row.getByRole('button', { name: buttonName, exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
 }
 
 const status = (page: Page) => page.getByTestId('training-screen');
@@ -187,8 +189,14 @@ test('pause, switch background in quick settings, resume: the time carries on', 
   page,
 }) => {
   await openTraining(page, 'Ride');
+  // Each step waits for the screen to take the last one (the keys are ready, see openTraining): a
+  // Space lost before them left the ride idle, and the next Space started it instead of pausing.
+  await expect(status(page)).toHaveAttribute('data-status', 'idle');
   await page.keyboard.press('Space');
-  await page.clock.runFor(3100 + 5000);
+  await expect(status(page)).toHaveAttribute('data-status', 'countdown');
+  await page.clock.runFor(3100);
+  await expect(status(page)).toHaveAttribute('data-status', 'running');
+  await page.clock.runFor(5000);
   await page.keyboard.press('Space');
   await expect(status(page)).toHaveAttribute('data-status', 'paused');
   const frozen = (await page.getByTestId('block-timer').textContent()) ?? '';

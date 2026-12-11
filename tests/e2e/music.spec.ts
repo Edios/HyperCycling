@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideKeysReady } from './ride-keys';
 
 // Music UI end to end. Sessions autosave to the shared local database, so this runs on the pages
 // build only (its own IndexedDB per test). Nothing touches the real network: Spotify, its login
@@ -118,6 +119,7 @@ async function rideIt(page: Page, name: string): Promise<void> {
   if (!(await music.isChecked())) await music.check();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
 }
 
 async function rideWithRider(page: Page, name: string, world: boolean): Promise<void> {
@@ -136,6 +138,7 @@ async function rideWithRider(page: Page, name: string, world: boolean): Promise<
   if (!(await music.isChecked())) await music.check();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
   await page.keyboard.press('Space');
 }
 
