@@ -799,9 +799,7 @@
   min-width: 0;
   overflow: hidden;
   /* The zone light inside: a painted layer, not a shadow, so it costs nothing over a moving scene. */
-  background:
-    radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%),
-    var(--pbg);
+  background: radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%), var(--pbg);
 }
 
 .root[data-material='glass'] .pn {
@@ -815,8 +813,7 @@
   border-top: 2px solid color-mix(in srgb, var(--zone) 80%, transparent);
   background:
     linear-gradient(color-mix(in srgb, var(--zone) 7%, transparent), transparent 60%),
-    radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%),
-    var(--pbg);
+    radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%), var(--pbg);
 }
 
 .lb {
