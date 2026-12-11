@@ -10,7 +10,7 @@ import { useLang, useT } from '../i18n';
 import { formatClock } from '../training/format';
 import { useSessionStore } from '../training/session-store';
 
-/** Temporary entry point until the select screens arrive (M5). */
+/** Demo players of the ride list (dev builds and `?dev`, shown under the /dev previews). */
 const DEMO_PLAYERS: Player[] = [
   { id: 'demo-1', name: 'Mirek', ftp: 270, isMe: true },
   { id: 'demo-2', name: 'Ania', ftp: 190 },
@@ -47,7 +47,7 @@ export function DevHome() {
   };
 
   return (
-    <main data-testid="app-shell">
+    <section data-testid="app-shell">
       <h1>{t('app.title')}</h1>
       <h2>{t('dev.title')}</h2>
       <ul>
@@ -64,6 +64,6 @@ export function DevHome() {
           </li>
         ))}
       </ul>
-    </main>
+    </section>
   );
 }

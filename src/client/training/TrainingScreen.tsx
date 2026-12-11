@@ -11,6 +11,8 @@ import { publishDiagScene } from '../diagnostics/scene';
 import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
+import { musicClockEnabled } from '../world/flags';
+import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
 import { resolveChapters } from '../../domain/experience';
 import { MusicPlayerDock } from '../music/MusicPlayerDock';
@@ -765,15 +767,24 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     if (!exp || exp.worldTheme.theme === 'abstract') return undefined;
     return { id: exp.worldTheme.theme, chapters: resolveChapters(exp, runtime.workout) };
   }, [experienceId, runtime.workout]);
-  const getFrameInput = useCallback(
-    (): FrameInput => ({
+  // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
+  // cue sheet. Without the flag the clock is never read and the world runs exactly as before.
+  const songClock = useMemo(
+    () => (musicClockEnabled() ? createSongClock(songPosition) : undefined),
+    [songPosition],
+  );
+  const getFrameInput = useCallback((): FrameInput => {
+    const state = useSessionStore.getState().state;
+    const clock =
+      songClock && state.status === 'running' ? songClock(performance.now()) : undefined;
+    return {
       segments: runtime.segments,
-      state: useSessionStore.getState().state,
+      state,
       table: settingsRef.current.effortTable,
       theme: worldTheme,
-    }),
-    [runtime.segments, worldTheme],
-  );
+      ...(clock ? { music: clock } : {}),
+    };
+  }, [runtime.segments, worldTheme, songClock]);
   const motionOn = !reducedMotion;
   const onSway = useCallback((x: number, y: number) => {
     const el = rootRef.current;

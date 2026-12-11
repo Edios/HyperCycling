@@ -1,3 +1,4 @@
+import { cueSheetSchema, type CueSheet } from '../../domain/choreography';
 import { experienceSchema, type Experience } from '../../domain/experience';
 import { planSchema, type Plan } from '../../domain/plan';
 import { workoutSchema, type Workout } from '../../domain/workout';
@@ -88,6 +89,9 @@ export const builtinExperiences: Experience[] = load(
   withHints(experienceFiles),
   experienceSchema,
 );
+
+/** Every built-in cue sheet (beat grid and parts of a song), in file order. */
+export const builtinCueSheets: CueSheet[] = load('cue sheet', cueSheetFiles, cueSheetSchema);
 
 const byId = new Map(builtinWorkouts.map((w) => [w.id, w]));
 

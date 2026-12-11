@@ -8,7 +8,6 @@ import { HowItWorks } from './guide/HowItWorks';
 import { WhatsNew } from './guide/WhatsNew';
 import { Home } from './home/Home';
 import { NoticePage } from './screens/NoticePage';
-import { DevHome } from './screens/DevHome';
 import { SettingsEffects } from './settings/SettingsEffects';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { PlayersScreen } from './players/PlayersScreen';
@@ -25,7 +24,6 @@ import { FreestyleTab } from './select/FreestyleTab';
 import { PlanTab } from './select/PlanTab';
 import { ProfileScreen } from './profile/ProfileScreen';
 import { SelectShell } from './select/SelectShell';
-import { DevWorld } from './screens/DevWorld';
 import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
@@ -42,6 +40,10 @@ const HudLayoutEditor = lazy(() =>
 const ScenariosPage = lazy(() =>
   import('./testmode/ScenariosPage').then((m) => ({ default: m.ScenariosPage })),
 );
+
+/** Developer previews (/dev, /dev/world): on every build, by address only, loaded when opened. */
+const DevIndex = lazy(() => import('./screens/DevIndex').then((m) => ({ default: m.DevIndex })));
+const DevWorld = lazy(() => import('./screens/DevWorld').then((m) => ({ default: m.DevWorld })));
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
 const DEV_ROUTE =
@@ -146,7 +148,14 @@ function routes(): RouteObject[] {
           ],
         },
         { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
-        { path: '/dev/world', element: <DevWorld /> },
+        {
+          path: '/dev/world',
+          element: (
+            <Suspense fallback={null}>
+              <DevWorld />
+            </Suspense>
+          ),
+        },
         { path: '/train', element: <TrainingScreen /> },
         // Own HUD layouts (R15) are off for now (review v3): no editor route.
         ...(HUD_LAYOUT_EDITOR
@@ -162,8 +171,15 @@ function routes(): RouteObject[] {
             ]
           : []),
         { path: '/plans/wizard', element: <PlanWizard /> },
-        // Developer shortcut (see DEV_ROUTE): rides any built-in workout with demo players.
-        ...(DEV_ROUTE ? [{ path: '/dev', element: <DevHome /> }] : []),
+        // The previews on every build; the demo ride list under them only with DEV_ROUTE.
+        {
+          path: '/dev',
+          element: (
+            <Suspense fallback={null}>
+              <DevIndex withRides={DEV_ROUTE} />
+            </Suspense>
+          ),
+        },
       ],
     },
   ];
