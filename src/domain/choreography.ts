@@ -224,7 +224,8 @@ export const CHOREO_LEAD_COUNTS = 4;
 /** A beat shorter than this is counted in pairs (a 174 BPM song counts at 87). */
 const FAST_BEAT_SEC = 0.4;
 
-function moveOf(cur: Segment, next: Segment): ChoreoMove | undefined {
+/** The move the rider makes when block `next` follows `cur`; undefined = they just keep going. */
+export function choreoMove(cur: Segment, next: Segment): ChoreoMove | undefined {
   const now = positionOf(cur);
   const then = positionOf(next);
   if (then === 'standing' && now !== 'standing') return 'stand';
@@ -260,7 +261,7 @@ export function choreoFrame(
     onBeat: cur.rpm !== undefined && matchBpm(c.bpm, cur.rpm) !== undefined,
     ...(section ? { section } : {}),
   };
-  const move = next ? moveOf(cur, next) : undefined;
+  const move = next ? choreoMove(cur, next) : undefined;
   if (move && remainingSec > 0 && remainingSec <= countSec * CHOREO_LEAD_COUNTS) {
     const count = Math.min(
       CHOREO_LEAD_COUNTS,
