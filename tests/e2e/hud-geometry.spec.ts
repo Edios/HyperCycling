@@ -123,9 +123,9 @@ for (const size of VIEWPORTS) {
     await page.getByRole('button', { name: 'Quick settings' }).click();
     const panel = page.getByTestId('quick-settings');
     await expect(panel).toBeVisible();
-    // Only the layout (Focus is one of them), Lite and the music player: no background, world,
+    // Only the layout (Focus and the experimental bottom bar are two of them), Lite and the music player: no background, world,
     // riders, beeps or cues.
-    await expect(panel.getByRole('radio')).toHaveCount(4);
+    await expect(panel.getByRole('radio')).toHaveCount(5);
     await expect(panel.getByRole('radio', { name: 'Focus' })).toBeAttached();
     const switches = panel.getByRole('switch');
     await expect(switches).toHaveCount(2);
@@ -166,7 +166,7 @@ test('Experience preview offers only the HUD layout and Lite (no background or w
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
   await expect(page.getByTestId('setup-experience')).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Lite (weaker device)' })).toBeVisible();
-  await expect(page.getByTestId('setup-layout-select').locator('option')).toHaveCount(4);
+  await expect(page.getByTestId('setup-layout-select').locator('option')).toHaveCount(5);
   // No riders switch: the panel appears by itself once someone is picked.
   await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Background' })).toHaveCount(0);

@@ -234,7 +234,7 @@ describe('quick settings', () => {
       within(screen.getByRole('radiogroup', { name: 'Screen layout' }))
         .getAllByRole('radio')
         .map((r) => (r.parentElement as HTMLElement).textContent);
-    const v3 = ['Classic', 'Cockpit', 'Column', 'Focus'];
+    const v3 = ['Classic', 'Cockpit', 'Column', 'Focus', 'Bottom bar (experimental)'];
     expect(layouts()).toEqual(v3);
     fireEvent.click(screen.getByRole('switch', { name: 'Show riders' }));
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();

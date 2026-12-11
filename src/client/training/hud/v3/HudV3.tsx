@@ -225,6 +225,27 @@ export function HudV3({
         {coachSlot}
       </>
     );
+  } else if (layout === 'bottom') {
+    body = (
+      <>
+        {/* H1 (experimental): every tile in one band at the bottom, around a narrower axis; the
+            coach on top, the group in the top right as in Kolumna; the rest of the screen free. */}
+        {coachSlot}
+        {riders && <div className={`${styles.col} ${styles.r}`}>{riders}</div>}
+        <div className={`${styles.col} ${styles.bp}`}>{power}</div>
+        {(cadence || heart) && (
+          <div
+            className={`${styles.col} ${styles.bm}`}
+            data-count={(cadence ? 1 : 0) + (heart ? 1 : 0)}
+          >
+            {cadence}
+            {heart}
+          </div>
+        )}
+        <div className={`${styles.col} ${styles.bt}`}>{time}</div>
+        {next && <div className={`${styles.col} ${styles.bn}`}>{next}</div>}
+      </>
+    );
   } else if (layout === 'cockpit') {
     body = (
       <>

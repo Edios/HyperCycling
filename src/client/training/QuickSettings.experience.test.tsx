@@ -54,7 +54,7 @@ describe('QuickSettings in an Experience', () => {
   it('offers only the HUD layout and the Lite switch', () => {
     render(<QuickSettings {...props({ experience: true })} />);
     const panel = screen.getByTestId('quick-settings');
-    expect(within(panel).getAllByRole('radio')).toHaveLength(4);
+    expect(within(panel).getAllByRole('radio')).toHaveLength(5);
     expect(within(panel).getAllByRole('switch')).toHaveLength(1);
     expect(within(panel).getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     for (const gone of ['Basic', 'World', 'YouTube', 'Beeps', 'Show riders']) {
@@ -87,7 +87,13 @@ describe('QuickSettings in an Experience', () => {
 
 describe('Experience layouts', () => {
   it('offer the same four HUD v3 layouts, Cockpit by default, also in Lite', () => {
-    expect(layoutChoices('basic', true)).toEqual(['classic', 'cockpit', 'column', 'focus']);
+    expect(layoutChoices('basic', true)).toEqual([
+      'classic',
+      'cockpit',
+      'column',
+      'focus',
+      'bottom',
+    ]);
     expect(nextLayout('focus', 'basic', true)).toBe('classic');
     expect(effectiveLayout('basic', undefined, true)).toBe('cockpit');
     expect(effectiveLayout('hyperride', undefined, true)).toBe('cockpit');

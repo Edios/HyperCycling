@@ -319,6 +319,7 @@ export const pl: Messages = {
     layoutCockpit: 'Kokpit',
     layoutTunnel: 'Minimal',
     layoutFocus: 'Focus',
+    layoutBottom: 'Pasek na dole (eksperyment)',
     riders: 'Pokaż graczy',
     ridersHint: {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',
@@ -1869,7 +1870,8 @@ export const pl: Messages = {
       music: 'Twój gust i Twoje piosenki, z których dobieramy muzykę do jazd.',
       editor: 'Ułóż własny trening z bloków albo zaimportuj plik.',
     },
-    topBar: 'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
+    topBar:
+      'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
     tourButton: 'Pokaż mi aplikację',
     rideTitle: 'Jazda w trzech krokach',
     ride: {

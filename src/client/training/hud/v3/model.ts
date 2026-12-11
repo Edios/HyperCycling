@@ -6,12 +6,12 @@ import type { LayoutKind } from '../../overlay-layouts';
  * HUD v3 layouts (owner review 28.11, "Widok treningu"): a phone in portrait has one layout and
  * no choice; a phone in landscape and a PC have Klasyczny, Kokpit and Kolumna.
  */
-export type HudV3Layout = 'portrait' | 'classic' | 'cockpit' | 'column' | 'focus';
+export type HudV3Layout = 'portrait' | 'classic' | 'cockpit' | 'column' | 'focus' | 'bottom';
 
 /** What is drawn for a chosen layout. Stored layouts that v3 no longer offers fall back to Classic. */
 export function hudLayoutFor(kind: LayoutKind, portraitPhone: boolean): HudV3Layout {
   if (portraitPhone) return 'portrait';
-  if (kind === 'cockpit' || kind === 'column' || kind === 'focus') return kind;
+  if (kind === 'cockpit' || kind === 'column' || kind === 'focus' || kind === 'bottom') return kind;
   return 'classic';
 }
 
