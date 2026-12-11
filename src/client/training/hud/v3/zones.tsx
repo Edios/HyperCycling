@@ -55,6 +55,33 @@ export interface PowerZoneProps {
 }
 
 /**
+ * The knob command (audit A1): the thing to do with the resistance knob now, big (twice a chip),
+ * flashing once when it changes - at every new step - unless motion is reduced.
+ */
+function KnobCommand({
+  command,
+  view,
+  motion,
+}: {
+  command: ResistanceCommand;
+  view: TrainingView;
+  motion: boolean;
+}) {
+  const t = useT();
+  return (
+    <span
+      key={`${command}-${view.index}-${view.stepIndex}`}
+      className={`${styles.cmd}${motion ? ` ${styles.cmdFlash}` : ''}`}
+      data-testid="resistance-command"
+      data-command={command}
+      role="status"
+    >
+      {t(COMMAND_KEYS[command])}
+    </span>
+  );
+}
+
+/**
  * Zone 1, the hero: the ring with the effort (1-10) or, with a smart trainer, the live power. With
  * ERG the power axis shows where the watts are against the block's target band. Under it the
  * position (it blinks before a change), the HR target and the ERG controls.
@@ -190,15 +217,7 @@ export function PowerZone({
          * once when it changes, at every new step (audit A1). Not with a smart trainer (no knob).
          */}
         {resistanceCommand && (
-          <span
-            key={`${resistanceCommand}-${view.index}-${view.stepIndex}`}
-            className={`${styles.cmd}${motion ? ` ${styles.cmdFlash}` : ''}`}
-            data-testid="resistance-command"
-            data-command={resistanceCommand}
-            role="status"
-          >
-            {t(COMMAND_KEYS[resistanceCommand])}
-          </span>
+          <KnobCommand command={resistanceCommand} view={view} motion={motion} />
         )}
         <PositionBadge
           position={view.position}
@@ -538,10 +557,13 @@ export function FocusZone({
   view,
   reducedMotion,
   getSong,
+  knobCommand = false,
 }: {
   view: TrainingView;
   reducedMotion: boolean;
   getSong?: () => SongBeat | null;
+  /** A bike with a resistance knob: the command ("Turn up") under the effort (F-knob). */
+  knobCommand?: boolean;
 }) {
   const t = useT();
   const pulsing = view.pulse && !reducedMotion;
@@ -569,6 +591,9 @@ export function FocusZone({
           />
         </div>
         <div className={styles.fName}>{t(`effort.${view.labelKey}`)}</div>
+        {knobCommand && view.resistanceCommand && (
+          <KnobCommand command={view.resistanceCommand} view={view} motion={!reducedMotion} />
+        )}
         <PositionBadge
           position={view.position}
           upcoming={view.upcomingPosition}

@@ -253,6 +253,28 @@ describe('HudV3 training data', () => {
     expect(screen.getByTestId('resistance-command').className).not.toMatch(/cmdFlash/);
   });
 
+  it('Focus: a knob bike gets the command in the effort cell of the one tile (F-knob)', () => {
+    const { unmount } = renderHud({
+      layout: 'focus',
+      knobCommand: true,
+      reducedMotion: false,
+      view: view({ resistanceCommand: 'ease', stepIndex: 2, stepCount: 4 }),
+    });
+    const cmd = screen.getByTestId('resistance-command');
+    expect(screen.getByTestId('focus-effort')).toContainElement(cmd);
+    expect(cmd).toHaveAttribute('data-command', 'ease');
+    expect(cmd.className).toMatch(/cmdFlash/);
+    unmount();
+    // A smart trainer (no knob): none in Focus either.
+    renderHud({
+      layout: 'focus',
+      knobCommand: false,
+      trainer: trainer(),
+      view: view({ resistanceCommand: 'add' }),
+    });
+    expect(screen.queryByTestId('resistance-command')).toBeNull();
+  });
+
   it('a smart trainer has no knob command', () => {
     renderHud({ knobCommand: false, trainer: trainer(), view: view({ resistanceCommand: 'add' }) });
     expect(screen.queryByTestId('resistance-command')).toBeNull();
