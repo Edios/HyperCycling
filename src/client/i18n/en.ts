@@ -1718,7 +1718,7 @@ export const en = {
     modesTitle: 'Three ways to ride',
     plan: {
       title: 'Plan',
-      body: 'Answer a few questions and get a plan that grows with you.',
+      body: 'Answer a few questions and get a plan that grows with you, step by step to your goal.',
     },
     free: {
       title: 'Freestyle',
@@ -1726,7 +1726,7 @@ export const en = {
     },
     experience: {
       title: 'Experience',
-      body: 'Experience the immersion of the ride',
+      body: 'A class-style ride: music, chapters and move calls, through a world that lights up with your effort.',
     },
     moreTitle: 'And inside',
     coach: {
@@ -1739,11 +1739,11 @@ export const en = {
     },
     music: {
       title: 'Music',
-      body: 'Tracks from YouTube or Spotify, matched to the blocks. No music is bundled: you pick your own.',
+      body: 'Your taste and your own songs in the Music tab; the app matches songs to each ride by tempo, from YouTube or Spotify. No music is bundled.',
     },
     bike: {
-      title: 'Bikes and sensors',
-      body: 'A knob, a bike with a power meter or a smart trainer: all of them work. Effort is 1–10, watts only if your bike knows them. No sensors needed; enter your max heart rate to see zones.',
+      title: 'Bikes and devices',
+      body: 'A knob, a bike with a power meter or a smart trainer: choose yours and the app shows what fits it. Effort is 1–10, watts only if your bike knows them. Bluetooth smart trainers (ERG) and heart rate straps work too, and are never required.',
     },
     local: {
       title: 'Data stays with you',
@@ -1753,6 +1753,33 @@ export const en = {
       title: 'Open source (AGPL-3.0)',
       body: 'The code is open under the GNU AGPL-3.0. Look inside, suggest an idea or fix a bug.',
       link: 'See the code on GitHub',
+    },
+    tabsTitle: 'Find your way',
+    tabsLead: 'Six tabs: at the side on a computer, at the bottom on a phone.',
+    tabs: {
+      home: 'Today’s ride from your plan, the three ways to ride and your month.',
+      plan: 'Your week as a calendar: tap a day to see its ride.',
+      free: 'Over a hundred ready workouts with filters, search and a preview.',
+      exp: 'Rides with music and a world; the featured one on top, the rest in a grid.',
+      music: 'Your taste and your own songs, which the app picks ride music from.',
+      editor: 'Build your own workout from blocks, or import a file.',
+    },
+    topBar: 'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
+    tourButton: 'Show me around',
+    rideTitle: 'A ride in three steps',
+    ride: {
+      before: {
+        title: 'Before the ride',
+        body: 'Who is riding, your bike and devices, music and the screen layout. Start sits at the bottom. A phone and a smart trainer ride solo.',
+      },
+      during: {
+        title: 'During',
+        body: 'The ring shows the effort, with cadence, heart rate and the next section beside it. Layouts: Classic, Cockpit, Column and Focus (the H key). Space pauses, Esc ends.',
+      },
+      after: {
+        title: 'After',
+        body: 'A summary with power, cadence and heart rate, and a FIT file for Strava. Done takes you back where you started; Ride again starts once more.',
+      },
     },
     ctaTitle: 'Ready?',
     ctaBody: 'Choose how you want to ride.',
@@ -1844,6 +1871,34 @@ export const en = {
       back: 'Back',
       next: 'Next',
       done: 'Done',
+    },
+    app: {
+      steps: {
+        today: {
+          title: 'Today’s ride',
+          body: 'The ride your plan has for today. Ride opens Before the ride: who rides, your bike, music, then Start.',
+        },
+        modes: {
+          title: 'Three ways to ride',
+          body: 'Plan leads you step by step to your goal, Freestyle is one workout right now, Experience is a ride with music and a world.',
+        },
+        tabs: {
+          title: 'The six tabs',
+          body: 'Start, Plan, Freestyle, Experience, Music and Editor. On a phone they sit at the bottom of the screen.',
+        },
+        help: {
+          title: 'How it works',
+          body: 'What the app is for, what is inside and this tour again.',
+        },
+        profile: {
+          title: 'Your profile',
+          body: 'Your FTP, weight and max heart rate, your ride history and the people you ride with.',
+        },
+        settings: {
+          title: 'Settings',
+          body: 'Your bike and Bluetooth devices, sound and music, the ride screen and your data.',
+        },
+      },
     },
     editor: {
       steps: {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { experienceText } from '../../domain/experience';
 import type { Plan, PlanProgress } from '../../domain/plan';
 import { flattenWorkout } from '../../domain/segments';
@@ -21,6 +21,9 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Icon } from '../ui/Icon';
 import { ProfileChart } from '../ui/ProfileChart';
+import { CoachMarks } from '../tour/CoachMarks';
+import { useTour } from '../tour/useTour';
+import { APP_TOUR_KEY, APP_TOUR_PARAM, APP_TOUR_STEPS, APP_TOUR_VALUE } from './app-tour';
 import {
   dayPart,
   formatRidden,
@@ -75,6 +78,38 @@ function useSessionLogs(): SessionLog[] {
   return logs;
 }
 
+/**
+ * The short tour of Start and the app frame (R14). It never opens by itself: the "Show me around"
+ * button of How it works opens Start with `?tour=app`, which starts it once the screen has settled.
+ */
+function useAppTour() {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const tour = useTour(APP_TOUR_KEY, APP_TOUR_STEPS.length);
+  const startTour = tour.start;
+  const steps = useMemo(
+    () =>
+      APP_TOUR_STEPS.map((step) => ({
+        id: step.id,
+        targets: step.targets,
+        title: t(step.title),
+        body: t(step.body),
+      })),
+    [t],
+  );
+  const asked = params.get(APP_TOUR_PARAM) === APP_TOUR_VALUE;
+  useEffect(() => {
+    if (!asked) return;
+    // The parameter is used once: Back or a reload does not start the tour again. Removing it
+    // re-runs this effect, so the timer is not cleared on that run (a late start is harmless).
+    const next = new URLSearchParams(params);
+    next.delete(APP_TOUR_PARAM);
+    setParams(next, { replace: true });
+    window.setTimeout(startTour, 400);
+  }, [asked, params, setParams, startTour]);
+  return { tour, steps };
+}
+
 function capitalize(s: string): string {
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
@@ -100,6 +135,7 @@ export function Home() {
     [active, settings.equipment, now],
   );
   const month = useMemo(() => monthSummary(logs, now), [logs, now]);
+  const tour = useAppTour();
 
   const dateLine = new Intl.DateTimeFormat(lang, {
     weekday: 'long',
@@ -128,7 +164,7 @@ export function Home() {
             <Card hero className={styles.today} aria-busy="true" />
           )}
 
-          <section className={styles.modesBlock}>
+          <section className={styles.modesBlock} data-tour="modes">
             <p className={styles.eyebrow}>{t('home.orPick')}</p>
             <div className={styles.modes} role="group" aria-label={t('home.modesLabel')}>
               {MODES.map((m) => (
@@ -176,6 +212,7 @@ export function Home() {
         </aside>
       </div>
 
+      <CoachMarks steps={tour.steps} tour={tour.tour} />
       <footer className={styles.footer} data-testid="home-footer">
         <p className={styles.footerInfo}>{t('home.footerInfo')}</p>
         <nav className={styles.footerLinks} aria-label={t('home.footerInfo')}>
