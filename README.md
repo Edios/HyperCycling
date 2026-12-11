@@ -22,11 +22,11 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 - **Freestyle.** Pick one of 116 ready workouts, filter or search them, and ride right away.
 - **Experience.** A class-style ride with music, chapters, move calls and a world that lights up with the effort. Three Neon Grid rides are included (30 and 45 minutes, plus a lighter 45).
 
-|                                                                                                    |                                                                                                              |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| ![Plan tab](docs/images/readme/plan.jpg)<br>Plan: the week, today's ride and its details            | ![Freestyle library](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 workouts with a preview             |
-| ![Ride screen](docs/images/readme/training.jpg)<br>Ride: smart trainer in ERG, a group of three     | ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45                            |
-| ![Ride on a phone](docs/images/readme/training-phone.jpg)<br>On a phone: one rider, big numbers    | ![Music tab](docs/images/readme/music.jpg)<br>Music: your taste and your own songs                           |
+|                                                                                                 |                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![Plan tab](docs/images/readme/plan.jpg)<br>Plan: the week, today's ride and its details        | ![Freestyle library](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 workouts with a preview |
+| ![Ride screen](docs/images/readme/training.jpg)<br>Ride: smart trainer in ERG, one rider        | ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45                |
+| ![Ride on a phone](docs/images/readme/training-phone.jpg)<br>On a phone: one rider, big numbers | ![Music tab](docs/images/readme/music.jpg)<br>Music: your taste and your own songs               |
 
 ## Who it is for
 

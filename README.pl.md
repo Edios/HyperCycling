@@ -24,10 +24,10 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 - **Freestyle.** Wybierasz jeden ze 116 gotowych treningów, filtrujesz lub szukasz i jedziesz od razu.
 - **Experience.** Jazda w stylu zajęć: muzyka, rozdziały, wezwania ruchów i świat, który rozjaśnia się razem z wysiłkiem. W zestawie trzy jazdy Neon Grid (30 i 45 minut oraz lżejsza 45).
 
-|                                                                                                   |                                                                                                           |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| ![Zakładka Plan](docs/images/readme/pl/plan.jpg)<br>Plan: tydzień, dzisiejsza jazda i jej szczegóły | ![Biblioteka Freestyle](docs/images/readme/pl/freestyle.jpg)<br>Freestyle: 116 treningów z podglądem      |
-| ![Ekran jazdy](docs/images/readme/pl/training.jpg)<br>Jazda: trenażer w ERG, grupa trzech osób      | ![Jazda Experience](docs/images/readme/pl/experience.jpg)<br>Experience: Neon Grid 45                     |
+|                                                                                                           |                                                                                                      |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![Zakładka Plan](docs/images/readme/pl/plan.jpg)<br>Plan: tydzień, dzisiejsza jazda i jej szczegóły       | ![Biblioteka Freestyle](docs/images/readme/pl/freestyle.jpg)<br>Freestyle: 116 treningów z podglądem |
+| ![Ekran jazdy](docs/images/readme/pl/training.jpg)<br>Jazda: trenażer w ERG, jedna osoba                  | ![Jazda Experience](docs/images/readme/pl/experience.jpg)<br>Experience: Neon Grid 45                |
 | ![Jazda na telefonie](docs/images/readme/pl/training-phone.jpg)<br>Na telefonie: jedna osoba, duże liczby | ![Zakładka Muzyka](docs/images/readme/pl/music.jpg)<br>Muzyka: Twój gust i Twoje piosenki            |
 
 ## Dla kogo

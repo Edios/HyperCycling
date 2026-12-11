@@ -36,6 +36,16 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Profile](images/guide/profile.jpg)
 
+### FTP test guide
+
+The FTP test guide is in **Profile**, below your FTP, weight and max heart rate. FTP is the power you can hold for about an hour. Pick a test, ride it (**Start this test**), enter the measured power, and the calculator saves your FTP for the rider marked "me".
+
+| Test                     | What to note                          | FTP                            |
+| ------------------------ | ------------------------------------- | ------------------------------ |
+| Ramp test (about 35 min) | best 1-minute power                   | 75 % of it                     |
+| 20-minute test           | average power of the 20 minutes       | 95 % of it                     |
+| 2 x 8-minute test        | average power of each 8-minute effort | 90 % of the average of the two |
+
 ## Experience
 
 An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. Open the **Experience** tab, pick the featured ride or one from the grid, read what is inside (chapters, songs, effort and coach cues) and press **Start**: the ride setup opens with the World background.
@@ -98,7 +108,7 @@ The **summary** shows the time ridden, how much of it was in the target range, p
 
 ## Settings
 
-- **Devices**: your bike, the trainer and the heart rate strap, the trainer test, the FTP test guide.
+- **Devices**: your bike, the trainer and the heart rate strap, the trainer test.
 - **Sound and music**: beeps, coach cues, the music source (YouTube or Spotify, see [Spotify setup](spotify-setup.md)), the music player.
 - **Ride screen**: default layout and background, World quality, effects; heart-rate zones (10 effort levels, each with a %FTP from 20 to 200 and a colour; **Restore defaults** resets).
 - **General**: language and the Basic theme (dark or light).
@@ -110,18 +120,6 @@ Your FTP, weight and max heart rate are in your **Profile**.
 ### Test mode
 
 **Settings → About → Test mode** is for checking every way of riding in about an hour, for example after an update. On this device the app switches to a separate demo profile (its own database and storage: your workouts, rides, songs and settings stay untouched), a simulated smart trainer and heart rate strap stand in for Bluetooth, and a yellow **TEST** tab on the right edge switches the ride clock between **×10** and **×1**, also during a ride. The **Scenarios** page prepares one ride per tap (room solo on a phone, a group of three on a TV with Focus, smart trainer in ERG, Experience Neon Grid, a YouTube background, Freestyle with music, your own songs) and opens Before the ride; press Start there. Each scenario has a short checklist (✓ works, ✗ does not, a note), which you can download or copy as Markdown. At ×10 only the ride clock is fast: music, video and the recorded ride keep real time. **Turn test mode off** brings back your own profile.
-
-### FTP test guide
-
-FTP is the power you can hold for about an hour. Pick a test, ride it (**Start this test**), enter the measured power, and the calculator saves your FTP for the rider marked "me".
-
-| Test                     | What to note                          | FTP                            |
-| ------------------------ | ------------------------------------- | ------------------------------ |
-| Ramp test (about 35 min) | best 1-minute power                   | 75 % of it                     |
-| 20-minute test           | average power of the 20 minutes       | 95 % of it                     |
-| 2 x 8-minute test        | average power of each 8-minute effort | 90 % of the average of the two |
-
-![FTP test guide](images/settings-ftp.png)
 
 ### Data export and import
 
