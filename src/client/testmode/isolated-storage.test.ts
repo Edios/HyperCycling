@@ -52,19 +52,39 @@ describe('PrefixedStorage', () => {
 });
 
 describe('installIsolatedStorage', () => {
-  it('replaces window.localStorage with the prefixed one', () => {
-    const real = memoryStorage();
+  function fakeWindow(session: PropertyDescriptor): { win: Window; local: Storage } {
+    const local = memoryStorage();
     const win = {} as Window;
-    Object.defineProperty(win, 'localStorage', { configurable: true, get: () => real });
+    Object.defineProperty(win, 'localStorage', { configurable: true, get: () => local });
+    Object.defineProperty(win, 'sessionStorage', session);
+    return { win, local };
+  }
+
+  it('replaces localStorage and sessionStorage with prefixed ones', () => {
+    const session = memoryStorage();
+    session.setItem('hypercycling.rideBuffer', 'rider');
+    const { win, local } = fakeWindow({ configurable: true, get: () => session });
     expect(installIsolatedStorage(win)).toBe(true);
     win.localStorage.setItem('k', 'v');
-    expect(real.getItem(TEST_STORAGE_PREFIX + 'k')).toBe('v');
-    expect(real.getItem('k')).toBeNull();
+    expect(local.getItem(TEST_STORAGE_PREFIX + 'k')).toBe('v');
+    expect(local.getItem('k')).toBeNull();
+    // The rider's unfinished ride and last result live in sessionStorage: invisible, untouched.
+    expect(win.sessionStorage.getItem('hypercycling.rideBuffer')).toBeNull();
+    win.sessionStorage.setItem('hypercycling.rideBuffer', 'demo');
+    expect(session.getItem('hypercycling.rideBuffer')).toBe('rider');
+    expect(session.getItem(TEST_STORAGE_PREFIX + 'hypercycling.rideBuffer')).toBe('demo');
   });
 
-  it('reports failure when the property cannot be replaced', () => {
+  it('all or nothing: a refused sessionStorage swap undoes the localStorage one', () => {
+    const { win, local } = fakeWindow({ configurable: false, value: memoryStorage() });
+    expect(installIsolatedStorage(win)).toBe(false);
+    expect(win.localStorage).toBe(local);
+  });
+
+  it('reports failure when localStorage cannot be replaced', () => {
     const win = {} as Window;
     Object.defineProperty(win, 'localStorage', { configurable: false, value: memoryStorage() });
+    Object.defineProperty(win, 'sessionStorage', { configurable: true, value: memoryStorage() });
     expect(installIsolatedStorage(win)).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  localStamp,
   nextVerdict,
   parseResults,
   resultOf,
@@ -23,6 +24,10 @@ const TEXT: MarkdownText = {
 };
 
 describe('checklist', () => {
+  it('stamps the export in local time', () => {
+    expect(localStamp(new Date(2026, 11, 11, 18, 5))).toBe('2026-12-11 18:05');
+  });
+
   it('cycles a check: none, works, does not work, none', () => {
     expect(nextVerdict(undefined)).toBe('ok');
     expect(nextVerdict('ok')).toBe('fail');

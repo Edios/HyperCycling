@@ -245,3 +245,18 @@
   outline: 2px solid #1a1400;
   outline-offset: -3px;
 }
+
+/* A phone held sideways: the edge tab is slimmer and quieter, so the tiles at the edge show. */
+@media (max-height: 500px) {
+  .badge {
+    font-size: 0.625rem;
+    opacity: 0.7;
+  }
+
+  .badgeLabel,
+  .badgeSpeed {
+    min-width: 20px;
+    min-height: 36px;
+    padding: 0.25rem 0;
+  }
+}

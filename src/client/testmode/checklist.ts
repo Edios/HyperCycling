@@ -98,6 +98,14 @@ export interface MarkdownText {
   notChecked: string;
 }
 
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** "2026-12-11 18:00" in the device's own time zone (the export's date line and file name). */
+export function localStamp(d: Date): string {
+  const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const MARK: Record<Verdict, string> = { ok: '✓', fail: '✗' };
 
 /** The checklist as Markdown, one section per scenario, ready to paste into a review note. */

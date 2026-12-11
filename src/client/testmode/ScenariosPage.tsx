@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Segmented } from '../ui/Segmented';
 import { Toast } from '../ui/Toast';
 import {
+  localStamp,
   nextVerdict,
   resultOf,
   saveResults,
@@ -57,7 +58,7 @@ export function ScenariosPage() {
     toMarkdown(results, {
       title: t('testMode.markdown.title'),
       meta: t('testMode.markdown.meta', {
-        date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        date: localStamp(new Date()),
         version: APP_VERSION,
         speed,
       }),
@@ -78,7 +79,7 @@ export function ScenariosPage() {
   };
   const download = (): void => {
     const blob = new Blob([markdown()], { type: 'text/markdown;charset=utf-8' });
-    triggerDownload(blob, `hypercycling-test-${new Date().toISOString().slice(0, 10)}.md`);
+    triggerDownload(blob, `hypercycling-test-${localStamp(new Date()).slice(0, 10)}.md`);
     say('saved');
   };
 

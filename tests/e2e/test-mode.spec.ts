@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 
 // T1 test mode: Settings → About → Test mode switches this device to a demo profile with
 // simulated devices and a ×10 ride clock. A scenario prepares the setup in one tap; the rider's
-// own data (IndexedDB `spinning-tutor`, plain localStorage keys) is never touched. Pages build
-// only (IndexedDB on both sides).
+// own data (IndexedDB `spinning-tutor`, its localStorage and sessionStorage keys) is never touched.
+// Pages build only (IndexedDB on both sides).
 
 test.beforeEach(({ browserName }, info) => {
   void browserName; // Playwright needs a destructured fixture argument
@@ -43,10 +43,21 @@ const seconds = (clock: string): number => {
 };
 
 test('test mode rides a demo profile at ×10 and leaves the rider data alone', async ({ page }) => {
-  // The rider's own data: one player in the real database and a key of their own.
+  // The rider's own data: the real database, a localStorage key and, in sessionStorage (which
+  // survives the reloads into and out of test mode), the last result and an unfinished ride.
   await page.goto('./#/profile');
-  await page.evaluate(() => localStorage.setItem('hypercycling.lastResult', 'rider-own'));
+  await page.evaluate(() => {
+    localStorage.setItem('hypercycling.music.log', 'rider-log');
+    sessionStorage.setItem('hypercycling.lastResult', 'rider-result');
+    sessionStorage.setItem('hypercycling.rideBuffer', 'rider-buffer');
+  });
   const riderBefore = await playerIds(page, 'spinning-tutor');
+  const riderKeys = () =>
+    page.evaluate(() => [
+      localStorage.getItem('hypercycling.music.log'),
+      sessionStorage.getItem('hypercycling.lastResult'),
+      sessionStorage.getItem('hypercycling.rideBuffer'),
+    ]);
 
   await page.goto('./#/settings?section=testMode');
   await page.getByTestId('test-mode-enter').click();
@@ -54,6 +65,8 @@ test('test mode rides a demo profile at ×10 and leaves the rider data alone', a
   await expect(scenarios).toBeVisible();
   await expect(page.getByTestId('test-mode-badge')).toContainText('×10');
   await expect(scenarios.locator('li[data-testid^="scenario-"]')).toHaveCount(7);
+  // The demo profile does not see the rider's keys.
+  expect(await riderKeys()).toEqual([null, null, null]);
 
   // One tap: the smart trainer scenario connects the simulated trainer and strap.
   await page.getByTestId('scenario-start-smartErg').click();
@@ -109,13 +122,12 @@ test('test mode rides a demo profile at ×10 and leaves the rider data alone', a
   expect(await playerIds(page, 'hypercycling-test-profile')).toContain('test-me');
   expect(await playerIds(page, 'spinning-tutor')).toEqual(riderBefore);
 
-  // Off again: the rider's profile, their own key unchanged, no badge, no Scenarios page.
+  // Off again: the rider's profile, their own keys unchanged, no badge, no Scenarios page.
   await page.getByTestId('test-mode-leave').click();
   await expect(page.getByTestId('settings-screen')).toBeVisible();
   await expect(page.getByTestId('test-mode-badge')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('hypercycling.lastResult'))).toBe(
-    'rider-own',
-  );
+  // The test ride wrote its own last result and ride buffer; the rider's are as they were.
+  expect(await riderKeys()).toEqual(['rider-log', 'rider-result', 'rider-buffer']);
   expect(await playerIds(page, 'spinning-tutor')).toEqual(riderBefore);
   await page.goto('./#/test');
   await expect(page.getByTestId('scenarios-page')).toHaveCount(0);
