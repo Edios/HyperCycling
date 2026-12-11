@@ -302,11 +302,24 @@
  * cadence ring is a little smaller.
  */
 .L-column .rg [data-testid='effort-value-number'] {
-  font-size: calc(var(--rgs) * 0.42) !important;
+  font-size: calc(var(--rgs) * 0.47) !important;
+}
+
+/* The heart rate value a little smaller: its tile sets the height of the metrics row. */
+.L-column .duo .vrow .vv {
+  font-size: calc(var(--hu) * 4.2 * var(--k));
+}
+
+/*
+ * The cadence ring beside its icon: the ring says "RPM" itself, so the word goes rather than
+ * shrink to "K…" in a narrow tile (review #228).
+ */
+.L-column .zRing .lbText {
+  display: none;
 }
 
 .L-column .zRing {
-  --crs: 6.5;
+  --crs: 8;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -915,7 +928,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.25em;
-  font: 700 max(11px, calc(var(--rgs) * 0.065)) var(--font-body);
+  /* A5: >= 14 px on a laptop, growing with the ring on a TV. */
+  font: 700 max(14px, calc(var(--rgs) * 0.065)) var(--font-body);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
