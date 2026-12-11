@@ -49,6 +49,7 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 - **Edytor.** Układasz trening z bloków albo importujesz pliki `.zwo`, `.erg` i `.mrc` (patrz [Importing workouts](docs/importing-workouts.md)).
 - **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę, a z pasem także swoją bieżącą strefę.
 - **Instalacja i jazda offline.** Zainstalujesz ją z przeglądarki jak aplikację; raz wczytana działa bez internetu.
+- **Tryb testowy.** Ustawienia → O aplikacji → Tryb testowy przełącza jedno urządzenie na osobny profil demo z symulowanym trenażerem i pasem tętna, zegarem jazdy 10 razy szybszym i listą scenariuszy (sala solo, grupa na telewizorze, trenażer, Experience, YouTube, muzyka): każdy sposób jazdy sprawdzony w godzinę, Twoje dane nietknięte.
 - **Tryb Lite.** Prosty ekran z tym samym treningiem i muzyką, dla słabego urządzenia.
 - **Dane lokalnie, bez backendu.** Wszystko zostaje w przeglądarce (IndexedDB) albo, w wersji lokalnej, w pliku na Twoim komputerze. Bez konta, bez analityki. Patrz [Privacy](docs/privacy.md).
 - **PL i EN.** Interfejs jest po polsku i po angielsku.

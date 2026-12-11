@@ -47,6 +47,7 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 - **Editor.** Build a workout from blocks, or import `.zwo`, `.erg` and `.mrc` files (see [Importing workouts](docs/importing-workouts.md)).
 - **Heart-rate zones.** With your max heart rate the app shows a bpm band next to each effort, and your live zone with a strap.
 - **Installable and offline.** Install it as an app from the browser; once loaded, rides work without a connection.
+- **Test mode.** Settings → About → Test mode switches one device to a separate demo profile with a simulated trainer and heart rate strap, a ride clock ten times faster and a checklist of scenarios (room solo, group on a TV, smart trainer, Experience, YouTube, music): every way of riding checked in an hour, your own data untouched.
 - **Lite mode.** A plain screen with the same workout and music, for a weak device.
 - **Local data, no backend.** Everything stays in your browser (IndexedDB) or, in the local build, in a file on your computer. No account, no analytics. See [Privacy](docs/privacy.md).
 - **PL and EN.** The interface is available in Polish and English.

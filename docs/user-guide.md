@@ -9,7 +9,7 @@ Two ways to run it, same app:
 
 It works on a computer, a TV, a tablet and a phone (upright or sideways).
 
-![Start tab](images/guide/start.png)
+![Start tab](images/guide/start.jpg)
 
 ## The app
 
@@ -26,15 +26,15 @@ Six tabs: **Start**, **Plan**, **Freestyle**, **Experience**, **Music** and **Ed
 
 The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, **Swap** for an alternative), a missed ride you can still make up, or a rest day. The week ring counts rides and minutes; **Week details** show the week's goal, the hardest ride and the next week. After a ride you choose whether it counts toward the plan.
 
-![Plan tab](images/guide/plan.png)
+![Plan tab](images/guide/plan.jpg)
 
 **Freestyle** is the library of single workouts (116), with filters (up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Mine) and search. Tap a workout for its preview and **Ride**.
 
-![Freestyle](images/guide/freestyle.png)
+![Freestyle](images/guide/freestyle.jpg)
 
 **Profile** keeps who you are: FTP, weight and max heart rate (the only place to change them), your ride history and the people you ride with.
 
-![Profile](images/guide/profile.png)
+![Profile](images/guide/profile.jpg)
 
 ## Experience
 
@@ -42,9 +42,9 @@ An **Experience** is a ready-made ride: a class-style workout (song by song, wit
 
 Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neon Grid 30**. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. The music comes from YouTube or Spotify: **Check the music** before the ride shows which songs can play, and you can pick your own for a slot. The summary lists the chapters you rode and **Ride again** reopens the same Experience.
 
-![Experience tab](images/guide/experience.png)
+![Experience tab](images/guide/experience.jpg)
 
-![Neon Grid 45 ride](images/guide/experience-ride.png)
+![Neon Grid 45 ride](images/guide/experience-ride.jpg)
 
 ## Your bike and devices
 
@@ -59,7 +59,7 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone
 
 ## Before the ride
 
-![Before the ride](images/guide/setup.png)
+![Before the ride](images/guide/setup.jpg)
 
 **Before the ride** shows the workout, **Who is riding?**, your bike and the devices, and a bar with **Music**, the **layout** and **Ride settings**, and **Start**. On a phone it has no tab bar: the back arrow in the top bar returns to where you came from.
 
@@ -72,11 +72,11 @@ Choices here apply to that ride only; defaults are in Settings.
 
 ## During a workout
 
-![Ride screen](images/guide/ride.png)
+![Ride screen](images/guide/ride.jpg)
 
 Press **Space** (or **Start**): 3-second countdown, then the workout. The screen shows the effort ring (1-10 with its label, target watts and the time in range on a bike with watts), cadence (a ring that pulses once per pedal turn at the target cadence), heart rate, time left in the section, the next section and a chart of the blocks. On a phone the chart follows the ride; the axis switch keeps the whole ride in view.
 
-![Ride on a phone](images/guide/ride-phone.png)
+![Ride on a phone](images/guide/ride-phone.jpg)
 
 | Key                | Action                                          |
 | ------------------ | ----------------------------------------------- |
@@ -94,7 +94,7 @@ The control bar hides after a few idle seconds. It repeats the keys, plus **Quic
 
 The **summary** shows the time ridden, how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP.
 
-![Summary](images/guide/summary.png)
+![Summary](images/guide/summary.jpg)
 
 ## Settings
 
@@ -103,9 +103,13 @@ The **summary** shows the time ridden, how much of it was in the target range, p
 - **Ride screen**: default layout and background, World quality, effects; heart-rate zones (10 effort levels, each with a %FTP from 20 to 200 and a colour; **Restore defaults** resets).
 - **General**: language and the Basic theme (dark or light).
 - **Data**: export, import, storage location, recent YouTube links.
-- **About**: version, licence, privacy; diagnostics for troubleshooting.
+- **About**: version, licence, privacy; diagnostics for troubleshooting and test mode (below).
 
 Your FTP, weight and max heart rate are in your **Profile**.
+
+### Test mode
+
+**Settings → About → Test mode** is for checking every way of riding in about an hour, for example after an update. On this device the app switches to a separate demo profile (its own database and storage: your workouts, rides, songs and settings stay untouched), a simulated smart trainer and heart rate strap stand in for Bluetooth, and a yellow **TEST** tab on the right edge switches the ride clock between **×10** and **×1**, also during a ride. The **Scenarios** page prepares one ride per tap (room solo on a phone, a group of three on a TV with Focus, smart trainer in ERG, Experience Neon Grid, a YouTube background, Freestyle with music, your own songs) and opens Before the ride; press Start there. Each scenario has a short checklist (✓ works, ✗ does not, a note), which you can download or copy as Markdown. At ×10 only the ride clock is fast: music, video and the recorded ride keep real time. **Turn test mode off** brings back your own profile.
 
 ### FTP test guide
 
@@ -127,7 +131,7 @@ FTP is the power you can hold for about an hour. Pick a test, ride it (**Start t
 
 **+ New workout** in Freestyle opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
 
-![Editor](images/guide/editor.png)
+![Editor](images/guide/editor.jpg)
 
 - Add blocks from the palette (warm-up, steady, intervals N x, ramp, cool-down) by click or drag.
 - Drag a block's right edge to change its time (15 s steps, Shift for 5 s), its top edge to change effort.
@@ -138,7 +142,7 @@ For `.zwo`, `.erg`, `.mrc` files use **Import file** in Freestyle: see [Importin
 
 ## Music
 
-![Music tab](images/guide/music.png)
+![Music tab](images/guide/music.jpg)
 
 The **Music** tab keeps your taste (the kinds of music the app picks from) and **My music**, your own songs. The same settings are used by **Match music** and by the music switch before a ride.
 
