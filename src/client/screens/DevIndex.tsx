@@ -89,8 +89,12 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
           </label>
         </li>
         <li>
-          <h2 style={{ margin: '0 0 4px', fontSize: 18, color: '#9aa3b8' }}>{dt('index.cue')}</h2>
-          <p style={{ margin: 0, color: '#9aa3b8' }}>{dt('index.cueSoon')}</p>
+          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>
+            <Link to="/dev/cue" style={{ color: '#7fe7ff' }} data-testid="dev-link-cue">
+              {dt('index.cue')}
+            </Link>
+          </h2>
+          <p style={{ margin: 0 }}>{dt('index.cueHow')}</p>
         </li>
       </ul>
 

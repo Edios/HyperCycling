@@ -27,7 +27,8 @@ const en = {
     'Experimental: in a ride with a song that has a cue sheet (Neon Grid 30), the Scenes world breathes on the song’s beat. Off by default; it only changes this device.',
   'index.clockToggle': 'Music clock on in my rides on this device',
   'index.cue': 'Cue Studio',
-  'index.cueSoon': 'Coming next: making cue sheets by ear.',
+  'index.cueHow':
+    'Make and fix cue sheets by ear: play a song, tap its beat, mark the bar line, the parts and the moments, hear the grid as a click, then copy the JSON. Only the tapped times are kept; nothing is analysed.',
   'musicClock.song': 'Song',
   'musicClock.startClick': 'Start the click',
   'musicClock.stopClick': 'Stop the click',
@@ -62,7 +63,8 @@ const pl: Record<DevKey, string> = {
     'Eksperyment: w jeździe z utworem, który ma arkusz cue (Neon Grid 30), świat Scenes oddycha w rytm beatu utworu. Domyślnie wyłączony; zmienia tylko to urządzenie.',
   'index.clockToggle': 'Zegar muzyki w moich jazdach na tym urządzeniu',
   'index.cue': 'Cue Studio',
-  'index.cueSoon': 'Wkrótce: tworzenie arkuszy cue ze słuchu.',
+  'index.cueHow':
+    'Twórz i poprawiaj arkusze cue ze słuchu: włącz utwór, wystukaj beat, zaznacz kreskę taktową, części i momenty, posłuchaj siatki jako kliku, potem skopiuj JSON. Zostają tylko wystukane czasy; nic nie jest analizowane.',
   'musicClock.song': 'Utwór',
   'musicClock.startClick': 'Włącz klik',
   'musicClock.stopClick': 'Wyłącz klik',
