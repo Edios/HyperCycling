@@ -4,6 +4,7 @@ import {
   blockStartSec,
   choreoFrame,
   cueSheetSchema,
+  phraseBarsOf,
   findCueSheet,
   recordingChoreo,
   type CueSheet,
@@ -81,6 +82,33 @@ describe('cue sheet', () => {
     expect(cueSheetSchema.safeParse(unordered).success).toBe(false);
     const late = { ...sheet, sections: [{ t: 400, kind: 'chorus' }] };
     expect(cueSheetSchema.safeParse(late).success).toBe(false);
+  });
+
+  it('schema 2 adds phrases, energy, labels, moments and where the times came from', () => {
+    const v2 = {
+      ...sheet,
+      schemaVersion: 2,
+      phraseBars: 8,
+      sections: sheet.sections.map((x, i) => ({ ...x, energy: i + 1, label: 'part' })),
+      events: [
+        { t: 10, kind: 'kick-in' },
+        { t: 70, kind: 'solo', id: 'sax-1', label: 'sax comes in' },
+      ],
+      source: { method: 'offline', tool: 'hypercycling-private 0.1', date: '2026-12-11' },
+    };
+    expect(cueSheetSchema.safeParse(v2).success).toBe(true);
+    expect(phraseBarsOf(v2 as CueSheet)).toBe(8);
+    expect(phraseBarsOf(sheet)).toBe(8);
+    // the new fields need schema 2; version 1 files stay exactly as they were
+    expect(cueSheetSchema.safeParse({ ...v2, schemaVersion: 1 }).success).toBe(false);
+    const bad = (patch: object) => cueSheetSchema.safeParse({ ...v2, ...patch }).success;
+    expect(bad({ events: [...v2.events].reverse() })).toBe(false);
+    expect(bad({ events: [{ t: 999, kind: 'hit' }] })).toBe(false);
+    expect(bad({ events: [{ t: 5, kind: 'explosion' }] })).toBe(false);
+    expect(bad({ sections: [{ t: 0, kind: 'intro', energy: 6 }] })).toBe(false);
+    expect(bad({ source: { method: 'youtube-download' } })).toBe(false);
+    expect(bad({ events: [{ t: 70, kind: 'hit', id: 'chorus-1' }] })).toBe(false);
+    expect(bad({ recordings: [...v2.recordings, v2.recordings[0]] })).toBe(false);
   });
 
   it('is found by artist and title, whatever the spelling of extras', () => {
