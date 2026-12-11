@@ -10,45 +10,50 @@
 
 ### [Open the app](https://hypercycling.app/) &nbsp;|&nbsp; [Polski](README.pl.md) &nbsp;|&nbsp; [User guide](docs/user-guide.md)
 
-<img src="docs/images/readme/home.jpg" alt="HyperCycling start page with three ways to ride: Plan, Freestyle and Experience" width="720">
+<img src="docs/images/readme/home.jpg" alt="HyperCycling Start tab: today's plan ride, the three ways to ride and the tab sidebar" width="720">
 
 </div>
 
-HyperCycling is a web app that turns a spin bike or a smart trainer into a guided workout: it shows what to ride, when the next change comes and what to do at it, with music of your choice in the background. No account, no subscription, no install, and no sensors required.
+HyperCycling is a web app that turns a spin bike or a smart trainer into a guided workout: it shows what to ride, when the next change comes and what to do at it, with music of your choice in the background. No account, no subscription, no install. A Bluetooth smart trainer or heart rate strap is welcome but not required.
 
 ## Three ways to ride
 
-- **Plan.** Answer a few questions (length, difficulty, sessions per week) and get a week of workouts that grows with you.
+- **Plan.** Answer a few questions (length, difficulty, sessions per week) and get a plan that grows with you, step by step to your goal. The Plan tab shows the week as a calendar; Start shows today's ride.
 - **Freestyle.** Pick one of 116 ready workouts, filter or search them, and ride right away.
-- **Experience.** A class-style ride with music, chapters and a scene that lights up with the effort. Three Neon Grid rides are included (30 and 45 minutes, plus a lighter 45).
+- **Experience.** A class-style ride with music, chapters, move calls and a world that lights up with the effort. Three Neon Grid rides are included (30 and 45 minutes, plus a lighter 45).
 
-|                                                                                   |                                                                                                     |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![Freestyle library](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 workouts | ![Training screen](docs/images/readme/training.jpg)<br>Training screen: effort, cadence, next block |
-| ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45 | ![Experience on a phone](docs/images/readme/experience-phone.jpg)<br>The same ride on a phone       |
+|                                                                                                    |                                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| ![Plan tab](docs/images/readme/plan.jpg)<br>Plan: the week, today's ride and its details            | ![Freestyle library](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 workouts with a preview             |
+| ![Ride screen](docs/images/readme/training.jpg)<br>Ride: smart trainer in ERG, a group of three     | ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45                            |
+| ![Ride on a phone](docs/images/readme/training-phone.jpg)<br>On a phone: one rider, big numbers    | ![Music tab](docs/images/readme/music.jpg)<br>Music: your taste and your own songs                           |
 
 ## Who it is for
 
-- **Home riders** with a spin bike and a phone, tablet or laptop in front of it, who want to start in a minute.
+- **Home riders** with a spin bike or a smart trainer and a phone, tablet or laptop in front of it, who want to start in a minute.
 - **Instructors** who lead a live group and want a screen with blocks, cues and music that follows the plan.
-- **Small studios and gyms** that share one screen between a few riders (up to 10 riders, each with a target).
+- **Small studios and gyms** that share one big screen between a few riders (up to 10 riders, each with a target).
 
 ## Features
 
+- **Six tabs.** Start, Plan, Freestyle, Experience, Music and Editor; your Profile (FTP, weight, max heart rate, ride history) and Settings sit in the top bar. On a phone the tabs are a bottom bar, on a computer a sidebar.
 - **Effort 1-10, not watts.** Ride by a simple scale; add your FTP only if you want target watts. Watts appear only for bikes that measure them.
-- **Bikes.** Choose a manual knob, a spin bike with a power meter or a smart trainer; the app adapts its cues. It does not connect to sensors: you describe the bike once.
+- **Your bike first.** Choose a manual knob, a spin bike with a power meter or a smart trainer, and the app shows only what fits it. On a knob bike a big command says what to do with the knob: add resistance, ease off or hold.
+- **Bluetooth devices (optional).** Smart trainers (FTMS) in ERG mode, where the app sets the watts for you, and heart rate straps, in Chrome or Edge on a computer and Chrome on Android (Bluefy on an iPhone). A one-minute trainer test checks the connection.
+- **Ride screen.** Layouts Classic, Cockpit, Column and Focus (one big tile for a room on a TV); effort ring, cadence ring that pulses with your pedalling, heart rate, the next section and a chart of the blocks. A phone and a smart trainer ride solo; a laptop or TV can show a group.
 - **Coach cues.** On-screen commands before each change: add resistance, stand up, sit down.
+- **Music.** The Music tab keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled), on YouTube or Spotify. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
+- **After the ride.** A summary with your power, cadence and heart rate, a FIT file for Strava, Garmin Connect or intervals.icu, and the ride in your history.
 - **Editor.** Build a workout from blocks, or import `.zwo`, `.erg` and `.mrc` files (see [Importing workouts](docs/importing-workouts.md)).
-- **Music.** Pin tracks from YouTube or Spotify to blocks; music failures never pause the workout. No music is bundled. See [Spotify setup](docs/spotify-setup.md).
-- **Song finder.** Look up a song's tempo by artist and title (Deezer, GetSongBPM) or type it in.
-- **Heart-rate zones.** Enter your max heart rate to see a bpm band next to each effort. A heart-rate monitor is not read.
+- **Heart-rate zones.** With your max heart rate the app shows a bpm band next to each effort, and your live zone with a strap.
+- **Installable and offline.** Install it as an app from the browser; once loaded, rides work without a connection.
 - **Lite mode.** A plain screen with the same workout and music, for a weak device.
 - **Local data, no backend.** Everything stays in your browser (IndexedDB) or, in the local build, in a file on your computer. No account, no analytics. See [Privacy](docs/privacy.md).
-- **PL and EN.** The interface is available in Polish and English, with a light and a dark theme.
+- **PL and EN.** The interface is available in Polish and English.
 
 ## Run it
 
-- **In the browser:** https://hypercycling.app/ (best on 1920x1080, works on a phone).
+- **In the browser:** https://hypercycling.app/ (a computer, a TV, a tablet or a phone).
 - **Locally**, Node 24 or newer:
 
 ```powershell
@@ -107,7 +112,7 @@ The full list of rules is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status
 
-HyperCycling is in active development and the web app is live. Next: more Experiences, clearer cues before each change, and riding together with a target per person.
+HyperCycling is in active development and the web app is live. Next: more Experiences with worlds that move with the music, more for smart trainers, and a Coach mode for instructors.
 
 ## Docs
 
