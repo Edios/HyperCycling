@@ -299,7 +299,7 @@ export const en = {
     peak: 'peak effort',
     musicNone: 'Music: no tracks pinned. You can add some in the editor.',
     musicSome: 'Music: chosen songs ({n}).',
-    musicNoneMatch: 'Music: no songs yet. Switch the music on and we match them to this ride.',
+    musicNoneMatch: 'Music: no songs yet. Switch the music on and we’ll match songs to this ride.',
     missing: 'This workout is missing from the library.',
     background: 'Background',
     world: 'World',
@@ -324,7 +324,7 @@ export const en = {
       noRoom: 'Focus is one tile for the whole room, without the riders panel.',
       solo: 'With one rider, Classic shows the target under the ring.',
       phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
-      trainer: 'A smart trainer is ridden alone: one rider, no group panel.',
+      trainer: 'A smart trainer is a solo ride: one rider, no group panel.',
       noWatts:
         'Without watts on the bike the riders panel has nothing to show: the target is in the ring.',
     },
@@ -453,7 +453,7 @@ export const en = {
       details: 'Week details',
       goal: 'Week goal',
       goalLight: 'lighter week, recovery',
-      goalBuild: 'build your form',
+      goalBuild: 'build your fitness',
       hardest: 'Hardest',
       hardestValue: '{day} · {name} · up to {level}/10',
       missed: 'Missed',
@@ -654,7 +654,7 @@ export const en = {
       noWatts: 'Bike without watts',
       noWattsBody: 'The plan goes by effort 1–10 and heart rate. No power measuring.',
       askWatts: 'My bike shows watts: ask about FTP',
-      bikeChange: 'Starting the plan changes Your bike to “{bike}” (Settings > Devices).',
+      bikeChange: 'Starting the plan changes your bike to “{bike}” (Settings > Devices).',
     },
     reason: {
       test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {days}× a week, {minutes} min each.',
@@ -934,7 +934,7 @@ export const en = {
       cooldown: 'Cool-down',
     },
     setup: {
-      none: 'Switch the music on and we match songs to this ride, or pick them in “Match music”.',
+      none: 'Switch the music on and we’ll match songs to this ride, or pick them in “Match music”.',
       chosen: 'Chosen songs ({songs})',
       matching: 'Matching songs to this ride…',
       matchFailed: 'No songs could be matched. Try “Match music”.',
@@ -1512,9 +1512,9 @@ export const en = {
     noPlanTitle: 'No plan yet',
     noPlanBody:
       'Build a plan for your goal or pick a ready-made one; today’s ride then shows here.',
-    orPick: 'Or pick for yourself',
+    orPick: 'Or pick one yourself',
     modesLabel: 'Ways to ride',
-    modePlan: 'Weeks built around your goal',
+    modePlan: 'Step by step to your goal',
     modeFree: 'Pick a workout and ride right away',
     modeExperience: 'Music and light',
     newInExperience: 'New in Experience',
@@ -1866,7 +1866,8 @@ export const en = {
       music: 'Your taste and your own songs, which the app picks ride music from.',
       editor: 'Build your own workout from blocks, or import a file.',
     },
-    topBar: 'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
+    topBar:
+      'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
     tourButton: 'Show me around',
     rideTitle: 'A ride in three steps',
     ride: {
