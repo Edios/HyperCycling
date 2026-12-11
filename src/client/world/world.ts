@@ -1,6 +1,7 @@
 import type { ThemeId } from '../../domain/experience';
 import type { EffortTable } from '../../domain/effort';
 import type { Segment } from '../../domain/segments';
+import type { MusicClock } from '../../domain/music-clock';
 import type { EngineState } from '../../domain/session-engine';
 
 export type WorldQuality = 'high' | 'low';
@@ -28,6 +29,11 @@ export interface FrameInput {
   table: EffortTable;
   /** Set during an Experience; only the Scenes world uses it. Keep the same object between frames. */
   theme?: WorldTheme | undefined;
+  /**
+   * The music clock of the song playing (beat, bar, part from its cue sheet); set only while a song
+   * with a sheet plays and the `musicClock` flag is on. Absent = the world runs on its own clock.
+   */
+  music?: MusicClock | undefined;
 }
 
 /** Everything a world needs for one frame. Targets are smoothed by the world itself. */
@@ -52,6 +58,8 @@ export interface WorldFrame {
   segments: readonly Segment[];
   /** The Experience theme (same object while it is unchanged), if any. */
   theme?: WorldTheme | undefined;
+  /** The music clock (see FrameInput.music); absent = no song with a sheet, or the flag is off. */
+  music?: MusicClock | undefined;
 }
 
 export interface WorldRenderer {

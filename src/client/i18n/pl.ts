@@ -1781,6 +1781,15 @@ export const pl: Messages = {
     title: 'Treningi',
     ride: 'Jedź',
     rideWithPlayers: 'Jedź z graczami',
+    musicClock: {
+      song: 'Utwór',
+      startClick: 'Włącz klik',
+      stopClick: 'Wyłącz klik',
+      position: 'Takt {bar} · beat {beat} · {section}',
+      noSection: 'przed pierwszą częścią',
+      measuring: 'Mierzę puls względem kliku…',
+      hit: 'Szczyt pulsu a klik: średnio {mean} ms, maks. {max} ms, jedna klatka {frame} ms ({n} pulsów)',
+    },
   },
   // Podstrona „Jak to działa” (osobny blok, żeby inne zmiany w tym pliku się z nią nie zderzały).
   pwa: {

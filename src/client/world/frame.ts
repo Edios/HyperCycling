@@ -48,6 +48,7 @@ export function buildWorldFrame(input: FrameInput, ctx: FrameContext): WorldFram
       workoutSec: state.workoutElapsedSec,
       segments,
       theme: input.theme,
+      ...(input.music ? { music: input.music } : {}),
     };
   }
 
@@ -85,5 +86,6 @@ export function buildWorldFrame(input: FrameInput, ctx: FrameContext): WorldFram
     workoutSec: t,
     segments,
     theme: input.theme,
+    ...(input.music ? { music: input.music } : {}),
   };
 }

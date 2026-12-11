@@ -6,7 +6,7 @@ import { prefersReducedMotion } from './motion';
 import { renderPixelRatio, watchDevicePixelRatio, wantsAntialias } from './pixel-ratio';
 import { buildExtra, type Disposable, type SceneExtra } from './scenes-extras';
 import { BASE_VFOV_DEG, baseVerticalFov, dashOffset, gateDepth, hash01 } from './road-model';
-import { approach, terrainHeight, type TerrainShape } from './scenes-model';
+import { approach, scenePulse, terrainHeight, type TerrainShape } from './scenes-model';
 import { bendTable, elevationTable, sampleTable, windX } from './scenes-path';
 import {
   createGpuTimer,
@@ -652,7 +652,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       dist += vspeed * dt;
       beatPhase += dt * look.pulseHz;
       if (beatPhase > 1e4) beatPhase -= 1e4;
-      beat = look.pulse * (0.4 + 0.6 * intensity) * (0.5 + 0.5 * Math.sin(beatPhase * 2 * Math.PI));
+      // with a music clock the swell peaks on the song's beat, else on the look's own sine
+      beat = scenePulse(look.pulse, intensity, beatPhase, frame.music);
     } else {
       beat = 0;
     }

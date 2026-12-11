@@ -325,7 +325,8 @@ export const en = {
       solo: 'With one rider, Classic shows the target under the ring.',
       phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
       trainer: 'A smart trainer is ridden alone: one rider, no group panel.',
-      noWatts: 'Without watts on the bike the riders panel has nothing to show: the target is in the ring.',
+      noWatts:
+        'Without watts on the bike the riders panel has nothing to show: the target is in the ring.',
     },
     who: 'Who is riding?',
     add: 'Add',
@@ -1778,6 +1779,15 @@ export const en = {
     title: 'Workouts',
     ride: 'Ride',
     rideWithPlayers: 'Ride with players',
+    musicClock: {
+      song: 'Song',
+      startClick: 'Start the click',
+      stopClick: 'Stop the click',
+      position: 'Bar {bar} · beat {beat} · {section}',
+      noSection: 'before the first part',
+      measuring: 'Measuring the pulse against the click…',
+      hit: 'Pulse peak vs click: mean {mean} ms, max {max} ms, one frame {frame} ms ({n} pulses)',
+    },
   },
   // "How it works" page (its own block, so other changes to this file do not collide with it).
   pwa: {

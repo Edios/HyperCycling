@@ -1,5 +1,7 @@
 /** Pure terrain helpers of the Scenes world (no three.js), unit tested. */
 
+import { beatPulse, type MusicClock } from '../../../domain/music-clock';
+
 const smooth01 = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 /** Exponential smoothing step toward a target (rate per second), never overshooting. */
@@ -35,4 +37,19 @@ export function terrainHeight(absX: number, z: number, shape: TerrainShape): num
   const u = h / shape.terrace;
   const f = Math.floor(u);
   return (f + smooth01((u - f - 0.7) / 0.3)) * shape.terrace;
+}
+
+/**
+ * Brightness swell of the beat pulse: `strength` of the look, deeper with effort. With a music
+ * clock (a song with a cue sheet, flag `musicClock`) it peaks on the song's beat; without one it is
+ * the look's own sine at `phase` cycles, exactly as before.
+ */
+export function scenePulse(
+  strength: number,
+  intensity: number,
+  phase: number,
+  music?: MusicClock,
+): number {
+  const swell = music ? beatPulse(music) : 0.5 + 0.5 * Math.sin(phase * 2 * Math.PI);
+  return strength * (0.4 + 0.6 * intensity) * swell;
 }

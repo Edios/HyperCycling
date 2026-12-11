@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { approach, terrainHeight } from './scenes-model';
+import { approach, scenePulse, terrainHeight } from './scenes-model';
+import { musicClockAt } from '../../../domain/music-clock';
 
 describe('approach (exponential smoothing)', () => {
   it('moves toward the target without overshooting', () => {
@@ -73,5 +74,22 @@ describe('terrainHeight terraces', () => {
       const stepped = terrainHeight(60, z, { ...base, terrace: 16 });
       expect(Math.abs(stepped - smooth)).toBeLessThanOrEqual(16);
     }
+  });
+});
+
+describe('scenePulse', () => {
+  it('without a music clock it is the look sine, exactly as before', () => {
+    for (const phase of [0, 0.1, 0.25, 0.6, 3.3]) {
+      const old = 0.45 * (0.4 + 0.6 * 0.7) * (0.5 + 0.5 * Math.sin(phase * 2 * Math.PI));
+      expect(scenePulse(0.45, 0.7, phase)).toBeCloseTo(old, 12);
+    }
+  });
+
+  it('with a music clock it peaks on the beat whatever its own phase is', () => {
+    const grid = { bpm: 128, downbeatSec: 0.5, beatsPerBar: 4, marks: [] };
+    const onBeat = musicClockAt(grid, 0.5 + (60 / 128) * 2);
+    const between = musicClockAt(grid, 0.5 + 60 / 128);
+    expect(scenePulse(0.5, 1, 0.75, onBeat)).toBeCloseTo(0.5);
+    expect(scenePulse(0.5, 1, 0.25, between)).toBeCloseTo(0);
   });
 });
