@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   static:
-    name: static (typecheck + lint)
+    name: static (typecheck + lint + cue sheets)
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -25,6 +25,8 @@ jobs:
       - uses: ./.github/actions/install
       - run: npm run typecheck
       - run: npm run lint
+      # Cue sheets: schema, beat grid, the songs and anchors that use them, and no audio in the repo.
+      - run: npm run cue:check
 
   # Client tests (jsdom): no coverage, nothing here is measured against a threshold.
   unit-client:

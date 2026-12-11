@@ -168,7 +168,7 @@ const queueItemSchema = suggestionSchema.extend({
   loopable: z.boolean().optional(),
 });
 
-const musicHintSchema = suggestionSchema.extend({
+export const musicHintSchema = suggestionSchema.extend({
   youtube: z.array(youtubeCandidateSchema).max(6).optional(),
   slot: z.number().int().min(0),
   durationSec: z.number().int().min(10).max(1800).optional(),

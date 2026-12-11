@@ -28,6 +28,10 @@ export interface CueSection {
   kind: SectionKind;
   /** Name an anchor can point at, e.g. "drop-2". */
   id?: string;
+  /** How hard this part hits, 1 (quiet) .. 5 (peak) (schema 2): the world's energy follows it. */
+  energy?: number;
+  /** Short note for the author, e.g. "second chorus, key change". */
+  label?: string;
 }
 
 export interface CueRecording {
@@ -39,8 +43,45 @@ export interface CueRecording {
   shiftSec?: number;
 }
 
+/**
+ * A one-off moment of the song (schema 2): a hit, a riser, the kick or the vocal coming in or
+ * going out, a solo, silence. Scenes can pin a moment to it (a flash of neon when the sax comes in).
+ */
+export const CUE_EVENT_KINDS = [
+  'hit',
+  'riser',
+  'kick-in',
+  'kick-out',
+  'vocal-in',
+  'vocal-out',
+  'solo',
+  'silence',
+] as const;
+export type CueEventKind = (typeof CUE_EVENT_KINDS)[number];
+
+export interface CueEvent {
+  /** Seconds into the first recording of the sheet. */
+  t: number;
+  kind: CueEventKind;
+  /** Name a moment can point at, e.g. "sax-1". */
+  id?: string;
+  /** Short note for the author, e.g. "sax comes in". */
+  label?: string;
+}
+
+/** How the times of a sheet were found (schema 2). Never the audio itself: only who and how. */
+export interface CueSource {
+  /** `offline` = analysed on the owner's PC (no audio leaves it), `tap` = tapped by hand, `manual` = typed. */
+  method: 'offline' | 'tap' | 'manual';
+  /** Tool and version, e.g. "hypercycling-private 0.3". */
+  tool?: string;
+  /** Day the sheet was made or last checked, YYYY-MM-DD. */
+  date?: string;
+}
+
 export interface CueSheet {
-  schemaVersion: 1;
+  /** 1 = grid and parts; 2 adds phrases, energy and moments (`events`), and where the times came from. */
+  schemaVersion: 1 | 2;
   artist: string;
   title: string;
   /** Exact tempo of the grid. */
@@ -48,9 +89,14 @@ export interface CueSheet {
   beatsPerBar: number;
   /** The first bar line (beat 1) in the first recording, seconds. */
   downbeatSec: number;
-  /** First recording = the time base of `downbeatSec` and `sections`. */
+  /** Bars per phrase (schema 2, default 8): blocks and moments are laid out on whole phrases. */
+  phraseBars?: number;
+  /** First recording = the time base of `downbeatSec`, `sections` and `events`. */
   recordings: CueRecording[];
   sections: CueSection[];
+  /** One-off moments of the song, in time order (schema 2). */
+  events?: CueEvent[];
+  source?: CueSource;
 }
 
 /** In a slot's hint: which part of its first song must fall on the start of which block. */
@@ -62,14 +108,19 @@ export interface SlotAnchor {
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
+const NAME = /^[a-z]+(-\d+)?$/;
+const inOrder = (xs: readonly { t: number }[]): boolean =>
+  xs.every((x, i) => i === 0 || x.t > (xs[i - 1]?.t ?? -1));
+
 export const cueSheetSchema: z.ZodType<CueSheet> = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.union([z.literal(1), z.literal(2)]),
     artist: z.string().min(1).max(120),
     title: z.string().min(1).max(160),
     bpm: z.number().min(BPM_MIN).max(BPM_MAX),
     beatsPerBar: z.number().int().min(2).max(8),
     downbeatSec: z.number().min(0).max(120),
+    phraseBars: z.number().int().min(1).max(32).optional(),
     recordings: z
       .array(
         z.object({
@@ -85,22 +136,76 @@ export const cueSheetSchema: z.ZodType<CueSheet> = z
         z.object({
           t: z.number().min(0),
           kind: z.enum(SECTION_KINDS),
-          id: z
-            .string()
-            .regex(/^[a-z]+(-\d+)?$/)
-            .optional(),
+          id: z.string().regex(NAME).optional(),
+          energy: z.number().int().min(1).max(5).optional(),
+          label: z.string().min(1).max(80).optional(),
         }),
       )
       .max(64),
+    events: z
+      .array(
+        z.object({
+          t: z.number().min(0),
+          kind: z.enum(CUE_EVENT_KINDS),
+          id: z.string().regex(NAME).optional(),
+          label: z.string().min(1).max(80).optional(),
+        }),
+      )
+      .max(128)
+      .optional(),
+    source: z
+      .object({
+        method: z.enum(['offline', 'tap', 'manual']),
+        tool: z.string().min(1).max(80).optional(),
+        date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+      })
+      .optional(),
   })
-  .refine((s) => s.sections.every((x, i) => i === 0 || x.t > (s.sections[i - 1]?.t ?? -1)), {
+  .refine((s) => inOrder(s.sections), {
     message: 'sections must be in time order',
     path: ['sections'],
   })
   .refine((s) => s.sections.every((x) => x.t < (s.recordings[0]?.durationSec ?? 0)), {
     message: 'a section starts after the end of the first recording',
     path: ['sections'],
+  })
+  .refine((s) => inOrder(s.events ?? []), {
+    message: 'events must be in time order',
+    path: ['events'],
+  })
+  .refine((s) => (s.events ?? []).every((x) => x.t < (s.recordings[0]?.durationSec ?? 0)), {
+    message: 'an event comes after the end of the first recording',
+    path: ['events'],
+  })
+  .refine(
+    (s) =>
+      s.schemaVersion === 2 ||
+      (s.phraseBars === undefined &&
+        s.events === undefined &&
+        s.source === undefined &&
+        s.sections.every((x) => x.energy === undefined && x.label === undefined)),
+    {
+      message: 'phraseBars, events, source, energy and label need schemaVersion 2',
+      path: ['schemaVersion'],
+    },
+  )
+  .refine(
+    (s) => {
+      const ids = [...s.sections, ...(s.events ?? [])].flatMap((x) => (x.id ? [x.id] : []));
+      return new Set(ids).size === ids.length;
+    },
+    { message: 'section and event ids must be unique', path: ['sections'] },
+  )
+  .refine((s) => new Set(s.recordings.map((r) => r.id)).size === s.recordings.length, {
+    message: 'a recording is listed twice',
+    path: ['recordings'],
   }) as unknown as z.ZodType<CueSheet>;
+
+/** Bars per phrase of a sheet (8 when it does not say). */
+export const phraseBarsOf = (s: Pick<CueSheet, 'phraseBars'>): number => s.phraseBars ?? 8;
 
 export const slotAnchorSchema = z.object({
   blockId: z.string().min(1),
