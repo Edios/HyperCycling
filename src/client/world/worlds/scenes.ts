@@ -31,7 +31,14 @@ import {
   type FxInput,
   type SceneFx,
 } from '../../../domain/scene-kit';
-import { lightBarDepths, roadHalfAt, roadStateAt } from '../../../domain/living-road';
+import {
+  ALL_LAYERS,
+  lightBarDepths,
+  roadHalfAt,
+  roadStateAt,
+  type RoadInput,
+  type RoadState,
+} from '../../../domain/living-road';
 import { THEMES, lookVariant, type ThemeDef } from './scenes-themes';
 import {
   applySkyLook,
@@ -261,6 +268,15 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     blockStart: (id) => blockStarts.get(id),
     music: undefined,
   };
+  const roadInput: RoadInput = {
+    layers: ALL_LAYERS,
+    music: undefined,
+    workoutSec: 0,
+    rpm: 85,
+    effort: 0,
+    reducedMotion: false,
+  };
+  const roadOut = roadStateAt(roadInput);
   const barDepths = new Float32Array(MAX_LIGHT_BARS);
   const barColor = new THREE.Color();
   const barTint = new THREE.Color();
@@ -713,16 +729,17 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const calm = reduced ? 0 : fx.calm;
     // SK0, the living road (only when the frame asks for it: sceneKit flag or the preview)
     const seg = frame.segments[segmentAt(frame.segments as Segment[], frame.workoutSec)];
-    const roadState = frame.road
-      ? roadStateAt({
-          layers: frame.road,
-          ...(frame.music ? { music: frame.music } : {}),
-          workoutSec: frame.workoutSec,
-          rpm: seg?.rpm ?? 85,
-          effort: frame.effortGlow,
-          reducedMotion: reduced,
-        })
-      : undefined;
+    // (one input and one state object are reused: nothing is allocated per frame)
+    let roadState: RoadState | undefined;
+    if (frame.road) {
+      roadInput.layers = frame.road;
+      roadInput.music = frame.music;
+      roadInput.workoutSec = frame.workoutSec;
+      roadInput.rpm = seg?.rpm ?? 85;
+      roadInput.effort = frame.effortGlow;
+      roadInput.reducedMotion = reduced;
+      roadState = roadStateAt(roadInput, roadOut);
+    }
     // an `ignite` moment lights the scene up above what the effort alone gives
     const lit = Math.min(1, (intensity ?? 0) + 0.6 * fx.ignite);
     const def = activeTheme ? activeTheme.scene : (SCENES[st.scene] ?? SCENES[0]);

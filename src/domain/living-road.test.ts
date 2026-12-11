@@ -4,6 +4,7 @@ import {
   lightBarDepths,
   MAX_TINT,
   MAX_WIDTH_AMP,
+  MAX_BARS_HZ,
   roadHalfAt,
   roadStateAt,
   type RoadInput,
@@ -42,7 +43,43 @@ describe('living road', () => {
     expect(drop.widthAmp).toBeLessThanOrEqual(MAX_WIDTH_AMP);
     expect(drop.tint).toBeGreaterThan(intro.tint);
     expect(drop.tint).toBeLessThanOrEqual(MAX_TINT);
-    expect([intro.barsEvery, chorus.barsEvery, drop.barsEvery]).toEqual([0, 2, 1]);
+    expect([intro.barsEvery, chorus.barsEvery, drop.barsEvery]).toEqual([0, 2, 2]);
+  });
+
+  it('light bars never come faster than 1.5 a second, whatever the song tempo', () => {
+    for (const bpm of [70, 91, 105, 126, 140, 174, 200]) {
+      const grid: TrackChoreo = { ...SONG, bpm };
+      for (const part of ['chorus', 'drop'] as const) {
+        const s = roadStateAt({
+          layers: { ...ALL_LAYERS, part },
+          music: musicClockAt(grid, 5),
+          workoutSec: 0,
+          rpm: 90,
+          effort: 1,
+        });
+        expect(s.barsEvery, `${bpm} ${part}`).toBeGreaterThan(0);
+        expect(bpm / 60 / s.barsEvery, `${bpm} ${part}`).toBeLessThanOrEqual(MAX_BARS_HZ + 1e-9);
+      }
+    }
+    // a slow song still gets a bar on every beat of a drop
+    const slow = roadStateAt({
+      layers: { ...ALL_LAYERS, part: 'drop' },
+      music: musicClockAt({ ...SONG, bpm: 85 }, 5),
+      workoutSec: 0,
+      rpm: 90,
+      effort: 1,
+    });
+    expect(slow.barsEvery).toBe(1);
+  });
+
+  it('writes into a given state, so a ride allocates nothing per frame', () => {
+    const out = at(12);
+    const again = roadStateAt(
+      { layers: ALL_LAYERS, music: musicClockAt(SONG, 4), workoutSec: 0, rpm: 90, effort: 0.6 },
+      out,
+    );
+    expect(again).toBe(out);
+    expect(out.barsEvery).toBe(0); // the intro: no bars any more
   });
 
   it('the widest swell reaches the rider exactly on the bar line', () => {
