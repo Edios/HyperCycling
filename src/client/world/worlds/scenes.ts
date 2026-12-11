@@ -24,7 +24,13 @@ import {
   sceneStateAt,
   type SceneScheduleEntry,
 } from './scenes-schedule';
-import { NO_FX, sceneFxAt, type FxChapter, type SceneFx } from '../../../domain/scene-kit';
+import {
+  NO_FX,
+  sceneFxAt,
+  type FxChapter,
+  type FxInput,
+  type SceneFx,
+} from '../../../domain/scene-kit';
 import { THEMES, lookVariant, type ThemeDef } from './scenes-themes';
 import {
   applySkyLook,
@@ -241,6 +247,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   let blockStarts = new Map<string, number>();
   let fxChapters: readonly FxChapter[] = [];
   let hasKit = false;
+  const fxOut: SceneFx = { ...NO_FX };
+  const fxInput: FxInput = {
+    chapters: [],
+    workoutSec: 0,
+    blockStart: (id) => blockStarts.get(id),
+    music: undefined,
+  };
   let scheduleTheme: WorldFrame['theme'];
   let activeTheme: ThemeDef | undefined;
   let schedule: SceneScheduleEntry[] = [];
@@ -654,16 +667,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
         return rest;
       });
       hasKit = fxChapters.some((c) => (c.moments?.length ?? 0) > 0 || c.transition !== undefined);
+      fxInput.chapters = fxChapters;
     }
     const st = sceneStateAt(schedule, frame.workoutSec);
-    const fx: SceneFx = hasKit
-      ? sceneFxAt({
-          chapters: fxChapters,
-          workoutSec: frame.workoutSec,
-          blockStart: (id) => blockStarts.get(id),
-          ...(frame.music ? { music: frame.music } : {}),
-        })
-      : NO_FX;
+    // (one input and one result object are reused: nothing is allocated per frame)
+    fxInput.workoutSec = frame.workoutSec;
+    fxInput.music = frame.music;
+    const fx: SceneFx = hasKit ? sceneFxAt(fxInput, fxOut) : NO_FX;
     // reduced motion: light only, no fly-overs and no change of pace
     const camLift = reduced ? 0 : fx.lift;
     const calm = reduced ? 0 : fx.calm;

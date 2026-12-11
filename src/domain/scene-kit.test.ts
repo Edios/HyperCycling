@@ -96,6 +96,16 @@ describe('Scene Kit moments and transitions', () => {
     expect(sceneFxAt({ ...input(500), chapters: [] })).toEqual(NO_FX);
   });
 
+  it('writes into a given object, so a ride allocates nothing per frame', () => {
+    const out = { ...NO_FX };
+    const a = sceneFxAt(input(123, clockAt(123)), out);
+    expect(a).toBe(out);
+    expect(out.ignite).toBe(1);
+    // the next frame resets what no longer runs
+    sceneFxAt(input(50), out);
+    expect(out).toEqual(NO_FX);
+  });
+
   it('a moment can fire at a second of its chapter', () => {
     const chapters: FxChapter[] = [
       { startSec: 0 },

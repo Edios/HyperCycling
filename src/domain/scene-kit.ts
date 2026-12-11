@@ -95,7 +95,7 @@ export interface FxInput {
   /** Ride second where a block first starts; undefined = not in this ride. */
   blockStart(blockId: string): number | undefined;
   /** The music clock of the song playing (cue sheet + flag); absent = blocks fire the moments. */
-  music?: MusicClock;
+  music?: MusicClock | undefined;
 }
 
 const smooth01 = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
@@ -130,8 +130,17 @@ function elapsedOf(m: ThemeMoment, input: FxInput, chapterStart: number): number
   return m.at !== undefined ? input.workoutSec - (chapterStart + m.at) : undefined;
 }
 
-export function sceneFxAt(input: FxInput): SceneFx {
-  const fx: SceneFx = { ...NO_FX };
+/**
+ * The effects at `input.workoutSec`. Pass `out` to reuse one object frame after frame (the world
+ * does: nothing is allocated per frame); without it a new one is returned.
+ */
+export function sceneFxAt(input: FxInput, out?: SceneFx): SceneFx {
+  const fx: SceneFx = out ?? { ...NO_FX };
+  fx.ignite = 0;
+  fx.lift = 0;
+  fx.glow = 0;
+  fx.calm = 0;
+  fx.dark = 0;
   const t = input.workoutSec;
   const chapters = input.chapters;
   let cur = -1;
@@ -148,15 +157,17 @@ export function sceneFxAt(input: FxInput): SceneFx {
     }
   }
   // a transition straddles the start of its chapter: look at the chapters around `t`
-  for (const i of [cur, cur + 1]) {
-    const c = chapters[i];
-    if (!c || i === 0 || !c.transition || c.transition === 'wash') continue;
-    const v = bump(t - c.startSec, TRANSITION_SEC[c.transition]);
-    if (c.transition === 'dark') fx.dark = Math.max(fx.dark, v);
-    else {
-      fx.lift = Math.max(fx.lift, v);
-      fx.glow = Math.max(fx.glow, v * 0.6);
-    }
-  }
+  applyTransition(fx, chapters[cur], cur, t);
+  applyTransition(fx, chapters[cur + 1], cur + 1, t);
   return fx;
+}
+
+function applyTransition(fx: SceneFx, c: FxChapter | undefined, index: number, t: number): void {
+  if (!c || index === 0 || !c.transition || c.transition === 'wash') return;
+  const v = bump(t - c.startSec, TRANSITION_SEC[c.transition]);
+  if (c.transition === 'dark') fx.dark = Math.max(fx.dark, v);
+  else {
+    fx.lift = Math.max(fx.lift, v);
+    fx.glow = Math.max(fx.glow, v * 0.6);
+  }
 }
