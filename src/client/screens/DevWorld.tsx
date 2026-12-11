@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
 import { flattenWorkout } from '../../domain/segments';
@@ -7,11 +7,12 @@ import { resolveChapters } from '../../domain/experience';
 import { recordingChoreo, type CueSheet } from '../../domain/choreography';
 import { beatPulse, musicClockAt, type MusicClock } from '../../domain/music-clock';
 import type { TrackChoreo } from '../../domain/workout';
-import { builtinCueSheets, getExperience, getWorkout } from '../data/builtin';
+import { builtinCueSheets, builtinExperiences, getExperience, getWorkout } from '../data/builtin';
 import { WorldCanvas } from '../world/WorldCanvas';
 import type { FrameInput, WorldTheme } from '../world/world';
 import { DEFAULT_WORLD, WORLDS, type WorldId } from '../world/worlds';
 import { useT } from '../i18n';
+import { useDevT } from './dev-strings';
 import {
   audioSongTime,
   createPulseMeter,
@@ -61,16 +62,27 @@ function scaledClock(rate: number): () => number {
  */
 export function DevWorld() {
   const t = useT();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const startSec = Math.max(0, num(params.get('t'), 0));
   const rate = Math.max(0.1, num(params.get('rate'), 1));
   const quality = params.get('quality') === 'low' ? 'low' : 'high';
   const offset = num(params.get('offset'), 0);
-  const [sheetIndex, setSheetIndex] = useState(() => {
-    const sheet = pickSheet(builtinCueSheets, params.get('music'));
-    return sheet ? builtinCueSheets.indexOf(sheet) : -1;
-  });
-  const sheet = builtinCueSheets[sheetIndex];
+  // Everything follows the address, so a preview is a link and the panel only edits the address.
+  const sheet = pickSheet(builtinCueSheets, params.get('music'));
+  const sheetIndex = sheet ? builtinCueSheets.indexOf(sheet) : -1;
+  const setParam = useCallback(
+    (patch: Record<string, string | null>): void => {
+      setParams((prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === null) next.delete(k);
+          else next.set(k, v);
+        }
+        return next;
+      });
+    },
+    [setParams],
+  );
   const experience = getExperience(params.get('exp') ?? (sheet ? 'neon-grid-30' : ''));
   const workoutId = experience?.workoutRef.id ?? params.get('workout') ?? 'demo-mixed';
   const worldParam = params.get('world');
@@ -97,7 +109,7 @@ export function DevWorld() {
       experience && experience.worldTheme.theme !== 'abstract'
         ? { id: experience.worldTheme.theme, chapters: resolveChapters(experience, workout) }
         : undefined;
-    return { e, segments, theme };
+    return { e, segments, theme, chapters: theme?.chapters ?? [] };
   }, [startSec, rate, workoutId, experience]);
 
   useEffect(() => {
@@ -133,15 +145,19 @@ export function DevWorld() {
           onUnavailable={() => setUnavailable(true)}
         />
       )}
-      {sheet ? (
-        <MusicPanel
-          sheetIndex={sheetIndex}
-          onSheet={setSheetIndex}
-          clicking={demo.clicking}
-          onClick={demo.toggleClick}
-          read={demo.read}
-        />
-      ) : null}
+      <PreviewPanel
+        experienceId={experience?.id ?? ''}
+        onExperience={(id) => setParam({ exp: id, t: null, world: id ? 'scenes' : null, at: null })}
+        chapters={engine.chapters}
+        startSec={startSec}
+        onChapter={(sec) => setParam({ t: String(sec) })}
+        sheetIndex={sheetIndex}
+        onSheet={(i) => setParam({ music: i < 0 ? null : String(i), at: null })}
+      >
+        {sheet ? (
+          <MusicPanel clicking={demo.clicking} onClick={demo.toggleClick} read={demo.read} />
+        ) : null}
+      </PreviewPanel>
     </main>
   );
 }
@@ -239,14 +255,8 @@ function useMusicDemo(sheet: CueSheet | undefined, at: number | undefined): Musi
 
 const fmt = (v: number): string => v.toFixed(1);
 
-function MusicPanel(props: {
-  sheetIndex: number;
-  onSheet(i: number): void;
-  clicking: boolean;
-  onClick(): void;
-  read: MusicDemo['read'];
-}) {
-  const t = useT();
+function MusicPanel(props: { clicking: boolean; onClick(): void; read: MusicDemo['read'] }) {
+  const dt = useDevT();
   const [, setTick] = useState(0);
   const dotRef = useRef<HTMLSpanElement>(null);
   const { read } = props;
@@ -267,39 +277,10 @@ function MusicPanel(props: {
   }, [read]);
   const { clock, stats } = read();
   return (
-    <section
-      data-testid="music-clock-panel"
-      style={{
-        position: 'absolute',
-        top: 12,
-        left: 12,
-        padding: '10px 12px',
-        background: 'rgba(2, 3, 8, 0.8)',
-        color: '#dde',
-        font: '14px/1.5 system-ui, sans-serif',
-        borderRadius: 8,
-        maxWidth: 'min(92vw, 420px)',
-        display: 'grid',
-        gap: 6,
-      }}
-    >
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        {t('dev.musicClock.song')}
-        <select
-          data-testid="music-clock-song"
-          value={props.sheetIndex}
-          onChange={(e) => props.onSheet(Number(e.target.value))}
-        >
-          {builtinCueSheets.map((x, i) => (
-            <option key={`${x.artist}-${x.title}`} value={i}>
-              {`${x.artist} – ${x.title} (${Math.round(x.bpm)})`}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div data-testid="music-clock-panel" style={{ display: 'grid', gap: 6 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <button type="button" data-testid="music-clock-click" onClick={props.onClick}>
-          {props.clicking ? t('dev.musicClock.stopClick') : t('dev.musicClock.startClick')}
+          {props.clicking ? dt('musicClock.stopClick') : dt('musicClock.startClick')}
         </button>
         <span
           ref={dotRef}
@@ -320,10 +301,10 @@ function MusicPanel(props: {
           data-beat={clock.beatInBar}
           data-section={clock.section ?? ''}
         >
-          {t('dev.musicClock.position', {
+          {dt('musicClock.position', {
             bar: String(clock.bar + 1),
             beat: String(clock.beatInBar + 1),
-            section: clock.section ?? t('dev.musicClock.noSection'),
+            section: clock.section ?? dt('musicClock.noSection'),
           })}
         </span>
       ) : null}
@@ -334,14 +315,112 @@ function MusicPanel(props: {
         data-frame-ms={stats ? fmt(stats.frameMs) : ''}
       >
         {stats && stats.n > 0
-          ? t('dev.musicClock.hit', {
+          ? dt('musicClock.hit', {
               mean: fmt(stats.meanMs),
               max: fmt(stats.maxMs),
               frame: fmt(stats.frameMs),
               n: String(stats.n),
             })
-          : t('dev.musicClock.measuring')}
+          : dt('musicClock.measuring')}
       </span>
+    </div>
+  );
+}
+
+const mmss = (sec: number): string =>
+  `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+/**
+ * The /dev/world controls: which Experience and which of its chapters (looks) to show, and which
+ * song's cue sheet drives the music clock ("off" = the look's own pulse, as in a ride without the
+ * flag). Folds away so the world fills a phone screen.
+ */
+function PreviewPanel(props: {
+  experienceId: string;
+  onExperience(id: string): void;
+  chapters: readonly { startSec: number; look: string }[];
+  startSec: number;
+  onChapter(sec: number): void;
+  sheetIndex: number;
+  onSheet(i: number): void;
+  children?: ReactNode;
+}) {
+  const dt = useDevT();
+  const [open, setOpen] = useState(true);
+  const chapter = [...props.chapters].reverse().find((c) => c.startSec <= props.startSec);
+  return (
+    <section
+      data-testid="dev-preview-panel"
+      style={{
+        position: 'absolute',
+        top: 12,
+        left: 12,
+        padding: '10px 12px',
+        background: 'rgba(2, 3, 8, 0.82)',
+        color: '#dde',
+        font: '14px/1.5 system-ui, sans-serif',
+        borderRadius: 8,
+        maxWidth: 'min(92vw, 440px)',
+        display: 'grid',
+        gap: 8,
+      }}
+    >
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ justifySelf: 'start' }}>
+        {open ? dt('preview.hide') : dt('preview.show')}
+      </button>
+      {open ? (
+        <>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {dt('preview.experience')}
+            <select
+              data-testid="dev-preview-experience"
+              value={props.experienceId}
+              onChange={(e) => props.onExperience(e.target.value)}
+            >
+              <option value="">{dt('preview.noExperience')}</option>
+              {builtinExperiences
+                .filter((x) => x.worldTheme.theme !== 'abstract')
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.title}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {props.chapters.length > 0 ? (
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              {dt('preview.chapter')}
+              <select
+                data-testid="dev-preview-chapter"
+                value={chapter?.startSec ?? 0}
+                onChange={(e) => props.onChapter(Number(e.target.value))}
+              >
+                {props.chapters.map((c) => (
+                  <option key={`${c.startSec}-${c.look}`} value={c.startSec}>
+                    {`${c.look} · ${mmss(c.startSec)}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {dt('musicClock.song')}
+            <select
+              data-testid="music-clock-song"
+              value={props.sheetIndex}
+              onChange={(e) => props.onSheet(Number(e.target.value))}
+            >
+              <option value={-1}>{dt('preview.noMusic')}</option>
+              {builtinCueSheets.map((x, i) => (
+                <option key={`${x.artist}-${x.title}`} value={i}>
+                  {`${x.artist} – ${x.title} (${Math.round(x.bpm)})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          {props.children}
+        </>
+      ) : null}
     </section>
   );
 }

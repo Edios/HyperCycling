@@ -94,19 +94,25 @@ export function createPulseMeter(c: TrackChoreo, keep = 32) {
   let b: { sec: number; v: number } | undefined;
   const hits: number[] = [];
   const frames: number[] = [];
+  let warmUp = 1;
   return {
     onFrame(songSec: number, value: number): void {
       if (b && (songSec <= b.sec || songSec - b.sec > 0.5)) {
         a = undefined; // a seek or a stall: start over
         b = undefined;
+        warmUp = 1;
       }
       if (b) {
         frames.push((songSec - b.sec) * 1000);
         if (frames.length > 120) frames.shift();
       }
       if (a && b && b.v >= a.v && b.v > value && b.v > 0.5) {
-        hits.push(Math.abs(b.sec - nearestPulse(b.sec)) * 1000);
-        if (hits.length > keep) hits.shift();
+        // the first peak after a (re)start can race the click scheduler: it is not measured
+        if (warmUp > 0) warmUp--;
+        else {
+          hits.push(Math.abs(b.sec - nearestPulse(b.sec)) * 1000);
+          if (hits.length > keep) hits.shift();
+        }
       }
       a = b;
       b = { sec: songSec, v: value };

@@ -1779,15 +1779,6 @@ export const en = {
     title: 'Workouts',
     ride: 'Ride',
     rideWithPlayers: 'Ride with players',
-    musicClock: {
-      song: 'Song',
-      startClick: 'Start the click',
-      stopClick: 'Stop the click',
-      position: 'Bar {bar} · beat {beat} · {section}',
-      noSection: 'before the first part',
-      measuring: 'Measuring the pulse against the click…',
-      hit: 'Pulse peak vs click: mean {mean} ms, max {max} ms, one frame {frame} ms ({n} pulses)',
-    },
   },
   // "How it works" page (its own block, so other changes to this file do not collide with it).
   pwa: {
