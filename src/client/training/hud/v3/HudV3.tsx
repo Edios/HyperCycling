@@ -185,6 +185,7 @@ export function HudV3({
           <FocusZone
             view={view}
             reducedMotion={reducedMotion}
+            knobCommand={knobCommand}
             {...(cadenceSong ? { getSong: cadenceSong } : {})}
           />
         </div>
