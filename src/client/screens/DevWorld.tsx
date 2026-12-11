@@ -4,7 +4,13 @@ import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
 import { flattenWorkout } from '../../domain/segments';
 import { restoreSessionEngine } from '../../domain/session-engine';
 import { resolveChapters } from '../../domain/experience';
-import { recordingChoreo, type CueSheet } from '../../domain/choreography';
+import {
+  recordingChoreo,
+  SECTION_KINDS,
+  type CueSheet,
+  type SectionKind,
+} from '../../domain/choreography';
+import type { RoadLayers } from '../../domain/living-road';
 import {
   MOMENT_EFFECTS,
   type MomentEffect,
@@ -121,6 +127,20 @@ export function DevWorld() {
   // Scene Kit preview: the chapters' moments and transitions (on unless kit=0), plus the ones
   // tried from the panel: a moment fires now, a transition plays at the next chapter start.
   const kit = params.get('kit') !== '0';
+  // SK0 living road layers (each off with its own =0), and a part to play without a song
+  const partParam = params.get('part');
+  const road = useMemo((): RoadLayers | undefined => {
+    if (!kit || params.get('road') === '0') return undefined;
+    const part = (SECTION_KINDS as readonly string[]).includes(partParam ?? '')
+      ? (partParam as SectionKind)
+      : undefined;
+    return {
+      width: params.get('rw') !== '0',
+      colour: params.get('rc') !== '0',
+      bars: params.get('rb') !== '0',
+      ...(part ? { part } : {}),
+    };
+  }, [kit, params, partParam]);
   const [tried, setTries] = useState<Tries>({ exp: '', moments: [], transitions: {} });
   // what was tried belongs to one Experience (chapter indexes); another one starts clean
   const expId = experience?.id ?? '';
@@ -180,8 +200,9 @@ export function DevWorld() {
       table: DEFAULT_EFFORT_TABLE,
       theme,
       ...(demo.frame() ?? {}),
+      ...(road ? { road } : {}),
     };
-  }, [engine, demo, theme]);
+  }, [engine, demo, theme, road]);
 
   return (
     <main
@@ -213,6 +234,15 @@ export function DevWorld() {
         onKit={(on) => setParam({ kit: on ? null : '0' })}
         onTryMoment={tryMoment}
         onTryTransition={tryTransition}
+        road={road}
+        roadParams={{
+          on: params.get('road') !== '0',
+          width: params.get('rw') !== '0',
+          colour: params.get('rc') !== '0',
+          bars: params.get('rb') !== '0',
+          part: partParam ?? '',
+        }}
+        onRoad={(patch) => setParam(patch)}
       >
         {sheet ? (
           <MusicPanel clicking={demo.clicking} onClick={demo.toggleClick} read={demo.read} />
@@ -414,6 +444,9 @@ function PreviewPanel(props: {
   onKit(on: boolean): void;
   onTryMoment(effect: MomentEffect): void;
   onTryTransition(kind: Exclude<Transition, 'wash'>): void;
+  road: RoadLayers | undefined;
+  roadParams: { on: boolean; width: boolean; colour: boolean; bars: boolean; part: string };
+  onRoad(patch: Record<string, string | null>): void;
   children?: ReactNode;
 }) {
   const dt = useDevT();
@@ -489,6 +522,58 @@ function PreviewPanel(props: {
               ))}
             </select>
           </label>
+          {props.kit ? (
+            <div data-testid="dev-living-road" style={{ display: 'grid', gap: 4 }}>
+              <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  data-testid="dev-road-toggle"
+                  checked={props.roadParams.on}
+                  onChange={(e) => props.onRoad({ road: e.target.checked ? null : '0' })}
+                />
+                {dt('preview.road')}
+              </label>
+              {props.road ? (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  {(
+                    [
+                      ['rw', 'width', dt('preview.roadWidth')],
+                      ['rc', 'colour', dt('preview.roadColour')],
+                      ['rb', 'bars', dt('preview.roadBars')],
+                    ] as const
+                  ).map(([key, layer, label]) => (
+                    <label
+                      key={key}
+                      style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}
+                    >
+                      <input
+                        type="checkbox"
+                        data-testid={`dev-road-${layer}`}
+                        checked={props.roadParams[layer]}
+                        onChange={(e) => props.onRoad({ [key]: e.target.checked ? null : '0' })}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                  <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    {dt('preview.roadPart')}
+                    <select
+                      data-testid="dev-road-part"
+                      value={props.roadParams.part}
+                      onChange={(e) => props.onRoad({ part: e.target.value || null })}
+                    >
+                      <option value="">{dt('preview.roadPartAuto')}</option>
+                      {SECTION_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {props.chapters.length > 0 ? (
             <div data-testid="dev-scene-kit" style={{ display: 'grid', gap: 6 }}>
               <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>

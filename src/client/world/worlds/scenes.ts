@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Segment } from '../../../domain/segments';
+import { segmentAt, type Segment } from '../../../domain/segments';
 import { FOV_NORMAL } from '../frame';
 import type { WorldQuality, WorldRenderer, WorldFrame } from '../world';
 import { prefersReducedMotion } from './motion';
@@ -31,6 +31,14 @@ import {
   type FxInput,
   type SceneFx,
 } from '../../../domain/scene-kit';
+import {
+  ALL_LAYERS,
+  lightBarDepths,
+  roadHalfAt,
+  roadStateAt,
+  type RoadInput,
+  type RoadState,
+} from '../../../domain/living-road';
 import { THEMES, lookVariant, type ThemeDef } from './scenes-themes';
 import {
   applySkyLook,
@@ -58,6 +66,10 @@ import {
  */
 
 const CAM_HEIGHT = 4;
+/** SK0: at most this many light bars, drawn up to this depth, each this long (world units). */
+const MAX_LIGHT_BARS = 24;
+const LIGHT_BAR_VIEW = 160;
+const LIGHT_BAR_LENGTH = 1.8;
 /** Scene Kit: how high a `lift` moment or a `rise` transition takes the camera, world units. */
 const LIFT_HEIGHT = 10;
 /** Scene Kit: strongest soft wash of a `glow` moment and darkest dip of a `dark` transition. */
@@ -155,6 +167,8 @@ interface Scene3D {
   dashes: THREE.InstancedMesh;
   dashMat: THREE.MeshBasicMaterial;
   dashCount: number;
+  /** SK0: light bars across the road on the beat (instanced, one draw call). */
+  bars: THREE.InstancedMesh;
   gate: THREE.Group;
   gateSolid: THREE.MeshBasicMaterial;
   gateFill: THREE.MeshBasicMaterial;
@@ -254,6 +268,20 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     blockStart: (id) => blockStarts.get(id),
     music: undefined,
   };
+  const roadInput: RoadInput = {
+    layers: ALL_LAYERS,
+    music: undefined,
+    workoutSec: 0,
+    rpm: 85,
+    effort: 0,
+    reducedMotion: false,
+  };
+  const roadOut = roadStateAt(roadInput);
+  const barDepths = new Float32Array(MAX_LIGHT_BARS);
+  const barColor = new THREE.Color();
+  const barTint = new THREE.Color();
+  const tintA = new THREE.Color();
+  const tintB = new THREE.Color();
   let scheduleTheme: WorldFrame['theme'];
   let activeTheme: ThemeDef | undefined;
   let schedule: SceneScheduleEntry[] = [];
@@ -495,6 +523,27 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     dashes.frustumCulled = false;
     dashes.renderOrder = 5;
     scene.add(dashes);
+    // SK0: light bars across the road (off until the living road asks for them)
+    const barMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.85,
+      // additive light fogged toward the dark sky would vanish: the bars fade by depth instead
+      fog: false,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -16,
+    });
+    created.push(barMat);
+    const bars = new THREE.InstancedMesh(quad, barMat, MAX_LIGHT_BARS);
+    created.push(bars);
+    bars.frustumCulled = false;
+    bars.renderOrder = 5;
+    bars.count = 0;
+    bars.setColorAt(0, new THREE.Color(0xffffff));
+    scene.add(bars);
 
     // gate: a ring over the road, a stripe across the road and a translucent round fill
     const gate = new THREE.Group();
@@ -586,6 +635,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       dashes,
       dashMat,
       dashCount,
+      bars,
       gate,
       gateSolid,
       gateFill,
@@ -677,6 +727,19 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     // reduced motion: light only, no fly-overs and no change of pace
     const camLift = reduced ? 0 : fx.lift;
     const calm = reduced ? 0 : fx.calm;
+    // SK0, the living road (only when the frame asks for it: sceneKit flag or the preview)
+    const seg = frame.segments[segmentAt(frame.segments as Segment[], frame.workoutSec)];
+    // (one input and one state object are reused: nothing is allocated per frame)
+    let roadState: RoadState | undefined;
+    if (frame.road) {
+      roadInput.layers = frame.road;
+      roadInput.music = frame.music;
+      roadInput.workoutSec = frame.workoutSec;
+      roadInput.rpm = seg?.rpm ?? 85;
+      roadInput.effort = frame.effortGlow;
+      roadInput.reducedMotion = reduced;
+      roadState = roadStateAt(roadInput, roadOut);
+    }
     // an `ignite` moment lights the scene up above what the effort alone gives
     const lit = Math.min(1, (intensity ?? 0) + 0.6 * fx.ignite);
     const def = activeTheme ? activeTheme.scene : (SCENES[st.scene] ?? SCENES[0]);
@@ -769,6 +832,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const fogFar = look.fogFar * (1 - 0.14 * gradeNow);
     s.fog.far = fogFar;
     s.road.color.copy(parsed(look.road));
+    // the living road takes a little of the look's line colour as the music gets intense
+    // (mixed in sRGB: in linear light a little of a bright colour turns the dark road grey)
+    if (roadState && roadState.tint > 0) {
+      tintA.copy(s.road.color).convertLinearToSRGB();
+      tintB.copy(parsed(look.line)).convertLinearToSRGB();
+      s.road.color.copy(tintA.lerp(tintB, roadState.tint)).convertSRGBToLinear();
+    }
 
     // zone edge: the CURRENT zone colour, easing over at block boundaries
     const target = parsed(frame.effortColor);
@@ -842,10 +912,11 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
           const x = roadX(d);
           const y = roadY(d) + up;
           const o = (k * n + i) * 6;
-          pos[o] = x + inner * ROAD_HALF;
+          const half = roadState ? roadHalfAt(d, roadState, ROAD_HALF, vspeed) : ROAD_HALF;
+          pos[o] = x + inner * half;
           pos[o + 1] = y;
           pos[o + 2] = -d;
-          pos[o + 3] = x + outer * ROAD_HALF;
+          pos[o + 3] = x + outer * half;
           pos[o + 4] = y;
           pos[o + 5] = -d;
         }
@@ -867,6 +938,27 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       dashes.setMatrixAt(i, tmp.matrix);
     }
     dashes.instanceMatrix.needsUpdate = true;
+
+    // SK0 light bars: each reaches the rider on its beat, fading with distance
+    const nBars = roadState ? lightBarDepths(roadState, vspeed, LIGHT_BAR_VIEW, barDepths) : 0;
+    if (nBars > 0 && roadState) {
+      barColor.copy(parsed(look.line)).lerp(white, 0.35);
+      for (let i = 0; i < nBars; i++) {
+        const d = Math.max(barDepths[i] ?? 0, NEAR_DEPTH);
+        const half = roadHalfAt(d, roadState, ROAD_HALF, vspeed);
+        tmp.position.set(roadX(d), roadY(d) + 0.06, -d);
+        tmp.rotation.set(0, yawAt(d), 0);
+        tmp.scale.set(half * 1.84, 1, LIGHT_BAR_LENGTH);
+        tmp.updateMatrix();
+        s.bars.setMatrixAt(i, tmp.matrix);
+        const fade = (1 - d / LIGHT_BAR_VIEW) * (0.45 + 0.55 * roadState.energy);
+        barTint.copy(barColor).multiplyScalar(Math.max(0, fade));
+        s.bars.setColorAt(i, barTint);
+      }
+      s.bars.instanceMatrix.needsUpdate = true;
+      if (s.bars.instanceColor) s.bars.instanceColor.needsUpdate = true;
+    }
+    s.bars.count = nBars;
 
     // gate at the start of the next block, in that block's colour
     // (an Experience: only where the chapter changes; otherwise at every block)
