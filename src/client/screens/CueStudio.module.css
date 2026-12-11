@@ -1,0 +1,186 @@
+/* Cue Studio (/dev/cue): a plain developer tool, dark like the ride. */
+.page {
+  min-height: 100vh;
+  padding: 16px clamp(12px, 3vw, 32px) 48px;
+  background: #05070d;
+  color: #dfe3ee;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.head h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.head p {
+  margin: 4px 0 0;
+  color: #9aa3b8;
+  max-width: 70ch;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.inline {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.num {
+  width: 7em;
+}
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.frame {
+  width: 320px;
+  height: 200px;
+  background: #000;
+}
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  min-width: 6.5em;
+}
+.timeline {
+  width: 100%;
+  height: 72px;
+  background: #0b0f1a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.bar {
+  stroke: #263049;
+  stroke-width: 1;
+}
+.phrase {
+  stroke: #4a5a82;
+  stroke-width: 1;
+}
+.part,
+.kind_intro,
+.kind_outro {
+  fill: #2a3550;
+}
+.kind_verse {
+  fill: #23506b;
+}
+.kind_build {
+  fill: #4b4f86;
+}
+.kind_chorus {
+  fill: #2d7f8a;
+}
+.kind_drop {
+  fill: #7b3f9e;
+}
+.kind_break {
+  fill: #3a4a3c;
+}
+.label {
+  fill: #e6ebf7;
+  font-size: 11px;
+  pointer-events: none;
+}
+.event {
+  stroke: #ffd36b;
+  stroke-width: 2;
+}
+.playhead {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.columns {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+.card {
+  background: #0b0f1a;
+  border: 1px solid #1c2336;
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.card h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+}
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.link {
+  background: none;
+  border: none;
+  color: #7fe7ff;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.id {
+  color: #9aa3b8;
+  min-width: 5em;
+}
+.error {
+  color: #ff8f8f;
+}
+.warning {
+  color: #ffd36b;
+}
+.json {
+  width: 100%;
+  min-height: 220px;
+  background: #05070d;
+  color: #cfd6e6;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  border: 1px solid #1c2336;
+  border-radius: 6px;
+}
+/* grid children may shrink below their content (long song names, wide rows) on a phone */
+.page > *,
+.columns > *,
+.card > * {
+  min-width: 0;
+}
+.page select {
+  max-width: 100%;
+}
+.field {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
