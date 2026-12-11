@@ -49,6 +49,7 @@ export function buildWorldFrame(input: FrameInput, ctx: FrameContext): WorldFram
       segments,
       theme: input.theme,
       ...(input.music ? { music: input.music } : {}),
+      ...(input.road ? { road: input.road } : {}),
     };
   }
 
@@ -87,5 +88,6 @@ export function buildWorldFrame(input: FrameInput, ctx: FrameContext): WorldFram
     segments,
     theme: input.theme,
     ...(input.music ? { music: input.music } : {}),
+    ...(input.road ? { road: input.road } : {}),
   };
 }
