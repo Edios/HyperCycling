@@ -1,0 +1,247 @@
+/* Test mode (T1): the Scenarios page, the Settings block and the always-on badge. */
+
+.page {
+  --acc: var(--fg);
+  --on-acc: var(--bg);
+  max-width: 66rem;
+  margin: 0 auto;
+  padding: 2.25rem 1rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.lead {
+  margin: 0;
+  color: var(--mut);
+  max-width: 48rem;
+  line-height: 1.5;
+}
+
+.small {
+  margin: 0.25rem 0 0;
+  color: var(--mut);
+  font-size: 0.9375rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.speed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  gap: 1rem;
+}
+
+.card,
+.export,
+.section {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.section {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.625rem;
+  line-height: 1.15;
+}
+
+.chip {
+  flex: none;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  color: var(--mut);
+  font-size: 0.875rem;
+}
+
+.body {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.error {
+  margin: 0;
+  color: var(--z9);
+}
+
+.checksTitle {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line2);
+  border-radius: 0.625rem;
+  background: var(--s2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check:focus-visible {
+  outline: 2px solid var(--focus, var(--fg));
+  outline-offset: 2px;
+}
+
+.check[data-verdict='ok'] {
+  border-color: var(--act);
+}
+
+.check[data-verdict='fail'] {
+  border-color: var(--z9);
+}
+
+.mark {
+  flex: none;
+  width: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.check[data-verdict='ok'] .mark {
+  color: var(--act);
+}
+
+.check[data-verdict='fail'] .mark {
+  color: var(--z9);
+}
+
+.noteLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.note {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line2);
+  border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/*
+ * Small and out of the way, above everything (the ride included): a narrow tab on the right edge,
+ * half way down. The top holds the app bar and the ride clock, the bottom the phone's tab bar and
+ * the ride controls; the middle of the edge is the quietest place on every screen.
+ */
+.badge {
+  position: fixed;
+  right: env(safe-area-inset-right);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 8px 0 0 8px;
+  background: #ffd23f;
+  color: #1a1400;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  opacity: 0.88;
+}
+
+.badgeLabel,
+.badgeSpeed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 44px;
+  padding: 0.375rem 0;
+  color: inherit;
+  text-decoration: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.badgeSpeed {
+  border: 0;
+  /* Rotated: this top border shows below the label. */
+  border-bottom: 1px solid rgb(0 0 0 / 0.25);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.badgeLabel:focus-visible,
+.badgeSpeed:focus-visible {
+  outline: 2px solid #1a1400;
+  outline-offset: -3px;
+}

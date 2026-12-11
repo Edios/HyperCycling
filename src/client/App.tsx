@@ -30,10 +30,17 @@ import { MusicPage } from './music/MusicPage';
 import { AppShell } from './ui/AppShell';
 import { TrainingScreen } from './training/TrainingScreen';
 import { HUD_LAYOUT_EDITOR } from './training/hud/editor/flag';
+import { TestModeBadge } from './testmode/TestModeBadge';
+import { isTestMode } from './testmode/test-mode';
 
 /** The HUD layout editor (and its grid library) loads only when it is opened (R15). */
 const HudLayoutEditor = lazy(() =>
   import('./training/hud/editor/HudLayoutEditor').then((m) => ({ default: m.HudLayoutEditor })),
+);
+
+/** The test mode Scenarios page (T1) loads only on a device that has test mode on. */
+const ScenariosPage = lazy(() =>
+  import('./testmode/ScenariosPage').then((m) => ({ default: m.ScenariosPage })),
 );
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
@@ -51,6 +58,7 @@ function Root() {
       <Outlet />
       <GlobalDiagnostics />
       <UpdateNotice />
+      <TestModeBadge />
     </>
   );
 }
@@ -119,6 +127,18 @@ function routes(): RouteObject[] {
             { path: '/profile', element: <ProfileScreen /> },
             { path: '/how-it-works', element: <HowItWorks /> },
             { path: '/whats-new', element: <WhatsNew /> },
+            ...(isTestMode()
+              ? [
+                  {
+                    path: '/test',
+                    element: (
+                      <Suspense fallback={null}>
+                        <ScenariosPage />
+                      </Suspense>
+                    ),
+                  },
+                ]
+              : []),
             {
               path: '*',
               element: <NoticePage titleKey="notice.notFoundTitle" bodyKey="notice.notFoundBody" />,

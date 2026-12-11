@@ -13,7 +13,8 @@ export type SettingsBlockId =
   | 'general'
   | 'data'
   | 'about'
-  | 'diagnostics';
+  | 'diagnostics'
+  | 'testMode';
 
 export interface SettingsTab {
   id: SettingsTabId;
@@ -27,7 +28,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   { id: 'screen', labelKey: 'settings.nav.screen', blocks: ['training', 'zones'] },
   { id: 'general', labelKey: 'settings.nav.general', blocks: ['general'] },
   { id: 'data', labelKey: 'settings.nav.data', blocks: ['data'] },
-  { id: 'about', labelKey: 'settings.nav.about', blocks: ['about', 'diagnostics'] },
+  { id: 'about', labelKey: 'settings.nav.about', blocks: ['about', 'diagnostics', 'testMode'] },
 ];
 
 export const DEFAULT_SETTINGS_TAB: SettingsTabId = 'devices';
