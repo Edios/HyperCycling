@@ -32,9 +32,14 @@
   --k: 1;
   --zt: var(--zone);
   --sub: #a3adc0;
-  --pbg: linear-gradient(160deg, #151c2b, #0d121c);
-  --pbd: #263044;
-  --track: #232c3d;
+  /*
+   * The pre-v3 "holo" material (owner, review v3 V6): a blue-grey panel washed with the zone
+   * colour, a hairline lit by the zone and a soft zone light inside (--pglow).
+   */
+  --pbg: color-mix(in srgb, var(--zone) 6%, #151c2c);
+  --pbd: color-mix(in srgb, var(--zone) 22%, rgba(255, 255, 255, 0.07));
+  --pglow: color-mix(in srgb, var(--zone) 12%, transparent);
+  --track: #2a3448;
   /* Text on the panels: strong, regular and quiet; chips and rules. Light Basic redefines them. */
   --tx1: #dfe4ee;
   --tx2: #c9d1e0;
@@ -50,8 +55,9 @@
 }
 
 .root[data-material='glass'] {
-  --pbg: rgba(7, 10, 18, 0.58);
-  --pbd: rgba(255, 255, 255, 0.1);
+  /* Glass as before v3: the scene shows through (34 %), blurred. */
+  --pbg: color-mix(in srgb, var(--zone) 6%, rgba(9, 11, 18, 0.34));
+  --pbd: color-mix(in srgb, var(--zone) 24%, rgba(255, 255, 255, 0.09));
   --sub: #c9d0dc;
   --track: rgba(255, 255, 255, 0.16);
   --tx3: #c2c9d6;
@@ -63,6 +69,7 @@
   --sub: var(--mut);
   --pbg: var(--s1);
   --pbd: var(--line);
+  --pglow: transparent;
   --track: color-mix(in srgb, var(--fg) 14%, transparent);
   --tx1: var(--fg);
   --tx2: var(--fg);
@@ -122,17 +129,15 @@
   min-width: 0;
 }
 
-/* The Timeline keeps its production look; it only gets a panel behind it. */
+/*
+ * The Timeline as before v3 (owner, review v3 V6): no panel behind it, the bars' zone colours fade
+ * to transparent, so the floor of the screen (and the scene or video) shows through the axis.
+ */
 .timeline {
-  background: var(--pbg);
-  border: 1px solid var(--pbd);
+  background: transparent;
+  border: 0;
   padding: calc(var(--hu) * 0.8) calc(var(--hu) * 1.4);
   --u: calc(var(--hu) * 0.92 * var(--axk, 1));
-}
-
-.root[data-material='glass'] .timeline {
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
 }
 
 /* Cadence and heart rate: stacked normally, side by side where height is short. */
@@ -140,11 +145,19 @@
   display: contents;
 }
 
-/* Klasyczny: time (+ riders) | ring | cadence, heart rate, next; coach row; axis. */
+/*
+ * Klasyczny: time (+ riders) | ring | cadence, heart rate, next; coach row; axis. The controls
+ * fade in over the coach row instead of keeping a band of their own, so the tiles get that height
+ * (audit A5: no empty band above the axis).
+ */
 .L-classic {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
-  grid-template-areas: 'l c r' 'cs cs cs' 'ct ct ct' 'ax ax ax';
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'l c r' 'cs cs cs' 'ax ax ax';
+}
+
+.L-classic .controls {
+  grid-area: cs;
 }
 
 .L-classic .l {
@@ -174,7 +187,7 @@
 /* Focus (R10): nothing is left on the right in Klasyczny, so time and the ring share the width. */
 .root[data-focus] .L-classic {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  grid-template-areas: 'l c' 'cs cs' 'ct ct' 'ax ax';
+  grid-template-areas: 'l c' 'cs cs' 'ax ax';
 }
 
 .root[data-focus] .L-classic .r {
@@ -187,11 +200,14 @@
   --rs: 30;
 }
 
-/* Kokpit: the wings lean in (tilted plates), the middle stays free for the scene and the coach. */
+/*
+ * Kokpit: the wings lean in (tilted plates), the middle stays free for the scene and the coach.
+ * The wings reach down to the axis; the controls take the bottom of the middle (audit A5).
+ */
 .L-cockpit {
   grid-template-columns: minmax(0, var(--wing, 27%)) minmax(0, 1fr) minmax(0, var(--wing, 27%));
   grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+  grid-template-areas: 'l c r' 'l ct r' 'ax ax ax';
 }
 
 .L-cockpit .l {
@@ -228,37 +244,82 @@
   --rs: 26;
 }
 
-/* Kolumna: data on the left, riders and next on the right, the picture (video) in the middle. */
+/*
+ * Kolumna (owner sketch, review v3 V6): all the ride data in ONE column on the left (effort,
+ * cadence and heart rate side by side, the next section), the coach plate on top of the free
+ * middle, the time and the group on the right. The two columns are only a grouping in the markup:
+ * every tile is a cell of the grid, so the side columns reach down to the axis and the controls
+ * take the bottom of the middle - no empty band (audit A5) - and a short screen can move a tile.
+ */
 .L-column {
   grid-template-columns: minmax(0, var(--wing, 27%)) minmax(0, 1fr) minmax(0, var(--wing2, 22%));
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'p cs t'
+    'p . rd'
+    'm . rd'
+    'n ct rd'
+    'ax ax ax';
 }
 
-.L-column .l {
-  grid-area: l;
-}
-
-.L-column .c {
-  grid-area: c;
-}
-
+.L-column .l,
 .L-column .r {
-  grid-area: r;
-  justify-content: flex-start;
-}
-
-.L-column .l > .pn:not(.zPower) {
-  flex: 0 0 auto;
+  display: contents;
 }
 
 .L-column .zPower {
+  grid-area: p;
+  min-height: 0;
   --rs: 24;
-  --cs: 6.4;
+}
+
+.L-column .duo {
+  grid-area: m;
+}
+
+.L-column .zNext {
+  grid-area: n;
 }
 
 .L-column .zTime {
-  --cs: 6.4;
+  grid-area: t;
+  --cs: 7.5;
+}
+
+.L-column .zRiders {
+  grid-area: rd;
+  align-self: start;
+  max-height: 100%;
+}
+
+.L-column .coach {
+  grid-area: cs;
+}
+
+/* Cadence and heart rate side by side (the sketch), each value under its label. */
+.L-column .duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--hu) * 1.2);
+}
+
+.L-column .duo[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.L-column .duo .pn {
+  padding-left: calc(var(--hu) * 1.2);
+  padding-right: calc(var(--hu) * 1.2);
+}
+
+.L-column .duo .vrow {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.L-column .duo .vrow .vv {
+  margin-left: 0;
 }
 
 /*
@@ -589,12 +650,13 @@
   );
   min-width: 0;
   overflow: hidden;
+  box-shadow: inset 0 0 calc(var(--hu) * 3) var(--pglow);
 }
 
 .root[data-material='glass'] .pn {
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
 }
 
 /* The effort panel carries the zone: a 2px line on top and a faint tint. */
@@ -608,7 +670,7 @@
   display: flex;
   align-items: center;
   gap: calc(var(--hu) * 0.6);
-  font: 700 max(11px, calc(var(--hu) * 1.25 * var(--k))) var(--font-body);
+  font: 700 max(11px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
   color: var(--sub);
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -650,7 +712,7 @@
 }
 
 .vv small {
-  font: 700 max(10px, calc(var(--hu) * 1.3 * var(--k))) var(--font-body);
+  font: 700 max(10px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
   font-style: normal;
   color: var(--sub);
   margin-left: calc(var(--hu) * 0.4);
@@ -678,7 +740,7 @@
   display: flex;
   justify-content: space-between;
   gap: calc(var(--hu) * 0.8);
-  font: 600 max(10px, calc(var(--hu) * 1.05 * var(--k))) var(--font-body);
+  font: 600 max(10px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
   color: var(--tx3);
   margin-top: calc(var(--hu) * 0.5);
   white-space: nowrap;
@@ -839,7 +901,7 @@
 }
 
 .ename {
-  font: 600 max(12px, calc(var(--hu) * 1.35 * var(--k))) var(--font-body);
+  font: 600 max(12px, calc(var(--hu) * 1.45 * var(--k))) var(--font-body);
   color: var(--tx1);
   white-space: nowrap;
   overflow: hidden;
@@ -871,7 +933,7 @@
 }
 
 .meter small {
-  font: 600 max(10px, calc(var(--hu) * 1.1)) var(--font-body);
+  font: 600 max(10px, calc(var(--hu) * 1.4)) var(--font-body);
   color: var(--sub);
 }
 
@@ -881,9 +943,9 @@
   justify-content: center;
   align-items: center;
   gap: calc(var(--hu) * 0.6);
-  font-size: max(12px, calc(var(--hu) * 1.3 * var(--k)));
+  font-size: max(12px, calc(var(--hu) * 1.4 * var(--k)));
   --u: calc(var(--hu) * 0.55);
-  --lbl: max(12px, calc(var(--hu) * 1.3 * var(--k)));
+  --lbl: max(12px, calc(var(--hu) * 1.4 * var(--k)));
 }
 
 .chip {
@@ -893,7 +955,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--hu) * 0.5);
-  font: 800 italic max(12px, calc(var(--hu) * 1.3 * var(--k))) var(--font-display);
+  font: 800 italic max(12px, calc(var(--hu) * 1.4 * var(--k))) var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx1);
@@ -960,8 +1022,8 @@
 }
 
 .erg {
-  font-size: max(12px, calc(var(--hu) * 1.3));
-  --cap: max(12px, calc(var(--hu) * 1.3));
+  font-size: max(12px, calc(var(--hu) * 1.4));
+  --cap: max(12px, calc(var(--hu) * 1.4));
 }
 
 /* ---------------------------------------------------------------- 2 · next */
@@ -1171,7 +1233,7 @@
   gap: calc(var(--hu) * 0.8);
   padding: calc(var(--hu) * 0.45) 0;
   border-top: 1px solid var(--rule);
-  font: 600 max(12px, calc(var(--hu) * 1.4 * var(--k))) var(--font-body);
+  font: 600 max(12px, calc(var(--hu) * 1.5 * var(--k))) var(--font-body);
   min-width: 0;
 }
 
@@ -1193,7 +1255,7 @@
 }
 
 .rd b small {
-  font: 700 max(10px, calc(var(--hu) * 1.1)) var(--font-body);
+  font: 700 max(10px, calc(var(--hu) * 1.4)) var(--font-body);
   color: var(--sub);
   font-style: normal;
   margin-left: 2px;
@@ -1238,7 +1300,10 @@
 }
 
 /* ---------------------------------------------------------------- coach */
-/* The reserved plate: always free of tiles. In Kokpit and Kolumna it sits above the horizon. */
+/*
+ * The reserved plate: always free of tiles. In Kokpit it sits above the horizon; in Kolumna on
+ * top of the free middle (owner sketch).
+ */
 .coach {
   display: flex;
   align-items: center;
@@ -1248,8 +1313,7 @@
   --cue-fs: max(26px, calc(var(--hu) * 4.6));
 }
 
-.L-cockpit .coach,
-.L-column .coach {
+.L-cockpit .coach {
   position: absolute;
   left: 0;
   right: 0;
@@ -1361,6 +1425,23 @@
   /* The ring is read from the saddle: as big as the short tile allows. */
   .zRing {
     --crs: 13;
+  }
+
+  /*
+   * Kolumna on a phone held sideways: one column cannot hold the ring, the metrics and the next
+   * section, so the next section goes under the time on the right (V6).
+   */
+  .L-column {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'p cs t'
+      'p . n'
+      'm ct rd'
+      'ax ax ax';
+  }
+
+  .L-column .zNext {
+    align-self: start;
   }
 
   /*
