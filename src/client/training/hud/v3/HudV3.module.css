@@ -760,7 +760,6 @@
 .pn {
   position: relative;
   box-sizing: border-box;
-  background: var(--pbg);
   border: 1px solid var(--pbd);
   padding: calc(var(--hu) * 1.2 * var(--k)) calc(var(--hu) * 1.5 * var(--k));
   clip-path: polygon(
@@ -773,7 +772,10 @@
   );
   min-width: 0;
   overflow: hidden;
-  box-shadow: inset 0 0 calc(var(--hu) * 3) var(--pglow);
+  /* The zone light inside: a painted layer, not a shadow, so it costs nothing over a moving scene. */
+  background:
+    radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%),
+    var(--pbg);
 }
 
 .root[data-material='glass'] .pn {
@@ -786,7 +788,9 @@
 .zoned {
   border-top: 2px solid color-mix(in srgb, var(--zone) 80%, transparent);
   background:
-    linear-gradient(color-mix(in srgb, var(--zone) 7%, transparent), transparent 60%), var(--pbg);
+    linear-gradient(color-mix(in srgb, var(--zone) 7%, transparent), transparent 60%),
+    radial-gradient(130% 100% at 50% 0%, var(--pglow), transparent 75%),
+    var(--pbg);
 }
 
 .lb {
@@ -1488,6 +1492,19 @@
 .chipSlot > :global([data-testid='now-playing']) {
   position: static !important;
   max-width: 100% !important;
+}
+
+/*
+ * Kokpit and Kolumna: the controls take only the free middle (V6), too narrow for the label
+ * beside them, so it sits centred right above the controls, still in the free middle.
+ */
+.L-cockpit .chipSlot,
+.L-column .chipSlot {
+  left: 50%;
+  top: auto;
+  bottom: calc(100% + var(--hu) * 0.6);
+  transform: translateX(-50%);
+  max-width: 100%;
 }
 
 /* A phone in portrait: the label stays the strip at the top; the HUD starts under it. */
