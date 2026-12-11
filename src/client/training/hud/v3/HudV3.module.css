@@ -1601,21 +1601,28 @@
 
   /*
    * Kolumna on a phone held sideways: one column cannot hold the ring, the metrics and the next
-   * section, so the next section goes under the time on the right (V6).
+   * section, so the effort and the next section stay on the left and cadence and heart rate go
+   * under the time on the right; the riders list (if any) takes what is left there (V6).
    */
   .L-column {
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'p cs t'
-      'p . n'
-      'm ct rd'
+      'p . m'
+      'p ct rd'
+      'n ct rd'
       'ax ax ax';
   }
 
-  /* The time and the next section keep their whole content; the riders list takes the rest. */
+  /* These keep their whole content; the ring and the riders list give way. */
   .L-column .zTime,
-  .L-column .zNext {
+  .L-column .zNext,
+  .L-column .duo .pn {
     min-height: min-content;
+  }
+
+  .L-column .controls {
+    align-self: end;
   }
 
   .L-column .zNext {
