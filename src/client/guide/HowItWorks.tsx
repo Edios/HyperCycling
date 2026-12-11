@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import type { CSSProperties, ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ModeIcon, type Mode } from '../brand';
 import { useT } from '../i18n';
+import { APP_TOUR_PARAM, APP_TOUR_VALUE } from '../home/app-tour';
+import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { TABS } from '../ui/nav-tabs';
 import { GuideIcon } from './GuideIcons';
 import { InstallApp } from '../pwa/InstallApp';
 import { NewDot } from './NewDot';
@@ -28,9 +31,16 @@ const ICONS: Record<FeatureId, ReactNode> = {
 };
 const FEATURES: readonly FeatureId[] = ['coach', 'editor', 'music', 'bike', 'local', 'open'];
 
-/** The "How it works" page: why the app exists, what it is for and what is inside. */
+/** One ride from setup to summary (R14). */
+const RIDE_STEPS = ['before', 'during', 'after'] as const;
+
+/**
+ * The "How it works" page: why the app exists, how to find your way around the six tabs, a ride in
+ * three steps, what is inside, and a button that starts the short tour of Start (R14).
+ */
 export function HowItWorks() {
   const t = useT();
+  const navigate = useNavigate();
   return (
     <div data-testid="how-it-works">
       <main className={styles.main}>
@@ -72,6 +82,53 @@ export function HowItWorks() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section aria-labelledby="guide-tabs" data-testid="guide-tabs">
+          <h2 id="guide-tabs" className={styles.sectionTitle}>
+            {t('guide.tabsTitle')}
+          </h2>
+          <p>{t('guide.tabsLead')}</p>
+          <ul className={styles.tabs}>
+            {TABS.map((tab) => (
+              <li
+                key={tab.id}
+                className={styles.tab}
+                style={{ '--tab': tab.color } as CSSProperties}
+                data-tab={tab.id}
+              >
+                <Icon name={tab.icon} size={24} />
+                <div>
+                  <h3>{t(tab.labelKey)}</h3>
+                  <p>{t(`guide.tabs.${tab.id}`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.topBar}>{t('guide.topBar')}</p>
+          <Button
+            data-testid="guide-tour"
+            onClick={() => navigate(`/?${APP_TOUR_PARAM}=${APP_TOUR_VALUE}`)}
+          >
+            {t('guide.tourButton')}
+          </Button>
+        </section>
+
+        <section aria-labelledby="guide-ride" data-testid="guide-ride">
+          <h2 id="guide-ride" className={styles.sectionTitle}>
+            {t('guide.rideTitle')}
+          </h2>
+          <ol className={styles.steps}>
+            {RIDE_STEPS.map((id, i) => (
+              <li key={id} className={styles.step}>
+                <span className={styles.stepNo} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>{t(`guide.ride.${id}.title`)}</h3>
+                <p>{t(`guide.ride.${id}.body`)}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section aria-labelledby="guide-more">

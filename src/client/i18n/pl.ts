@@ -1823,7 +1823,7 @@ export const pl: Messages = {
     modesTitle: 'Trzy sposoby jazdy',
     plan: {
       title: 'Plan',
-      body: 'Odpowiadasz na kilka pytań i dostajesz plan, który rośnie razem z Tobą.',
+      body: 'Odpowiadasz na kilka pytań i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu.',
     },
     free: {
       title: 'Freestyle',
@@ -1831,7 +1831,7 @@ export const pl: Messages = {
     },
     experience: {
       title: 'Experience',
-      body: 'Doświadcz immersji jazdy',
+      body: 'Jazda jak na zajęciach: muzyka, rozdziały i wezwania ruchów, w świecie, który rozjaśnia się razem z wysiłkiem.',
     },
     moreTitle: 'A w środku',
     coach: {
@@ -1844,11 +1844,11 @@ export const pl: Messages = {
     },
     music: {
       title: 'Muzyka',
-      body: 'Utwory z YouTube lub Spotify, dopasowane do bloków. Muzyki nie dołączamy: wybierasz własną.',
+      body: 'Twój gust i Twoje piosenki w zakładce Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. Muzyki nie dołączamy.',
     },
     bike: {
-      title: 'Rowery i czujniki',
-      body: 'Pokrętło, rower z miernikiem mocy albo trenażer: każdy się nada. Wysiłek to skala 1–10, waty tylko gdy Twój rower je zna. Czujniki nie są potrzebne; wpisz tętno maksymalne, a zobaczysz strefy.',
+      title: 'Rowery i urządzenia',
+      body: 'Pokrętło, rower z miernikiem mocy albo trenażer smart: wybierz swój, a aplikacja pokaże to, co do niego pasuje. Wysiłek to skala 1–10, waty tylko gdy Twój rower je zna. Trenażer (ERG) i pas tętna na Bluetooth też działają, ale nie są potrzebne.',
     },
     local: {
       title: 'Dane zostają u Ciebie',
@@ -1858,6 +1858,33 @@ export const pl: Messages = {
       title: 'Otwarty projekt (AGPL-3.0)',
       body: 'Kod jest otwarty, na licencji GNU AGPL-3.0. Zajrzyj do środka, podsuń pomysł albo popraw błąd.',
       link: 'Zobacz kod na GitHubie',
+    },
+    tabsTitle: 'Jak się poruszać',
+    tabsLead: 'Sześć zakładek: na komputerze z boku, na telefonie na dole ekranu.',
+    tabs: {
+      home: 'Dzisiejsza jazda z planu, trzy sposoby jazdy i Twój miesiąc.',
+      plan: 'Twój tydzień jak kalendarz: stuknij dzień, a zobaczysz jego jazdę.',
+      free: 'Ponad sto gotowych treningów z filtrami, wyszukiwarką i podglądem.',
+      exp: 'Jazdy z muzyką i światem; polecana na górze, reszta w siatce.',
+      music: 'Twój gust i Twoje piosenki, z których dobieramy muzykę do jazd.',
+      editor: 'Ułóż własny trening z bloków albo zaimportuj plik.',
+    },
+    topBar: 'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
+    tourButton: 'Pokaż mi aplikację',
+    rideTitle: 'Jazda w trzech krokach',
+    ride: {
+      before: {
+        title: 'Przed jazdą',
+        body: 'Kto jedzie, Twój rower i urządzenia, muzyka i układ ekranu. Na dole Start. Telefon i trenażer smart to jazda solo.',
+      },
+      during: {
+        title: 'W trakcie',
+        body: 'Pierścień pokazuje wysiłek, obok kadencja, tętno i następna sekcja. Układy: Klasyczny, Kokpit, Kolumna i Focus (klawisz H). Spacja to pauza, Esc kończy.',
+      },
+      after: {
+        title: 'Po jeździe',
+        body: 'Podsumowanie z mocą, kadencją i tętnem, plik FIT do Stravy. Gotowe wraca tam, skąd ruszyłeś; Jedź ponownie startuje jeszcze raz.',
+      },
     },
     ctaTitle: 'Gotowy?',
     ctaBody: 'Wybierz, jak chcesz jechać.',
@@ -1949,6 +1976,34 @@ export const pl: Messages = {
       back: 'Wstecz',
       next: 'Dalej',
       done: 'Gotowe',
+    },
+    app: {
+      steps: {
+        today: {
+          title: 'Dzisiejsza jazda',
+          body: 'Jazda, którą plan ma na dziś. Jedź otwiera ekran Przed jazdą: kto jedzie, Twój rower, muzyka, potem Start.',
+        },
+        modes: {
+          title: 'Trzy sposoby jazdy',
+          body: 'Plan prowadzi krok po kroku do celu, Freestyle to jeden trening od razu, Experience to jazda z muzyką i światem.',
+        },
+        tabs: {
+          title: 'Sześć zakładek',
+          body: 'Start, Plan, Freestyle, Experience, Muzyka i Edytor. Na telefonie są na dole ekranu.',
+        },
+        help: {
+          title: 'Jak to działa',
+          body: 'Do czego jest aplikacja, co jest w środku i ta wycieczka jeszcze raz.',
+        },
+        profile: {
+          title: 'Twój profil',
+          body: 'Twoje FTP, waga i tętno maksymalne, historia jazd i osoby, z którymi jeździsz.',
+        },
+        settings: {
+          title: 'Ustawienia',
+          body: 'Twój rower i urządzenia Bluetooth, dźwięk i muzyka, ekran jazdy i Twoje dane.',
+        },
+      },
     },
     editor: {
       steps: {

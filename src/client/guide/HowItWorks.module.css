@@ -205,6 +205,87 @@
   outline-offset: 3px;
 }
 
+/* Find your way (R14): the six tabs, each in its own colour, as in the app frame. */
+.tabs,
+.steps {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.tab {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+
+.tab > svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--tab);
+}
+
+.tab h3,
+.step h3 {
+  margin: 0;
+  font: 700 max(18px, 1.15rem) / 1.2 var(--font-display);
+}
+
+.tab p,
+.step p {
+  margin: 0.375rem 0 0;
+  font: 400 max(15px, 1rem) / 1.45 var(--font-body);
+  color: var(--mut);
+}
+
+.topBar {
+  margin: 1.25rem 0 1rem;
+  color: var(--mut);
+  max-width: 46rem;
+  line-height: 1.5;
+}
+
+/* A ride in three steps (R14). */
+.step {
+  position: relative;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+
+.stepNo {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  background: var(--s3);
+  color: var(--fg);
+  font: 700 1rem / 1 var(--font-display);
+}
+
+@media (max-width: 1000px) {
+  .tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 759.98px) {
+  .tabs,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1000px) {
   .features {
     grid-template-columns: repeat(2, 1fr);
