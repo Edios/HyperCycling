@@ -201,6 +201,9 @@
 }
 
 .slot {
+  /* Contains the screen-reader status (.sr): without it that absolute box sits after the full,
+     ellipsised name, outside this clip, and widened a phone page (409 px at 390, long PL names). */
+  position: relative;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
