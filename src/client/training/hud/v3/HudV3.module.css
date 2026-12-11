@@ -296,6 +296,32 @@
   grid-area: cs;
 }
 
+/*
+ * The effort numeral is read from the room (>= 96 px on a 1920 x 1080 screen): the column shares
+ * its height with the metrics and the next section, so the numeral takes more of its ring and the
+ * cadence ring is a little smaller.
+ */
+.L-column .rg [data-testid='effort-value-number'] {
+  font-size: calc(var(--rgs) * 0.42) !important;
+}
+
+.L-column .zRing {
+  --crs: 6.5;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--hu) * 0.8);
+}
+
+.L-column .zRing .ringBox {
+  margin-top: 0;
+}
+
+.L-column .zNext .nr {
+  --nrs: calc(var(--hu) * 5.2 * var(--k));
+}
+
 /* Cadence and heart rate side by side (the sketch), each value under its label. */
 .L-column .duo {
   display: grid;
@@ -1440,7 +1466,8 @@
   }
 
   /* The ring is read from the saddle: as big as the short tile allows. */
-  .zRing {
+  .zRing,
+  .L-column .zRing {
     --crs: 13;
   }
 
@@ -1449,12 +1476,18 @@
    * section, so the next section goes under the time on the right (V6).
    */
   .L-column {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       'p cs t'
       'p . n'
       'm ct rd'
       'ax ax ax';
+  }
+
+  /* The time and the next section keep their whole content; the riders list takes the rest. */
+  .L-column .zTime,
+  .L-column .zNext {
+    min-height: min-content;
   }
 
   .L-column .zNext {
@@ -1471,7 +1504,8 @@
     container-type: inline-size;
   }
 
-  .nr {
+  .nr,
+  .L-column .zNext .nr {
     --nrs: min(calc(var(--hu) * 13 * var(--k)), 29cqw);
   }
 
