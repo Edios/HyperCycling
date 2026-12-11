@@ -1701,6 +1701,26 @@
     flex: 0 1 auto;
   }
 
+  /*
+   * The ring is what a phone held sideways reads from the saddle; the command, the position and
+   * the chips used to squeeze it to nothing (17 px, review #228). The name, the HR target (a
+   * phone rides alone) and the step go; the command is a little smaller.
+   */
+  .L-column .zPower .ename,
+  .L-column .zPower [data-testid='hr-target'] {
+    display: none;
+  }
+
+  .L-column .zPower .chips:has(.cmd) [data-testid='step-line'] {
+    display: none;
+  }
+
+  .L-column .zPower .cmd {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 20px;
+  }
+
   .L-column .zNext,
   .L-column .zRiders,
   .L-column .zTime {
@@ -1841,5 +1861,12 @@
 
   .rgbox {
     min-height: 0;
+  }
+}
+
+/* The smaller phones sideways (740 x 360 and under): the power axis under the ring goes too. */
+@container hud (max-height: 400px) and (orientation: landscape) {
+  .L-column .zPower .pwr {
+    display: none;
   }
 }
