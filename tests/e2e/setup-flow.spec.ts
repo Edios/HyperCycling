@@ -88,17 +88,43 @@ test.describe('phone 390x844', () => {
       const box = await bar.boundingBox();
       return Math.round((box?.y ?? 0) + (box?.height ?? 0));
     };
-    // It rests on the app's bottom tab bar.
-    const tabsTop = (await page.getByTestId('app-tabs').boundingBox())!.y;
-    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
+    // The setup is a step of a flow (audit A9): no bottom tab bar on a phone, the Start bar sits
+    // on the bottom edge and the top bar has a back arrow.
+    await expect(page.getByTestId('app-tabs')).toBeHidden();
+    await expect(page.getByTestId('app-back')).toBeVisible();
+    const bottom = page.viewportSize()!.height;
+    expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
 
     await page.getByTestId('bar-more').click();
     await page.evaluate(() => window.scrollTo(0, 0));
-    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    expect(Math.abs((await bottomOf()) - tabsTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
     await expect(bar.getByRole('button', { name: 'Start' })).toBeInViewport();
     expect(await noHorizontalScroll(page)).toBe(true);
+  });
+
+  test('the back arrow returns to the list the setup was opened from (audit A9)', async ({
+    page,
+  }) => {
+    await page.goto('./#/freestyle');
+    await expect(page.getByTestId('app-tabs')).toBeVisible();
+    await page.evaluate(() => {
+      location.hash = '#/setup/demo-mixed';
+    });
+    await expect(page.getByTestId('start-bar')).toBeVisible();
+    await expect(page.getByTestId('app-tabs')).toBeHidden();
+    await page.getByTestId('app-back').click();
+    await expect(page).toHaveURL(/#\/freestyle$/);
+    await expect(page.getByTestId('app-tabs')).toBeVisible();
+    await expect(page.getByTestId('app-back')).toHaveCount(0);
+
+    // Opened straight from a link in a new browser tab: back goes to the ride's own list.
+    const fresh = await page.context().newPage();
+    await fresh.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+    await fresh.getByTestId('app-back').click();
+    await expect(fresh).toHaveURL(/#\/experiences$/);
+    await fresh.close();
   });
 
   for (const [name, route] of [

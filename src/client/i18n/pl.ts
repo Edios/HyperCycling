@@ -51,6 +51,7 @@ export const pl: Messages = {
     home: 'Start',
     music: 'Muzyka',
     tabs: 'Główne sekcje',
+    back: 'Wstecz',
   },
   bike: {
     skip: 'Pomiń',

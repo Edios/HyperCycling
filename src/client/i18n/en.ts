@@ -50,6 +50,7 @@ export const en = {
     home: 'Start',
     music: 'Music',
     tabs: 'Main sections',
+    back: 'Back',
   },
   bike: {
     skip: 'Skip',

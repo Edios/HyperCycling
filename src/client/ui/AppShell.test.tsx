@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AppShell } from './AppShell';
-import { activeTab, TABS } from './nav-tabs';
+import { activeTab, isFlowScreen, TABS } from './nav-tabs';
 import { LAST_TAB_KEY, readLastTab } from '../home/launch';
 
 describe('activeTab', () => {
@@ -26,6 +26,15 @@ describe('activeTab', () => {
       expect(activeTab(path)).toBeUndefined();
     },
   );
+});
+
+describe('isFlowScreen', () => {
+  it('is the ride setup only (audit A9)', () => {
+    expect(isFlowScreen('/setup/demo-mixed')).toBe(true);
+    for (const path of ['/', '/plan', '/freestyle', '/settings', '/summary', '/setup']) {
+      expect(isFlowScreen(path), path).toBe(false);
+    }
+  });
 });
 
 describe('TABS', () => {
@@ -56,6 +65,7 @@ function renderShell(path: string) {
           { path: '/music', element: <p>music page</p> },
           { path: '/editor/:id', element: <p>editor page</p> },
           { path: '/settings', element: <p>settings page</p> },
+          { path: '/setup/:id', element: <p>setup page</p> },
         ],
       },
     ],
@@ -112,6 +122,23 @@ describe('AppShell', () => {
     await router.navigate(-1);
     expect(await screen.findByText('start page')).toBeInTheDocument();
     expect(screen.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('a step of a flow gets a back arrow and marks the frame (audit A9)', async () => {
+    const router = renderShell('/freestyle');
+    expect(screen.queryByTestId('app-back')).toBeNull();
+    await router.navigate('/setup/demo-mixed');
+    expect(await screen.findByText('setup page')).toBeInTheDocument();
+    expect(screen.getByTestId('app-frame')).toHaveAttribute('data-flow', 'true');
+    fireEvent.click(screen.getByTestId('app-back'));
+    expect(await screen.findByText('freestyle page')).toBeInTheDocument();
+    expect(screen.getByTestId('app-frame')).not.toHaveAttribute('data-flow');
+  });
+
+  it('back from a setup opened by a link goes to the ride list', async () => {
+    renderShell('/setup/demo-mixed');
+    fireEvent.click(screen.getByTestId('app-back'));
+    expect(await screen.findByText('freestyle page')).toBeInTheDocument();
   });
 
   it('lights no tab on a screen outside the tabs', () => {
