@@ -373,18 +373,21 @@ describe('HudV3 layouts', () => {
     expect(screen.getByTestId('coach-slot').parentElement).toBe(group?.parentElement);
   });
 
-  it('column: all the ride data in one column, the time and the group on the other side (V6)', () => {
+  it('column: effort, cadence and heart rate on one side, the time, next and the group on the other (V6)', () => {
     renderHud({ layout: 'column', live: sensors, players: riders, withPlayers: true });
     const data = screen.getByTestId('effort-group').parentElement!;
-    for (const id of ['rpm-value', 'hr-zone-panel', 'next-block']) {
+    for (const id of ['rpm-value', 'hr-zone-panel']) {
       expect(data).toContainElement(screen.getByTestId(id));
     }
     // Cadence and heart rate side by side (owner sketch).
     expect(screen.getByTestId('rpm-value').parentElement).toBe(
       screen.getByTestId('hr-zone-panel').parentElement,
     );
+    // The time, the next section and the group are in the other column of the markup; the
+    // left column takes the next section by grid area (a phone held sideways keeps two columns).
     const side = screen.getByTestId('block-timer').parentElement!;
     expect(side).not.toBe(data);
+    expect(side).toContainElement(screen.getByTestId('next-block'));
     expect(side).toContainElement(screen.getByTestId('players-list'));
     // The coach plate is a grid cell of its own, never inside a column of tiles.
     expect(screen.getByTestId('coach-slot').parentElement).toBe(data.parentElement);

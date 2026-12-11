@@ -252,6 +252,8 @@
  * take the bottom of the middle - no empty band (audit A5) - and a short screen can move a tile.
  */
 .L-column {
+  /* A little wider than the wings: the knob command, the position and the step fit one row. */
+  --wing: 30%;
   grid-template-columns: minmax(0, var(--wing, 27%)) minmax(0, 1fr) minmax(0, var(--wing2, 22%));
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   grid-template-areas:
@@ -333,6 +335,18 @@
 
 .L-column .zNext .nr {
   --nrs: calc(var(--hu) * 5.2 * var(--k));
+}
+
+/*
+ * The heart rate's "zone 1 of 5" sits in the corner of its tile instead of under the bar: it
+ * comes and goes with the reading, and under the bar it made the tile (and so the row of
+ * metrics) grow and the effort ring shrink (review #228).
+ */
+.L-column .duo .rbl {
+  position: absolute;
+  top: calc(var(--hu) * 1.2 * var(--k));
+  right: calc(var(--hu) * 1.2 * var(--k));
+  margin: 0;
 }
 
 /* Cadence and heart rate side by side (the sketch), each value under its label. */
@@ -1560,6 +1574,37 @@
 }
 
 /* ---------------------------------------------------------------- phone on its side */
+/*
+ * Narrow HUD (a phone, a tablet): the controls bar (nine round buttons) no longer fits in the free
+ * middle of Kokpit and Kolumna, so it gets the full width again, a row of its own above the axis
+ * (review #228). The song label goes back to the left of the band.
+ */
+@container hud (max-width: 1100px) and (min-height: 501px) {
+  .L-cockpit {
+    grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+  }
+
+  .L-column {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas:
+      'p cs t'
+      'p . rd'
+      'm . rd'
+      'n . rd'
+      'ct ct ct'
+      'ax ax ax';
+  }
+
+  .L-cockpit .chipSlot,
+  .L-column .chipSlot {
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    max-width: min(30cqw, calc(50cqw - 40 * var(--u)), calc(50cqw - 230px));
+  }
+}
+
 @container hud (max-height: 500px) and (orientation: landscape) {
   .lay {
     gap: calc(var(--hu) * 0.9);
@@ -1611,33 +1656,59 @@
   }
 
   /*
-   * Kolumna on a phone held sideways: one column cannot hold the ring, the metrics and the next
-   * section, so the effort and the next section stay on the left and cadence and heart rate go
-   * under the time on the right; the riders list (if any) takes what is left there (V6).
+   * Kolumna and Kokpit on a phone held sideways: the controls (eight or nine round buttons) do
+   * not fit the free middle, so they keep a full-width row above the axis, and Kolumna is two
+   * columns of flexible tiles again (the next section under the time), which is what fits (V6).
    */
   .L-column {
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'p cs t'
-      'p . m'
-      'p ct rd'
-      'n ct rd'
-      'ax ax ax';
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
   }
 
-  /* These keep their whole content; the ring and the riders list give way. */
-  .L-column .zTime,
-  .L-column .zNext,
-  .L-column .duo .pn {
-    min-height: min-content;
+  .L-column .l,
+  .L-column .r {
+    display: flex;
   }
 
-  .L-column .controls {
-    align-self: end;
+  .L-column .l {
+    grid-area: l;
   }
 
-  .L-column .zNext {
+  .L-column .r {
+    grid-area: r;
+  }
+
+  .L-column .coach {
+    grid-area: c;
     align-self: start;
+  }
+
+  .L-cockpit {
+    grid-template-areas: 'l c r' 'ct ct ct' 'ax ax ax';
+  }
+
+  .L-cockpit .chipSlot,
+  .L-column .chipSlot {
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    max-width: min(30cqw, calc(50cqw - 40 * var(--u)), calc(50cqw - 230px));
+  }
+
+  .L-column .zPower {
+    grid-area: auto;
+    flex: 0 1 auto;
+  }
+
+  .L-column .zNext,
+  .L-column .zRiders,
+  .L-column .zTime {
+    grid-area: auto;
+  }
+
+  .L-column .duo {
+    grid-area: auto;
   }
 
   /*

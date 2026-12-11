@@ -268,15 +268,17 @@ export function HudV3({
       <>
         {/* Kolumna (owner sketch, review v3 V6): ALL the ride data in one column on the left -
             effort, cadence and heart rate side by side, the next section; the coach on top of the
-            free middle (the video); the time and the group on the right. */}
+            free middle (the video); the time and the group on the right. In the markup the next
+            section is in the right column: the left one takes it by grid area, except on a phone
+            held sideways, where two columns of flexible tiles are what fits. */}
         <div className={`${styles.col} ${styles.l}`}>
           {power}
           {metrics}
-          {next}
         </div>
         {coachSlot}
         <div className={`${styles.col} ${styles.r}`}>
           {time}
+          {next}
           {riders}
         </div>
       </>
