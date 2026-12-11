@@ -936,6 +936,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       onMenu={openEnd}
       quickOpen={quickOpen}
       onQuick={() => setQuickOpen((v) => !v)}
+      axisMode={axisMode}
+      onAxis={toggleAxis}
     />
   );
   const coach = (
@@ -988,7 +990,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         chip={nowPlayingLabel}
         axisMode={axisMode}
         ghost={ghost}
-        onToggleAxis={toggleAxis}
         {...(ownSlot ? { custom: ownSlot.items } : {})}
         {...(runtime.config.music ? { cadenceSong } : {})}
       />

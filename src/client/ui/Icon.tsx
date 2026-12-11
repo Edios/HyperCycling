@@ -49,6 +49,10 @@ const PATHS = {
   volume: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
   mute: 'M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5',
   fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  /** Block axis, the whole ride: a floor with bars all along it (A7). */
+  axisFixed: 'M3 19h18M5 19v-5M9 19V9M13 19v-7M17 19V7M21 19v-4',
+  /** Block axis following the ride: the floor with an arrow moving along it (A7). */
+  axisFollow: 'M3 19h18M4 12h12M13 9l3 3-3 3M20 8v8',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
   music:
