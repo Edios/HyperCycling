@@ -1515,7 +1515,7 @@ export const pl: Messages = {
     noPlanBody: 'Ułóż plan pod swój cel albo wybierz gotowy; wtedy tu pojawi się dzisiejsza jazda.',
     orPick: 'Albo wybierz sam',
     modesLabel: 'Sposoby jazdy',
-    modePlan: 'Tygodnie pod Twój cel',
+    modePlan: 'Krok po kroku do celu',
     modeFree: 'Wybierz trening i jedź od razu',
     modeExperience: 'Muzyka i światło',
     newInExperience: 'Nowe w Experience',

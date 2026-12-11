@@ -33,6 +33,7 @@ import {
   weekCounts,
   type TodayState,
 } from './today';
+import buttonStyles from '../ui/Button.module.css';
 import styles from './Home.module.css';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? 'dev';
@@ -365,10 +366,11 @@ function NoPlanCard() {
       <h2>{t('home.noPlanTitle')}</h2>
       <p className={styles.lead}>{t('home.noPlanBody')}</p>
       <div className={styles.paths}>
-        <Link to="/plans/wizard" className={styles.pathMain}>
+        {/* Links styled as the v3 slanted buttons, like Ride (owner, 29.11: one button style). */}
+        <Link to="/plans/wizard" className={`${buttonStyles.btn} ${buttonStyles.pri}`}>
           {t('plan.build')}
         </Link>
-        <Link to="/plans" className={styles.path}>
+        <Link to="/plans" className={buttonStyles.btn}>
           {t('welcome.browse')}
         </Link>
       </div>

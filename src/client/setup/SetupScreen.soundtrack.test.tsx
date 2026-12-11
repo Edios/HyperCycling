@@ -90,7 +90,7 @@ describe('the ride setup with matched music', () => {
     renderSetup();
     const row = await screen.findByTestId('setup-soundtrack');
     expect(row).toHaveAttribute('data-state', 'none');
-    expect(row).toHaveTextContent('Switch the music on and we match songs to this ride');
+    expect(row).toHaveTextContent('Switch the music on and we’ll match songs to this ride');
     expect(within(row).queryByTestId('setup-match-remove')).not.toBeInTheDocument();
     fireEvent.click(within(row).getByTestId('setup-match-music'));
     expect(await screen.findByTestId('where')).toHaveTextContent(

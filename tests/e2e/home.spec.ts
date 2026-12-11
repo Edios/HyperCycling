@@ -60,6 +60,8 @@ test('start without a plan: greeting, an empty "for today", modes, new in Experi
     '#/plans/wizard',
   );
   await expect(page.locator('a[data-tile]')).toHaveCount(3);
+  // The Plan tile's caption, as the owner chose it (29.11).
+  await expect(page.locator('[data-tile="plan"]')).toContainText('Step by step to your goal');
   await expect(page.getByTestId('home-new-experience')).toContainText('New in Experience');
   await expect(page.getByTestId('home-month')).toContainText('No rides yet this month');
   await expect(

@@ -37,3 +37,16 @@ describe('i18n', () => {
     expect(result.current.t('coach.attack')).toBe('ATAK!');
   });
 });
+
+describe('texts', () => {
+  it('English has no Polish letters (a string left untranslated)', () => {
+    const polish = /[ąćęłńśźżĄĆĘŁŃŚŹŻ]/;
+    const left = Object.entries(flatten(en)).filter(([, v]) => polish.test(v));
+    expect(left).toEqual([]);
+  });
+
+  it("the Plan tile on Start says the owner's caption (29.11)", () => {
+    expect(pl.home.modePlan).toBe('Krok po kroku do celu');
+    expect(en.home.modePlan).toBe('Step by step to your goal');
+  });
+});

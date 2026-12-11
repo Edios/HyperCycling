@@ -146,25 +146,6 @@
   margin-top: 1rem;
 }
 
-.pathMain,
-.path {
-  display: inline-flex;
-  align-items: center;
-  min-height: 3rem;
-  padding: 0 1.25rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--line2);
-  font: 700 max(16px, 1.05rem) var(--font-body);
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.pathMain {
-  background: var(--plan);
-  border-color: var(--plan);
-  color: #03140a;
-}
-
 .modesBlock {
   display: flex;
   flex-direction: column;
@@ -195,12 +176,6 @@
 
 .mode:focus-visible,
 .more:focus-visible,
-.path:focus-visible,
-.pathMain:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 3px;
-}
-
 .mode b {
   font: 800 italic max(20px, 1.35rem) / 1.1 var(--font-display);
   color: var(--mc);
