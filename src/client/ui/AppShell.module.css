@@ -165,3 +165,17 @@
     height: 22px;
   }
 }
+
+/*
+ * A step of a flow (the ride setup, audit A9): on a phone no bottom tab bar, the screen's own bar
+ * (Start) sits at the bottom and the top bar has a back arrow. About 70 px more for the screen.
+ */
+@media (max-width: 760px) {
+  .flow {
+    --tabs-h: 0px;
+  }
+
+  .flow .tabs {
+    display: none;
+  }
+}

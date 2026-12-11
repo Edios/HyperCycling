@@ -83,3 +83,11 @@ export function activeTab(pathname: string): TabId | undefined {
   return TABS.find((tab) => tab.match.some((m) => pathname === m || pathname.startsWith(`${m}/`)))
     ?.id;
 }
+
+/**
+ * Screens that are a step of a flow rather than a place (audit A9): the ride setup. On a phone
+ * they hide the bottom tab bar and show a back arrow; their own bar (Start) is all they need.
+ */
+export function isFlowScreen(pathname: string): boolean {
+  return pathname.startsWith('/setup/');
+}

@@ -88,3 +88,29 @@
     gap: 0.375rem;
   }
 }
+
+/* Back arrow of a flow step (audit A9): phones only, the PC keeps its tab sidebar. */
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--focus, var(--fg));
+  outline-offset: 2px;
+}
+
+@media (min-width: 761px) {
+  .back {
+    display: none;
+  }
+}
