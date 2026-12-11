@@ -548,8 +548,8 @@ export const en = {
   },
   hr: {
     bpm: 'bpm',
-    withBpm: 'Z{zone} · {min}–{max} bpm',
-    withPct: 'Z{zone} · {min}–{max}% HRmax',
+    withBpm: 'target Z{zone} · {min}–{max} bpm',
+    withPct: 'target Z{zone} · {min}–{max}% HRmax',
     zone1: 'Recovery',
     zone2: 'Endurance',
     zone3: 'Tempo',
@@ -1866,7 +1866,8 @@ export const en = {
       music: 'Your taste and your own songs, which the app picks ride music from.',
       editor: 'Build your own workout from blocks, or import a file.',
     },
-    topBar: 'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
+    topBar:
+      'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
     tourButton: 'Show me around',
     rideTitle: 'A ride in three steps',
     ride: {

@@ -56,14 +56,14 @@ describe('HrTarget', () => {
   it('shows the bpm band when HRmax is known', async () => {
     db.players = [me(183)];
     render(<HrTarget segment={seg(300)} elapsedInSegSec={10} />);
-    expect(await screen.findByText('Z3 · 128–146 bpm')).toBeInTheDocument();
+    expect(await screen.findByText('target Z3 · 128–146 bpm')).toBeInTheDocument();
   });
 
   it('shows percentages without HRmax once the setting is on', async () => {
     db.players = [me()];
     db.settings = { ...DEFAULT_SETTINGS, showHrZones: true };
     render(<HrTarget segment={seg(300)} elapsedInSegSec={10} />);
-    expect(await screen.findByText('Z3 · 70–80% HRmax')).toBeInTheDocument();
+    expect(await screen.findByText('target Z3 · 70–80% HRmax')).toBeInTheDocument();
   });
 
   it('renders nothing for a 30-second block', async () => {

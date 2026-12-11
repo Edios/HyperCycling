@@ -549,8 +549,8 @@ export const pl: Messages = {
   },
   hr: {
     bpm: 'bpm',
-    withBpm: 'Z{zone} · {min}–{max} bpm',
-    withPct: 'Z{zone} · {min}–{max}% HRmax',
+    withBpm: 'cel Z{zone} · {min}–{max} bpm',
+    withPct: 'cel Z{zone} · {min}–{max}% HRmax',
     zone1: 'Regeneracja',
     zone2: 'Baza tlenowa',
     zone3: 'Tempo',
@@ -1869,7 +1869,8 @@ export const pl: Messages = {
       music: 'Twój gust i Twoje piosenki, z których dobieramy muzykę do jazd.',
       editor: 'Ułóż własny trening z bloków albo zaimportuj plik.',
     },
-    topBar: 'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
+    topBar:
+      'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
     tourButton: 'Pokaż mi aplikację',
     rideTitle: 'Jazda w trzech krokach',
     ride: {

@@ -13,7 +13,11 @@ export interface HrTargetProps {
   className?: string;
 }
 
-/** Heart-rate zone chip for the current block: "Z3 · 128–146 bpm", or "Z3 · 70–80 % HRmax". */
+/**
+ * The block's heart-rate TARGET: "target Z3 · 128–146 bpm" or "target Z3 · 70–80 % HRmax". It says
+ * "target", so it never reads as a second measured zone beside the heart rate's "zone 3 of 5"
+ * (audit A6).
+ */
 export function HrTarget({ segment, elapsedInSegSec, className }: HrTargetProps) {
   const t = useT();
   const show = useShowHrZones();
