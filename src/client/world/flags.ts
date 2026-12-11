@@ -1,19 +1,30 @@
 /**
- * Experimental World switches, off by default. A ride opened with `?musicClock=1` in the address
- * (before or inside the hash route) turns the music clock on for this device and remembers it; one
- * opened with `?musicClock=0` turns it off again. Rides without the flag behave exactly as before.
+ * Experimental World switches, off by default. A ride opened with `?musicClock=1` (or
+ * `?sceneKit=1`) in the address, before or inside the hash route, turns that switch on for this
+ * device and remembers it; one opened with `=0` turns it off again. The /dev page has the same
+ * switches. Rides without them behave exactly as before.
+ *
+ * - `musicClock`: the world follows the beat and parts of a song with a cue sheet.
+ * - `sceneKit`: an Experience's moments and chapter transitions (Scene Kit phase 1).
  */
 
-export const MUSIC_CLOCK_KEY = 'hc.flag.musicClock';
+export type WorldFlag = 'musicClock' | 'sceneKit';
+
+export const FLAG_KEYS: Readonly<Record<WorldFlag, string>> = {
+  musicClock: 'hc.flag.musicClock',
+  sceneKit: 'hc.flag.sceneKit',
+};
+export const MUSIC_CLOCK_KEY = FLAG_KEYS.musicClock;
+export const SCENE_KIT_KEY = FLAG_KEYS.sceneKit;
 
 const ON = new Set(['', '1', 'on', 'true', 'yes']);
 const OFF = new Set(['0', 'off', 'false', 'no']);
 
-/** `?musicClock` in the address; undefined = not given. */
-export function musicClockParam(search: string, hash: string): boolean | undefined {
+/** `?<flag>` in the address; undefined = not given. */
+export function flagParam(flag: WorldFlag, search: string, hash: string): boolean | undefined {
   const q = hash.indexOf('?');
   for (const part of [search, q >= 0 ? hash.slice(q) : '']) {
-    const value = new URLSearchParams(part).get('musicClock');
+    const value = new URLSearchParams(part).get(flag);
     if (value === null) continue;
     const v = value.toLowerCase();
     if (ON.has(v)) return true;
@@ -22,18 +33,36 @@ export function musicClockParam(search: string, hash: string): boolean | undefin
   return undefined;
 }
 
-/** Whether the world's music clock is on (the address wins and is remembered). */
-export function musicClockEnabled(): boolean {
+export const musicClockParam = (search: string, hash: string): boolean | undefined =>
+  flagParam('musicClock', search, hash);
+
+/** Whether a switch is on (the address wins and is remembered). */
+export function flagEnabled(flag: WorldFlag): boolean {
   if (typeof window === 'undefined') return false;
-  const param = musicClockParam(window.location.search, window.location.hash);
+  const param = flagParam(flag, window.location.search, window.location.hash);
+  const key = FLAG_KEYS[flag];
   try {
     if (param !== undefined) {
-      if (param) localStorage.setItem(MUSIC_CLOCK_KEY, '1');
-      else localStorage.removeItem(MUSIC_CLOCK_KEY);
+      if (param) localStorage.setItem(key, '1');
+      else localStorage.removeItem(key);
       return param;
     }
-    return localStorage.getItem(MUSIC_CLOCK_KEY) === '1';
+    return localStorage.getItem(key) === '1';
   } catch {
     return param ?? false;
+  }
+}
+
+export const musicClockEnabled = (): boolean => flagEnabled('musicClock');
+export const sceneKitEnabled = (): boolean => flagEnabled('sceneKit');
+
+/** Sets a switch for this device (the /dev page); false when storage is blocked. */
+export function setFlag(flag: WorldFlag, on: boolean): boolean {
+  try {
+    if (on) localStorage.setItem(FLAG_KEYS[flag], '1');
+    else localStorage.removeItem(FLAG_KEYS[flag]);
+    return true;
+  } catch {
+    return false;
   }
 }

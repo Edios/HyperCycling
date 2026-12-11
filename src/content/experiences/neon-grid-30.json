@@ -51,27 +51,49 @@
       },
       {
         "atPin": 3,
-        "look": "summit-scan"
+        "look": "summit-scan",
+        "transition": "rise",
+        "moments": [
+          {
+            "effect": "ignite",
+            "part": "drop",
+            "nth": 3,
+            "block": "ng9-c",
+            "sec": 12
+          }
+        ]
       },
       {
         "atPin": 5,
-        "look": "overdrive"
+        "look": "overdrive",
+        "moments": [
+          {
+            "effect": "ignite",
+            "part": "chorus",
+            "nth": 3,
+            "block": "ng10-s2",
+            "sec": 15
+          }
+        ]
       },
       {
         "atPin": 6,
-        "look": "afterglow"
+        "look": "afterglow",
+        "transition": "dark",
+        "moments": [
+          {
+            "effect": "calm",
+            "at": 180,
+            "sec": 60
+          }
+        ]
       }
     ]
   },
   "lengthMin": 30,
   "level": "medium",
   "bike": "manual-stepped",
-  "tags": [
-    "electronic",
-    "intervals",
-    "hills",
-    "sprints"
-  ],
+  "tags": ["electronic", "intervals", "hills", "sprints"],
   "schemaVersion": 1,
   "updatedAt": "2026-11-08T00:00:00.000Z"
 }

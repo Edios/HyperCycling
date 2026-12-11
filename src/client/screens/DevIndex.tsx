@@ -1,14 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDevT } from './dev-strings';
-import { MUSIC_CLOCK_KEY } from '../world/flags';
+import { FLAG_KEYS, setFlag, type WorldFlag } from '../world/flags';
 
 /** The old demo ride list (rides with demo players): only for dev builds and `?dev`. */
 const DevHome = lazy(() => import('./DevHome').then((m) => ({ default: m.DevHome })));
 
-function readFlag(): boolean {
+function readFlag(flag: WorldFlag): boolean {
   try {
-    return localStorage.getItem(MUSIC_CLOCK_KEY) === '1';
+    return localStorage.getItem(FLAG_KEYS[flag]) === '1';
   } catch {
     return false;
   }
@@ -17,19 +17,17 @@ function readFlag(): boolean {
 /**
  * /dev on every build, the deployed app included: the developer previews of the World and
  * Experience work, reachable by address only (no menu entry). Nothing here reads or writes rider
- * data; the only switch is the experimental music clock flag of this device.
+ * data; the only switches are the experimental World flags of this device.
  */
 export function DevIndex({ withRides }: { withRides: boolean }) {
   const dt = useDevT();
-  const [clock, setClock] = useState(readFlag);
-  const toggleClock = (on: boolean): void => {
-    try {
-      if (on) localStorage.setItem(MUSIC_CLOCK_KEY, '1');
-      else localStorage.removeItem(MUSIC_CLOCK_KEY);
-    } catch {
-      // storage blocked: the flag stays as it was
-    }
-    setClock(readFlag());
+  const [flags, setFlags] = useState(() => ({
+    musicClock: readFlag('musicClock'),
+    sceneKit: readFlag('sceneKit'),
+  }));
+  const toggle = (flag: WorldFlag, on: boolean): void => {
+    setFlag(flag, on);
+    setFlags((f) => ({ ...f, [flag]: readFlag(flag) }));
   };
   return (
     <main
@@ -82,10 +80,23 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
             <input
               type="checkbox"
               data-testid="dev-music-clock"
-              checked={clock}
-              onChange={(e) => toggleClock(e.target.checked)}
+              checked={flags.musicClock}
+              onChange={(e) => toggle('musicClock', e.target.checked)}
             />
             {dt('index.clockToggle')}
+          </label>
+        </li>
+        <li>
+          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{dt('index.kit')}</h2>
+          <p style={{ margin: 0 }}>{dt('index.kitHow')}</p>
+          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+            <input
+              type="checkbox"
+              data-testid="dev-scene-kit-flag"
+              checked={flags.sceneKit}
+              onChange={(e) => toggle('sceneKit', e.target.checked)}
+            />
+            {dt('index.kitToggle')}
           </label>
         </li>
         <li>

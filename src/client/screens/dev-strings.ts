@@ -6,6 +6,13 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'preview.kit': 'Scene Kit: moments and chapter transitions',
+  'preview.tryMoment': 'Try a moment now:',
+  'preview.tryTransition': 'Try a transition (next chapter):',
+  'index.kit': 'Scene Kit in rides',
+  'index.kitHow':
+    'Experimental: the Experience moments (the scene lights up on the drop, the camera rises, the pace calms at the end) and chapter transitions (a dip to night, a rise over the new world). Neon Grid 30 has a few. Off by default; it only changes this device. Turn it off here, or open a ride with ?sceneKit=0.',
+  'index.kitToggle': 'Scene Kit on in my rides on this device',
   'preview.hide': 'Hide the panel',
   'preview.show': 'Show the panel',
   'preview.experience': 'Experience',
@@ -42,6 +49,13 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'preview.kit': 'Scene Kit: momenty i przejścia między rozdziałami',
+  'preview.tryMoment': 'Wypróbuj moment teraz:',
+  'preview.tryTransition': 'Wypróbuj przejście (następny rozdział):',
+  'index.kit': 'Scene Kit w jeździe',
+  'index.kitHow':
+    'Eksperyment: momenty Experience (scena rozbłyska na dropie, kamera unosi się, tempo zwalnia na koniec) i przejścia między rozdziałami (zanurzenie w noc, wzlot nad nowy świat). Neon Grid 30 ma kilka. Domyślnie wyłączony; zmienia tylko to urządzenie. Wyłączysz go tu albo otwierając jazdę z ?sceneKit=0.',
+  'index.kitToggle': 'Scene Kit w moich jazdach na tym urządzeniu',
   'preview.hide': 'Schowaj panel',
   'preview.show': 'Pokaż panel',
   'preview.experience': 'Experience',

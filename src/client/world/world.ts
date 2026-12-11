@@ -2,6 +2,7 @@ import type { ThemeId } from '../../domain/experience';
 import type { EffortTable } from '../../domain/effort';
 import type { Segment } from '../../domain/segments';
 import type { MusicClock } from '../../domain/music-clock';
+import type { FxChapter } from '../../domain/scene-kit';
 import type { EngineState } from '../../domain/session-engine';
 
 export type WorldQuality = 'high' | 'low';
@@ -19,7 +20,8 @@ export interface PathModel {
 /** Visual theme of an Experience: which look shows from which workout second. */
 export interface WorldTheme {
   id: ThemeId;
-  chapters: readonly { startSec: number; look: string }[];
+  /** Chapters with their Scene Kit moments and transitions (stripped when the flag is off). */
+  chapters: readonly (FxChapter & { look: string })[];
 }
 
 /** What the canvas reads from the session every animation frame. */

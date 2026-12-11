@@ -5,6 +5,12 @@ import { flattenWorkout } from '../../domain/segments';
 import { restoreSessionEngine } from '../../domain/session-engine';
 import { resolveChapters } from '../../domain/experience';
 import { recordingChoreo, type CueSheet } from '../../domain/choreography';
+import {
+  MOMENT_EFFECTS,
+  type MomentEffect,
+  type ThemeMoment,
+  type Transition,
+} from '../../domain/scene-kit';
 import { beatPulse, musicClockAt, type MusicClock } from '../../domain/music-clock';
 import type { TrackChoreo } from '../../domain/workout';
 import { builtinCueSheets, builtinExperiences, getExperience, getWorkout } from '../data/builtin';
@@ -112,6 +118,56 @@ export function DevWorld() {
     return { e, segments, theme, chapters: theme?.chapters ?? [] };
   }, [startSec, rate, workoutId, experience]);
 
+  // Scene Kit preview: the chapters' moments and transitions (on unless kit=0), plus the ones
+  // tried from the panel: a moment fires now, a transition plays at the next chapter start.
+  const kit = params.get('kit') !== '0';
+  const [tried, setTries] = useState<Tries>({ exp: '', moments: [], transitions: {} });
+  // what was tried belongs to one Experience (chapter indexes); another one starts clean
+  const expId = experience?.id ?? '';
+  const tries = useMemo(
+    (): Tries => (tried.exp === expId ? tried : { exp: expId, moments: [], transitions: {} }),
+    [tried, expId],
+  );
+  const theme = useMemo((): WorldTheme | undefined => {
+    if (!engine.theme) return undefined;
+    const chapters = engine.theme.chapters.map((c, i) => {
+      const base = kit ? c : { startSec: c.startSec, look: c.look };
+      const extra = tries.moments.filter((x) => x.chapter === i).map((x) => x.moment);
+      const transition = tries.transitions[i] ?? base.transition;
+      return {
+        ...base,
+        ...(extra.length > 0 ? { moments: [...(base.moments ?? []), ...extra] } : {}),
+        ...(transition ? { transition } : {}),
+      };
+    });
+    return { ...engine.theme, chapters };
+  }, [engine, kit, tries]);
+  const chapterAt = (t: number): number => {
+    let i = 0;
+    engine.chapters.forEach((c, j) => {
+      if (c.startSec <= t) i = j;
+    });
+    return i;
+  };
+  const tryMoment = (effect: MomentEffect): void => {
+    const t = engine.e.getState().workoutElapsedSec;
+    const i = chapterAt(t);
+    const start = engine.chapters[i]?.startSec ?? 0;
+    setTries({
+      ...tries,
+      moments: [...tries.moments, { chapter: i, moment: { effect, at: t - start + 0.1 } }],
+    });
+  };
+  const tryTransition = (kind: Exclude<Transition, 'wash'>): void => {
+    const t = engine.e.getState().workoutElapsedSec;
+    const next = engine.chapters.findIndex((c, j) => j > 0 && c.startSec > t + 5);
+    const i = next > 0 ? next : Math.max(1, chapterAt(t));
+    const c = engine.chapters[i];
+    if (!c) return;
+    setTries({ ...tries, transitions: { ...tries.transitions, [i]: kind } });
+    setParam({ t: String(Math.max(0, Math.floor(c.startSec - 5))) });
+  };
+
   useEffect(() => {
     engine.e.resume();
   }, [engine]);
@@ -122,10 +178,10 @@ export function DevWorld() {
       segments: engine.segments,
       state: engine.e.getState(),
       table: DEFAULT_EFFORT_TABLE,
-      theme: engine.theme,
+      theme,
       ...(demo.frame() ?? {}),
     };
-  }, [engine, demo]);
+  }, [engine, demo, theme]);
 
   return (
     <main
@@ -153,6 +209,10 @@ export function DevWorld() {
         onChapter={(sec) => setParam({ t: String(sec) })}
         sheetIndex={sheetIndex}
         onSheet={(i) => setParam({ music: i < 0 ? null : String(i), at: null })}
+        kit={kit}
+        onKit={(on) => setParam({ kit: on ? null : '0' })}
+        onTryMoment={tryMoment}
+        onTryTransition={tryTransition}
       >
         {sheet ? (
           <MusicPanel clicking={demo.clicking} onClick={demo.toggleClick} read={demo.read} />
@@ -327,6 +387,13 @@ function MusicPanel(props: { clicking: boolean; onClick(): void; read: MusicDemo
   );
 }
 
+/** Moments and transitions tried from the /dev/world panel (chapter index -> what was tried). */
+interface Tries {
+  exp: string;
+  moments: { chapter: number; moment: ThemeMoment }[];
+  transitions: Record<number, Exclude<Transition, 'wash'>>;
+}
+
 const mmss = (sec: number): string =>
   `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
@@ -343,6 +410,10 @@ function PreviewPanel(props: {
   onChapter(sec: number): void;
   sheetIndex: number;
   onSheet(i: number): void;
+  kit: boolean;
+  onKit(on: boolean): void;
+  onTryMoment(effect: MomentEffect): void;
+  onTryTransition(kind: Exclude<Transition, 'wash'>): void;
   children?: ReactNode;
 }) {
   const dt = useDevT();
@@ -418,6 +489,45 @@ function PreviewPanel(props: {
               ))}
             </select>
           </label>
+          {props.chapters.length > 0 ? (
+            <div data-testid="dev-scene-kit" style={{ display: 'grid', gap: 6 }}>
+              <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  data-testid="dev-kit-toggle"
+                  checked={props.kit}
+                  onChange={(e) => props.onKit(e.target.checked)}
+                />
+                {dt('preview.kit')}
+              </label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {dt('preview.tryMoment')}
+                {MOMENT_EFFECTS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    data-testid={`dev-try-${m}`}
+                    onClick={() => props.onTryMoment(m)}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {dt('preview.tryTransition')}
+                {(['dark', 'rise'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    data-testid={`dev-try-${k}`}
+                    onClick={() => props.onTryTransition(k)}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {props.children}
         </>
       ) : null}

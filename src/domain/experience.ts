@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LANGS, type Lang } from './lang';
 import { BPM_MAX, BPM_MIN } from './bpm-match';
 import { cueSheetSchema, slotAnchorSchema, type CueSheet, type SlotAnchor } from './choreography';
+import { themeMomentSchema, TRANSITIONS, type ThemeMoment, type Transition } from './scene-kit';
 import {
   MAX_ALTERNATES,
   songDurationSec,
@@ -29,6 +30,10 @@ export type ExperienceBike = (typeof EXPERIENCE_BIKES)[number];
 export interface ThemeChapter {
   atPin: number;
   look: string;
+  /** Scene Kit: one-off moments of this chapter's song (flag `sceneKit`; ignored without it). */
+  moments?: ThemeMoment[];
+  /** Scene Kit: how this chapter takes over from the previous one (default the light wash). */
+  transition?: Transition;
 }
 
 export interface WorldTheme {
@@ -232,7 +237,15 @@ export const experienceSchema: z.ZodType<Experience> = z
       // an unknown theme (newer file, older app) falls back to the abstract look
       theme: z.preprocess(knownTheme, z.enum(THEME_IDS)),
       chapters: z
-        .array(z.object({ atPin: z.number().int().min(0), look: z.string().min(1) }))
+        .array(
+          z.object({
+            atPin: z.number().int().min(0),
+            look: z.string().min(1),
+            moments: z.array(themeMomentSchema).max(8).optional(),
+            // an unknown transition (newer file, older app) is the default wash
+            transition: z.enum(TRANSITIONS).optional().catch(undefined),
+          }),
+        )
         .max(32)
         .optional(),
     }),
@@ -271,6 +284,8 @@ export function songStartsSec(w: Workout): number[] {
 export interface ResolvedChapter {
   startSec: number;
   look: string;
+  moments?: ThemeMoment[];
+  transition?: Transition;
 }
 
 /**
@@ -284,7 +299,12 @@ export function resolveChapters(e: Experience, w: Workout): ResolvedChapter[] {
   for (const c of e.worldTheme.chapters ?? []) {
     const startSec = starts[c.atPin];
     if (startSec === undefined) continue;
-    out.push({ startSec, look: c.look });
+    out.push({
+      startSec,
+      look: c.look,
+      ...(c.moments ? { moments: c.moments } : {}),
+      ...(c.transition ? { transition: c.transition } : {}),
+    });
   }
   const first = out[0];
   if (first && first.startSec > 0) out.unshift({ startSec: 0, look: first.look });

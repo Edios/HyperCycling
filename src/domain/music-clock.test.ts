@@ -33,10 +33,16 @@ describe('music clock', () => {
 
   it('knows the part of the song and how long it has played', () => {
     const c = musicClockAt(C, 10.5);
-    expect(c).toMatchObject({ section: 'drop', sectionIndex: 1, sectionSec: 1.5 });
+    expect(c).toMatchObject({ section: 'drop', sectionIndex: 1, sectionSec: 1.5, sectionNth: 1 });
+    const again = musicClockAt(
+      { ...C, marks: [...C.marks, { t: 12, kind: 'break' }, { t: 14, kind: 'drop' }] },
+      15,
+    );
+    expect(again).toMatchObject({ section: 'drop', sectionIndex: 3, sectionNth: 2 });
     const none = musicClockAt({ ...C, marks: [{ t: 5, kind: 'verse' }] }, 2);
     expect(none.section).toBeUndefined();
     expect(none.sectionIndex).toBe(-1);
+    expect(none.sectionNth).toBe(0);
   });
 
   it('a pulse spans 1, 2 or 4 beats so it never runs faster than 1.5 Hz', () => {

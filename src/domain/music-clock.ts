@@ -25,6 +25,8 @@ export interface MusicClock {
   sectionIndex: number;
   /** Seconds since that part started (0 before the first one). */
   sectionSec: number;
+  /** Which one of its kind that part is in the song, 1 = the first (0 before the first part). */
+  sectionNth: number;
 }
 
 /** The beat pulse never runs faster than this (no flashing: WCAG 2.3.1 and the owner's 1.5 Hz). */
@@ -41,6 +43,8 @@ export function musicClockAt(c: TrackChoreo, songSec: number): MusicClock {
     else break;
   }
   const mark = sectionIndex >= 0 ? c.marks[sectionIndex] : undefined;
+  let nth = 0;
+  for (let i = 0; i <= sectionIndex; i++) if (c.marks[i]?.kind === mark?.kind) nth++;
   return {
     bpm: c.bpm,
     beatsPerBar: bpb,
@@ -52,6 +56,7 @@ export function musicClockAt(c: TrackChoreo, songSec: number): MusicClock {
     ...(mark ? { section: mark.kind } : {}),
     sectionIndex,
     sectionSec: mark ? songSec - mark.t : 0,
+    sectionNth: nth,
   };
 }
 
