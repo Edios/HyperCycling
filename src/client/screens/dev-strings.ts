@@ -6,12 +6,18 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'preview.road': 'Living road (moves with the music and the effort)',
+  'preview.roadWidth': 'width',
+  'preview.roadColour': 'colour',
+  'preview.roadBars': 'light bars',
+  'preview.roadPart': 'part:',
+  'preview.roadPartAuto': 'from the song or the effort',
   'preview.kit': 'Scene Kit: moments and chapter transitions',
   'preview.tryMoment': 'Try a moment now:',
   'preview.tryTransition': 'Try a transition (next chapter):',
   'index.kit': 'Scene Kit in rides',
   'index.kitHow':
-    'Experimental: the Experience moments (the scene lights up on the drop, the camera rises, the pace calms at the end) and chapter transitions (a dip to night, a rise over the new world). Neon Grid 30 has a few. Off by default; it only changes this device. Turn it off here, or open a ride with ?sceneKit=0.',
+    'Experimental: the living road (its width, colour and light bars follow the music and the effort), the Experience moments (the scene lights up on the drop, the camera rises, the pace calms at the end) and chapter transitions (a dip to night, a rise over the new world). Neon Grid 30 has a few. Off by default; it only changes this device. Turn it off here, or open a ride with ?sceneKit=0.',
   'index.kitToggle': 'Scene Kit on in my rides on this device',
   'preview.hide': 'Hide the panel',
   'preview.show': 'Show the panel',
@@ -49,12 +55,18 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'preview.road': 'Żywa droga (rusza się z muzyką i wysiłkiem)',
+  'preview.roadWidth': 'szerokość',
+  'preview.roadColour': 'kolor',
+  'preview.roadBars': 'pasy świetlne',
+  'preview.roadPart': 'część:',
+  'preview.roadPartAuto': 'z utworu albo z wysiłku',
   'preview.kit': 'Scene Kit: momenty i przejścia między rozdziałami',
   'preview.tryMoment': 'Wypróbuj moment teraz:',
   'preview.tryTransition': 'Wypróbuj przejście (następny rozdział):',
   'index.kit': 'Scene Kit w jeździe',
   'index.kitHow':
-    'Eksperyment: momenty Experience (scena rozbłyska na dropie, kamera unosi się, tempo zwalnia na koniec) i przejścia między rozdziałami (zanurzenie w noc, wzlot nad nowy świat). Neon Grid 30 ma kilka. Domyślnie wyłączony; zmienia tylko to urządzenie. Wyłączysz go tu albo otwierając jazdę z ?sceneKit=0.',
+    'Eksperyment: żywa droga (szerokość, kolor i pasy świetlne idą za muzyką i wysiłkiem), momenty Experience (scena rozbłyska na dropie, kamera unosi się, tempo zwalnia na koniec) i przejścia między rozdziałami (zanurzenie w noc, wzlot nad nowy świat). Neon Grid 30 ma kilka. Domyślnie wyłączony; zmienia tylko to urządzenie. Wyłączysz go tu albo otwierając jazdę z ?sceneKit=0.',
   'index.kitToggle': 'Scene Kit w moich jazdach na tym urządzeniu',
   'preview.hide': 'Schowaj panel',
   'preview.show': 'Pokaż panel',

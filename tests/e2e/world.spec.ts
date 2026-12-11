@@ -93,6 +93,8 @@ test('the /dev previews page is on every build, by address only, and leads to th
 test('dev World Scene Kit: moments and transitions can be tried, and switched off', async ({
   page,
 }) => {
+  // software GL is slow while the page draws: the clicks need room
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('./#/dev/world?exp=neon-grid-30&world=scenes');
@@ -111,5 +113,25 @@ test('dev World Scene Kit: moments and transitions can be tried, and switched of
   expect(await page.evaluate(() => localStorage.getItem('hc.flag.sceneKit'))).toBe('1');
   await page.getByTestId('dev-scene-kit-flag').uncheck();
   expect(await page.evaluate(() => localStorage.getItem('hc.flag.sceneKit'))).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('dev World living road: its layers and a part switch from the panel and the address', async ({
+  page,
+}) => {
+  // software GL is slow while the page draws: the clicks need room
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('./#/dev/world?exp=neon-grid-30&world=scenes');
+  await expect(page.getByTestId('dev-living-road')).toBeVisible();
+  await expect(page.getByTestId('dev-road-toggle')).toBeChecked();
+  await page.getByTestId('dev-road-bars').uncheck();
+  await expect(page).toHaveURL(/rb=0/);
+  await page.getByTestId('dev-road-part').selectOption('drop');
+  await expect(page).toHaveURL(/part=drop/);
+  await page.getByTestId('dev-road-toggle').uncheck();
+  await expect(page).toHaveURL(/road=0/);
+  await expect(page.getByTestId('dev-road-width')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -3,6 +3,7 @@ import type { EffortTable } from '../../domain/effort';
 import type { Segment } from '../../domain/segments';
 import type { MusicClock } from '../../domain/music-clock';
 import type { FxChapter } from '../../domain/scene-kit';
+import type { RoadLayers } from '../../domain/living-road';
 import type { EngineState } from '../../domain/session-engine';
 
 export type WorldQuality = 'high' | 'low';
@@ -36,6 +37,8 @@ export interface FrameInput {
    * with a sheet plays and the `musicClock` flag is on. Absent = the world runs on its own clock.
    */
   music?: MusicClock | undefined;
+  /** SK0 living road layers (sceneKit flag, or the /dev preview); absent = the road as before. */
+  road?: RoadLayers | undefined;
 }
 
 /** Everything a world needs for one frame. Targets are smoothed by the world itself. */
@@ -62,6 +65,8 @@ export interface WorldFrame {
   theme?: WorldTheme | undefined;
   /** The music clock (see FrameInput.music); absent = no song with a sheet, or the flag is off. */
   music?: MusicClock | undefined;
+  /** SK0 living road layers (see FrameInput.road). */
+  road?: RoadLayers | undefined;
 }
 
 export interface WorldRenderer {

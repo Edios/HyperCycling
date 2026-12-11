@@ -12,6 +12,7 @@ import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
 import { musicClockEnabled, sceneKitEnabled } from '../world/flags';
+import { ALL_LAYERS } from '../../domain/living-road';
 import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
 import { resolveChapters } from '../../domain/experience';
@@ -762,17 +763,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
+  // Scene Kit (flag `sceneKit`, off by default): the living road and the Experience moments.
+  const livingRoad = useMemo(() => (sceneKitEnabled() ? ALL_LAYERS : undefined), []);
   const worldTheme = useMemo((): WorldTheme | undefined => {
     const exp = experienceId ? getExperience(experienceId) : undefined;
     if (!exp || exp.worldTheme.theme === 'abstract') return undefined;
     // Scene Kit moments and transitions only with the `sceneKit` flag: without it the chapters
     // are exactly what they were (look and start), so the ride looks as before.
-    const kit = sceneKitEnabled();
+    const kit = livingRoad !== undefined;
     const chapters = resolveChapters(exp, runtime.workout).map((c) =>
       kit ? c : { startSec: c.startSec, look: c.look },
     );
     return { id: exp.worldTheme.theme, chapters };
-  }, [experienceId, runtime.workout]);
+  }, [experienceId, runtime.workout, livingRoad]);
   // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
   // cue sheet. Without the flag the clock is never read and the world runs exactly as before.
   const songClock = useMemo(
@@ -789,8 +792,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       table: settingsRef.current.effortTable,
       theme: worldTheme,
       ...(clock ? { music: clock } : {}),
+      ...(livingRoad ? { road: livingRoad } : {}),
     };
-  }, [runtime.segments, worldTheme, songClock]);
+  }, [runtime.segments, worldTheme, songClock, livingRoad]);
   const motionOn = !reducedMotion;
   const onSway = useCallback((x: number, y: number) => {
     const el = rootRef.current;
