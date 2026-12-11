@@ -6,6 +6,7 @@ import { useT, type MessageKey } from '../i18n';
 import { Icon } from '../ui/Icon';
 import { AboutSection } from './AboutSection';
 import { DataSection } from './DataSection';
+import { TestModeSection } from '../testmode/TestModeSection';
 import { DiagnosticsSection } from './DiagnosticsSection';
 import { EquipmentSection } from './EquipmentSection';
 import { GeneralSection } from './GeneralSection';
@@ -93,6 +94,7 @@ const BLOCKS: Record<
   data: { titleKey: 'settings.data.title', body: <DataSection /> },
   about: { titleKey: 'settings.about.title', body: <AboutSection /> },
   diagnostics: { titleKey: 'diagnostics.title', body: <DiagnosticsSection />, rare: true },
+  testMode: { titleKey: 'testMode.settings.title', body: <TestModeSection />, rare: true },
 };
 
 /**

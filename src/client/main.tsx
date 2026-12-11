@@ -1,3 +1,5 @@
+// Must stay first: test mode moves localStorage to the demo profile before anything reads it.
+import { isTestMode } from './testmode/install';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -48,6 +50,15 @@ async function start(container: HTMLElement): Promise<void> {
       (await import('./devices/e2e-hook')).installBleTestHook();
     } catch (err) {
       console.warn('Bluetooth test hook failed', err);
+    }
+  }
+  // Test mode (opt-in per device): simulated devices and the ×10 ride clock, before the first
+  // render. Its chunk is only loaded on a device that switched test mode on.
+  if (isTestMode()) {
+    try {
+      (await import('./testmode/boot')).bootTestMode();
+    } catch (err) {
+      console.warn('Test mode failed to start', err);
     }
   }
   await bootstrap(container);
