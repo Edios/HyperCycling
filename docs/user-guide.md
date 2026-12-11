@@ -1,69 +1,92 @@
 # User guide
 
-HyperCycling runs indoor-bike workouts on a screen in front of your bike: effort to ride, cadence, time left and the next block, with optional beeps, cues and music. No sensors needed: pick an effort from 1 to 10 and, if you know your FTP, get target watts.
+HyperCycling runs indoor-bike workouts on a screen in front of your bike: the effort to ride, cadence, time left and the next section, with optional beeps, coach cues and music. No sensors are needed: ride by an effort from 1 to 10 and, if you know your FTP, get target watts. A Bluetooth smart trainer (ERG) and a heart rate strap are supported when you have them.
 
 Two ways to run it, same app:
 
+- **Browser**: https://hypercycling.app/. Data lives in the browser (IndexedDB); use Settings, Data to export it. You can install it as an app; once loaded, rides work offline.
 - **Local**: `npm start` opens `http://127.0.0.1:5175`. Data lives in `data/spinning-tutor.db`, with a backup before each import.
-- **Browser**: https://hypercycling.app/. Data lives in the browser (IndexedDB); use Settings, Data to export it.
 
-Best on 1920x1080 (minimum 1280x720).
+It works on a computer, a TV, a tablet and a phone (upright or sideways).
 
-![Plan screen](images/plan.png)
+![Start tab](images/guide/start.jpg)
 
-## Modes
+## The app
 
-The top bar has **Plan**, **Freestyle**, **Players** and **Settings**. **World** is a visual mode you choose on the setup screen. **Coach** is planned, not available yet.
+Six tabs: **Start**, **Plan**, **Freestyle**, **Experience**, **Music** and **Editor** (a sidebar on a computer, a bottom bar on a phone). The top bar holds **How it works**, your **Profile** and **Settings**. When you come back within 30 minutes, the app opens on the tab you left.
 
-**Plan** is the guided way. Each week has two sessions: **Progres** builds fitness, **Freestyle** is for fun. Built-in plans: Back to Form, Build Form, Keep Fit, Quick Boost. Pick one in **Choose a plan**, then the plan wizard offers:
+**Start** shows today's ride from your plan with **Ride**, the three ways to ride, what is new in Experience and your rides this month.
+
+**Plan** is the guided way, step by step to your goal. Build a plan with the wizard (**Build my plan**) or choose a ready one: Back to Form, Build Form, Keep Fit, Quick Boost. The wizard asks for:
 
 - session length (stretches warm-up, cool-down and repeats),
 - difficulty: easier -5 %, standard, harder +5 %,
 - sessions per week: Progres + Freestyle, 2 x Progres, or a third Freestyle,
-- start week and your FTP.
+- start week and your FTP (skipped for a bike without watts).
 
-The Plan tab shows your next session with **Ride**, **Swap** for an alternative, and a week-by-week list. After a ride you choose whether it counts toward the plan.
+The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, **Swap** for an alternative), a missed ride you can still make up, or a rest day. The week ring counts rides and minutes; **Week details** show the week's goal, the hardest ride and the next week. After a ride you choose whether it counts toward the plan.
 
-![Choosing a plan](images/plan-gallery.png)
+![Plan tab](images/guide/plan.jpg)
 
-**Freestyle** is the library of single workouts (about 100), with filters (up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Mine) and search.
+**Freestyle** is the library of single workouts (116), with filters (up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Mine) and search. Tap a workout for its preview and **Ride**.
 
-![Freestyle library](images/freestyle.png)
+![Freestyle](images/guide/freestyle.jpg)
+
+**Profile** keeps who you are: FTP, weight and max heart rate (the only place to change them), your ride history and the people you ride with.
+
+![Profile](images/guide/profile.jpg)
+
+### FTP test guide
+
+The FTP test guide is in **Profile**, below your FTP, weight and max heart rate. FTP is the power you can hold for about an hour. Pick a test, ride it (**Start this test**), enter the measured power, and the calculator saves your FTP for the rider marked "me".
+
+| Test                     | What to note                          | FTP                            |
+| ------------------------ | ------------------------------------- | ------------------------------ |
+| Ramp test (about 35 min) | best 1-minute power                   | 75 % of it                     |
+| 20-minute test           | average power of the 20 minutes       | 95 % of it                     |
+| 2 x 8-minute test        | average power of each 8-minute effort | 90 % of the average of the two |
 
 ## Experience
 
-An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step), a world and a place for your own music. Open it from the **Experience** tile on the start page, read the scenario (song lengths) and press **Start**: Setup opens with the World preset to _Scenes_.
+An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. Open the **Experience** tab, pick the featured ride or one from the grid, read what is inside (chapters, songs, effort and coach cues) and press **Start**: the ride setup opens with the World background.
 
-The first one is **Neon Grid 45**: 11 songs at effort 3–9, with 30/30 intervals, rolling hills, a pyramid, a summit climb, three sprints and a quiet cool-down. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. No music is bundled: every song slot shows a tempo and an idea, and you pin your own track in the Editor (slot 8 is left open on purpose). The summary lists the chapters you rode and **Ride again** reopens the same Experience.
+Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neon Grid 30**. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. The music comes from YouTube or Spotify: **Check the music** before the ride shows which songs can play, and you can pick your own for a slot. The summary lists the chapters you rode and **Ride again** reopens the same Experience.
 
-**Riding with a knob.** A manual knob needs no setup: effort is the shared 1–10 scale and you decide where "hard" is on your own knob. At each change the effort panel says what to do, **Turn up**, **Ease off** or **Hold**, based on the change in effort since the previous block. Watts and % FTP appear only on bikes that measure power.
+![Experience tab](images/guide/experience.jpg)
 
-![Neon Grid: Arches (phone)](images/experience-arches-390.png)
+![Neon Grid 45 ride](images/guide/experience-ride.jpg)
 
-![Neon Grid: Summit Scan (desktop)](images/experience-summit-scan-1280.png)
+## Your bike and devices
 
-## Setup before a ride
+Choose your bike once (Settings, Devices, or the first ride): a **manual knob**, a **spin bike with a power meter** or a **smart trainer**. The app then shows only what fits it.
 
-![Setup screen](images/setup.png)
+- **Knob.** Effort is the shared 1-10 scale and you decide where "hard" is on your own knob. At each change a big command says what to do: **Add resistance**, **Ease off** or **Hold**. Watts and % FTP appear only on bikes that measure power.
+- **Power meter.** The same, with target watts from each rider's FTP.
+- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection.
+- **Heart rate strap.** Connect it over Bluetooth for live heart rate and your zone.
 
-- **Background**: _Basic_ (large numbers on a dark or light panel), _World_ (a 3D scene you ride through; needs WebGL, Settings, Training has a Low quality mode) or _YouTube video_ (paste a watch, youtu.be, Shorts or embed link; start times like `t=1m30s` work). If a video cannot be embedded, Basic is used.
-- **Screen layout**: works on every background. _Corners_, _Column_ (panel on the right), _Cockpit_, _Minimal_ (just the time), _Focus_ (clean screen; numbers fade in on mouse, touch or key, around block changes, and during count-in, pause, dialogs and the last 10 seconds). Basic also has _Classic_ (tiled). **Show riders** adds each rider's target watts; it needs a selected rider and is unavailable in Cockpit and Minimal.
-- **Who rides today**: up to 10 riders, or add one on the spot. Target watts come from each rider's FTP.
-- **Beeps**, **On-screen cues**, **Music** switches. Music is available when the workout has pinned tracks.
+Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone and iPad browsers cannot use Bluetooth: open HyperCycling in the free Bluefy browser there.
 
-Choices here apply to that ride only; defaults are in Settings, Training.
+## Before the ride
 
-### Players
+![Before the ride](images/guide/setup.jpg)
 
-Name (1-24 characters) and FTP (whole watts, 50-600). Mark one rider **This is me**: that FTP is used in Settings and for FTP test results.
+**Before the ride** shows the workout, **Who is riding?**, your bike and the devices, and a bar with **Music**, the **layout** and **Ride settings**, and **Start**. On a phone it has no tab bar: the back arrow in the top bar returns to where you came from.
 
-![Players](images/players.png)
+- **Who is riding?** Up to 10 riders, or add one on the spot. Target watts come from each rider's FTP. A phone and a smart trainer ride solo: one rider, no group panel. **Show riders** adds each rider's targets on a laptop or TV.
+- **Music**: switch it on and the app matches songs to the ride (or use **Match music**, see below).
+- **Layout**: **Classic** (tiles), **Cockpit**, **Column** or **Focus** (one big tile for a room on a TV). A phone held upright has one layout of its own.
+- **Ride settings**: background (_Basic_, _World_, a 3D scene that needs WebGL, or a _YouTube video_; if a video cannot be embedded, Basic is used), beeps and coach cues.
+
+Choices here apply to that ride only; defaults are in Settings.
 
 ## During a workout
 
-![Basic layout with players](images/training-basic.png)
+![Ride screen](images/guide/ride.jpg)
 
-Press **Space** (or **Start**): 3-second countdown, then the workout. The screen shows effort (1-10, label, about % of FTP), cadence, position (seated or standing), time left, the next block and a timeline.
+Press **Space** (or **Start**): 3-second countdown, then the workout. The screen shows the effort ring (1-10 with its label, target watts and the time in range on a bike with watts), cadence (a ring that pulses once per pedal turn at the target cadence), heart rate, time left in the section, the next section and a chart of the blocks. On a phone the chart follows the ride; the axis switch keeps the whole ride in view.
+
+![Ride on a phone](images/guide/ride-phone.jpg)
 
 | Key                | Action                                          |
 | ------------------ | ----------------------------------------------- |
@@ -75,40 +98,28 @@ Press **Space** (or **Start**): 3-second countdown, then the workout. The screen
 | M                  | mute beeps and music                            |
 | Esc                | close quick settings, or ask to end the workout |
 
-The control bar hides after a few idle seconds. It repeats the keys, plus **Quick settings** (background, layout, beeps, cues) and **Menu**.
+The control bar hides after a few idle seconds. It repeats the keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**.
 
-**Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the PC sleeps mid-ride, the next start offers **Resume** or **Discard**.
+**Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**.
 
-![End workout dialog](images/end-dialog.png)
+The **summary** shows the time ridden, how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP.
 
-![World with the Immersive layout](images/training-world.png)
-
-The **summary** shows time ridden and whether you completed the workout. After an FTP test it proposes a new FTP.
-
-![Summary](images/summary.png)
+![Summary](images/guide/summary.jpg)
 
 ## Settings
 
-![Settings](images/settings.png)
-
-- **General**: language, Basic theme (dark or light), link to this help.
-- **Equipment & FTP**: what your bike reports (watts, cadence), your FTP, the FTP test guide.
-- **Training**: sounds, coach messages, effects intensity, World quality, default background and layout.
-- **Zones**: 10 effort levels, each with a %FTP (20-200, strictly increasing) and a colour; **Restore defaults** resets.
-- **Music**: Spotify connection, see [Spotify setup](spotify-setup.md).
+- **Devices**: your bike, the trainer and the heart rate strap, the trainer test.
+- **Sound and music**: beeps, coach cues, the music source (YouTube or Spotify, see [Spotify setup](spotify-setup.md)), the music player.
+- **Ride screen**: default layout and background, World quality, effects; heart-rate zones (10 effort levels, each with a %FTP from 20 to 200 and a colour; **Restore defaults** resets).
+- **General**: language and the Basic theme (dark or light).
 - **Data**: export, import, storage location, recent YouTube links.
+- **About**: version, licence, privacy; diagnostics for troubleshooting and test mode (below).
 
-### FTP test guide
+Your FTP, weight and max heart rate are in your **Profile**.
 
-FTP is the power you can hold for about an hour. Pick a test, ride it (**Start this test**), enter the measured power, and the calculator saves your FTP for the rider marked "me".
+### Test mode
 
-| Test                     | What to note                          | FTP                            |
-| ------------------------ | ------------------------------------- | ------------------------------ |
-| Ramp test (about 35 min) | best 1-minute power                   | 75 % of it                     |
-| 20-minute test           | average power of the 20 minutes       | 95 % of it                     |
-| 2 x 8-minute test        | average power of each 8-minute effort | 90 % of the average of the two |
-
-![FTP test guide](images/settings-ftp.png)
+**Settings → About → Test mode** is for checking every way of riding in about an hour, for example after an update. On this device the app switches to a separate demo profile (its own database and storage: your workouts, rides, songs and settings stay untouched), a simulated smart trainer and heart rate strap stand in for Bluetooth, and a yellow **TEST** tab on the right edge switches the ride clock between **×10** and **×1**, also during a ride. The **Scenarios** page prepares one ride per tap (room solo on a phone, a group of three on a TV with Focus, smart trainer in ERG, Experience Neon Grid, a YouTube background, Freestyle with music, your own songs) and opens Before the ride; press Start there. Each scenario has a short checklist (✓ works, ✗ does not, a note), which you can download or copy as Markdown. At ×10 only the ride clock is fast: music, video and the recorded ride keep real time. **Turn test mode off** brings back your own profile.
 
 ### Data export and import
 
@@ -118,7 +129,7 @@ FTP is the power you can hold for about an hour. Pick a test, ride it (**Start t
 
 **+ New workout** in Freestyle opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
 
-![Editor](images/editor.png)
+![Editor](images/guide/editor.jpg)
 
 - Add blocks from the palette (warm-up, steady, intervals N x, ramp, cool-down) by click or drag.
 - Drag a block's right edge to change its time (15 s steps, Shift for 5 s), its top edge to change effort.
@@ -128,6 +139,10 @@ FTP is the power you can hold for about an hour. Pick a test, ride it (**Start t
 For `.zwo`, `.erg`, `.mrc` files use **Import file** in Freestyle: see [Importing workouts](importing-workouts.md).
 
 ## Music
+
+![Music tab](images/guide/music.jpg)
+
+The **Music** tab keeps your taste (the kinds of music the app picks from) and **My music**, your own songs. The same settings are used by **Match music** and by the music switch before a ride.
 
 Pin music to blocks in the editor (a Spotify or YouTube link, optionally with a start time). A **fallback playlist** plays when a block has no track. Turn music on in setup.
 

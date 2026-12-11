@@ -10,47 +10,53 @@
 
 ### [Otwórz aplikację](https://hypercycling.app/) &nbsp;|&nbsp; [English](README.md) &nbsp;|&nbsp; [Instrukcja (EN)](docs/user-guide.md)
 
-<img src="docs/images/readme/home.jpg" alt="Strona startowa HyperCycling z trzema sposobami jazdy: Plan, Freestyle i Experience (interfejs po angielsku)" width="720">
+<img src="docs/images/readme/pl/home.jpg" alt="Zakładka Start w HyperCycling: dzisiejsza jazda z planu, trzy sposoby jazdy i boczne menu zakładek" width="720">
 
 </div>
 
-HyperCycling to aplikacja webowa, która zamienia rower stacjonarny lub trenażer w prowadzony trening: pokazuje, co jechać, kiedy będzie zmiana i co wtedy zrobić, a w tle gra wybrana przez Ciebie muzyka. Bez konta, bez abonamentu, bez instalacji i bez czujników.
+HyperCycling to aplikacja webowa, która zamienia rower stacjonarny lub trenażer w prowadzony trening: pokazuje, co jechać, kiedy będzie zmiana i co wtedy zrobić, a w tle gra wybrana przez Ciebie muzyka. Bez konta, bez abonamentu, bez instalacji. Trenażer smart albo pas tętna na Bluetooth się przydadzą, ale nie są potrzebne.
 
 Angielski README jest wersją główną; ta wersja jest jego skróconym tłumaczeniem. Dokumentacja w katalogu `docs/` jest po angielsku, podobnie kod, commity i pull requesty.
 
 ## Trzy sposoby jazdy
 
-- **Plan.** Odpowiadasz na kilka pytań (długość, trudność, liczba sesji w tygodniu) i dostajesz tydzień treningów, który rośnie razem z Tobą.
+- **Plan.** Odpowiadasz na kilka pytań (długość, trudność, liczba sesji w tygodniu) i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu. Zakładka Plan pokazuje tydzień jak kalendarz, a Start dzisiejszą jazdę.
 - **Freestyle.** Wybierasz jeden ze 116 gotowych treningów, filtrujesz lub szukasz i jedziesz od razu.
-- **Experience.** Jazda w stylu zajęć: muzyka, rozdziały i scena, która rozjaśnia się razem z wysiłkiem. W zestawie trzy jazdy Neon Grid (30 i 45 minut oraz lżejsza 45).
+- **Experience.** Jazda w stylu zajęć: muzyka, rozdziały, wezwania ruchów i świat, który rozjaśnia się razem z wysiłkiem. W zestawie trzy jazdy Neon Grid (30 i 45 minut oraz lżejsza 45).
 
-|                                                                                       |                                                                                                        |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| ![Biblioteka Freestyle](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 treningów | ![Ekran treningu](docs/images/readme/training.jpg)<br>Ekran treningu: wysiłek, kadencja, następny blok |
-| ![Jazda Experience](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45    | ![Experience na telefonie](docs/images/readme/experience-phone.jpg)<br>Ta sama jazda na telefonie      |
+|                                                                                                           |                                                                                                      |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![Zakładka Plan](docs/images/readme/pl/plan.jpg)<br>Plan: tydzień, dzisiejsza jazda i jej szczegóły       | ![Biblioteka Freestyle](docs/images/readme/pl/freestyle.jpg)<br>Freestyle: 116 treningów z podglądem |
+| ![Ekran jazdy](docs/images/readme/pl/training.jpg)<br>Jazda: trenażer w ERG, jedna osoba                  | ![Jazda Experience](docs/images/readme/pl/experience.jpg)<br>Experience: Neon Grid 45                |
+| ![Jazda na telefonie](docs/images/readme/pl/training-phone.jpg)<br>Na telefonie: jedna osoba, duże liczby | ![Zakładka Muzyka](docs/images/readme/pl/music.jpg)<br>Muzyka: Twój gust i Twoje piosenki            |
 
 ## Dla kogo
 
-- **Domowi rowerzyści** z rowerem stacjonarnym i telefonem, tabletem lub laptopem przed kierownicą, którzy chcą zacząć w minutę.
+- **Domowi rowerzyści** z rowerem stacjonarnym albo trenażerem i telefonem, tabletem lub laptopem przed kierownicą, którzy chcą zacząć w minutę.
 - **Instruktorzy** prowadzący żywą grupę, którzy potrzebują ekranu z blokami, komendami i muzyką zgodnymi z planem.
-- **Małe salki i siłownie**, w których kilka osób dzieli jeden ekran (do 10 osób, każda z własnym celem).
+- **Małe salki i siłownie**, w których kilka osób dzieli jeden duży ekran (do 10 osób, każda z własnym celem).
 
 ## Funkcje
 
+- **Sześć zakładek.** Start, Plan, Freestyle, Experience, Muzyka i Edytor; Twój Profil (FTP, waga, tętno maksymalne, historia jazd) i Ustawienia są w górnym pasku. Na telefonie zakładki są paskiem na dole, na komputerze menu z boku.
 - **Wysiłek 1-10, nie waty.** Jedziesz według prostej skali; FTP wpisujesz tylko wtedy, gdy chcesz mieć waty docelowe. Waty pojawiają się tylko dla rowerów, które je mierzą.
-- **Rowery.** Wybierasz pokrętło, rower z miernikiem mocy albo trenażer; aplikacja dopasowuje komendy. Nie łączy się z czujnikami: raz opisujesz swój rower.
+- **Najpierw rower.** Wybierasz pokrętło, rower z miernikiem mocy albo trenażer smart, a aplikacja pokazuje tylko to, co do niego pasuje. Na rowerze z pokrętłem duża komenda mówi, co zrobić z oporem: dodaj, odpuść albo utrzymaj.
+- **Urządzenia Bluetooth (nieobowiązkowe).** Trenażery smart (FTMS) w trybie ERG, w którym aplikacja sama ustawia waty, i pasy tętna; w Chrome lub Edge na komputerze i w Chrome na Androidzie (na iPhonie w Bluefy). Minutowy test trenażera sprawdza połączenie.
+- **Ekran jazdy.** Układy Klasyczny, Kokpit, Kolumna i Focus (jeden duży kafel dla całej sali na telewizorze); pierścień wysiłku, pierścień kadencji pulsujący z Twoim pedałowaniem, tętno, następna sekcja i wykres bloków. Telefon i trenażer smart to jazda solo; laptop albo telewizor pokażą grupę.
 - **Komendy Coacha.** Komunikaty na ekranie przed każdą zmianą: dodaj opór, wstań, usiądź.
+- **Muzyka.** Zakładka Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio), na YouTube albo Spotify. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
+- **Po jeździe.** Podsumowanie z mocą, kadencją i tętnem, plik FIT do Stravy, Garmin Connect albo intervals.icu i jazda w historii.
 - **Edytor.** Układasz trening z bloków albo importujesz pliki `.zwo`, `.erg` i `.mrc` (patrz [Importing workouts](docs/importing-workouts.md)).
-- **Muzyka.** Przypinasz utwory z YouTube lub Spotify do bloków; awaria muzyki nigdy nie zatrzymuje treningu. Muzyki nie dołączamy. Patrz [Spotify setup](docs/spotify-setup.md).
-- **Wyszukiwarka tempa.** Tempo utworu sprawdzisz po wykonawcy i tytule (Deezer, GetSongBPM) albo wpiszesz ręcznie.
-- **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę. Pulsometr nie jest odczytywany.
+- **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę, a z pasem także swoją bieżącą strefę.
+- **Instalacja i jazda offline.** Zainstalujesz ją z przeglądarki jak aplikację; raz wczytana działa bez internetu.
+- **Tryb testowy.** Ustawienia → O aplikacji → Tryb testowy przełącza jedno urządzenie na osobny profil demo z symulowanym trenażerem i pasem tętna, zegarem jazdy 10 razy szybszym i listą scenariuszy (sala solo, grupa na telewizorze, trenażer, Experience, YouTube, muzyka): każdy sposób jazdy sprawdzony w godzinę, Twoje dane nietknięte.
 - **Tryb Lite.** Prosty ekran z tym samym treningiem i muzyką, dla słabego urządzenia.
 - **Dane lokalnie, bez backendu.** Wszystko zostaje w przeglądarce (IndexedDB) albo, w wersji lokalnej, w pliku na Twoim komputerze. Bez konta, bez analityki. Patrz [Privacy](docs/privacy.md).
-- **PL i EN.** Interfejs jest po polsku i po angielsku, w jasnym i ciemnym motywie.
+- **PL i EN.** Interfejs jest po polsku i po angielsku.
 
 ## Uruchomienie
 
-- **W przeglądarce:** https://hypercycling.app/ (najlepiej na 1920x1080, działa też na telefonie).
+- **W przeglądarce:** https://hypercycling.app/ (komputer, telewizor, tablet albo telefon).
 - **Lokalnie**, Node 24 lub nowszy:
 
 ```powershell
@@ -109,4 +115,4 @@ Pełna lista zasad w [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status
 
-HyperCycling jest rozwijany, a aplikacja webowa działa. W planach: kolejne Experience, wyraźniejsze komendy przed każdą zmianą i jazda razem z celem dla każdej osoby.
+HyperCycling jest rozwijany, a aplikacja webowa działa. W planach: kolejne Experience ze światami, które ruszają się z muzyką, więcej dla trenażerów smart i tryb Coach dla instruktorów.
