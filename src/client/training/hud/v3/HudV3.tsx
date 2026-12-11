@@ -266,15 +266,17 @@ export function HudV3({
   } else {
     body = (
       <>
-        {/* The data on the left; time, next and the group on the right; the video between. */}
+        {/* Kolumna (owner sketch, review v3 V6): ALL the ride data in one column on the left -
+            effort, cadence and heart rate side by side, the next section; the coach on top of the
+            free middle (the video); the time and the group on the right. */}
         <div className={`${styles.col} ${styles.l}`}>
           {power}
           {metrics}
+          {next}
         </div>
-        <div className={`${styles.col} ${styles.c}`}>{coachSlot}</div>
+        {coachSlot}
         <div className={`${styles.col} ${styles.r}`}>
           {time}
-          {next}
           {riders}
         </div>
       </>

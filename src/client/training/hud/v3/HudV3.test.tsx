@@ -353,24 +353,21 @@ describe('HudV3 layouts', () => {
     expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-material', 'solid');
   });
 
-  it('bottom bar (H1): every tile in the band with the axis, the group on its own, the coach on top', () => {
-    renderHud({ layout: 'bottom', live: sensors, players: riders, withPlayers: true });
-    expect(screen.getByTestId('layout-bottom')).toHaveAttribute('data-layout', 'bottom');
-    // The band: effort, cadence and heart rate (one cell), time, next - the axis is its sibling.
-    const band = [
-      screen.getByTestId('effort-group'),
-      screen.getByTestId('rpm-value'),
-      screen.getByTestId('block-timer'),
-      screen.getByTestId('next-block'),
-    ].map((el) => el.parentElement);
-    expect(new Set(band).size).toBe(4);
+  it('column: all the ride data in one column, the time and the group on the other side (V6)', () => {
+    renderHud({ layout: 'column', live: sensors, players: riders, withPlayers: true });
+    const data = screen.getByTestId('effort-group').parentElement!;
+    for (const id of ['rpm-value', 'hr-zone-panel', 'next-block']) {
+      expect(data).toContainElement(screen.getByTestId(id));
+    }
+    // Cadence and heart rate side by side (owner sketch).
     expect(screen.getByTestId('rpm-value').parentElement).toBe(
       screen.getByTestId('hr-zone-panel').parentElement,
     );
-    // The group sits apart from the band (top right), the coach plate is a cell of its own.
-    const group = screen.getByTestId('players-list').parentElement;
-    expect(band).not.toContain(group);
-    expect(screen.getByTestId('coach-slot').parentElement).toBe(group?.parentElement);
+    const side = screen.getByTestId('block-timer').parentElement!;
+    expect(side).not.toBe(data);
+    expect(side).toContainElement(screen.getByTestId('players-list'));
+    // The coach plate is a grid cell of its own, never inside a column of tiles.
+    expect(screen.getByTestId('coach-slot').parentElement).toBe(data.parentElement);
   });
 
   it('portrait: cadence and heart rate share a row, the next block is a tile of its own (v3)', () => {
