@@ -89,6 +89,23 @@ describe('Scene Kit moments and transitions', () => {
     expect(sceneFxAt(input(305)).calm).toBe(1);
   });
 
+  it('portal and break cover the cut around the chapter start, each in its own channel', () => {
+    const chapters: FxChapter[] = [
+      { startSec: 0 },
+      { startSec: 100, transition: 'portal' },
+      { startSec: 200, transition: 'break' },
+    ];
+    const at = (t: number) => sceneFxAt({ ...input(t), chapters });
+    expect(at(96.9)).toEqual(NO_FX);
+    expect(at(100)).toMatchObject({ portal: 1, dust: 0, dark: 0 });
+    expect(at(102)).toMatchObject({ portal: expect.closeTo(0.26, 1), dust: 0 });
+    expect(at(200)).toMatchObject({ dust: 1, portal: 0 });
+    // rises and falls smoothly (never a flash)
+    for (let t = 96; t < 104; t += 1 / 60) {
+      expect(Math.abs(at(t + 1 / 60).portal - at(t).portal)).toBeLessThan(0.05);
+    }
+  });
+
   it('nothing happens without moments or transitions; the first chapter never transitions', () => {
     expect(sceneFxAt({ ...input(50), chapters: [{ startSec: 0, transition: 'dark' }] })).toEqual(
       NO_FX,

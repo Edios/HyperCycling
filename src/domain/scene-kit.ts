@@ -24,10 +24,12 @@ export const MOMENT_EFFECTS = ['ignite', 'lift', 'glow', 'calm'] as const;
 export type MomentEffect = (typeof MOMENT_EFFECTS)[number];
 
 /**
- * How one chapter hands over to the next: `wash` = today's light wash at the gate (default),
- * `dark` = a dip to night and back, `rise` = the camera rises and the new world appears below.
+ * How one chapter hands over to the next: `wash` = the gate and the light wash (default),
+ * `dark` = a dip to night and back, `rise` = the camera rises and the new world appears below,
+ * `portal` = the picture closes into a ring of light and opens on the new world,
+ * `break` = the picture breaks into dust cells that settle into the new world.
  */
-export const TRANSITIONS = ['wash', 'dark', 'rise'] as const;
+export const TRANSITIONS = ['wash', 'dark', 'rise', 'portal', 'break'] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 
 export interface ThemeMoment {
@@ -51,9 +53,20 @@ export interface SceneFx {
   glow: number;
   calm: number;
   dark: number;
+  /** Cover of the portal and the dust break, 0..1 (1 = the cut is fully hidden). */
+  portal: number;
+  dust: number;
 }
 
-export const NO_FX: Readonly<SceneFx> = { ignite: 0, lift: 0, glow: 0, calm: 0, dark: 0 };
+export const NO_FX: Readonly<SceneFx> = {
+  ignite: 0,
+  lift: 0,
+  glow: 0,
+  calm: 0,
+  dark: 0,
+  portal: 0,
+  dust: 0,
+};
 
 /** Default length of each effect, seconds. */
 export const MOMENT_SEC: Readonly<Record<MomentEffect, number>> = {
@@ -67,7 +80,13 @@ export const MOMENT_ATTACK_SEC = 0.8;
 export const MOMENT_RELEASE_SEC = 1.6;
 /** Full length of a transition, centred on the chapter start, seconds. */
 /** (`dark` is wider than the light wash of a scene change, 5 s, so the wash never shows through.) */
-export const TRANSITION_SEC: Readonly<Record<Transition, number>> = { wash: 0, dark: 6, rise: 6 };
+export const TRANSITION_SEC: Readonly<Record<Transition, number>> = {
+  wash: 0,
+  dark: 6,
+  rise: 6,
+  portal: 6,
+  break: 6,
+};
 
 export const themeMomentSchema = z
   .object({
@@ -141,6 +160,8 @@ export function sceneFxAt(input: FxInput, out?: SceneFx): SceneFx {
   fx.glow = 0;
   fx.calm = 0;
   fx.dark = 0;
+  fx.portal = 0;
+  fx.dust = 0;
   const t = input.workoutSec;
   const chapters = input.chapters;
   let cur = -1;
@@ -166,6 +187,8 @@ function applyTransition(fx: SceneFx, c: FxChapter | undefined, index: number, t
   if (!c || index === 0 || !c.transition || c.transition === 'wash') return;
   const v = bump(t - c.startSec, TRANSITION_SEC[c.transition]);
   if (c.transition === 'dark') fx.dark = Math.max(fx.dark, v);
+  else if (c.transition === 'portal') fx.portal = Math.max(fx.portal, v);
+  else if (c.transition === 'break') fx.dust = Math.max(fx.dust, v);
   else {
     fx.lift = Math.max(fx.lift, v);
     fx.glow = Math.max(fx.glow, v * 0.6);

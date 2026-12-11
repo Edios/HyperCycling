@@ -1029,11 +1029,23 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     washColor.copy(parsed(look.horizonGlow)).lerp(white, 0.3);
     const ou = s.wash.uniforms;
     // Scene Kit: a `glow` moment washes softly in the same light; a `dark` transition dips to night
-    const washLevel = Math.max(st.wash, GLOW_WASH * fx.glow, IGNITE_WASH * fx.ignite);
-    if (fx.dark > 0.01) {
+    // portal and dust hide the cut themselves (instead of the light wash); in reduced motion they
+    // are a plain dip to night
+    const covering = fx.portal > 0.01 || fx.dust > 0.01;
+    const dip = reduced ? Math.max(fx.dark, fx.portal, fx.dust) : fx.dark;
+    const washLevel = Math.max(
+      covering ? 0 : st.wash,
+      GLOW_WASH * fx.glow,
+      IGNITE_WASH * fx.ignite,
+    );
+    ou.uIris.value = reduced ? 0 : fx.portal;
+    ou.uDust.value = reduced ? 0 : fx.dust;
+    ou.uTime.value = time;
+    ou.uRing.value.set(washColor.r, washColor.g, washColor.b);
+    if (dip > 0.01) {
       // the dip to night also hides the cut of the change (instead of the light wash)
       ou.uColor.value.set(0.004, 0.006, 0.02);
-      ou.uWash.value = Math.max(fx.dark * DARK_WASH, st.wash);
+      ou.uWash.value = Math.max(dip * DARK_WASH, st.wash);
     } else {
       ou.uColor.value.set(washColor.r, washColor.g, washColor.b);
       ou.uWash.value = washLevel;
@@ -1048,7 +1060,9 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     renderer.clear();
     renderer.render(s.bgScene, s.flatCam);
     renderer.render(s.scene, cam);
-    if (ou.uWash.value > 0.001 || vig > 0.01) renderer.render(s.overlayScene, s.flatCam);
+    if (ou.uWash.value > 0.001 || vig > 0.01 || ou.uIris.value > 0.001 || ou.uDust.value > 0.001) {
+      renderer.render(s.overlayScene, s.flatCam);
+    }
     s.gpuTimer?.end();
     publishRenderStats({
       gpuMs: s.gpuTimer?.ms ?? null,
