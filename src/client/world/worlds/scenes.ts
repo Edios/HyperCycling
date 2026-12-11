@@ -20,9 +20,17 @@ import {
   buildSceneSchedule,
   buildThemedSchedule,
   lerpLookInto,
+  sceneChangeAllowed,
   sceneStateAt,
   type SceneScheduleEntry,
 } from './scenes-schedule';
+import {
+  NO_FX,
+  sceneFxAt,
+  type FxChapter,
+  type FxInput,
+  type SceneFx,
+} from '../../../domain/scene-kit';
 import { THEMES, lookVariant, type ThemeDef } from './scenes-themes';
 import {
   applySkyLook,
@@ -50,6 +58,14 @@ import {
  */
 
 const CAM_HEIGHT = 4;
+/** Scene Kit: how high a `lift` moment or a `rise` transition takes the camera, world units. */
+const LIFT_HEIGHT = 10;
+/** Scene Kit: strongest soft wash of a `glow` moment and darkest dip of a `dark` transition. */
+const GLOW_WASH = 0.5;
+/** Scene Kit: an `ignite` moment also swells the pulse and adds a faint wash of light. */
+const IGNITE_BEAT = 0.45;
+const IGNITE_WASH = 0.12;
+const DARK_WASH = 0.85;
 const ROAD_HALF = 5.4;
 /** Farthest depth the road and gate are drawn to; the terrain goes a little farther. */
 const VIEW = 560;
@@ -227,6 +243,17 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   const white = new THREE.Color(0xffffff);
 
   let scheduleFor: readonly Segment[] | undefined;
+  /** Scene Kit state, rebuilt with the schedule. */
+  let blockStarts = new Map<string, number>();
+  let fxChapters: readonly FxChapter[] = [];
+  let hasKit = false;
+  const fxOut: SceneFx = { ...NO_FX };
+  const fxInput: FxInput = {
+    chapters: [],
+    workoutSec: 0,
+    blockStart: (id) => blockStarts.get(id),
+    music: undefined,
+  };
   let scheduleTheme: WorldFrame['theme'];
   let activeTheme: ThemeDef | undefined;
   let schedule: SceneScheduleEntry[] = [];
@@ -627,8 +654,31 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
         schedule = buildSceneSchedule(frame.segments, { variantCounts: SCENE_VARIANT_COUNTS });
       }
       seed = workoutSeed(frame.segments);
+      // Scene Kit: the chapters' moments and transitions (only present with the flag). A
+      // transition is dropped where the schedule refuses the change (sprint, effort 9+).
+      blockStarts = new Map();
+      for (const sg of frame.segments) {
+        if (!blockStarts.has(sg.blockId)) blockStarts.set(sg.blockId, sg.startSec);
+      }
+      fxChapters = (frame.theme?.chapters ?? []).map((c, i) => {
+        if (i === 0 || !c.transition || sceneChangeAllowed(frame.segments, c.startSec)) return c;
+        const { transition: _drop, ...rest } = c;
+        void _drop;
+        return rest;
+      });
+      hasKit = fxChapters.some((c) => (c.moments?.length ?? 0) > 0 || c.transition !== undefined);
+      fxInput.chapters = fxChapters;
     }
     const st = sceneStateAt(schedule, frame.workoutSec);
+    // (one input and one result object are reused: nothing is allocated per frame)
+    fxInput.workoutSec = frame.workoutSec;
+    fxInput.music = frame.music;
+    const fx: SceneFx = hasKit ? sceneFxAt(fxInput, fxOut) : NO_FX;
+    // reduced motion: light only, no fly-overs and no change of pace
+    const camLift = reduced ? 0 : fx.lift;
+    const calm = reduced ? 0 : fx.calm;
+    // an `ignite` moment lights the scene up above what the effort alone gives
+    const lit = Math.min(1, (intensity ?? 0) + 0.6 * fx.ignite);
     const def = activeTheme ? activeTheme.scene : (SCENES[st.scene] ?? SCENES[0]);
     if (!def) return;
     const fromLook = def.variants[st.fromVariant] ?? def.variants[0];
@@ -646,14 +696,16 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // the look sets how fast the scenery streams (eased, so a chapter change never jerks) and how
     // strongly it pulses; both are off under reduced motion
-    speedMul = reduced ? 1 : approach(speedMul, look.speedMul, dt, 0.6);
+    speedMul = reduced ? 1 : approach(speedMul, look.speedMul * (1 - 0.8 * calm), dt, 0.6);
     const vspeed = speed * speedMul;
     if (!reduced) {
       dist += vspeed * dt;
       beatPhase += dt * look.pulseHz;
       if (beatPhase > 1e4) beatPhase -= 1e4;
       // with a music clock the swell peaks on the song's beat, else on the look's own sine
-      beat = scenePulse(look.pulse, intensity, beatPhase, frame.music);
+      beat =
+        (scenePulse(look.pulse, lit, beatPhase, frame.music) + IGNITE_BEAT * fx.ignite) *
+        (1 - calm);
     } else {
       beat = 0;
     }
@@ -683,6 +735,9 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // camera: pitches with the slope ahead, banks gently into bends
     const lookY = roadY(LOOK_AHEAD) * PITCH_SHARE;
+    // a `lift` moment (or a `rise` transition) raises the camera above the road and back
+    const liftY = LIFT_HEIGHT * camLift;
+    cam.position.y = CAM_HEIGHT + liftY;
     cam.lookAt(roadX(LOOK_AHEAD), CAM_HEIGHT + lookY, -LOOK_AHEAD);
     if (!reduced) {
       const curvature = (roadX(30) - 2 * roadX(20) + roadX(10)) / 100;
@@ -693,7 +748,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       bank = approach(bank, bankTarget, dt, 1.5);
     }
     cam.rotateZ(bank);
-    const pitch = Math.atan(lookY / LOOK_AHEAD);
+    const pitch = Math.atan((lookY - liftY) / LOOK_AHEAD);
     const halfFov = (cam.fov * Math.PI) / 360;
     const sky = s.sky.uniforms;
     applySkyLook(sky, look);
@@ -724,7 +779,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       edgeColor.lerp(target, Math.min(1, dt * 3));
     }
     s.edge.color.copy(edgeColor);
-    s.glow?.color.copy(edgeColor).multiplyScalar(0.5 + 0.5 * intensity);
+    s.glow?.color.copy(edgeColor).multiplyScalar(0.5 + 0.5 * lit);
     s.dashMat.color.copy(parsed(look.road)).lerp(white, 0.55);
 
     // terrain
@@ -742,7 +797,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     tm.uPatA.value = fromLook.pattern;
     tm.uPatB.value = toLook.pattern;
     tm.uPatMix.value = st.variantMix;
-    tm.uIntensity.value = intensity;
+    tm.uIntensity.value = lit;
     tm.uTime.value = time;
     tm.uDist.value = dist;
     // climbs lift the side terrain, recovery lowers it
@@ -845,7 +900,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     if (def.extra) {
       extraFrame.dist = dist;
       extraFrame.time = time;
-      extraFrame.intensity = intensity;
+      extraFrame.intensity = lit;
       extraFrame.beat = beat;
       extraFrame.look = look;
       extraFor(def.extra)?.update(extraFrame);
@@ -881,8 +936,16 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     // (outgoing scene's colour before the change, incoming after; the swap hides at the peak)
     washColor.copy(parsed(look.horizonGlow)).lerp(white, 0.3);
     const ou = s.wash.uniforms;
-    ou.uColor.value.set(washColor.r, washColor.g, washColor.b);
-    ou.uWash.value = st.wash;
+    // Scene Kit: a `glow` moment washes softly in the same light; a `dark` transition dips to night
+    const washLevel = Math.max(st.wash, GLOW_WASH * fx.glow, IGNITE_WASH * fx.ignite);
+    if (fx.dark > 0.01) {
+      // the dip to night also hides the cut of the change (instead of the light wash)
+      ou.uColor.value.set(0.004, 0.006, 0.02);
+      ou.uWash.value = Math.max(fx.dark * DARK_WASH, st.wash);
+    } else {
+      ou.uColor.value.set(washColor.r, washColor.g, washColor.b);
+      ou.uWash.value = washLevel;
+    }
     // the edge vignette needs the extra full-screen pass: Standard only
     const vig = s.high && !reduced ? look.vignette : 0;
     ou.uVig.value = vig;
@@ -893,7 +956,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     renderer.clear();
     renderer.render(s.bgScene, s.flatCam);
     renderer.render(s.scene, cam);
-    if (st.wash > 0.001 || vig > 0.01) renderer.render(s.overlayScene, s.flatCam);
+    if (ou.uWash.value > 0.001 || vig > 0.01) renderer.render(s.overlayScene, s.flatCam);
     s.gpuTimer?.end();
     publishRenderStats({
       gpuMs: s.gpuTimer?.ms ?? null,

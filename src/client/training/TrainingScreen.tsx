@@ -11,7 +11,7 @@ import { publishDiagScene } from '../diagnostics/scene';
 import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
-import { musicClockEnabled } from '../world/flags';
+import { musicClockEnabled, sceneKitEnabled } from '../world/flags';
 import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
 import { resolveChapters } from '../../domain/experience';
@@ -765,7 +765,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const worldTheme = useMemo((): WorldTheme | undefined => {
     const exp = experienceId ? getExperience(experienceId) : undefined;
     if (!exp || exp.worldTheme.theme === 'abstract') return undefined;
-    return { id: exp.worldTheme.theme, chapters: resolveChapters(exp, runtime.workout) };
+    // Scene Kit moments and transitions only with the `sceneKit` flag: without it the chapters
+    // are exactly what they were (look and start), so the ride looks as before.
+    const kit = sceneKitEnabled();
+    const chapters = resolveChapters(exp, runtime.workout).map((c) =>
+      kit ? c : { startSec: c.startSec, look: c.look },
+    );
+    return { id: exp.worldTheme.theme, chapters };
   }, [experienceId, runtime.workout]);
   // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
   // cue sheet. Without the flag the clock is never read and the world runs exactly as before.

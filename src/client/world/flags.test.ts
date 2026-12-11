@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MUSIC_CLOCK_KEY, musicClockEnabled, musicClockParam } from './flags';
+import {
+  MUSIC_CLOCK_KEY,
+  musicClockEnabled,
+  musicClockParam,
+  SCENE_KIT_KEY,
+  sceneKitEnabled,
+  setFlag,
+} from './flags';
 
 describe('musicClock flag', () => {
   afterEach(() => {
@@ -25,5 +32,23 @@ describe('musicClock flag', () => {
     expect(musicClockEnabled()).toBe(false);
     window.history.replaceState(null, '', '/');
     expect(musicClockEnabled()).toBe(false);
+  });
+});
+
+describe('sceneKit flag', () => {
+  afterEach(() => {
+    localStorage.removeItem(SCENE_KIT_KEY);
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('works like the music clock, on its own key', () => {
+    expect(sceneKitEnabled()).toBe(false);
+    window.history.replaceState(null, '', '/#/train?sceneKit=1');
+    expect(sceneKitEnabled()).toBe(true);
+    expect(musicClockEnabled()).toBe(false);
+    window.history.replaceState(null, '', '/');
+    expect(sceneKitEnabled()).toBe(true);
+    expect(setFlag('sceneKit', false)).toBe(true);
+    expect(sceneKitEnabled()).toBe(false);
   });
 });

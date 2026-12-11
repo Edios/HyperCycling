@@ -89,3 +89,27 @@ test('the /dev previews page is on every build, by address only, and leads to th
   await expect(page).toHaveURL(/t=\d+/);
   expect(errors).toEqual([]);
 });
+
+test('dev World Scene Kit: moments and transitions can be tried, and switched off', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('./#/dev/world?exp=neon-grid-30&world=scenes');
+  const kit = page.getByTestId('dev-scene-kit');
+  await expect(kit).toBeVisible();
+  await expect(page.getByTestId('dev-kit-toggle')).toBeChecked();
+  for (const m of ['ignite', 'lift', 'glow', 'calm'])
+    await page.getByTestId(`dev-try-${m}`).click();
+  await page.getByTestId('dev-try-dark').click();
+  await expect(page).toHaveURL(/t=\d+/);
+  await page.getByTestId('dev-kit-toggle').uncheck();
+  await expect(page).toHaveURL(/kit=0/);
+  // the /dev page switches the ride flag for this device only
+  await page.goto('./#/dev');
+  await page.getByTestId('dev-scene-kit-flag').check();
+  expect(await page.evaluate(() => localStorage.getItem('hc.flag.sceneKit'))).toBe('1');
+  await page.getByTestId('dev-scene-kit-flag').uncheck();
+  expect(await page.evaluate(() => localStorage.getItem('hc.flag.sceneKit'))).toBeNull();
+  expect(errors).toEqual([]);
+});
