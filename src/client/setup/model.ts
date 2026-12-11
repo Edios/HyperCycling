@@ -76,6 +76,7 @@ const LAYOUT_LABEL: Record<LayoutKind, MessageKey> = {
   cockpit: 'setup.layoutCockpit',
   tunnelTime: 'setup.layoutTunnel',
   focus: 'setup.layoutFocus',
+  bottom: 'setup.layoutBottom',
 };
 
 export function layoutLabelKey(kind: LayoutKind): MessageKey {

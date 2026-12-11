@@ -579,7 +579,7 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     expect(groups).toEqual(['Music', 'Screen', 'Coach', 'Equipment']);
     expect(screen.getByRole('combobox', { name: 'Screen layout' })).toHaveValue('cockpit');
     expect(screen.getAllByRole('option')).toHaveLength(
-      4 + 3, // Classic, Cockpit, Column, Focus and the three music sources
+      5 + 3, // Classic, Cockpit, Column, Focus, the bottom bar (H1) and the three music sources
     );
     expect(screen.getByRole('switch', { name: 'Lite (weaker device)' })).not.toBeChecked();
     expect(screen.queryByRole('switch', { name: 'Show riders' })).not.toBeInTheDocument();

@@ -21,7 +21,16 @@ export interface SessionConfig {
   /** 'hyperride' is the stored id of the World background (kept so saved data keeps loading). */
   background: 'basic' | 'hyperride' | 'youtube';
   youtubeUrl?: string;
-  hud: 'solo' | 'players' | 'classic' | 'immersive' | 'column' | 'cockpit' | 'tunnelTime' | 'focus';
+  hud:
+    | 'solo'
+    | 'players'
+    | 'classic'
+    | 'immersive'
+    | 'column'
+    | 'cockpit'
+    | 'tunnelTime'
+    | 'focus'
+    | 'bottom';
   /** Riders panel on or off; undefined = on whenever riders are selected (older saved sessions). */
   showRiders?: boolean;
   playerIds: string[];
@@ -116,6 +125,7 @@ export const sessionConfigSchema: z.ZodType<SessionConfig> = z.object({
     'cockpit',
     'tunnelTime',
     'focus',
+    'bottom',
   ]),
   showRiders: z.boolean().optional(),
   playerIds: z.array(z.string()).max(10),

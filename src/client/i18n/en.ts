@@ -318,6 +318,7 @@ export const en = {
     layoutCockpit: 'Cockpit',
     layoutTunnel: 'Minimal',
     layoutFocus: 'Focus',
+    layoutBottom: 'Bottom bar (experimental)',
     riders: 'Show riders',
     ridersHint: {
       none: 'Select a rider below to show riders.',

@@ -81,7 +81,8 @@ for (const [name, size] of [
     // No riders switch, no layout tiles that wrap: one list for the layout.
     await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
     const layout = page.getByRole('combobox', { name: 'Screen layout' });
-    await expect(layout.locator('option')).toHaveCount(4); // Classic, Cockpit, Column, Focus (review v3 V4)
+    // Classic, Cockpit, Column, Focus (review v3 V4) and the experimental bottom bar (H1).
+    await expect(layout.locator('option')).toHaveCount(5);
     await layout.selectOption('column');
     await expect(layout).toHaveValue('column');
 

@@ -319,6 +319,7 @@ export const pl: Messages = {
     layoutCockpit: 'Kokpit',
     layoutTunnel: 'Minimal',
     layoutFocus: 'Focus',
+    layoutBottom: 'Pasek na dole (eksperyment)',
     riders: 'Pokaż graczy',
     ridersHint: {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',

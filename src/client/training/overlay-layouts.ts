@@ -7,7 +7,7 @@ type Hud = SessionConfig['hud'];
  * Stored overlay ids. 'immersive' (Corners) and 'tunnelTime' (Minimal) are no longer offered
  * (HUD v3): a stored one opens the background's default layout.
  */
-export type OverlayHudId = 'immersive' | 'column' | 'cockpit' | 'tunnelTime' | 'focus';
+export type OverlayHudId = 'immersive' | 'column' | 'cockpit' | 'tunnelTime' | 'focus' | 'bottom';
 
 /** 'classic' is the tiled screen (Klasyczny); since HUD v3 it works on every background. */
 export type LayoutKind = 'classic' | OverlayHudId;
@@ -17,6 +17,12 @@ export type LayoutKind = 'classic' | OverlayHudId;
  * tile for a group riding to a big screen.
  */
 const CHOICES: readonly LayoutKind[] = ['classic', 'cockpit', 'column', 'focus'];
+
+/**
+ * Experimental layouts (H1): offered in the layout choice, left out of the H cycle so a ride's
+ * usual layouts stay one key press apart.
+ */
+const EXPERIMENTAL: readonly LayoutKind[] = ['bottom'];
 
 /** Minimal had no room for the riders panel; Focus is one tile for the whole room. */
 const WITHOUT_RIDERS: readonly LayoutKind[] = ['tunnelTime', 'focus'];
@@ -40,7 +46,7 @@ export function defaultLayout(background: Background, experience = false): Layou
 /** The layout for a stored id on a background. */
 export function layoutKindOf(hud: Hud, background: Background, experience = false): LayoutKind {
   if (hud === 'classic') return 'classic';
-  if (hud === 'cockpit' || hud === 'column' || hud === 'focus') return hud;
+  if (hud === 'cockpit' || hud === 'column' || hud === 'focus' || hud === 'bottom') return hud;
   // Solo / Players are how Basic has always stored its tiles; on any other background (and for an
   // Experience) they are the untouched default, so the background picks.
   if ((hud === 'solo' || hud === 'players') && plainTilesOf(background, experience)) {
@@ -54,7 +60,7 @@ export function layoutChoices(background?: Background, experience = false): read
   // The arguments stay for the callers: the list used to depend on them and may again (R10).
   void background;
   void experience;
-  return CHOICES;
+  return [...CHOICES, ...EXPERIMENTAL];
 }
 
 /** The next layout (H); one that is not offered falls back to the first. */
@@ -63,7 +69,7 @@ export function nextLayout(
   background: Background,
   experience = false,
 ): LayoutKind {
-  const list = layoutChoices(background, experience);
+  const list = layoutChoices(background, experience).filter((k) => !EXPERIMENTAL.includes(k));
   const i = list.indexOf(current);
   return list[(i + 1) % list.length] ?? 'classic';
 }

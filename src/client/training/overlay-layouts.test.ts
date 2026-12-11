@@ -20,7 +20,8 @@ describe('HUD v3 layouts', () => {
   });
 
   it('offers Classic, Cockpit, Column and Focus everywhere (review v3); H cycles them', () => {
-    const all = ['classic', 'cockpit', 'column', 'focus'];
+    // The experimental bottom bar (H1) is offered last.
+    const all = ['classic', 'cockpit', 'column', 'focus', 'bottom'];
     for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
       expect(layoutChoices(bg)).toEqual(all);
       expect(layoutChoices(bg, true)).toEqual(all);
@@ -28,6 +29,8 @@ describe('HUD v3 layouts', () => {
     expect(nextLayout('classic', 'basic')).toBe('cockpit');
     expect(nextLayout('column', 'basic')).toBe('focus');
     expect(nextLayout('focus', 'basic')).toBe('classic');
+    // H leaves the experimental bottom bar out; from it, H goes back to Classic.
+    expect(nextLayout('bottom', 'basic')).toBe('classic');
     // A retired layout is not in the list: H moves on to the first one.
     expect(nextLayout('immersive', 'hyperride')).toBe('classic');
   });

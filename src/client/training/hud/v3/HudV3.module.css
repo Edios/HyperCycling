@@ -262,6 +262,104 @@
 }
 
 /*
+ * Pasek na dole (H1, experimental): the whole HUD in one band at the bottom - effort, cadence and
+ * heart rate, time, a narrower block axis, the next section - with the coach on top and the group
+ * in the top right as in Kolumna. The rest of the screen stays free for the scene or the video.
+ */
+.L-bottom {
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.8fr)
+    minmax(0, 1.35fr);
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, max-content);
+  grid-template-areas:
+    'cs cs cs cs rd'
+    '. . . . rd'
+    '. ct ct ct rd'
+    'bp bm bt ax bn';
+}
+
+.L-bottom .coach {
+  grid-area: cs;
+}
+
+.L-bottom .r {
+  grid-area: rd;
+  justify-content: flex-start;
+}
+
+.L-bottom .zRiders {
+  flex: 0 1 auto;
+}
+
+.L-bottom .bp,
+.L-bottom .bm,
+.L-bottom .bt,
+.L-bottom .bn {
+  justify-content: flex-end;
+}
+
+.L-bottom .bp {
+  grid-area: bp;
+}
+
+.L-bottom .bm {
+  grid-area: bm;
+}
+
+.L-bottom .bt {
+  grid-area: bt;
+}
+
+.L-bottom .bn {
+  grid-area: bn;
+}
+
+.L-bottom .ax {
+  align-self: end;
+  --axk: 0.85;
+}
+
+.L-bottom .col > .pn {
+  flex: 0 0 auto;
+}
+
+.L-bottom .zPower {
+  --rs: 13;
+}
+
+.L-bottom .bm .pn {
+  padding-top: calc(var(--hu) * 0.8);
+  padding-bottom: calc(var(--hu) * 0.8);
+}
+
+.L-bottom .bm .vrow {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.L-bottom .bm .vrow .vv {
+  margin-left: 0;
+  font-size: calc(var(--hu) * 3.6 * var(--k));
+}
+
+.L-bottom .zRing {
+  --crs: 6;
+}
+
+.L-bottom .zTime {
+  --cs: 6;
+}
+
+.L-bottom .nx .nr {
+  --nrs: calc(var(--hu) * 4.6 * var(--k));
+}
+
+.L-bottom .nd > span {
+  font-size: max(14px, calc(var(--hu) * 1.8 * var(--k)));
+}
+
+/*
  * Focus (review v3): ONE big tile for a group on a big screen - effort with the position, the
  * time to the end of the section, the tempo ring - over the coach plate, the controls and the
  * axis. Sizes follow the tile's own box, so a laptop and a TV read the same from the room.
@@ -1380,6 +1478,11 @@
 
   .duo .lbText,
   .rbl {
+    display: none;
+  }
+
+  /* Pasek na dole (H1) on a phone held sideways: the ring is small, its word goes. */
+  .L-bottom .rw {
     display: none;
   }
 

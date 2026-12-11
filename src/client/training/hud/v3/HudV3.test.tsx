@@ -323,7 +323,7 @@ describe('HudV3 riders', () => {
 });
 
 describe('HudV3 layouts', () => {
-  it.each<HudV3Layout>(['portrait', 'classic', 'cockpit', 'column'])(
+  it.each<HudV3Layout>(['portrait', 'classic', 'cockpit', 'column', 'bottom'])(
     '%s draws every zone once, ERG and group on',
     (layout) => {
       renderHud({ layout, trainer: trainer(), live: sensors, players: riders, withPlayers: true });
@@ -351,6 +351,26 @@ describe('HudV3 layouts', () => {
     unmount();
     renderHud({ layout: 'portrait' });
     expect(screen.getByTestId('layout-portrait')).toHaveAttribute('data-material', 'solid');
+  });
+
+  it('bottom bar (H1): every tile in the band with the axis, the group on its own, the coach on top', () => {
+    renderHud({ layout: 'bottom', live: sensors, players: riders, withPlayers: true });
+    expect(screen.getByTestId('layout-bottom')).toHaveAttribute('data-layout', 'bottom');
+    // The band: effort, cadence and heart rate (one cell), time, next - the axis is its sibling.
+    const band = [
+      screen.getByTestId('effort-group'),
+      screen.getByTestId('rpm-value'),
+      screen.getByTestId('block-timer'),
+      screen.getByTestId('next-block'),
+    ].map((el) => el.parentElement);
+    expect(new Set(band).size).toBe(4);
+    expect(screen.getByTestId('rpm-value').parentElement).toBe(
+      screen.getByTestId('hr-zone-panel').parentElement,
+    );
+    // The group sits apart from the band (top right), the coach plate is a cell of its own.
+    const group = screen.getByTestId('players-list').parentElement;
+    expect(band).not.toContain(group);
+    expect(screen.getByTestId('coach-slot').parentElement).toBe(group?.parentElement);
   });
 
   it('portrait: cadence and heart rate share a row, the next block is a tile of its own (v3)', () => {
