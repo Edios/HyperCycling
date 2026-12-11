@@ -48,6 +48,11 @@ export interface PowerZoneProps {
   soloTargetW?: number;
   /** Knob bikes: what to do with the knob now. */
   knobCommand: boolean;
+  /**
+   * The HR target chip: the rider's own zone, so not on a screen the group shares (audit A6).
+   * Default on.
+   */
+  hrTarget?: boolean;
   motion: boolean;
   glass: boolean;
   /** Size scale (Dostosuj ekran / Focus). */
@@ -93,6 +98,7 @@ export function PowerZone({
   showsWatts,
   soloTargetW,
   knobCommand,
+  hrTarget = true,
   motion,
   glass,
   k = 1,
@@ -225,7 +231,9 @@ export function PowerZone({
           inSec={view.upcomingInSec}
           reducedMotion={!motion}
         />
-        <HrTarget segment={view.segment} elapsedInSegSec={view.durationSec - view.remainingSec} />
+        {hrTarget && (
+          <HrTarget segment={view.segment} elapsedInSegSec={view.durationSec - view.remainingSec} />
+        )}
         {/* ERG rides a stepped ramp smoothly: no step line in trainer mode. */}
         {!trainer && view.stepCount > 1 && (
           <span className={styles.chip} data-testid="step-line">

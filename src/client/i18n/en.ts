@@ -548,8 +548,8 @@ export const en = {
   },
   hr: {
     bpm: 'bpm',
-    withBpm: 'Z{zone} · {min}–{max} bpm',
-    withPct: 'Z{zone} · {min}–{max}% HRmax',
+    withBpm: 'target Z{zone} · {min}–{max} bpm',
+    withPct: 'target Z{zone} · {min}–{max}% HRmax',
     zone1: 'Recovery',
     zone2: 'Endurance',
     zone3: 'Tempo',
