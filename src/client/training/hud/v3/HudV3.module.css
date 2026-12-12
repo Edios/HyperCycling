@@ -1863,10 +1863,3 @@
     min-height: 0;
   }
 }
-
-/* The smaller phones sideways (740 x 360 and under): the power axis under the ring goes too. */
-@container hud (max-height: 400px) and (orientation: landscape) {
-  .L-column .zPower .pwr {
-    display: none;
-  }
-}
