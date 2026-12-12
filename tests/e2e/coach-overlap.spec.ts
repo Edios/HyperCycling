@@ -159,3 +159,58 @@ test('knob bike at 360x640: the coach cue never covers the knob command', async 
   }
   expect(checked, 'a cue and a knob command were on screen together').toBeGreaterThan(0);
 });
+
+// HUD audit: in Klasyczny the controls fade in over the coach plate, so a woken bar lay over the
+// command ("In 5 s: add resistance") the rider was about to follow.
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 1024, height: 768 },
+  { width: 844, height: 390 },
+]) {
+  test(`Classic at ${size.width}x${size.height}: the woken control bar never covers the coach cue`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+    test.setTimeout(120_000);
+    await page.setViewportSize(size);
+    await page.goto('./#/setup/demo-mixed');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    const screenEl = page.getByTestId('training-screen');
+    await expect(async () => {
+      if ((await screenEl.getAttribute('data-status')) === 'idle')
+        await page.keyboard.press('Space');
+      await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.locator('[data-hud="v3"]')).toHaveAttribute('data-layout', 'classic');
+    let checked = 0;
+    for (let i = 0; i < 12 && checked < 2; i += 1) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(500);
+      await page.mouse.move(3, 3);
+      await page.mouse.move(9, 9);
+      await expect(page.getByTestId('controls')).toHaveAttribute('data-hidden', 'false');
+      const hits = await page.evaluate(() => {
+        const cue = document.querySelector<HTMLElement>('[data-testid="coach-overlay"]');
+        if (!cue) return null;
+        cue.getAnimations().forEach((a) => a.cancel());
+        const range = document.createRange();
+        range.selectNodeContents(cue);
+        const text = range.getBoundingClientRect();
+        return [...document.querySelectorAll('[data-testid="controls"] button')]
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              Math.min(r.right, text.right) - Math.max(r.left, text.left) > 1 &&
+              Math.min(r.bottom, text.bottom) - Math.max(r.top, text.top) > 1
+            );
+          })
+          .map((b) => b.getAttribute('aria-label'));
+      });
+      if (hits === null) continue;
+      checked += 1;
+      expect(hits, 'buttons over the cue').toEqual([]);
+    }
+    expect(checked, 'a cue was on screen with the bar woken').toBeGreaterThan(0);
+  });
+}

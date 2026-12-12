@@ -160,6 +160,20 @@
   grid-area: cs;
 }
 
+/*
+ * A woken bar and a cue at once: the bar lay over the command the rider was about to follow (HUD
+ * audit). Then each gets a row: the bar stays where it was, right above the axis, the cue moves up
+ * and the tiles give it the height for those seconds.
+ */
+.L-classic:has([data-testid='controls'][data-hidden='false']):has([data-testid='coach-overlay']) {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'l c r' 'cs cs cs' 'ct ct ct' 'ax ax ax';
+}
+
+.L-classic:has([data-testid='coach-overlay']) .controls:has([data-hidden='false']) {
+  grid-area: ct;
+}
+
 .L-classic .l {
   grid-area: l;
 }
