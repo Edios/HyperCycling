@@ -1076,7 +1076,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             getFrameInput={getFrameInput}
             quality={settings.hyperrideQuality}
             onAutoLowered={() => setAutoLowered(true)}
-            world={resolveWorld(worldId)}
+            world={worldTheme?.id === 'desert' ? 'desert' : resolveWorld(worldId)}
             {...(motionOn ? { onSway } : {})}
             onUnavailable={() => setWorldFailed(true)}
           />

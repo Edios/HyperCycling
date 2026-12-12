@@ -9,6 +9,8 @@ export const WORLDS = {
     (await import('./neon-tunnel')).createNeonTunnel(),
   road: async (): Promise<WorldRenderer> => (await import('./road')).createRoad(),
   scenes: async (): Promise<WorldRenderer> => (await import('./scenes')).createScenes(),
+  // the Desert Experience's own world (not offered in the settings)
+  desert: async (): Promise<WorldRenderer> => (await import('./desert')).createDesert(),
 } satisfies Record<string, () => Promise<WorldRenderer>>;
 
 export type WorldId = keyof typeof WORLDS;

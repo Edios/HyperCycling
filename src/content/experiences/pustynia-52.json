@@ -39,7 +39,41 @@
     }
   ],
   "worldTheme": {
-    "theme": "desert"
+    "theme": "desert",
+    "chapters": [
+      {
+        "atPin": 0,
+        "look": "dawn"
+      },
+      {
+        "atPin": 2,
+        "look": "caravan"
+      },
+      {
+        "atPin": 4,
+        "look": "dunes"
+      },
+      {
+        "atPin": 6,
+        "look": "oasis"
+      },
+      {
+        "atPin": 7,
+        "look": "canyon"
+      },
+      {
+        "atPin": 9,
+        "look": "storm"
+      },
+      {
+        "atPin": 10,
+        "look": "sunset"
+      },
+      {
+        "atPin": 11,
+        "look": "night"
+      }
+    ]
   },
   "lengthMin": 52,
   "level": "hard",
