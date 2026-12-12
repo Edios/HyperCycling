@@ -28,4 +28,9 @@
   .best {
     display: none;
   }
+
+  /* Kolumna has no room for it there: it pushed the ERG buttons out of their tile. */
+  :global([data-layout='column']) .line {
+    display: none;
+  }
 }
