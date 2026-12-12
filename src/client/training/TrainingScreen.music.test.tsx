@@ -242,7 +242,10 @@ describe('now playing, mute and warnings', () => {
     /** A phone: `mobile` matches the mobile query, `portrait` also the portrait one. */
     const device = (mobile: boolean, portrait = false) =>
       vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query.includes('orientation: portrait') ? mobile && portrait : mobile,
+        // A comma in a media query is "or", as in a browser.
+        matches: query
+          .split(',')
+          .some((q) => (q.includes('orientation: portrait') ? mobile && portrait : mobile)),
         media: query,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
