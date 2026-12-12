@@ -1915,3 +1915,49 @@
     min-height: 0;
   }
 }
+
+/*
+ * A tablet upright with the music player (a column on its left): the effort tile is wide but low,
+ * and under the ring the name, the knob command and the chips shrank it to a dot. There the ring
+ * stands beside them instead of above them (HUD audit, #248).
+ */
+@container hud (min-width: 500px) and (orientation: portrait) {
+  :global([data-player='true']) .L-portrait .zPower {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr;
+    align-items: center;
+    column-gap: calc(var(--hu) * 1.5);
+    row-gap: calc(var(--hu) * 0.6);
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > * {
+    grid-column: 2;
+    justify-self: center;
+    min-width: 0;
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > .rgbox {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: calc(var(--hu) * 19);
+    height: calc(var(--hu) * 19);
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > .ename {
+    grid-row: 2;
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > .pwr {
+    grid-row: 3;
+    justify-self: stretch;
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > .meter {
+    grid-row: 4;
+  }
+
+  :global([data-player='true']) .L-portrait .zPower > .chips {
+    grid-row: 5;
+  }
+}
