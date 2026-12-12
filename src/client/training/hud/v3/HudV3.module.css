@@ -583,8 +583,28 @@
 
 /* A short tile (a phone held sideways): the ring gives more, the command stays >= 20 px. */
 @container focus (max-height: 320px) {
+  /*
+   * A phone held sideways: the header ran off the top and the effort name was half hidden (HUD
+   * audit). The ring gives way; the name keeps its line, and steps aside for the knob command.
+   */
+  .fRing {
+    --rgs: min(80cqw, 45cqh);
+  }
+
+  .zFocus .lb {
+    font-size: max(14px, 4.2cqh);
+  }
+
+  .fName {
+    flex-shrink: 0;
+  }
+
+  .fCell:has(.cmd) .fName {
+    display: none;
+  }
+
   .fCell:has(.cmd) .fRing {
-    --rgs: min(80cqw, 28cqh);
+    --rgs: min(80cqw, 33cqh);
   }
 
   .fCell .cmd {
