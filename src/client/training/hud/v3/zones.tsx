@@ -17,6 +17,7 @@ import { PositionBadge } from '../PositionBadge';
 import { RangeBar } from '../RangeBar';
 import type { SongBeat } from '../../../../domain/cadence-pulse';
 import { CadenceRing } from './CadenceRing';
+import { RhythmLine } from './RhythmLine';
 import { hrZoneCells, litDashes, railDashes, rangeState, type HudV3Layout } from './model';
 import styles from './HudV3.module.css';
 
@@ -362,6 +363,7 @@ export function CadenceZone({
         />
       )}
       {note && <div className={styles.rbl}>{note}</div>}
+      {c?.rhythm && <RhythmLine rhythm={c.rhythm} />}
     </div>
   );
 }

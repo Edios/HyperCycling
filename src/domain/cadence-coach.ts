@@ -26,7 +26,8 @@ export const RHYTHM_BAND_RPM = 3;
 export const RHYTHM_SETTLE_SEC = 5;
 
 export function isCadenceCoach(workout: Pick<Workout, 'tags'>): boolean {
-  return workout.tags.includes(CADENCE_COACH_TAG);
+  // Guarded: a workout stored or built without tags must not break the training screen.
+  return workout.tags?.includes(CADENCE_COACH_TAG) === true;
 }
 
 export interface RhythmState {

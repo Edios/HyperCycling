@@ -26,7 +26,12 @@ test('a cadence-coach ride with a trainer is scored on rhythm in the summary', a
   // With a trainer the HUD shows the live cadence (and its bar); the simulated trainer pedals on
   // the block's target.
   await expect(page.getByTestId('rpm-value-number')).toBeVisible();
-  await page.waitForTimeout(8000);
+  // The rhythm readout under the cadence bar follows the ride: share, streak and best streak.
+  const line = page.getByTestId('rhythm-line');
+  await expect(line).toBeVisible();
+  await expect(page.getByTestId('rhythm-live-pct')).toHaveText(/Rhythm \d+ %/, { timeout: 15_000 });
+  await page.waitForTimeout(6000);
+  await expect(page.getByTestId('rhythm-live-best')).toHaveText(/best \d+:\d{2}/);
 
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
@@ -52,8 +57,41 @@ test('without a trainer the summary says there is no rhythm score', async ({ pag
     await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
   }).toPass({ timeout: 20_000 });
   await page.waitForTimeout(2000);
+  // No cadence source: the pulsing ring guides, nothing is scored, no readout.
+  await expect(page.getByTestId('rhythm-line')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
   await expect(page.getByTestId('rhythm-no-sensor')).toBeVisible();
   await expect(page.getByTestId('rhythm-pct')).toHaveCount(0);
+});
+
+// Review #246: in Column on a phone held sideways the rhythm line pushed the ERG intensity buttons
+// out of their tile - a tap on their centre missed.
+test('phone sideways, Column: the ERG buttons keep their room', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('./#/settings?section=testMode');
+  await page.getByTestId('test-mode-enter').click();
+  await page.getByTestId('scenario-start-cadenceCoach').click();
+  await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const ride = page.getByTestId('training-screen');
+  await expect(async () => {
+    if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
+    await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  const hud = page.locator('[data-hud="v3"]');
+  await expect(async () => {
+    if ((await hud.getAttribute('data-layout')) !== 'column') await page.keyboard.press('KeyH');
+    await expect(hud).toHaveAttribute('data-layout', 'column', { timeout: 400 });
+  }).toPass({ timeout: 10_000 });
+  // The readout is there once there is something to say, and steps aside here.
+  await expect(page.getByTestId('rhythm-live-pct')).toHaveText(/\d+ %/, { timeout: 15_000 });
+  await expect(page.getByTestId('rhythm-line')).toBeHidden();
+  for (const id of ['erg-easier', 'erg-harder']) {
+    const hit = await page.getByTestId(id).evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    expect(hit, `a tap on the centre of ${id}`).toBe(true);
+  }
 });

@@ -1,3 +1,4 @@
+import type { RhythmState } from '../../domain/cadence-coach';
 import { zoneForBpm, type HrZone } from '../../domain/hr-zones';
 import {
   CADENCE_TOLERANCE_RPM,
@@ -19,6 +20,8 @@ export interface LiveMeasures {
     judgement: CadenceJudgement | null;
     /** Target range for the range bar (D22). */
     band?: { low: number; high: number };
+    /** Cadence coach: the rhythm of the ride so far (time in the band and streaks). */
+    rhythm?: RhythmState;
   };
   /** Present when a strap is (or was) connected. */
   hr?: {
