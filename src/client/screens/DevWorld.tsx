@@ -11,6 +11,7 @@ import {
   type SectionKind,
 } from '../../domain/choreography';
 import type { RoadLayers } from '../../domain/living-road';
+import { CAMERA_RIGS, type CameraRig } from '../../domain/camera-rig';
 import {
   MOMENT_EFFECTS,
   type MomentEffect,
@@ -127,6 +128,13 @@ export function DevWorld() {
   // Scene Kit preview: the chapters' moments and transitions (on unless kit=0), plus the ones
   // tried from the panel: a moment fires now, a transition plays at the next chapter start.
   const kit = params.get('kit') !== '0';
+  const camRaw = params.get('cam');
+  const camParam: CameraRig | 'none' | undefined =
+    camRaw === 'none'
+      ? 'none'
+      : (CAMERA_RIGS as readonly string[]).includes(camRaw ?? '')
+        ? (camRaw as CameraRig)
+        : undefined;
   // SK0 living road layers (each off with its own =0), and a part to play without a song
   const partParam = params.get('part');
   const road = useMemo((): RoadLayers | undefined => {
@@ -151,7 +159,13 @@ export function DevWorld() {
   const theme = useMemo((): WorldTheme | undefined => {
     if (!engine.theme) return undefined;
     const chapters = engine.theme.chapters.map((c, i) => {
-      const base = kit ? c : { startSec: c.startSec, look: c.look };
+      let base = kit ? c : { startSec: c.startSec, look: c.look };
+      // a camera rig chosen in the panel replaces every chapter's own ('none' removes them)
+      if (kit && camParam) {
+        const { camera: _own, ...rest } = base;
+        void _own;
+        base = camParam === 'none' ? rest : { ...rest, camera: camParam };
+      }
       const extra = tries.moments.filter((x) => x.chapter === i).map((x) => x.moment);
       const transition = tries.transitions[i] ?? base.transition;
       return {
@@ -161,7 +175,7 @@ export function DevWorld() {
       };
     });
     return { ...engine.theme, chapters };
-  }, [engine, kit, tries]);
+  }, [engine, kit, tries, camParam]);
   const chapterAt = (t: number): number => {
     let i = 0;
     engine.chapters.forEach((c, j) => {
@@ -232,6 +246,8 @@ export function DevWorld() {
         onSheet={(i) => setParam({ music: i < 0 ? null : String(i), at: null })}
         kit={kit}
         onKit={(on) => setParam({ kit: on ? null : '0' })}
+        cam={camParam ?? ''}
+        onCam={(v) => setParam({ cam: v || null })}
         onTryMoment={tryMoment}
         onTryTransition={tryTransition}
         road={road}
@@ -442,6 +458,8 @@ function PreviewPanel(props: {
   onSheet(i: number): void;
   kit: boolean;
   onKit(on: boolean): void;
+  cam: string;
+  onCam(v: string): void;
   onTryMoment(effect: MomentEffect): void;
   onTryTransition(kind: Exclude<Transition, 'wash'>): void;
   road: RoadLayers | undefined;
@@ -584,6 +602,22 @@ function PreviewPanel(props: {
                   onChange={(e) => props.onKit(e.target.checked)}
                 />
                 {dt('preview.kit')}
+              </label>
+              <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                {dt('preview.camera')}
+                <select
+                  data-testid="dev-camera"
+                  value={props.cam}
+                  onChange={(e) => props.onCam(e.target.value)}
+                >
+                  <option value="">{dt('preview.cameraAuto')}</option>
+                  <option value="none">{dt('preview.cameraNone')}</option>
+                  {CAMERA_RIGS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
               </label>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {dt('preview.tryMoment')}

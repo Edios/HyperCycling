@@ -25,6 +25,13 @@ import {
   type SceneScheduleEntry,
 } from './scenes-schedule';
 import {
+  cameraRigAt,
+  NO_POSE,
+  type CameraPose,
+  type CameraRig,
+  type RigInput,
+} from '../../../domain/camera-rig';
+import {
   NO_FX,
   sceneFxAt,
   type FxChapter,
@@ -72,6 +79,9 @@ const LIGHT_BAR_VIEW = 160;
 const LIGHT_BAR_LENGTH = 1.8;
 /** Scene Kit: how high a `lift` moment or a `rise` transition takes the camera, world units. */
 const LIFT_HEIGHT = 10;
+/** Scene Kit SK3: the grade (slopeTarget) that counts as a full climb, and how fast a rig is eased in. */
+const CLIMB_FULL = 0.15;
+const RIG_EASE = 1.2;
 /** Scene Kit: strongest soft wash of a `glow` moment and darkest dip of a `dark` transition. */
 const GLOW_WASH = 0.5;
 /** Scene Kit: an `ignite` moment also swells the pulse and adds a faint wash of light. */
@@ -261,6 +271,15 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   let blockStarts = new Map<string, number>();
   let fxChapters: readonly FxChapter[] = [];
   let hasKit = false;
+  const rigInput: RigInput = {
+    rig: undefined,
+    chapterSec: 0,
+    timeSec: 0,
+    climb: 0,
+    reducedMotion: false,
+  };
+  const rigTarget: CameraPose = { ...NO_POSE };
+  const rigPose: CameraPose = { ...NO_POSE };
   const fxOut: SceneFx = { ...NO_FX };
   const fxInput: FxInput = {
     chapters: [],
@@ -716,7 +735,9 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
         void _drop;
         return rest;
       });
-      hasKit = fxChapters.some((c) => (c.moments?.length ?? 0) > 0 || c.transition !== undefined);
+      hasKit = fxChapters.some(
+        (c) => (c.moments?.length ?? 0) > 0 || c.transition !== undefined || c.camera !== undefined,
+      );
       fxInput.chapters = fxChapters;
     }
     const st = sceneStateAt(schedule, frame.workoutSec);
@@ -798,10 +819,32 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // camera: pitches with the slope ahead, banks gently into bends
     const lookY = roadY(LOOK_AHEAD) * PITCH_SHARE;
-    // a `lift` moment (or a `rise` transition) raises the camera above the road and back
-    const liftY = LIFT_HEIGHT * camLift;
-    cam.position.y = CAM_HEIGHT + liftY;
-    cam.lookAt(roadX(LOOK_AHEAD), CAM_HEIGHT + lookY, -LOOK_AHEAD);
+    // a `lift` moment (or a `rise` transition) raises the camera above the road and back; a camera
+    // rig of the chapter (SK3) sits it lower or higher, sways it or tilts it up a climb
+    let rig: CameraRig | undefined;
+    let rigStart = 0;
+    if (hasKit) {
+      for (const c of fxChapters) {
+        if (c.startSec <= frame.workoutSec) {
+          rig = c.camera;
+          rigStart = c.startSec;
+        }
+      }
+    }
+    rigInput.rig = rig;
+    rigInput.chapterSec = frame.workoutSec - rigStart;
+    rigInput.timeSec = frame.workoutSec;
+    rigInput.climb = Math.min(1, frame.slopeTarget / CLIMB_FULL);
+    rigInput.reducedMotion = reduced;
+    cameraRigAt(rigInput, rigTarget);
+    const k = Math.min(1, dt * RIG_EASE);
+    rigPose.height += (rigTarget.height - rigPose.height) * k;
+    rigPose.lateral += (rigTarget.lateral - rigPose.lateral) * k;
+    rigPose.lookUp += (rigTarget.lookUp - rigPose.lookUp) * k;
+    rigPose.roll += (rigTarget.roll - rigPose.roll) * k;
+    const liftY = LIFT_HEIGHT * camLift + rigPose.height;
+    cam.position.set(rigPose.lateral, CAM_HEIGHT + liftY, 0);
+    cam.lookAt(roadX(LOOK_AHEAD), CAM_HEIGHT + lookY + rigPose.lookUp, -LOOK_AHEAD);
     if (!reduced) {
       const curvature = (roadX(30) - 2 * roadX(20) + roadX(10)) / 100;
       const bankTarget = Math.max(
@@ -810,14 +853,14 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       );
       bank = approach(bank, bankTarget, dt, 1.5);
     }
-    cam.rotateZ(bank);
-    const pitch = Math.atan((lookY - liftY) / LOOK_AHEAD);
+    cam.rotateZ(bank + rigPose.roll);
+    const pitch = Math.atan((lookY + rigPose.lookUp - liftY) / LOOK_AHEAD);
     const halfFov = (cam.fov * Math.PI) / 360;
     const sky = s.sky.uniforms;
     applySkyLook(sky, look);
     const level = 1 - horizonFraction(width, height);
     sky.uHorizonY.value = level - (0.5 * Math.tan(pitch)) / Math.tan(halfFov);
-    sky.uRoll.value = bank;
+    sky.uRoll.value = bank + rigPose.roll;
     sky.uPivot.value.set(0.5 - viewOffsetX, level);
     sky.uSunX.value = look.sunX - viewOffsetX;
     sky.uTime.value = time;
