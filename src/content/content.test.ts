@@ -724,9 +724,13 @@ describe('class-format workouts', () => {
   // Owner decision (2026-11-26): the 30's sprint slot plays a song on the sprint cadence (105 BPM
   // at 105 rpm) instead of one on the recoveries between them; there every sprint is on the beat.
   const SPRINT_TEMPO_SLOTS = new Set(['class-neon-grid-30-s6']);
-  // Pustynia (proposal, 12.12): the canyon is ridden at 70-75 rpm with 30 s efforts to the owner's
-  // song at 184 BPM; no cadence of that plan matches it, on purpose.
-  const OFF_BEAT_SLOTS = new Set(['class-pustynia-52-s9']);
+  // Pustynia (proposal, 12.12): two songs are ridden off the beat on purpose: the canyon at
+  // 70-75 rpm to a 184 BPM song, and the night at a free 80-90 rpm cool-down to a 74 BPM one.
+  const OFF_BEAT_SLOTS = new Set([
+    'class-pustynia-52-s9',
+    'class-pustynia-52-s12',
+    'class-pustynia-30-s7',
+  ]);
 
   it('slot tempo suits the cadence for at least half of its time (2 BPM = 1 RPM, half or double time)', () => {
     for (const w of classes) {

@@ -679,7 +679,7 @@
       "intensity": {
         "effort": 3
       },
-      "rpm": 80,
+      "rpm": 85,
       "position": "seated",
       "cue": "@breathe"
     },
@@ -690,7 +690,7 @@
       "intensity": {
         "effort": 2
       },
-      "rpm": 75,
+      "rpm": 82,
       "position": "seated"
     },
     {
@@ -700,7 +700,7 @@
       "intensity": {
         "effort": 2
       },
-      "rpm": 74,
+      "rpm": 80,
       "position": "seated",
       "label": "@cooldown"
     }
