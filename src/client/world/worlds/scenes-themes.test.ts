@@ -103,3 +103,21 @@ describe('Neon Grid constructions', () => {
     expect(new Set(looks.map((l) => l.construct)).size).toBe(looks.length);
   });
 });
+
+describe('Neon Grid PostFX (sceneKit light shafts)', () => {
+  it('every look has a shaft strength 0..1; plain scenes never have shafts', () => {
+    for (const l of looks) {
+      expect(l.rays).toBeGreaterThanOrEqual(0);
+      expect(l.rays).toBeLessThanOrEqual(1);
+      expect(l.bloom).toBeGreaterThanOrEqual(0);
+      expect(l.bloom).toBeLessThanOrEqual(0.6);
+    }
+    // the shafts are a bright, wide thing: the climax looks carry them, the quiet start does not
+    expect(looks[0]?.rays).toBe(0);
+    expect(Math.max(...looks.map((l) => l.rays))).toBeGreaterThan(0.3);
+    for (const [id, theme] of Object.entries(THEMES)) {
+      if (id === 'neon-grid') continue;
+      for (const l of theme.scene.variants) expect([l.rays, l.bloom], id).toEqual([0, 0]);
+    }
+  });
+});

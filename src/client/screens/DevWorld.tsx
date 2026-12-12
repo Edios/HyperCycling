@@ -22,7 +22,7 @@ import { beatPulse, musicClockAt, type MusicClock } from '../../domain/music-clo
 import type { TrackChoreo } from '../../domain/workout';
 import { builtinCueSheets, builtinExperiences, getExperience, getWorkout } from '../data/builtin';
 import { WorldCanvas } from '../world/WorldCanvas';
-import type { FrameInput, WorldTheme } from '../world/world';
+import type { FrameInput, PostFxLayers, WorldTheme } from '../world/world';
 import { DEFAULT_WORLD, WORLDS, type WorldId } from '../world/worlds';
 import { useT } from '../i18n';
 import { useDevT } from './dev-strings';
@@ -141,6 +141,18 @@ export function DevWorld() {
   const variant = (ROAD_VARIANTS as readonly string[]).includes(rvRaw ?? '')
     ? (rvRaw as RoadVariant)
     : undefined;
+  // SK4 PostFX layers: light shafts and the closing vignette (each off with its own =0)
+  const postFx = useMemo(
+    (): PostFxLayers | undefined =>
+      !kit || params.get('fx') === '0'
+        ? undefined
+        : {
+            bloom: params.get('fb') !== '0',
+            rays: params.get('fr') !== '0',
+            vignette: params.get('fv') !== '0',
+          },
+    [kit, params],
+  );
   const road = useMemo((): RoadLayers | undefined => {
     if (!kit || params.get('road') === '0') return undefined;
     const part = (SECTION_KINDS as readonly string[]).includes(partParam ?? '')
@@ -220,8 +232,9 @@ export function DevWorld() {
       theme,
       ...(demo.frame() ?? {}),
       ...(road ? { road } : {}),
+      ...(postFx ? { postFx } : {}),
     };
-  }, [engine, demo, theme, road]);
+  }, [engine, demo, theme, road, postFx]);
 
   return (
     <main
@@ -255,6 +268,13 @@ export function DevWorld() {
         onCam={(v) => setParam({ cam: v || null })}
         onTryMoment={tryMoment}
         onTryTransition={tryTransition}
+        postFx={postFx}
+        fxParams={{
+          on: params.get('fx') !== '0',
+          bloom: params.get('fb') !== '0',
+          rays: params.get('fr') !== '0',
+          vignette: params.get('fv') !== '0',
+        }}
         road={road}
         roadParams={{
           on: params.get('road') !== '0',
@@ -468,6 +488,8 @@ function PreviewPanel(props: {
   onCam(v: string): void;
   onTryMoment(effect: MomentEffect): void;
   onTryTransition(kind: Exclude<Transition, 'wash'>): void;
+  postFx: PostFxLayers | undefined;
+  fxParams: { on: boolean; bloom: boolean; rays: boolean; vignette: boolean };
   road: RoadLayers | undefined;
   roadParams: {
     on: boolean;
@@ -553,6 +575,50 @@ function PreviewPanel(props: {
               ))}
             </select>
           </label>
+          {props.kit ? (
+            <div data-testid="dev-postfx" style={{ display: 'grid', gap: 4 }}>
+              <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  data-testid="dev-fx-toggle"
+                  checked={props.fxParams.on}
+                  onChange={(e) => props.onRoad({ fx: e.target.checked ? null : '0' })}
+                />
+                {dt('preview.postfx')}
+              </label>
+              {props.postFx ? (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      data-testid="dev-fx-bloom"
+                      checked={props.fxParams.bloom}
+                      onChange={(e) => props.onRoad({ fb: e.target.checked ? null : '0' })}
+                    />
+                    {dt('preview.fxBloom')}
+                  </label>
+                  <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      data-testid="dev-fx-rays"
+                      checked={props.fxParams.rays}
+                      onChange={(e) => props.onRoad({ fr: e.target.checked ? null : '0' })}
+                    />
+                    {dt('preview.fxRays')}
+                  </label>
+                  <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      data-testid="dev-fx-vignette"
+                      checked={props.fxParams.vignette}
+                      onChange={(e) => props.onRoad({ fv: e.target.checked ? null : '0' })}
+                    />
+                    {dt('preview.fxVignette')}
+                  </label>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {props.kit ? (
             <div data-testid="dev-living-road" style={{ display: 'grid', gap: 4 }}>
               <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>

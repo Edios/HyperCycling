@@ -66,6 +66,10 @@ export type SceneLook = {
   /** Always-on speed streaks 0..1 (a sprint adds more) and darkened screen edges 0..1 (Standard only). */
   streak: number;
   vignette: number;
+  /** Scene Kit PostFX (only with the sceneKit flag): strength 0..1 of the light shafts from the sun. */
+  rays: number;
+  /** Scene Kit PostFX: strength 0..1 of the glow around bright parts (Standard quality only). */
+  bloom: number;
   /**
    * Construction along the road (scenes-constructs CONSTRUCT id; an enum, NOT interpolable between
    * variants: the scene mixer snaps it) and terrain terrace step (0 = smooth).
@@ -89,6 +93,8 @@ export function plainFx(line: string) {
     objHeight: 1,
     streak: 0,
     vignette: 0,
+    rays: 0,
+    bloom: 0,
     construct: 0,
     terrace: 0,
     bend: 1,

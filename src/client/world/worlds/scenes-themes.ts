@@ -91,6 +91,7 @@ const NEON_GRID: ThemeDef = {
         bend: 1.2,
         hills: 0.9,
         warp: 0.12,
+        bloom: 0.25,
       },
       // light-lanes: green-teal stripes (lanes of light) over gentle rolling hills
       {
@@ -121,6 +122,8 @@ const NEON_GRID: ThemeDef = {
         pulseHz: 1.07,
         warp: 0.3,
         objHeight: 0.8,
+        rays: 0.12,
+        bloom: 0.4,
       },
       // arches: royal blue, huge smooth swells, many arches over the road
       {
@@ -152,6 +155,8 @@ const NEON_GRID: ThemeDef = {
         warp: 0.5,
         objHeight: 1.1,
         vignette: 0.15,
+        rays: 0.18,
+        bloom: 0.45,
       },
       // surge: violet, sharp ridged spikes, hex cells, fast, streaks always on
       {
@@ -184,6 +189,8 @@ const NEON_GRID: ThemeDef = {
         objHeight: 1.2,
         streak: 0.5,
         vignette: 0.25,
+        rays: 0.2,
+        bloom: 0.55,
       },
       // summit-scan: ice and white, tall canyon walls, a big pale moon, bright horizon
       {
@@ -220,6 +227,8 @@ const NEON_GRID: ThemeDef = {
         objHeight: 1.4,
         streak: 0.25,
         vignette: 0.3,
+        rays: 0.4,
+        bloom: 0.3,
       },
       // overdrive: the climax; deep violet to cyan sky, big bright sun, white lines, hue bands
       {
@@ -257,6 +266,8 @@ const NEON_GRID: ThemeDef = {
         objHeight: 1.3,
         streak: 0.7,
         vignette: 0.45,
+        rays: 0.3,
+        bloom: 0.55,
       },
       // afterglow: the calm after: a quiet starry night with a small moon and a faint ember
       {
@@ -286,6 +297,8 @@ const NEON_GRID: ThemeDef = {
         bend: 1.5,
         hills: 1.0,
         warp: 0.15,
+        rays: 0.3,
+        bloom: 0.45,
       },
     ],
   },

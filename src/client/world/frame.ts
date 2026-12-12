@@ -89,5 +89,6 @@ export function buildWorldFrame(input: FrameInput, ctx: FrameContext): WorldFram
     theme: input.theme,
     ...(input.music ? { music: input.music } : {}),
     ...(input.road ? { road: input.road } : {}),
+    ...(input.postFx ? { postFx: input.postFx } : {}),
   };
 }
