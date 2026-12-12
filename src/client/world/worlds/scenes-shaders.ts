@@ -316,10 +316,24 @@ export type OverlayUniforms = {
   uWash: { value: number };
   uVig: { value: number };
   uAspect: { value: number };
+  /** Scene Kit transitions: portal cover 0..1 (iris closing to a ring), dust cover 0..1, ring colour. */
+  uIris: { value: number };
+  uDust: { value: number };
+  uRing: { value: THREE.Vector3 };
+  uTime: { value: number };
 };
 
 export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUniforms } {
-  const uniforms: OverlayUniforms = { uColor: v3(), uWash: f(), uVig: f(), uAspect: f(1.78) };
+  const uniforms: OverlayUniforms = {
+    uColor: v3(),
+    uWash: f(),
+    uVig: f(),
+    uAspect: f(1.78),
+    uIris: f(),
+    uDust: f(),
+    uRing: v3(),
+    uTime: f(),
+  };
   const mat = new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
@@ -333,9 +347,14 @@ export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUni
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      uniform float uWash, uVig, uAspect;
+      uniform vec3 uColor, uRing;
+      uniform float uWash, uVig, uAspect, uIris, uDust, uTime;
       varying vec2 vUv;
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
       void main() {
         vec2 c = (vUv - 0.5) * vec2(min(uAspect, 1.0) * 1.0 + max(uAspect - 1.0, 0.0) * 0.45, 1.0);
         float v = smoothstep(0.28, 0.95, length(c) * 1.25);
@@ -343,7 +362,35 @@ export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUni
         // wash colour over black vignette, one "over" operation
         float a = uWash + vig * (1.0 - uWash);
         vec3 rgb = a > 0.0001 ? uColor * uWash / a : vec3(0.0);
-        gl_FragColor = vec4(rgb, a);
+        // Scene Kit transitions, laid over: the portal closes the picture into a ring of light,
+        // the dust break covers it cell by cell; both hide the cut, then give the new world back
+        float cover = 0.0;
+        vec3 under = vec3(0.004, 0.006, 0.02);
+        vec3 coverRgb = under;
+        if (uIris > 0.001) {
+          vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+          float R = (1.0 - uIris) * 0.5 * length(vec2(uAspect, 1.0));
+          float edge = 0.04;
+          float inside = 1.0 - smoothstep(R - edge, R + edge, length(p));
+          cover = max(cover, 1.0 - inside);
+          float ring = exp(-pow((length(p) - R) / 0.035, 2.0)) * smoothstep(0.0, 0.15, uIris) * (1.0 - smoothstep(0.92, 1.0, uIris));
+          coverRgb = mix(under, uRing, clamp(ring, 0.0, 1.0));
+          cover = max(cover, ring * 0.9);
+        }
+        if (uDust > 0.001) {
+          // dark cells that settle in at random (fixed per cell: no flicker), a few catching the
+          // look's light like sparks; never a bright frame
+          vec2 cell = floor(vUv * vec2(uAspect, 1.0) * 46.0);
+          float h = hash21(cell);
+          float k = smoothstep(h - 0.12, h, uDust * 1.12);
+          float spark = pow(hash21(cell * 1.7 + floor(uTime)), 6.0);
+          vec3 dustRgb = under + uRing * (0.06 + 0.5 * spark);
+          coverRgb = mix(coverRgb, dustRgb, k);
+          cover = max(cover, k);
+        }
+        float aOut = cover + a * (1.0 - cover);
+        vec3 rgbOut = aOut > 0.0001 ? (coverRgb * cover + rgb * a * (1.0 - cover)) / aOut : vec3(0.0);
+        gl_FragColor = vec4(rgbOut, aOut);
       }
     `,
   });

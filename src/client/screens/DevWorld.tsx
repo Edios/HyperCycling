@@ -600,7 +600,7 @@ function PreviewPanel(props: {
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {dt('preview.tryTransition')}
-                {(['dark', 'rise'] as const).map((k) => (
+                {(['dark', 'rise', 'portal', 'break'] as const).map((k) => (
                   <button
                     key={k}
                     type="button"

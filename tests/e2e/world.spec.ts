@@ -103,7 +103,7 @@ test('dev World Scene Kit: moments and transitions can be tried, and switched of
   await expect(page.getByTestId('dev-kit-toggle')).toBeChecked();
   for (const m of ['ignite', 'lift', 'glow', 'calm'])
     await page.getByTestId(`dev-try-${m}`).click();
-  await page.getByTestId('dev-try-dark').click();
+  for (const k of ['portal', 'break', 'dark']) await page.getByTestId(`dev-try-${k}`).click();
   await expect(page).toHaveURL(/t=\d+/);
   await page.getByTestId('dev-kit-toggle').uncheck();
   await expect(page).toHaveURL(/kit=0/);
