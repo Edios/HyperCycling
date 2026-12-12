@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SECTION_KINDS, type SectionKind } from './choreography';
 import type { CameraRig } from './camera-rig';
+import type { RoadVariant } from './living-road';
 import type { MusicClock } from './music-clock';
 
 /**
@@ -109,6 +110,8 @@ export interface FxChapter {
   transition?: Transition;
   /** Camera rig of the chapter (SK3). */
   camera?: CameraRig;
+  /** Look of the living road in the chapter (SK0). */
+  road?: RoadVariant;
 }
 
 export interface FxInput {

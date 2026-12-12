@@ -3,6 +3,7 @@ import { LANGS, type Lang } from './lang';
 import { BPM_MAX, BPM_MIN } from './bpm-match';
 import { cueSheetSchema, slotAnchorSchema, type CueSheet, type SlotAnchor } from './choreography';
 import { cameraRigSchema, type CameraRig } from './camera-rig';
+import { roadVariantSchema, type RoadVariant } from './living-road';
 import { themeMomentSchema, TRANSITIONS, type ThemeMoment, type Transition } from './scene-kit';
 import {
   MAX_ALTERNATES,
@@ -37,6 +38,8 @@ export interface ThemeChapter {
   transition?: Transition;
   /** Scene Kit: how the camera sits and moves in this chapter (default: as before). */
   camera?: CameraRig;
+  /** Scene Kit: the look of the living road in this chapter (default `classic`). */
+  road?: RoadVariant;
 }
 
 export interface WorldTheme {
@@ -248,6 +251,7 @@ export const experienceSchema: z.ZodType<Experience> = z
             // an unknown transition (newer file, older app) is the default wash
             transition: z.enum(TRANSITIONS).optional().catch(undefined),
             camera: cameraRigSchema,
+            road: roadVariantSchema,
           }),
         )
         .max(32)
@@ -291,6 +295,7 @@ export interface ResolvedChapter {
   moments?: ThemeMoment[];
   transition?: Transition;
   camera?: CameraRig;
+  road?: RoadVariant;
 }
 
 /**
@@ -310,6 +315,7 @@ export function resolveChapters(e: Experience, w: Workout): ResolvedChapter[] {
       ...(c.moments ? { moments: c.moments } : {}),
       ...(c.transition ? { transition: c.transition } : {}),
       ...(c.camera ? { camera: c.camera } : {}),
+      ...(c.road ? { road: c.road } : {}),
     });
   }
   const first = out[0];

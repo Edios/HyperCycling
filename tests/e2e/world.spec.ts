@@ -130,6 +130,8 @@ test('dev World living road: its layers and a part switch from the panel and the
   await expect(page.getByTestId('dev-road-toggle')).toBeChecked();
   await page.getByTestId('dev-road-bars').uncheck();
   await expect(page).toHaveURL(/rb=0/);
+  await page.getByTestId('dev-road-variant').selectOption('aurora');
+  await expect(page).toHaveURL(/rv=aurora/);
   await page.getByTestId('dev-road-part').selectOption('drop');
   await expect(page).toHaveURL(/part=drop/);
   await page.getByTestId('dev-road-toggle').uncheck();

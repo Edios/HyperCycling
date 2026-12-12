@@ -10,7 +10,7 @@ import {
   type CueSheet,
   type SectionKind,
 } from '../../domain/choreography';
-import type { RoadLayers } from '../../domain/living-road';
+import { ROAD_VARIANTS, type RoadLayers, type RoadVariant } from '../../domain/living-road';
 import { CAMERA_RIGS, type CameraRig } from '../../domain/camera-rig';
 import {
   MOMENT_EFFECTS,
@@ -137,6 +137,10 @@ export function DevWorld() {
         : undefined;
   // SK0 living road layers (each off with its own =0), and a part to play without a song
   const partParam = params.get('part');
+  const rvRaw = params.get('rv');
+  const variant = (ROAD_VARIANTS as readonly string[]).includes(rvRaw ?? '')
+    ? (rvRaw as RoadVariant)
+    : undefined;
   const road = useMemo((): RoadLayers | undefined => {
     if (!kit || params.get('road') === '0') return undefined;
     const part = (SECTION_KINDS as readonly string[]).includes(partParam ?? '')
@@ -147,8 +151,9 @@ export function DevWorld() {
       colour: params.get('rc') !== '0',
       bars: params.get('rb') !== '0',
       ...(part ? { part } : {}),
+      ...(variant ? { variant } : {}),
     };
-  }, [kit, params, partParam]);
+  }, [kit, params, partParam, variant]);
   const [tried, setTries] = useState<Tries>({ exp: '', moments: [], transitions: {} });
   // what was tried belongs to one Experience (chapter indexes); another one starts clean
   const expId = experience?.id ?? '';
@@ -257,6 +262,7 @@ export function DevWorld() {
           colour: params.get('rc') !== '0',
           bars: params.get('rb') !== '0',
           part: partParam ?? '',
+          variant: variant ?? '',
         }}
         onRoad={(patch) => setParam(patch)}
       >
@@ -463,7 +469,14 @@ function PreviewPanel(props: {
   onTryMoment(effect: MomentEffect): void;
   onTryTransition(kind: Exclude<Transition, 'wash'>): void;
   road: RoadLayers | undefined;
-  roadParams: { on: boolean; width: boolean; colour: boolean; bars: boolean; part: string };
+  roadParams: {
+    on: boolean;
+    width: boolean;
+    colour: boolean;
+    bars: boolean;
+    part: string;
+    variant: string;
+  };
   onRoad(patch: Record<string, string | null>): void;
   children?: ReactNode;
 }) {
@@ -573,6 +586,21 @@ function PreviewPanel(props: {
                       {label}
                     </label>
                   ))}
+                  <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    {dt('preview.roadVariant')}
+                    <select
+                      data-testid="dev-road-variant"
+                      value={props.roadParams.variant}
+                      onChange={(e) => props.onRoad({ rv: e.target.value || null })}
+                    >
+                      <option value="">{dt('preview.roadVariantAuto')}</option>
+                      {ROAD_VARIANTS.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                     {dt('preview.roadPart')}
                     <select
