@@ -262,20 +262,25 @@
 }
 
 /*
- * Pasek na dole (H1, experimental): the whole HUD in one band at the bottom - effort, cadence and
- * heart rate, time, a narrower block axis, the next section - with the coach on top and the group
- * in the top right as in Kolumna. The rest of the screen stays free for the scene or the video.
+ * Pasek na dole (H1 v2, experimental): the whole HUD in one band at the bottom, read in three
+ * steps (owner: "wszystko w jednej wielkości" was the v1 problem):
+ *   1 the biggest: the effort ring and the block time;
+ *   2 medium: cadence (ring or RPM) and heart rate, stacked;
+ *   3 small: the next section; the block axis is one thin line across the full width below.
+ * The four groups are equal-height tiles on one baseline with a wider gap between them; the
+ * controls get a row of their own above the band (free screen, so it costs nothing), the coach
+ * is on top and the group in the top right as in Kolumna. The rest of the screen stays free.
  */
 .L-bottom {
-  grid-template-columns:
-    minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.8fr)
-    minmax(0, 1.35fr);
-  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, max-content);
+  column-gap: calc(var(--hu) * 1.8);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   grid-template-areas:
-    'cs cs cs cs rd'
-    '. . . . rd'
-    '. ct ct ct rd'
-    'bp bm bt ax bn';
+    'cs cs cs rd'
+    '. . . rd'
+    'ct ct ct ct'
+    'bp bt bm bn'
+    'ax ax ax ax';
 }
 
 .L-bottom .coach {
@@ -291,45 +296,57 @@
   flex: 0 1 auto;
 }
 
-.L-bottom .bp,
-.L-bottom .bm,
-.L-bottom .bt,
-.L-bottom .bn {
-  justify-content: flex-end;
-}
-
 .L-bottom .bp {
   grid-area: bp;
-}
-
-.L-bottom .bm {
-  grid-area: bm;
 }
 
 .L-bottom .bt {
   grid-area: bt;
 }
 
+.L-bottom .bm {
+  grid-area: bm;
+}
+
 .L-bottom .bn {
   grid-area: bn;
 }
 
+/* Every group fills the band's height, so the tiles share a top and a bottom edge. */
+.L-bottom .bp,
+.L-bottom .bt,
+.L-bottom .bm,
+.L-bottom .bn {
+  justify-content: stretch;
+}
+
+.L-bottom :is(.bp, .bt, .bm, .bn) > .pn {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* The thin axis: the whole width, a low track and a small caption. */
 .L-bottom .ax {
-  align-self: end;
-  --axk: 0.85;
+  grid-area: ax;
+  --axk: 0.72;
+  --tl: calc(var(--hu) * 3.4);
 }
 
-.L-bottom .col > .pn {
-  flex: 0 0 auto;
-}
-
+/* 1 - the biggest: the effort ring and the block time. */
 .L-bottom .zPower {
-  --rs: 13;
+  --rs: 16;
 }
 
+.L-bottom .zTime {
+  --cs: 12;
+}
+
+/* 2 - medium: cadence and heart rate, one over the other, a medium numeral each. */
 .L-bottom .bm .pn {
-  padding-top: calc(var(--hu) * 0.8);
-  padding-bottom: calc(var(--hu) * 0.8);
+  padding-top: calc(var(--hu) * 0.7);
+  padding-bottom: calc(var(--hu) * 0.7);
 }
 
 .L-bottom .bm .vrow {
@@ -340,23 +357,24 @@
 
 .L-bottom .bm .vrow .vv {
   margin-left: 0;
-  font-size: calc(var(--hu) * 3.6 * var(--k));
+  font-size: calc(var(--hu) * 4.2 * var(--k));
 }
 
 .L-bottom .zRing {
-  --crs: 6;
+  --crs: 7;
 }
 
-.L-bottom .zTime {
-  --cs: 6;
-}
-
+/* 3 - small: the next section, one quiet tile. */
 .L-bottom .nx .nr {
-  --nrs: calc(var(--hu) * 4.6 * var(--k));
+  --nrs: calc(var(--hu) * 4.2 * var(--k));
 }
 
 .L-bottom .nd > span {
   font-size: max(14px, calc(var(--hu) * 1.8 * var(--k)));
+}
+
+.L-bottom .nd .nPos {
+  font-size: max(14px, calc(var(--hu) * 1.5 * var(--k)));
 }
 
 /*
