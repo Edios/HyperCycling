@@ -1,0 +1,858 @@
+import * as THREE from 'three';
+import {
+  chevronsFor,
+  DESERT,
+  desertAt,
+  type DesertLook,
+  type DesertLookId,
+  type DesertRoad,
+} from '../../../domain/desert-world';
+import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
+import { prefersReducedMotion } from './motion';
+import { renderPixelRatio, watchDevicePixelRatio, wantsAntialias } from './pixel-ratio';
+import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
+
+/**
+ * "Desert": the world of the Desert Experience, one day from dawn to night (look per chapter, data
+ * in domain/desert-world). Stylised 3D with flat colours, a little canvas-painted texture and real
+ * light; every shape and texture is made here (no asset files). Dunes: rolling dunes, pyramids
+ * that grow and pass close by, a packed sand track with chevrons (more for a harder effort).
+ * Canyon: layered red rock walls, a rock arch, stone slabs with a glowing seam. No shadow maps
+ * (cost on phones); rocks are a few noise shapes, instanced with their own size, turn and tint.
+ */
+
+const CAM_HEIGHT = 3.6;
+const CAM_BACK = 9;
+const VIEW = 220;
+const HORIZON = 0.46;
+/** Road bend: amplitude and length of its swing, world units. */
+const BEND = 3.5;
+const BEND_LEN = 38;
+const ROAD_WIDTH = 8.4;
+const ROAD_SEGMENTS = 130;
+/** World length of one road texture tile. */
+const ROAD_TILE = 9;
+const ROCK_VARIANTS = 6;
+const PEBBLE_VARIANTS = 3;
+const ROCK_CAPACITY = 80;
+const PEBBLE_CAPACITY = 90;
+const PYRAMIDS = 10;
+const CHEVRON_EVERY = 14;
+const CHEVRON_CAPACITY = 240;
+const ARCH_EVERY = 190;
+const PYRAMID_EVERY = 62;
+
+export interface DesertOptions {
+  reducedMotion?: boolean;
+}
+
+type Disposable = { dispose(): void };
+
+interface Built {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  cam: THREE.PerspectiveCamera;
+  fog: THREE.Fog;
+  hemi: THREE.HemisphereLight;
+  sunLight: THREE.DirectionalLight;
+  sunDisc: THREE.Mesh;
+  halo: THREE.Sprite;
+  stars: THREE.Points;
+  ground: THREE.Mesh;
+  groundMat: THREE.MeshLambertMaterial;
+  ripple: THREE.Texture;
+  road: THREE.Mesh;
+  roadMat: THREE.MeshLambertMaterial;
+  roadTex: Record<DesertRoad, THREE.Texture>;
+  seam: THREE.Mesh;
+  seamMat: THREE.MeshBasicMaterial;
+  rocks: THREE.InstancedMesh[];
+  pebbles: THREE.InstancedMesh[];
+  pyramids: THREE.InstancedMesh;
+  chevrons: THREE.InstancedMesh;
+  arch: THREE.Mesh;
+  veilScene: THREE.Scene;
+  veilCam: THREE.OrthographicCamera;
+  veilMat: THREE.MeshBasicMaterial;
+  backdrops: Map<DesertLookId, THREE.Texture>;
+  disposables: Disposable[];
+  unwatchDpr(): void;
+}
+
+function canvasTexture(
+  w: number,
+  h: number,
+  draw: (g: CanvasRenderingContext2D) => void,
+): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (g) draw(g);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A repeatable random number sequence 0..1. */
+function sequence(seed: number): () => number {
+  let i = seed;
+  return () => hash01(i++);
+}
+
+function backdrop(look: DesertLook): THREE.Texture {
+  return canvasTexture(2, 512, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, look.skyTop);
+    gr.addColorStop(HORIZON * 0.65, look.skyMid);
+    gr.addColorStop(HORIZON, look.horizon);
+    gr.addColorStop(1, look.horizon);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 2, 512);
+  });
+}
+
+/** Wind ripples of the sand: nearly white, tinted by the material colour. */
+function rippleTexture(): THREE.Texture {
+  const t = canvasTexture(256, 256, (g) => {
+    g.fillStyle = '#f2f2f2';
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(110,75,40,.2)';
+    g.lineWidth = 3;
+    for (let y = 8; y < 256; y += 16) {
+      g.beginPath();
+      for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin((x / 256) * Math.PI * 4 + y) * 4);
+      g.stroke();
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Road surfaces, one tile each: a soft sand track, the packed dune track, irregular slabs. */
+function roadTexture(kind: DesertRoad): THREE.Texture {
+  const rnd = sequence(kind.length * 97);
+  const t = canvasTexture(256, 512, (g) => {
+    const speck = (n: number, a: string, b: string): void => {
+      for (let i = 0; i < n; i++) {
+        g.fillStyle = rnd() > 0.5 ? a : b;
+        g.fillRect(rnd() * 256, rnd() * 512, 1 + rnd() * 2, 1 + rnd() * 2);
+      }
+    };
+    g.clearRect(0, 0, 256, 512);
+    if (kind === 'slabs') {
+      g.fillStyle = '#6e3a2c';
+      g.fillRect(14, 0, 228, 512);
+      const stones = ['#c98a63', '#b8775a', '#d59c72', '#a96a50'];
+      for (let y = 0; y < 512; y += 64) {
+        for (let x = 20; x < 236;) {
+          const w = 40 + rnd() * 45;
+          const j = (): number => rnd() * 8 - 4;
+          const right = Math.min(238, x + w);
+          g.fillStyle = stones[Math.floor(rnd() * stones.length)] ?? stones[0]!;
+          g.beginPath();
+          g.moveTo(x + j(), y + 4 + j());
+          g.lineTo(right + j(), y + 4 + j());
+          g.lineTo(right + j(), y + 60 + j());
+          g.lineTo(x + j(), y + 60 + j());
+          g.fill();
+          x += w + 5;
+        }
+      }
+      return;
+    }
+    const sand = kind === 'sand' ? '#bd8248' : 'rgba(150,100,60,.55)';
+    const gr = g.createLinearGradient(0, 0, 256, 0);
+    gr.addColorStop(0, 'rgba(176,112,58,0)');
+    gr.addColorStop(0.14, sand);
+    gr.addColorStop(0.86, sand);
+    gr.addColorStop(1, 'rgba(176,112,58,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 256, 512);
+    speck(1800, 'rgba(255,225,170,.2)', 'rgba(80,40,15,.18)');
+    g.strokeStyle = kind === 'sand' ? 'rgba(105,55,22,.45)' : 'rgba(90,55,30,.3)';
+    g.lineWidth = kind === 'sand' ? 17 : 11;
+    for (const cx of [70, 186]) {
+      g.beginPath();
+      for (let y = 0; y <= 512; y += 16) g.lineTo(cx + Math.sin((y / 512) * Math.PI * 4) * 5, y);
+      g.stroke();
+    }
+  });
+  t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** The glowing seam of the canyon slabs: a zigzag on a clear ground. */
+function seamTexture(): THREE.Texture {
+  const rnd = sequence(911);
+  const t = canvasTexture(256, 512, (g) => {
+    g.strokeStyle = '#ffd85a';
+    g.lineWidth = 8;
+    g.beginPath();
+    for (let y = 0; y <= 512; y += 32) g.lineTo(128 + (y % 512 === 0 ? 0 : rnd() * 22 - 11), y);
+    g.stroke();
+  });
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Stone grain and strata, shared by all rocks (their colour comes per instance). */
+function grainTexture(): THREE.Texture {
+  const rnd = sequence(4242);
+  const t = canvasTexture(256, 256, (g) => {
+    g.fillStyle = '#e8e8e8';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3500; i++) {
+      const v = Math.floor(rnd() * 255);
+      g.fillStyle = `rgba(${v},${v},${v},.22)`;
+      g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 3, 1 + rnd() * 2);
+    }
+    for (let y = 4; y < 256; y += 6 + rnd() * 10) {
+      g.strokeStyle = `rgba(60,30,20,${0.18 + rnd() * 0.3})`;
+      g.lineWidth = 1 + rnd() * 2;
+      g.beginPath();
+      for (let x = 0; x <= 256; x += 16) g.lineTo(x, y + rnd() * 4 - 2);
+      g.stroke();
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2);
+  return t;
+}
+
+/** One rock shape: an icosphere pushed about by waves, with strata ledges; never a cube or ball. */
+function rockGeometry(seed: number, detail: number): THREE.BufferGeometry {
+  const rnd = sequence(seed * 131 + 7);
+  const geo = new THREE.IcosahedronGeometry(1, detail);
+  const pos = geo.getAttribute('position');
+  const f = [1 + rnd() * 2, 1 + rnd() * 2, 1 + rnd() * 2, rnd() * 6];
+  const v = new THREE.Vector3();
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n =
+      1 +
+      0.32 *
+        (Math.sin(v.x * f[0]! * 2 + f[3]!) * Math.sin(v.y * f[1]! * 3) * Math.cos(v.z * f[2]! * 2) +
+          0.14 * Math.sin(v.x * 6 + v.y * 7 + f[3]!) * Math.sin(v.z * 6) +
+          0.1 * Math.sin(v.y * 16 + v.x * 2));
+    const layer = v.y * 5 + Math.sin(v.x * 2 + f[3]!) * 0.3;
+    const ledge = 1 + 0.12 * Math.pow(layer - Math.floor(layer), 3) - 0.04;
+    pos.setXYZ(i, v.x * n * ledge, v.y * n, v.z * n * ledge);
+    // strata: lighter and darker bands
+    const band = [0.72, 1, 0.55, 0.9][
+      Math.abs(Math.floor(v.y * 4.5 + Math.sin(v.x * 3) * 0.4 + 10)) % 4
+    ]!;
+    colors.set([band, band, band], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createDesert(opts: DesertOptions = {}): WorldRenderer {
+  let s: Built | undefined;
+  let width = 1;
+  let height = 1;
+  let viewOffsetX = 0;
+  let reduced = false;
+  let speed = 0;
+  let dist = 0;
+  let climb = 0;
+  let shownLook: DesertLookId | undefined;
+  let look: DesertLook = DESERT.dawn;
+  const tmp = new THREE.Object3D();
+  const tint = new THREE.Color();
+  const sandColor = new THREE.Color();
+  const rockTones = [0x9a5c36, 0xb4764a, 0x7e4628, 0xc48a58].map((c) => new THREE.Color(c));
+  const wallTones = [0xb4502f, 0xd07a48, 0x9c3f2c, 0xe09a62, 0xc4633a].map(
+    (c) => new THREE.Color(c),
+  );
+  const rockCount = new Array<number>(ROCK_VARIANTS).fill(0);
+  const pebbleCount = new Array<number>(PEBBLE_VARIANTS).fill(0);
+
+  /** Sideways position of the road at world position `w` (along the ride). */
+  const bendAt = (w: number): number =>
+    Math.sin(w / BEND_LEN) * BEND - Math.sin(dist / BEND_LEN) * BEND;
+  /** Height of the road `d` ahead: a little roll in the dunes and the climb of the block. */
+  const roadY = (d: number): number =>
+    Math.sin((dist + d) / 17) * 0.5 * look.dunes -
+    Math.sin(dist / 17) * 0.5 * look.dunes +
+    climb * Math.max(0, d) * 0.5;
+  /** Ground height `x` off the road, `d` ahead: flat by the road, dunes further out. */
+  const groundY = (x: number, d: number): number => {
+    const w = dist + d;
+    const off = Math.abs(x - bendAt(w));
+    const k = Math.min(1, Math.max(0, (off - 6) / 18));
+    const ridge =
+      Math.pow(1 - Math.abs(Math.sin(x / 19 + Math.sin(w / 27) * 1.6)), 2) * 6 +
+      Math.sin(w / 13 + x / 31) * 1.5;
+    return roadY(d) - 0.06 + k * ridge * look.dunes;
+  };
+
+  function build(renderer: THREE.WebGLRenderer, high: boolean, created: Disposable[]): Built {
+    renderer.setPixelRatio(renderPixelRatio(width, height, high));
+    renderer.setSize(width, height, false);
+    renderer.autoClear = false;
+    const keep = <T extends Disposable>(d: T): T => {
+      created.push(d);
+      return d;
+    };
+    const scene = new THREE.Scene();
+    const fog = new THREE.Fog(0x000000, 50, 200);
+    scene.fog = fog;
+    const cam = new THREE.PerspectiveCamera(BASE_VFOV_DEG, width / height, 0.1, 1000);
+    cam.position.set(0, CAM_HEIGHT, CAM_BACK);
+    const hemi = new THREE.HemisphereLight(0xffe8d0, 0x7a4630, 1.3);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    sunLight.position.set(-28, 30, -6);
+    scene.add(hemi, sunLight);
+
+    const sunDisc = new THREE.Mesh(
+      keep(new THREE.SphereGeometry(9, 24, 12)),
+      keep(new THREE.MeshBasicMaterial({ fog: false })),
+    );
+    const haloTex = keep(
+      canvasTexture(128, 128, (g) => {
+        const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+        gr.addColorStop(0, 'rgba(255,230,180,.8)');
+        gr.addColorStop(0.3, 'rgba(255,190,120,.3)');
+        gr.addColorStop(1, 'rgba(255,170,100,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 128, 128);
+      }),
+    );
+    const halo = new THREE.Sprite(
+      keep(
+        new THREE.SpriteMaterial({
+          map: haloTex,
+          fog: false,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      ),
+    );
+    halo.scale.set(120, 120, 1);
+    scene.add(sunDisc, halo);
+
+    const starPos = new Float32Array(500 * 3);
+    const rnd = sequence(77);
+    for (let i = 0; i < 500; i++) {
+      starPos.set([(rnd() - 0.5) * 900, 20 + rnd() * 260, -420], i * 3);
+    }
+    const starGeo = keep(new THREE.BufferGeometry());
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      keep(
+        new THREE.PointsMaterial({
+          color: 0xdfe6ff,
+          size: 1.6,
+          sizeAttenuation: false,
+          fog: false,
+        }),
+      ),
+    );
+    scene.add(stars);
+
+    const ripple = keep(rippleTexture());
+    ripple.repeat.set(24, 30);
+    const groundGeo = keep(
+      new THREE.PlaneGeometry(300, VIEW + 30, high ? 90 : 56, high ? 110 : 70),
+    );
+    groundGeo.rotateX(-Math.PI / 2);
+    groundGeo.translate(0, 0, -(VIEW + 30) / 2 + 20);
+    const groundMat = keep(new THREE.MeshLambertMaterial({ map: ripple }));
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.frustumCulled = false;
+    scene.add(ground);
+
+    const roadGeo = keep(new THREE.PlaneGeometry(ROAD_WIDTH, VIEW + 16, 1, ROAD_SEGMENTS));
+    roadGeo.rotateX(-Math.PI / 2);
+    roadGeo.translate(0, 0, -(VIEW + 16) / 2 + 14);
+    const roadTex = {
+      track: keep(roadTexture('track')),
+      sand: keep(roadTexture('sand')),
+      slabs: keep(roadTexture('slabs')),
+    };
+    for (const t of Object.values(roadTex)) t.repeat.set(1, (VIEW + 16) / ROAD_TILE);
+    const roadMat = keep(
+      new THREE.MeshLambertMaterial({
+        map: roadTex.track,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -4,
+      }),
+    );
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.frustumCulled = false;
+    road.renderOrder = 1;
+    const seamTex = keep(seamTexture());
+    seamTex.repeat.set(1, (VIEW + 16) / ROAD_TILE);
+    const seamMat = keep(
+      new THREE.MeshBasicMaterial({
+        map: seamTex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -8,
+      }),
+    );
+    const seam = new THREE.Mesh(roadGeo, seamMat);
+    seam.frustumCulled = false;
+    seam.renderOrder = 2;
+    scene.add(road, seam);
+
+    const grain = keep(grainTexture());
+    const stone = keep(new THREE.MeshLambertMaterial({ map: grain, vertexColors: true }));
+    const instanced = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
+      const m = keep(new THREE.InstancedMesh(geo, mat, n));
+      m.setColorAt(0, new THREE.Color(0xffffff));
+      m.count = 0;
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
+    };
+    const rocks = Array.from({ length: ROCK_VARIANTS }, (_, i) =>
+      instanced(keep(rockGeometry(i, high ? 7 : 4)), stone, ROCK_CAPACITY),
+    );
+    const pebbles = Array.from({ length: PEBBLE_VARIANTS }, (_, i) =>
+      instanced(keep(rockGeometry(i + 20, 1)), stone, PEBBLE_CAPACITY),
+    );
+    const courses = keep(
+      canvasTexture(256, 256, (g) => {
+        g.fillStyle = '#e6b877';
+        g.fillRect(0, 0, 256, 256);
+        g.fillStyle = 'rgba(110,65,30,.4)';
+        for (let y = 0; y < 256; y += 12) {
+          g.fillRect(0, y, 256, 2);
+          for (let x = (y % 24) * 2; x < 256; x += 44) g.fillRect(x, y, 2, 12);
+        }
+      }),
+    );
+    courses.wrapS = courses.wrapT = THREE.RepeatWrapping;
+    courses.repeat.set(4, 2);
+    const cone = keep(new THREE.ConeGeometry(0.82, 1, 4, 1));
+    cone.translate(0, 0.5, 0);
+    const pyramids = instanced(
+      cone,
+      keep(new THREE.MeshLambertMaterial({ map: courses, flatShading: true })),
+      PYRAMIDS,
+    );
+
+    const arm = keep(new THREE.PlaneGeometry(1, 1));
+    arm.rotateX(-Math.PI / 2);
+    const chevrons = instanced(
+      arm,
+      keep(
+        new THREE.MeshBasicMaterial({
+          color: 0xfff0c4,
+          polygonOffset: true,
+          polygonOffsetFactor: -6,
+          polygonOffsetUnits: -12,
+        }),
+      ),
+      CHEVRON_CAPACITY,
+    );
+    chevrons.renderOrder = 3;
+
+    const archGeo = keep(
+      new THREE.TorusGeometry(9.5, 1.6, high ? 16 : 10, high ? 72 : 40, Math.PI),
+    );
+    const a = archGeo.getAttribute('position');
+    for (let i = 0; i < a.count; i++) {
+      a.setXYZ(
+        i,
+        a.getX(i) + Math.sin(a.getY(i) * 1.7) * 0.55,
+        a.getY(i) + Math.sin(a.getX(i) * 1.3) * 0.45,
+        a.getZ(i) * (1.3 + 0.4 * Math.sin(a.getX(i) * 0.9 + a.getY(i))),
+      );
+    }
+    archGeo.computeVertexNormals();
+    const arch = new THREE.Mesh(
+      archGeo,
+      keep(new THREE.MeshLambertMaterial({ color: 0xb4552f, map: grain })),
+    );
+    scene.add(arch);
+
+    const veilScene = new THREE.Scene();
+    const veilMat = keep(
+      new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }),
+    );
+    const veilQuad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), veilMat);
+    veilScene.add(veilQuad);
+    const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+
+    return {
+      renderer,
+      scene,
+      cam,
+      fog,
+      hemi,
+      sunLight,
+      sunDisc,
+      halo,
+      stars,
+      ground,
+      groundMat,
+      ripple,
+      road,
+      roadMat,
+      roadTex,
+      seam,
+      seamMat,
+      rocks,
+      pebbles,
+      pyramids,
+      chevrons,
+      arch,
+      veilScene,
+      veilCam,
+      veilMat,
+      backdrops: new Map(),
+      disposables: created,
+      unwatchDpr: () => {},
+    };
+  }
+
+  function applyProjection(): void {
+    if (!s) return;
+    const { cam } = s;
+    cam.aspect = width / height;
+    cam.fov = baseVerticalFov(width / height) * (62 / BASE_VFOV_DEG);
+    // the camera looks level, so the horizon is the frustum centre; shift the view to place it
+    cam.setViewOffset(width, height, width * viewOffsetX, height * (0.5 - HORIZON), width, height);
+  }
+
+  function applyLook(id: DesertLookId): void {
+    if (!s) return;
+    shownLook = id;
+    look = DESERT[id];
+    let bg = s.backdrops.get(id);
+    if (!bg) {
+      bg = backdrop(look);
+      s.backdrops.set(id, bg);
+      s.disposables.push(bg);
+    }
+    s.scene.background = bg;
+    s.fog.color.set(look.horizon);
+    s.fog.near = look.fogNear;
+    s.fog.far = look.fogFar;
+    s.hemi.intensity = 1.3 * look.light;
+    s.sunLight.intensity = 1.8 * look.light;
+    s.sunLight.color.set(look.sun);
+    (s.sunDisc.material as THREE.MeshBasicMaterial).color.set(look.sun);
+    s.halo.material.color.set(look.sun);
+    s.sunDisc.position.set(id === 'canyon' ? 20 : -110, CAM_HEIGHT + look.sunHeight * 220, -380);
+    s.halo.position.copy(s.sunDisc.position);
+    s.stars.visible = id === 'night';
+    sandColor.set(look.sand);
+    s.groundMat.color.copy(sandColor);
+    s.roadMat.map = s.roadTex[look.road];
+    s.seam.visible = look.road === 'slabs';
+    s.veilMat.color.set(look.horizon);
+  }
+
+  /** Puts a rock into its variant's instances (drops it when that variant is full). */
+  function place(
+    meshes: THREE.InstancedMesh[],
+    counts: number[],
+    variant: number,
+    x: number,
+    y: number,
+    d: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    turn: number,
+    tone: THREE.Color,
+  ): void {
+    const mesh = meshes[variant]!;
+    const n = counts[variant]!;
+    if (n >= mesh.instanceMatrix.count) return;
+    tmp.position.set(x, y, -d);
+    tmp.rotation.set(0, turn, 0);
+    tmp.scale.set(sx, sy, sz);
+    tmp.updateMatrix();
+    mesh.setMatrixAt(n, tmp.matrix);
+    mesh.setColorAt(n, tone);
+    counts[variant] = n + 1;
+  }
+
+  /** Loose stones of one kind along both sides, one every `spacing` units. */
+  function scatter(
+    spacing: number,
+    near: number,
+    far: number,
+    min: number,
+    max: number,
+    big: boolean,
+    seed: number,
+  ): void {
+    if (!s) return;
+    const first = Math.floor((dist - 12) / spacing);
+    const last = Math.floor((dist + (max < 0.4 ? 70 : VIEW)) / spacing);
+    for (let k = first; k <= last; k++) {
+      const r = (i: number): number => hash01(k * 17 + seed + i);
+      const w = (k + r(0)) * spacing;
+      const d = w - dist;
+      const side = r(1) > 0.5 ? 1 : -1;
+      const x = bendAt(w) + side * (near + r(2) * (far - near));
+      const size = min + Math.pow(r(3), 2) * (max - min);
+      const meshes = big ? s.rocks : s.pebbles;
+      const counts = big ? rockCount : pebbleCount;
+      place(
+        meshes,
+        counts,
+        Math.floor(r(4) * meshes.length),
+        x,
+        groundY(x, d) + size * 0.2,
+        d,
+        size * (0.8 + r(5) * 0.7),
+        size * (0.45 + r(6) * 0.55),
+        size * (0.8 + r(7) * 0.5),
+        r(8) * 6.28,
+        rockTones[Math.floor(r(9) * rockTones.length)]!,
+      );
+    }
+  }
+
+  /** The canyon walls: tall layered rock on both sides, now and then a spire. */
+  function walls(): void {
+    if (!s) return;
+    const spacing = 8.5;
+    const first = Math.floor((dist - 16) / spacing);
+    const last = Math.floor((dist + VIEW) / spacing);
+    for (let k = first; k <= last; k++) {
+      for (let side = -1; side <= 1; side += 2) {
+        const r = (i: number): number => hash01(k * 31 + side * 7 + 5 + i);
+        const w = (k + r(0) * 0.6) * spacing;
+        const d = w - dist;
+        const spire = r(1) < 0.22;
+        const h = 5 + r(2) * 9;
+        const thick = 3.5 + r(3) * 3;
+        const sx = spire ? thick * 0.4 : thick;
+        const sy = spire ? h * 1.2 : h;
+        const x = bendAt(w) + side * (10.5 + r(4) * 3 + thick * 0.6);
+        place(
+          s.rocks,
+          rockCount,
+          Math.floor(r(5) * ROCK_VARIANTS),
+          x,
+          roadY(d) + h * 0.35,
+          d,
+          sx,
+          sy,
+          3.5 + r(6) * 3.5,
+          r(7) * 6.28,
+          wallTones[Math.floor(r(8) * wallTones.length)]!,
+        );
+      }
+    }
+  }
+
+  function placePyramids(): void {
+    if (!s) return;
+    let n = 0;
+    const first = Math.floor((dist - 40) / PYRAMID_EVERY);
+    for (let k = first; k <= first + 8 && n < PYRAMIDS; k++) {
+      const r = (i: number): number => hash01(k * 53 + i);
+      const w = k * PYRAMID_EVERY + r(0) * 24;
+      const d = w - dist;
+      if (d > VIEW + 60) continue;
+      const side = k % 2 === 0 ? 1 : -1;
+      // every third one stands close: the rider passes right under it
+      const off = k % 3 === 0 ? 19 : 30 + r(1) * 18;
+      const h = 15 + r(2) * 16;
+      const x = bendAt(w) + side * off;
+      tmp.position.set(x, roadY(d) - 1.5, -d);
+      tmp.rotation.set(0, Math.PI / 4 + 0.18, 0);
+      tmp.scale.set(h, h, h);
+      tmp.updateMatrix();
+      s.pyramids.setMatrixAt(n, tmp.matrix);
+      tint.setRGB(1, 1, 1).multiplyScalar(0.85 + r(3) * 0.15);
+      s.pyramids.setColorAt(n, tint);
+      n++;
+    }
+    s.pyramids.count = n;
+  }
+
+  function placeChevrons(effort: number): void {
+    if (!s) return;
+    const perGroup = chevronsFor(effort);
+    let n = 0;
+    const first = Math.floor((dist - 6) / CHEVRON_EVERY);
+    const last = Math.floor((dist + 90) / CHEVRON_EVERY);
+    for (let k = first; k <= last; k++) {
+      for (let c = 0; c < perGroup; c++) {
+        const w = k * CHEVRON_EVERY + c * 1.5;
+        const d = w - dist;
+        if (d < -6 || n + 2 > CHEVRON_CAPACITY) continue;
+        for (let side = -1; side <= 1; side += 2) {
+          // the two arms of a V that points ahead
+          tmp.position.set(bendAt(w) + side * 0.6, roadY(d) + 0.1, -d + 0.35);
+          tmp.rotation.set(0, -side * 0.62, 0);
+          tmp.scale.set(1.5, 1, 0.26);
+          tmp.updateMatrix();
+          s.chevrons.setMatrixAt(n++, tmp.matrix);
+        }
+      }
+    }
+    s.chevrons.count = n;
+  }
+
+  /** Moves the vertices of the ground and the road to where the ride is. */
+  function shapeGround(): void {
+    if (!s) return;
+    const g = s.ground.geometry.getAttribute('position');
+    for (let i = 0; i < g.count; i++) g.setY(i, groundY(g.getX(i), -g.getZ(i)));
+    g.needsUpdate = true;
+    s.ground.geometry.computeVertexNormals();
+    const q = s.road.geometry.getAttribute('position');
+    for (let i = 0; i < q.count; i++) {
+      const d = -q.getZ(i);
+      // two columns: left and right edge of the road
+      q.setX(i, bendAt(dist + d) + (i % 2 === 0 ? -ROAD_WIDTH / 2 : ROAD_WIDTH / 2));
+      q.setY(i, roadY(d) + 0.04);
+    }
+    q.needsUpdate = true;
+    s.road.geometry.computeVertexNormals();
+  }
+
+  function update(frame: WorldFrame): void {
+    if (!s) return;
+    const dt = frame.dtSec;
+    speed += (frame.speedTarget - speed) * Math.min(1, dt * 1.5);
+    if (!reduced) {
+      dist += speed * dt;
+      climb += (frame.slopeTarget * 0.45 - climb) * Math.min(1, dt);
+    }
+    const chapters = frame.theme?.chapters ?? [];
+    const at = desertAt(chapters, frame.workoutSec);
+    if (at.look !== shownLook) applyLook(at.look);
+
+    shapeGround();
+    s.ripple.offset.y = (dist / ((VIEW + 30) / 30)) % 1;
+    const roadOffset = (dist / ROAD_TILE) % 1;
+    for (const t of Object.values(s.roadTex)) t.offset.y = roadOffset;
+    s.seamMat.map!.offset.y = roadOffset;
+    // the seam glows with the effort (slowly: no flicker)
+    s.seamMat.opacity = 0.35 + 0.65 * frame.effortGlow;
+
+    rockCount.fill(0);
+    pebbleCount.fill(0);
+    const scenery = look.scenery;
+    if (scenery !== 'none') {
+      scatter(1.7, 4.8, 9, 0.06, 0.24, false, 1);
+      scatter(8, 5.8, 11, 0.3, 0.8, true, 100);
+    }
+    if (scenery === 'dunes') {
+      scatter(23, 13, 34, 1, 2.6, true, 200);
+      placePyramids();
+      placeChevrons(Math.round(frame.effortGlow * 10));
+    } else {
+      s.pyramids.count = 0;
+      s.chevrons.count = 0;
+    }
+    if (scenery === 'canyon') walls();
+    for (let i = 0; i < s.rocks.length; i++) flush(s.rocks[i]!, rockCount[i]!);
+    for (let i = 0; i < s.pebbles.length; i++) flush(s.pebbles[i]!, pebbleCount[i]!);
+    flush(s.pyramids, s.pyramids.count);
+    flush(s.chevrons, s.chevrons.count);
+
+    // one arch over the road at a time, the next one far ahead
+    s.arch.visible = scenery === 'canyon';
+    if (s.arch.visible) {
+      const w = Math.ceil((dist - 14) / ARCH_EVERY) * ARCH_EVERY;
+      s.arch.position.set(bendAt(w), roadY(w - dist) - 0.4, -(w - dist));
+    }
+    s.cam.position.set(bendAt(dist), roadY(0) + CAM_HEIGHT, CAM_BACK);
+    s.cam.lookAt(bendAt(dist + 16), s.cam.position.y + climb * 8, -16);
+
+    const { renderer } = s;
+    renderer.clear();
+    renderer.render(s.scene, s.cam);
+    if (at.veil > 0.001) {
+      s.veilMat.opacity = at.veil;
+      renderer.render(s.veilScene, s.veilCam);
+    }
+  }
+
+  function flush(mesh: THREE.InstancedMesh, count: number): void {
+    mesh.count = count;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  return {
+    init(canvas: HTMLCanvasElement, quality: WorldQuality) {
+      reduced = opts.reducedMotion ?? prefersReducedMotion();
+      width = Math.max(1, canvas.clientWidth || canvas.width);
+      height = Math.max(1, canvas.clientHeight || canvas.height);
+      const high = quality === 'high';
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: wantsAntialias(renderPixelRatio(width, height, high)),
+      });
+      const created: Disposable[] = [];
+      try {
+        s = build(renderer, high, created);
+        applyProjection();
+        if (high) {
+          s.unwatchDpr = watchDevicePixelRatio(() => {
+            renderer.setPixelRatio(renderPixelRatio(width, height, true));
+            renderer.setSize(width, height, false);
+          });
+        }
+      } catch (err) {
+        s = undefined;
+        for (const d of created) d.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss();
+        throw err;
+      }
+    },
+
+    update,
+
+    resize(w: number, h: number) {
+      width = Math.max(1, Math.round(w));
+      height = Math.max(1, Math.round(h));
+      if (!s) return;
+      s.renderer.setSize(width, height, false);
+      applyProjection();
+    },
+
+    setViewOffsetX(fraction: number) {
+      if (fraction === viewOffsetX) return;
+      viewOffsetX = fraction;
+      applyProjection();
+    },
+
+    get speed() {
+      return speed;
+    },
+
+    get distance() {
+      return dist;
+    },
+
+    dispose() {
+      if (!s) return;
+      const cur = s;
+      s = undefined;
+      shownLook = undefined;
+      cur.unwatchDpr();
+      cur.scene.background = null;
+      cur.scene.clear();
+      for (const d of cur.disposables) d.dispose();
+      cur.renderer.dispose();
+      cur.renderer.forceContextLoss();
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import { DESERT_LOOKS } from '../domain/desert-world';
 import { describe, expect, it } from 'vitest';
 import { en } from '../client/i18n/en';
 import { pl } from '../client/i18n/pl';
@@ -795,6 +796,11 @@ describe('built-in experiences', () => {
         expect(e.localized?.pl).toBeDefined();
       });
       it('uses only looks the theme defines', () => {
+        if (e.worldTheme.theme === 'desert') {
+          for (const c of e.worldTheme.chapters ?? [])
+            expect(DESERT_LOOKS, c.look).toContain(c.look);
+          return;
+        }
         const theme = THEMES[e.worldTheme.theme];
         if (!theme) return;
         for (const c of e.worldTheme.chapters ?? []) {

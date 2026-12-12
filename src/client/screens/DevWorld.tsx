@@ -99,12 +99,16 @@ export function DevWorld() {
   const experience = getExperience(params.get('exp') ?? (sheet ? 'neon-grid-30' : ''));
   const workoutId = experience?.workoutRef.id ?? params.get('workout') ?? 'demo-mixed';
   const worldParam = params.get('world');
+  // the address wins; else the Desert theme brings its own world, another Experience or a song
+  // the Scenes world
   const world: WorldId =
     worldParam !== null && worldParam in WORLDS
       ? (worldParam as WorldId)
-      : sheet
-        ? 'scenes'
-        : DEFAULT_WORLD;
+      : experience?.worldTheme.theme === 'desert'
+        ? 'desert'
+        : experience || sheet
+          ? 'scenes'
+          : DEFAULT_WORLD;
   const atParam = params.get('at');
   const demo = useMusicDemo(sheet, atParam === null ? undefined : num(atParam, 0));
   const [unavailable, setUnavailable] = useState(false);
@@ -256,7 +260,7 @@ export function DevWorld() {
       )}
       <PreviewPanel
         experienceId={experience?.id ?? ''}
-        onExperience={(id) => setParam({ exp: id, t: null, world: id ? 'scenes' : null, at: null })}
+        onExperience={(id) => setParam({ exp: id, t: null, world: null, at: null })}
         chapters={engine.chapters}
         startSec={startSec}
         onChapter={(sec) => setParam({ t: String(sec) })}

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { chevronsFor, DESERT, DESERT_LOOKS, desertAt, VEIL_SEC } from './desert-world';
+
+const CHAPTERS = [
+  { startSec: 0, look: 'dawn' },
+  { startSec: 100, look: 'dunes' },
+  { startSec: 300, look: 'canyon' },
+];
+
+describe('desert world', () => {
+  it('follows the chapters; unknown or missing looks are the dawn', () => {
+    expect(desertAt(CHAPTERS, 50).look).toBe('dawn');
+    expect(desertAt(CHAPTERS, 100).look).toBe('dunes');
+    expect(desertAt(CHAPTERS, 1000).look).toBe('canyon');
+    expect(desertAt([], 10)).toEqual({ look: 'dawn', veil: 0 });
+    expect(desertAt([{ startSec: 0, look: 'mars' }], 10).look).toBe('dawn');
+  });
+
+  it('veils only a change of section, smoothly and centred on it', () => {
+    expect(desertAt(CHAPTERS, 0).veil).toBe(0);
+    expect(desertAt(CHAPTERS, 100).veil).toBe(1);
+    expect(desertAt(CHAPTERS, 100 - VEIL_SEC / 2 - 0.1).veil).toBe(0);
+    expect(desertAt(CHAPTERS, 99.4).veil).toBeGreaterThan(0.1);
+    expect(desertAt([CHAPTERS[0]!, { startSec: 100, look: 'dawn' }], 100).veil).toBe(0);
+    for (let t = 98; t < 102; t += 1 / 60) {
+      expect(
+        Math.abs(desertAt(CHAPTERS, t + 1 / 60).veil - desertAt(CHAPTERS, t).veil),
+      ).toBeLessThan(0.05);
+    }
+  });
+
+  it('dunes and canyon are built out with their own road; the rest are neutral', () => {
+    expect([DESERT.dunes.road, DESERT.dunes.scenery]).toEqual(['sand', 'dunes']);
+    expect([DESERT.canyon.road, DESERT.canyon.scenery]).toEqual(['slabs', 'canyon']);
+    for (const id of DESERT_LOOKS) {
+      if (id === 'dunes' || id === 'canyon') continue;
+      expect([DESERT[id].road, DESERT[id].scenery], id).toEqual(['track', 'none']);
+    }
+  });
+
+  it('more chevrons for a harder effort, never more than five', () => {
+    expect([1, 3, 6, 7, 9, 10].map(chevronsFor)).toEqual([1, 2, 3, 4, 5, 5]);
+  });
+});
