@@ -105,6 +105,8 @@ test('dev World Scene Kit: moments and transitions can be tried, and switched of
     await page.getByTestId(`dev-try-${m}`).click();
   for (const k of ['portal', 'break', 'dark']) await page.getByTestId(`dev-try-${k}`).click();
   await expect(page).toHaveURL(/t=\d+/);
+  await page.getByTestId('dev-camera').selectOption('sway');
+  await expect(page).toHaveURL(/cam=sway/);
   await page.getByTestId('dev-kit-toggle').uncheck();
   await expect(page).toHaveURL(/kit=0/);
   // the /dev page switches the ride flag for this device only

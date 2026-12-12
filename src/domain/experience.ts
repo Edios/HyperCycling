@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LANGS, type Lang } from './lang';
 import { BPM_MAX, BPM_MIN } from './bpm-match';
 import { cueSheetSchema, slotAnchorSchema, type CueSheet, type SlotAnchor } from './choreography';
+import { cameraRigSchema, type CameraRig } from './camera-rig';
 import { themeMomentSchema, TRANSITIONS, type ThemeMoment, type Transition } from './scene-kit';
 import {
   MAX_ALTERNATES,
@@ -34,6 +35,8 @@ export interface ThemeChapter {
   moments?: ThemeMoment[];
   /** Scene Kit: how this chapter takes over from the previous one (default the light wash). */
   transition?: Transition;
+  /** Scene Kit: how the camera sits and moves in this chapter (default: as before). */
+  camera?: CameraRig;
 }
 
 export interface WorldTheme {
@@ -244,6 +247,7 @@ export const experienceSchema: z.ZodType<Experience> = z
             moments: z.array(themeMomentSchema).max(8).optional(),
             // an unknown transition (newer file, older app) is the default wash
             transition: z.enum(TRANSITIONS).optional().catch(undefined),
+            camera: cameraRigSchema,
           }),
         )
         .max(32)
@@ -286,6 +290,7 @@ export interface ResolvedChapter {
   look: string;
   moments?: ThemeMoment[];
   transition?: Transition;
+  camera?: CameraRig;
 }
 
 /**
@@ -304,6 +309,7 @@ export function resolveChapters(e: Experience, w: Workout): ResolvedChapter[] {
       look: c.look,
       ...(c.moments ? { moments: c.moments } : {}),
       ...(c.transition ? { transition: c.transition } : {}),
+      ...(c.camera ? { camera: c.camera } : {}),
     });
   }
   const first = out[0];

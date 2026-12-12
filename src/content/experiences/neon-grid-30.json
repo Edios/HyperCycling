@@ -43,12 +43,14 @@
     "chapters": [
       {
         "atPin": 0,
-        "look": "grid-wake"
+        "look": "grid-wake",
+        "camera": "sway"
       },
       {
         "atPin": 1,
         "look": "light-lanes",
-        "transition": "portal"
+        "transition": "portal",
+        "camera": "sway"
       },
       {
         "atPin": 3,
@@ -62,7 +64,8 @@
             "block": "ng9-c",
             "sec": 12
           }
-        ]
+        ],
+        "camera": "tilt"
       },
       {
         "atPin": 5,
@@ -76,7 +79,8 @@
             "sec": 15
           }
         ],
-        "transition": "break"
+        "transition": "break",
+        "camera": "low"
       },
       {
         "atPin": 6,
@@ -88,7 +92,8 @@
             "at": 180,
             "sec": 60
           }
-        ]
+        ],
+        "camera": "fly-up"
       }
     ]
   },
