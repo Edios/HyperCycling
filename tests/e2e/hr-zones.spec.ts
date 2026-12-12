@@ -1,6 +1,33 @@
+import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-test('heart-rate zones: HRmax from age, zone column and toggle in Settings', async ({ page }) => {
+/** The HR-zone switch as it is stored (HTTP API or IndexedDB), not as the screen shows it. */
+async function storedShowHr(page: Page, info: TestInfo): Promise<boolean | undefined> {
+  if (info.project.name.startsWith('local')) {
+    const res = await page.request.get('/api/settings');
+    return ((await res.json()) as { showHrZones?: boolean }).showHrZones;
+  }
+  return page.evaluate(
+    () =>
+      new Promise<boolean | undefined>((resolve, reject) => {
+        const open = indexedDB.open('spinning-tutor');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const get = db.transaction('singletons').objectStore('singletons').get('settings');
+          get.onerror = () => reject(get.error);
+          get.onsuccess = () => {
+            db.close();
+            resolve((get.result as { showHrZones?: boolean } | undefined)?.showHrZones);
+          };
+        };
+      }),
+  );
+}
+
+test('heart-rate zones: HRmax from age, zone column and toggle in Settings', async ({
+  page,
+}, info) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
@@ -24,6 +51,8 @@ test('heart-rate zones: HRmax from age, zone column and toggle in Settings', asy
   const toggle = page.getByRole('switch', { name: 'Show heart-rate zones' });
   await toggle.click();
   const state = await toggle.isChecked();
+  // the switch moves at once and saves in the background: a reload before the save would lose it
+  await expect.poll(() => storedShowHr(page, info)).toBe(state);
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Show heart-rate zones' })).toBeChecked({
     checked: state,
