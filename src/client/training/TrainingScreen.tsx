@@ -254,6 +254,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const playerSlot = useRef<HTMLDivElement>(null);
   // On a mobile device the player starts off (the rider's own choice always wins).
   const portraitPhone = useMediaQuery('(max-width: 760px) and (orientation: portrait)');
+  // A tablet held upright (768 x 1024) gets the portrait HUD too: the landscape layouts size from
+  // the width there and left tiny text in huge empty tiles (HUD audit).
+  const tabletPortrait = useMediaQuery(
+    '(min-width: 761px) and (max-width: 1100px) and (orientation: portrait)',
+  );
   // Block axis (R9): a phone (either way round) follows the ride, a PC shows all of it; the
   // rider's choice in the axis caption holds for this ride, also across a rotation.
   const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
@@ -1013,7 +1018,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     <div className={styles.layout} data-hud-layer="v3">
       <HudV3
         {...layoutProps}
-        layout={hudLayoutFor(renderKind, portraitPhone)}
+        // Focus is chosen for a room and reads well upright too: it stays.
+        layout={hudLayoutFor(
+          renderKind,
+          portraitPhone || (tabletPortrait && renderKind !== 'focus'),
+        )}
         withPlayers={playersOn}
         chip={nowPlayingLabel}
         axisMode={axisMode}
