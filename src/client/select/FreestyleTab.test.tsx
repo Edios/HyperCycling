@@ -26,9 +26,12 @@ vi.mock('../data/repositories', () => ({
 
 vi.setConfig({ testTimeout: 60_000 });
 
-import { builtinWorkouts } from '../data/builtin';
+import { visibleWorkouts } from '../experience/visible';
 import { FreestyleTab } from './FreestyleTab';
 import { GROUP_LIMIT, groupLibrary } from './model';
+
+// what the tab lists: previews (Desert) stay out until their flag is on
+const builtinWorkouts = visibleWorkouts();
 
 function Where() {
   return <div data-testid="at">{useLocation().pathname}</div>;

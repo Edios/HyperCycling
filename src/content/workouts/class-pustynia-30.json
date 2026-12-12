@@ -1,0 +1,423 @@
+{
+  "id": "class-pustynia-30",
+  "name": "Class: Desert 30",
+  "description": "The shorter desert day in seven songs, effort 2–8: dunes, canyon bursts, sunset finish and night. Why: a class-style ride for a short evening, where the effort follows the music.",
+  "localized": {
+    "en": {
+      "name": "Class: Desert 30",
+      "description": "The shorter desert day in seven songs, effort 2–8: dunes, canyon bursts, sunset finish and night. Why: a class-style ride for a short evening, where the effort follows the music.",
+      "songHints": {
+        "class-pustynia-30-s1": "Dawn: easy start, settle in. Coldplay – Hymn for the Weekend (90 BPM).",
+        "class-pustynia-30-s2": "Caravan: steady riding, lighter in the verses. Maanam – Boskie Buenos (88 BPM).",
+        "class-pustynia-30-s3": "Dunes: heavy and slow, stand on the climbs or stay seated. Nirvana – Smells Like Teen Spirit (117 BPM).",
+        "class-pustynia-30-s4": "Oasis: recover and drink. Toto – Africa (93 BPM).",
+        "class-pustynia-30-s5": "Canyon: 30 s hard, then easier. The Prodigy – Out of Space (146 BPM).",
+        "class-pustynia-30-s6": "Sunset: a light start, then the finish. a-ha – Take On Me (169 BPM).",
+        "class-pustynia-30-s7": "Night: ease down to the end. Beach House – Space Song (74 BPM)."
+      }
+    },
+    "pl": {
+      "name": "Zajęcia: Pustynia 30",
+      "description": "Krótszy dzień na pustyni w siedmiu utworach, wysiłek 2–8: wydmy, mocne odcinki w kanionie, finisz o zachodzie i noc. Po co: zajęcia na krótki wieczór, gdzie wysiłek idzie za muzyką.",
+      "songHints": {
+        "class-pustynia-30-s1": "Świt: spokojny start, złap rytm. Coldplay – Hymn for the Weekend (90 BPM).",
+        "class-pustynia-30-s2": "Karawana: równa jazda, w zwrotkach lżej. Maanam – Boskie Buenos (88 BPM).",
+        "class-pustynia-30-s3": "Wydmy: ciężko i wolno, na podjazdach wstań albo zostań w siodle. Nirvana – Smells Like Teen Spirit (117 BPM).",
+        "class-pustynia-30-s4": "Oaza: odpoczywasz i pijesz. Toto – Africa (93 BPM).",
+        "class-pustynia-30-s5": "Kanion: 30 s mocno, potem lżej. The Prodigy – Out of Space (146 BPM).",
+        "class-pustynia-30-s6": "Zachód: lekki początek, potem finisz. a-ha – Take On Me (169 BPM).",
+        "class-pustynia-30-s7": "Noc: zwalniaj do końca. Beach House – Space Song (74 BPM)."
+      }
+    }
+  },
+  "category": "freestyle",
+  "tags": ["music", "hiit", "climb"],
+  "source": {
+    "kind": "builtin",
+    "file": "class-pustynia-30.json"
+  },
+  "blocks": [
+    {
+      "kind": "steady",
+      "id": "p30-1-1",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "label": "@warmup"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-1-2",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-1-3",
+      "durationSec": 81,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-2-1",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 88,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-2-2",
+      "durationSec": 87,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 88,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-2-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-1",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 80,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-2",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 61,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-3",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 61,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-4",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 62,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-5",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 61,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-3-6",
+      "durationSec": 68,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 61,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-4-1",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "cue": "@sitDown",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-4-2",
+      "durationSec": 151,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 88,
+      "position": "seated",
+      "cue": "@breathe",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-4-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-1",
+      "durationSec": 14,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-2",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-3",
+      "durationSec": 55,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-4",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-5",
+      "durationSec": 55,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-6",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-7",
+      "durationSec": 55,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-5-8",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-6-1",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 85,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-6-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-6-3",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-6-4",
+      "durationSec": 49,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 85,
+      "position": "seated",
+      "cue": "@lastOne"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-7-1",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 80,
+      "position": "seated",
+      "cue": "@breathe"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-7-2",
+      "durationSec": 110,
+      "intensity": {
+        "effort": 2
+      },
+      "rpm": 75,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p30-7-3",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 2
+      },
+      "rpm": 74,
+      "position": "seated",
+      "label": "@cooldown"
+    }
+  ],
+  "musicCues": [],
+  "fallbackPlaylist": [],
+  "format": "songs",
+  "songs": [
+    {
+      "id": "class-pustynia-30-s1",
+      "firstBlockId": "p30-1-1",
+      "lastBlockId": "p30-1-3",
+      "bpm": [87, 93],
+      "hint": "Dawn: easy start, settle in. Coldplay – Hymn for the Weekend (90 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s2",
+      "firstBlockId": "p30-2-1",
+      "lastBlockId": "p30-2-3",
+      "bpm": [85, 91],
+      "hint": "Caravan: steady riding, lighter in the verses. Maanam – Boskie Buenos (88 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s3",
+      "firstBlockId": "p30-3-1",
+      "lastBlockId": "p30-3-6",
+      "bpm": [114, 120],
+      "hint": "Dunes: heavy and slow, stand on the climbs or stay seated. Nirvana – Smells Like Teen Spirit (117 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s4",
+      "firstBlockId": "p30-4-1",
+      "lastBlockId": "p30-4-3",
+      "bpm": [90, 96],
+      "hint": "Oasis: recover and drink. Toto – Africa (93 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s5",
+      "firstBlockId": "p30-5-1",
+      "lastBlockId": "p30-5-8",
+      "bpm": [143, 149],
+      "hint": "Canyon: 30 s hard, then easier. The Prodigy – Out of Space (146 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s6",
+      "firstBlockId": "p30-6-1",
+      "lastBlockId": "p30-6-4",
+      "bpm": [166, 172],
+      "hint": "Sunset: a light start, then the finish. a-ha – Take On Me (169 BPM)."
+    },
+    {
+      "id": "class-pustynia-30-s7",
+      "firstBlockId": "p30-7-1",
+      "lastBlockId": "p30-7-3",
+      "bpm": [71, 77],
+      "hint": "Night: ease down to the end. Beach House – Space Song (74 BPM)."
+    }
+  ],
+  "scaling": {
+    "warmupBlockId": "p30-1-1",
+    "cooldownBlockId": "p30-7-3"
+  },
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12T00:00:00.000Z"
+}

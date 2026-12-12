@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { EffortLevel } from '../domain/effort';
 import { sectionsOf, type MusicSection } from '../domain/soundtrack';
-import { builtinWorkouts } from '../client/data/builtin';
+import { visibleWorkouts } from '../client/experience/visible';
 import { matchBpm } from '../domain/bpm-match';
 import { isSprintTrack, parseCatalog, type CatalogTrack } from '../domain/soundtrack-catalog';
 import {
@@ -15,6 +15,9 @@ import {
 import { FIRST_VISIT_PREFS } from '../domain/soundtrack-wizard';
 import type { Block, RampBlock, RepeatBlock, SteadyBlock, Workout } from '../domain/workout';
 import rawCatalog from './soundtrack/catalog.json';
+
+/** The released workouts: previews (Desert) are not part of the planner's catalogue yet. */
+const builtinWorkouts = visibleWorkouts();
 
 /**
  * The owner's examples against the shipped catalog (music energy spec §5): the energy the songs

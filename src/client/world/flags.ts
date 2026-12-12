@@ -6,13 +6,15 @@
  *
  * - `musicClock`: the world follows the beat and parts of a song with a cue sheet.
  * - `sceneKit`: an Experience's moments and chapter transitions (Scene Kit phase 1).
+ * - `pustynia`: the unreleased Desert Experience (and its workouts) shows up in the lists.
  */
 
-export type WorldFlag = 'musicClock' | 'sceneKit';
+export type WorldFlag = 'musicClock' | 'sceneKit' | 'pustynia';
 
 export const FLAG_KEYS: Readonly<Record<WorldFlag, string>> = {
   musicClock: 'hc.flag.musicClock',
   sceneKit: 'hc.flag.sceneKit',
+  pustynia: 'hc.flag.pustynia',
 };
 export const MUSIC_CLOCK_KEY = FLAG_KEYS.musicClock;
 export const SCENE_KIT_KEY = FLAG_KEYS.sceneKit;

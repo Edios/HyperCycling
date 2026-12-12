@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Experience } from '../../domain/experience';
 import type { Workout } from '../../domain/workout';
 import { builtinExperiences, builtinWorkouts } from '../data/builtin';
+import { visibleExperiences } from './visible';
 import { COMING_SOON } from './coming-soon';
 import {
   catalogFilters,
@@ -25,7 +26,7 @@ const soon: SoonScenario = { id: 'storm', lengthMin: 35, peak: 8, art: 'storm' }
 
 describe('catalogItems', () => {
   it('lists rides series by series, then the scenarios coming soon', () => {
-    const items = catalogItems(builtinExperiences, COMING_SOON);
+    const items = catalogItems(visibleExperiences(), COMING_SOON);
     expect(items.map(itemId)).toEqual([
       'neon-grid-30',
       'neon-grid-45-light',
@@ -78,7 +79,7 @@ describe('matchesFilter', () => {
 
 describe('catalogFilters', () => {
   it('offers All, each world with a series, then length, lighter and coming soon', () => {
-    expect(catalogFilters(catalogItems(builtinExperiences, COMING_SOON))).toEqual([
+    expect(catalogFilters(catalogItems(visibleExperiences(), COMING_SOON))).toEqual([
       'all',
       'theme:neon-grid',
       'short',

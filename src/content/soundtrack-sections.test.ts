@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtinWorkouts } from '../client/data/builtin';
+import { visibleWorkouts } from '../client/experience/visible';
 import { scaleWorkout } from '../domain/scale';
 import {
   coverage,
@@ -16,6 +16,9 @@ import { planSoundtrack } from '../domain/soundtrack-plan';
 import { flattenWorkout } from '../domain/segments';
 import rawCatalog from './soundtrack/catalog.json';
 import { totalDurationSec, type Workout } from '../domain/workout';
+
+/** The released workouts: previews (Desert) are not part of the planner's catalogue yet. */
+const builtinWorkouts = visibleWorkouts();
 
 /** True when a section is one top-level block or one repetition of a repeat. */
 function singleUnit(w: Workout, s: MusicSection): boolean {

@@ -1425,7 +1425,7 @@ export const pl: Messages = {
       overdrive: 'Przeciążenie',
       afterglow: 'Poświata',
     },
-    theme: { abstract: 'Abstrakcja', 'neon-grid': 'Neon Grid' },
+    theme: { abstract: 'Abstrakcja', 'neon-grid': 'Neon Grid', desert: 'Pustynia' },
     seriesKicker: '{title} · seria',
     variantLabel: 'Długość i wariant',
     peak: 'szczyt {n}',

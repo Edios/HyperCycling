@@ -1,0 +1,422 @@
+{
+  "pustynia-52": [
+    {
+      "slot": 0,
+      "artist": "Harry Styles",
+      "title": "Watermelon Sugar",
+      "bpm": 95,
+      "durationSec": 174,
+      "youtube": [
+        {
+          "id": "7-x3uD5z1bQ",
+          "label": "official/topic (HarryStylesVEVO)",
+          "durationSec": 174
+        },
+        {
+          "id": "E07s5ZYygMg",
+          "label": "official/topic (HarryStylesVEVO)",
+          "durationSec": 189
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "artist": "Coldplay",
+      "title": "Hymn for the Weekend",
+      "bpm": 90,
+      "durationSec": 261,
+      "youtube": [
+        {
+          "id": "YykjpeuMNEk",
+          "label": "official/topic (Coldplay)",
+          "durationSec": 261
+        },
+        {
+          "id": "XHflE7pAEc8",
+          "label": "re-upload",
+          "durationSec": 259
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "artist": "Maanam",
+      "title": "Boskie Buenos",
+      "bpm": 88,
+      "durationSec": 207,
+      "youtube": [
+        {
+          "id": "YdE2CRrmXek",
+          "label": "official/topic (Maanam)",
+          "durationSec": 207
+        },
+        {
+          "id": "ZIl4SrO3Lu8",
+          "label": "official/topic (MAANAM)",
+          "durationSec": 195
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "artist": "Red Hot Chili Peppers",
+      "title": "Can't Stop",
+      "bpm": 91,
+      "durationSec": 278,
+      "youtube": [
+        {
+          "id": "8DyziWtkfBw",
+          "label": "official/topic (Red Hot Chili Peppers)",
+          "durationSec": 278
+        },
+        {
+          "id": "4rIdFmXcnAA",
+          "label": "re-upload",
+          "durationSec": 269
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "artist": "Strachy na Lachy",
+      "title": "Piła tango",
+      "bpm": 120,
+      "durationSec": 343,
+      "youtube": [
+        {
+          "id": "tktEGZNz7Bc",
+          "label": "official/topic (Strachy Na Lachy - Topic)",
+          "durationSec": 343
+        },
+        {
+          "id": "cHisVqFqvIs",
+          "label": "re-upload",
+          "durationSec": 362
+        },
+        {
+          "id": "b6cmVwcKQ7E",
+          "label": "re-upload",
+          "durationSec": 373
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "artist": "Nirvana",
+      "title": "Smells Like Teen Spirit",
+      "bpm": 117,
+      "durationSec": 278,
+      "youtube": [
+        {
+          "id": "hTWKbfoikeg",
+          "label": "official/topic (Nirvana)",
+          "durationSec": 278
+        },
+        {
+          "id": "q8sGURLcGK4",
+          "label": "re-upload",
+          "durationSec": 302
+        },
+        {
+          "id": "4BB4V5JXoeM",
+          "label": "re-upload",
+          "durationSec": 301
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "artist": "Toto",
+      "title": "Africa",
+      "bpm": 93,
+      "durationSec": 271,
+      "youtube": [
+        {
+          "id": "FTQbiNvZqaY",
+          "label": "official/topic (TotoVEVO)",
+          "durationSec": 271
+        },
+        {
+          "id": "Kb7lAMjFuA0",
+          "label": "re-upload",
+          "durationSec": 296
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "artist": "The Prodigy",
+      "title": "Out of Space",
+      "bpm": 146,
+      "durationSec": 299,
+      "youtube": [
+        {
+          "id": "RiF6KE455Ts",
+          "label": "official/topic (The Prodigy)",
+          "durationSec": 299
+        },
+        {
+          "id": "kkjr3ug5zno",
+          "label": "re-upload",
+          "durationSec": 296
+        },
+        {
+          "id": "AzGkiamRfso",
+          "label": "re-upload",
+          "durationSec": 298
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "artist": "The Prodigy",
+      "title": "Need Some1",
+      "bpm": 184,
+      "durationSec": 163,
+      "youtube": [
+        {
+          "id": "uHCHUzBz6Ws",
+          "label": "official/topic (The Prodigy - Topic)",
+          "durationSec": 163
+        },
+        {
+          "id": "TrAPcdEQZKM",
+          "label": "re-upload",
+          "durationSec": 163
+        },
+        {
+          "id": "s3oLBLE8HNQ",
+          "label": "re-upload",
+          "durationSec": 165
+        }
+      ]
+    },
+    {
+      "slot": 9,
+      "artist": "Rammstein",
+      "title": "Deutschland",
+      "bpm": 120,
+      "durationSec": 325,
+      "youtube": [
+        {
+          "id": "lcwpSlslpqg",
+          "label": "official/topic (Rammstein & Die Rächer )",
+          "durationSec": 325
+        },
+        {
+          "id": "GRYdtfpow20",
+          "label": "re-upload",
+          "durationSec": 325
+        },
+        {
+          "id": "YefJB7vMQv4",
+          "label": "re-upload",
+          "durationSec": 322
+        }
+      ]
+    },
+    {
+      "slot": 10,
+      "artist": "a-ha",
+      "title": "Take On Me",
+      "bpm": 169,
+      "durationSec": 244,
+      "youtube": [
+        {
+          "id": "djV11Xbc914",
+          "label": "official/topic (a-ha)",
+          "durationSec": 244
+        },
+        {
+          "id": "gRTm0Ej2mq8",
+          "label": "re-upload",
+          "durationSec": 228
+        },
+        {
+          "id": "II4sfbrsdn4",
+          "label": "re-upload",
+          "durationSec": 225
+        }
+      ]
+    },
+    {
+      "slot": 11,
+      "artist": "Beach House",
+      "title": "Space Song",
+      "bpm": 74,
+      "durationSec": 290,
+      "youtube": [
+        {
+          "id": "dOBVhyIncGc",
+          "label": "official/topic (life illustrated - Topic)",
+          "durationSec": 290
+        },
+        {
+          "id": "GAFwrXOsL68",
+          "label": "re-upload",
+          "durationSec": 321
+        },
+        {
+          "id": "RBtlPT23PTM",
+          "label": "re-upload",
+          "durationSec": 321
+        }
+      ]
+    }
+  ],
+  "pustynia-30": [
+    {
+      "slot": 0,
+      "artist": "Coldplay",
+      "title": "Hymn for the Weekend",
+      "bpm": 90,
+      "durationSec": 261,
+      "youtube": [
+        {
+          "id": "YykjpeuMNEk",
+          "label": "official/topic (Coldplay)",
+          "durationSec": 261
+        },
+        {
+          "id": "XHflE7pAEc8",
+          "label": "re-upload",
+          "durationSec": 259
+        }
+      ]
+    },
+    {
+      "slot": 1,
+      "artist": "Maanam",
+      "title": "Boskie Buenos",
+      "bpm": 88,
+      "durationSec": 207,
+      "youtube": [
+        {
+          "id": "YdE2CRrmXek",
+          "label": "official/topic (Maanam)",
+          "durationSec": 207
+        },
+        {
+          "id": "ZIl4SrO3Lu8",
+          "label": "official/topic (MAANAM)",
+          "durationSec": 195
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "artist": "Nirvana",
+      "title": "Smells Like Teen Spirit",
+      "bpm": 117,
+      "durationSec": 278,
+      "youtube": [
+        {
+          "id": "hTWKbfoikeg",
+          "label": "official/topic (Nirvana)",
+          "durationSec": 278
+        },
+        {
+          "id": "q8sGURLcGK4",
+          "label": "re-upload",
+          "durationSec": 302
+        },
+        {
+          "id": "4BB4V5JXoeM",
+          "label": "re-upload",
+          "durationSec": 301
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "artist": "Toto",
+      "title": "Africa",
+      "bpm": 93,
+      "durationSec": 271,
+      "youtube": [
+        {
+          "id": "FTQbiNvZqaY",
+          "label": "official/topic (TotoVEVO)",
+          "durationSec": 271
+        },
+        {
+          "id": "Kb7lAMjFuA0",
+          "label": "re-upload",
+          "durationSec": 296
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "artist": "The Prodigy",
+      "title": "Out of Space",
+      "bpm": 146,
+      "durationSec": 299,
+      "youtube": [
+        {
+          "id": "RiF6KE455Ts",
+          "label": "official/topic (The Prodigy)",
+          "durationSec": 299
+        },
+        {
+          "id": "kkjr3ug5zno",
+          "label": "re-upload",
+          "durationSec": 296
+        },
+        {
+          "id": "AzGkiamRfso",
+          "label": "re-upload",
+          "durationSec": 298
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "artist": "a-ha",
+      "title": "Take On Me",
+      "bpm": 169,
+      "durationSec": 244,
+      "youtube": [
+        {
+          "id": "djV11Xbc914",
+          "label": "official/topic (a-ha)",
+          "durationSec": 244
+        },
+        {
+          "id": "gRTm0Ej2mq8",
+          "label": "re-upload",
+          "durationSec": 228
+        },
+        {
+          "id": "II4sfbrsdn4",
+          "label": "re-upload",
+          "durationSec": 225
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "artist": "Beach House",
+      "title": "Space Song",
+      "bpm": 74,
+      "durationSec": 290,
+      "youtube": [
+        {
+          "id": "dOBVhyIncGc",
+          "label": "official/topic (life illustrated - Topic)",
+          "durationSec": 290
+        },
+        {
+          "id": "GAFwrXOsL68",
+          "label": "re-upload",
+          "durationSec": 321
+        },
+        {
+          "id": "RBtlPT23PTM",
+          "label": "re-upload",
+          "durationSec": 321
+        }
+      ]
+    }
+  ]
+}

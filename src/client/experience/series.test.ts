@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Experience } from '../../domain/experience';
-import { builtinExperiences } from '../data/builtin';
+import { visibleExperiences } from './visible';
 import { defaultVariant, groupSeries, variantLabel } from './model';
 
 const fake = (
@@ -12,7 +12,7 @@ const fake = (
 
 describe('groupSeries', () => {
   it('puts the three Neon Grid rides into one series, shortest first, easier before harder', () => {
-    const groups = groupSeries(builtinExperiences);
+    const groups = groupSeries(visibleExperiences());
     expect(groups).toHaveLength(1);
     expect(groups[0]!.theme).toBe('neon-grid');
     expect(groups[0]!.variants.map((e) => e.id)).toEqual([
@@ -50,7 +50,7 @@ describe('variantLabel', () => {
 });
 
 describe('defaultVariant', () => {
-  const series = groupSeries(builtinExperiences)[0]!;
+  const series = groupSeries(visibleExperiences())[0]!;
   it('opens on the first variant that fits the level filter, else on the first', () => {
     expect(defaultVariant(series, 'all').id).toBe('neon-grid-30');
     expect(defaultVariant(series, 'hard').id).toBe('neon-grid-45');

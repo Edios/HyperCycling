@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Workout } from '../../domain/workout';
-import { builtinWorkouts } from './builtin';
+import { visibleWorkouts } from '../experience/visible';
 import { getRepositories } from './repositories';
 
 /** User and imported workouts get the `mine` tag so the Mine filter can find them. */
@@ -33,7 +33,7 @@ export function useLibrary(): { workouts: Workout[]; loaded: boolean } {
 
   const workouts = useMemo(() => {
     const ids = new Set(mine.map((w) => w.id));
-    return [...builtinWorkouts.filter((w) => !ids.has(w.id)), ...mine];
+    return [...visibleWorkouts().filter((w) => !ids.has(w.id)), ...mine];
   }, [mine]);
   return { workouts, loaded };
 }

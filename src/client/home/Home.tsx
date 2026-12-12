@@ -7,7 +7,7 @@ import type { SessionLog } from '../../domain/session-log';
 import { scaleForPlan } from '../../domain/scale';
 import { resolveResistanceMode } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
-import { builtinExperiences } from '../data/builtin';
+import { visibleExperiences } from '../experience/visible';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
 import { useLibrary } from '../data/useLibrary';
@@ -57,7 +57,7 @@ const MODES = [
 ] as const;
 
 /** The Experience shown on Start: the shortest ride of the newest world. */
-const FEATURED = groupSeries(builtinExperiences).at(-1)?.variants[0];
+const FEATURED = groupSeries(visibleExperiences()).at(-1)?.variants[0];
 
 function useSessionLogs(): SessionLog[] {
   const [logs, setLogs] = useState<SessionLog[]>([]);
