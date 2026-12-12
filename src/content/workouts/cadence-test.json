@@ -13,7 +13,7 @@
     }
   },
   "category": "freestyle",
-  "tags": ["test", "cadence"],
+  "tags": ["test", "cadence", "cadence-coach"],
   "source": {
     "kind": "builtin",
     "file": "cadence-test.json"

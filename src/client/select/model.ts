@@ -1,3 +1,4 @@
+import { CADENCE_COACH_TAG } from '../../domain/cadence-coach';
 import type { Lang } from '../../domain/lang';
 import type { Segment } from '../../domain/segments';
 import { totalDurationSec, type Workout } from '../../domain/workout';
@@ -5,7 +6,7 @@ import { localizedText } from '../data/localized';
 import type { MessageKey } from '../i18n';
 
 export type FilterId =
-  'all' | 'start' | 'short' | 'hiit' | 'zone2' | 'climbs' | 'tests' | 'music' | 'mine';
+  'all' | 'start' | 'short' | 'hiit' | 'zone2' | 'climbs' | 'tests' | 'music' | 'cadence' | 'mine';
 
 export const FILTER_IDS: readonly FilterId[] = [
   'all',
@@ -16,6 +17,7 @@ export const FILTER_IDS: readonly FilterId[] = [
   'climbs',
   'tests',
   'music',
+  'cadence',
   'mine',
 ];
 
@@ -31,6 +33,7 @@ const TAG_FILTERS: Partial<Record<FilterId, string>> = {
   climbs: 'climb',
   tests: 'test',
   music: 'music',
+  cadence: CADENCE_COACH_TAG,
   mine: 'mine',
 };
 
@@ -92,6 +95,7 @@ export function groupLibrary(workouts: readonly Workout[]): { id: GroupId; worko
 
 /** Tags in priority order for the label on a card. */
 const TAG_PRIORITY = [
+  CADENCE_COACH_TAG,
   'hiit',
   'test',
   'music',

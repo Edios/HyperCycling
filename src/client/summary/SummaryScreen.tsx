@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PLAN_SETTINGS, type Plan, type PlanProgress } from '../../domain/plan';
 import { FTP_TESTS, ftpTestKindOf, type FtpTestKind } from '../../domain/ftp-test';
 import type { Player } from '../../domain/player';
+import { isCadenceCoach, rhythmOfRide } from '../../domain/cadence-coach';
 import { flattenWorkout } from '../../domain/segments';
 import { experienceText } from '../../domain/experience';
 import { builtinPlans, getExperience } from '../data/builtin';
@@ -37,6 +38,7 @@ import {
 } from './model';
 import { saveSessionLog, syncPlanEntry } from './persist';
 import { RideCard } from './RideCard';
+import { RhythmCard } from './RhythmCard';
 import styles from './SummaryScreen.module.css';
 
 /** Route /summary. Redirects home when there is no finished session to show. */
@@ -69,6 +71,12 @@ function Summary({ result }: { result: LastResult }) {
     [result.workout, settings],
   );
   const totalSec = segments.reduce((s, x) => s + x.durationSec, 0);
+  // A cadence-coach ride is judged by rhythm: scored from the recorded cadence, never without it.
+  const coach = isCadenceCoach(result.workout);
+  const rhythm = useMemo(
+    () => (coach && result.ride ? rhythmOfRide(result.ride, segments) : null),
+    [coach, result.ride, segments],
+  );
 
   // The plan the ride can count toward: the one it was started from, else the active plan.
   const planId = result.plan?.planId ?? settings.activePlanId;
@@ -206,6 +214,7 @@ function Summary({ result }: { result: LastResult }) {
             })}
           </p>
         )}
+        {coach && <RhythmCard rhythm={rhythm} />}
         {result.ride && <RideCard ride={result.ride} />}
         {result.players.length > 0 && (
           <div className={styles.chips} data-testid="summary-players">

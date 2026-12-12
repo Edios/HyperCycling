@@ -1,0 +1,59 @@
+import { expect, test } from './fixtures';
+
+// Cadence coach: a ride of a cadence workout with a (simulated) trainer is judged by rhythm; the
+// summary shows the share of time in the band, the best streak and a chart of cadence vs target.
+// Test mode supplies the simulated trainer and the ×10 clock. Pages build only.
+
+test.beforeEach(({ browserName }, info) => {
+  void browserName; // Playwright needs a destructured fixture argument
+  test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+});
+
+test('a cadence-coach ride with a trainer is scored on rhythm in the summary', async ({ page }) => {
+  await page.goto('./#/settings?section=testMode');
+  await page.getByTestId('test-mode-enter').click();
+  await expect(page.getByTestId('scenarios-page')).toBeVisible();
+  await page.getByTestId('scenario-start-cadenceCoach').click();
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const ride = page.getByTestId('training-screen');
+  await expect(async () => {
+    if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
+    await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+
+  // With a trainer the HUD shows the live cadence (and its bar); the simulated trainer pedals on
+  // the block's target.
+  await expect(page.getByTestId('rpm-value-number')).toBeVisible();
+  await page.waitForTimeout(8000);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
+  const card = page.getByTestId('summary-rhythm');
+  await expect(card).toBeVisible();
+  const pct = Number((await page.getByTestId('rhythm-pct').innerText()).replace(/\D/g, ''));
+  expect(pct).toBeGreaterThanOrEqual(80);
+  await expect(page.getByTestId('rhythm-best')).toHaveText(/^\d+:\d{2}$/);
+  await expect(page.getByTestId('rhythm-chart')).toBeVisible();
+  await expect(page.getByTestId('rhythm-no-sensor')).toHaveCount(0);
+});
+
+test('without a trainer the summary says there is no rhythm score', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    location.hash = '#/setup/cadence-wave';
+  });
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const ride = page.getByTestId('training-screen');
+  await expect(async () => {
+    if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
+    await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  await page.waitForTimeout(2000);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
+  await expect(page.getByTestId('rhythm-no-sensor')).toBeVisible();
+  await expect(page.getByTestId('rhythm-pct')).toHaveCount(0);
+});

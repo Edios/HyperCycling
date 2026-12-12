@@ -175,3 +175,18 @@ describe('groupLibrary (audit N-09)', () => {
     expect(new Set(ids).size).toBe(builtinWorkouts.length);
   });
 });
+
+describe('cadence coach in the library', () => {
+  const coach = make({ id: 'cc', name: 'Ladder', tags: ['cadence', 'cadence-coach'] });
+  const tempo = make({ id: 'tp', name: 'Tempo', tags: ['tempo'] });
+
+  it('has its own filter chip that keeps only cadence-coach workouts', () => {
+    expect(filterLibrary([coach, tempo], 'cadence', '', 'en').map((w) => w.id)).toEqual(['cc']);
+  });
+
+  it('is the card label even when the workout is also tagged test or cadence', () => {
+    expect(primaryTag(coach)).toBe('cadence-coach');
+    expect(primaryTag(make({ tags: ['test', 'cadence', 'cadence-coach'] }))).toBe('cadence-coach');
+    expect(primaryTag(make({ tags: ['cadence'] }))).toBe('cadence');
+  });
+});

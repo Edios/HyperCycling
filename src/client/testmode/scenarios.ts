@@ -15,6 +15,7 @@ export const SCENARIO_IDS = [
   'youtube',
   'freestyleMusic',
   'ownSongs',
+  'cadenceCoach',
 ] as const;
 export type ScenarioId = (typeof SCENARIO_IDS)[number];
 
@@ -153,6 +154,15 @@ export const SCENARIOS: readonly Scenario[] = [
     settings: KNOB,
     session: solo({ music: true }),
     music: 'ownSongs',
+  },
+  {
+    id: 'cadenceCoach',
+    workoutId: 'cadence-wave',
+    screen: 'pc',
+    devices: ['trainer'],
+    settings: SMART,
+    session: solo(),
+    music: 'none',
   },
 ];
 

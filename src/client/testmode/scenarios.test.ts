@@ -12,7 +12,7 @@ import {
 import { playerSchema } from '../../domain/player';
 
 describe('scenarios', () => {
-  it('cover the seven ways of riding the owner asked for', () => {
+  it('cover the eight ways of riding the owner asked for', () => {
     expect(SCENARIOS.map((s) => s.id)).toEqual([
       'roomSoloPhone',
       'roomGroupTv',
@@ -21,6 +21,7 @@ describe('scenarios', () => {
       'youtube',
       'freestyleMusic',
       'ownSongs',
+      'cadenceCoach',
     ]);
   });
 

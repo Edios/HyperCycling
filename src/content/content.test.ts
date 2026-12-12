@@ -26,6 +26,7 @@ const ALLOWED_TAGS = new Set([
   'sprint',
   'climb',
   'cadence',
+  'cadence-coach',
   'test',
   'music',
   'recovery',
