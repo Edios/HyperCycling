@@ -26,7 +26,12 @@ test('a cadence-coach ride with a trainer is scored on rhythm in the summary', a
   // With a trainer the HUD shows the live cadence (and its bar); the simulated trainer pedals on
   // the block's target.
   await expect(page.getByTestId('rpm-value-number')).toBeVisible();
-  await page.waitForTimeout(8000);
+  // The rhythm readout under the cadence bar follows the ride: share, streak and best streak.
+  const line = page.getByTestId('rhythm-line');
+  await expect(line).toBeVisible();
+  await expect(page.getByTestId('rhythm-live-pct')).toHaveText(/Rhythm \d+ %/,{ timeout: 15_000 });
+  await page.waitForTimeout(6000);
+  await expect(page.getByTestId('rhythm-live-best')).toHaveText(/best \d+:\d{2}/);
 
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
@@ -52,6 +57,8 @@ test('without a trainer the summary says there is no rhythm score', async ({ pag
     await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
   }).toPass({ timeout: 20_000 });
   await page.waitForTimeout(2000);
+  // No cadence source: the pulsing ring guides, nothing is scored, no readout.
+  await expect(page.getByTestId('rhythm-line')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
   await expect(page.getByTestId('rhythm-no-sensor')).toBeVisible();

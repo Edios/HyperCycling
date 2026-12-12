@@ -1,0 +1,31 @@
+/* The cadence-coach readout in the cadence tile: one quiet line that never wraps. */
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--hu, 10px) * 0.8);
+  margin-top: calc(var(--hu, 10px) * 0.5);
+  font: 600 max(10px, calc(var(--hu, 10px) * 1.05)) var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx3, #8a95aa);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pct {
+  color: var(--tx2, #c4ccdb);
+}
+
+.line[data-state='in'] .pct {
+  color: #35d07f;
+}
+
+.line[data-state='out'] .pct {
+  color: #ffd23f;
+}
+
+/* The tightest tiles (a phone on its side): the share and the streak, the record gives way. */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .best {
+    display: none;
+  }
+}

@@ -96,6 +96,7 @@ export const en = {
     no: 'No, smart trainer',
   },
   training: {
+    rhythm: { label: 'Rhythm', streak: 'streak', best: 'best' },
     effort: 'Effort',
     cadence: 'Cadence',
     timeLeft: 'Time left',

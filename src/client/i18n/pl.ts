@@ -97,6 +97,7 @@ export const pl: Messages = {
     no: 'Nie, trenażer smart',
   },
   training: {
+    rhythm: { label: 'Rytm', streak: 'seria', best: 'rekord' },
     effort: 'Wysiłek',
     cadence: 'Kadencja',
     timeLeft: 'Pozostało',

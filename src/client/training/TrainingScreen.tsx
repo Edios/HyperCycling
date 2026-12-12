@@ -111,6 +111,8 @@ import { useErg } from './useErg';
 import type { ExecutionTracker } from '../../domain/execution';
 import { useExecution } from './useExecution';
 import { useRideRecorder } from './useRideRecorder';
+import { useRhythmLive } from './useRhythmLive';
+import { isCadenceCoach, RHYTHM_BAND_RPM } from '../../domain/cadence-coach';
 import { buildRideRecord, loadRideBlocks } from './ride-recorder';
 import type { RideEventKind } from '../../domain/ride';
 import { newId } from '../../domain/ids';
@@ -453,6 +455,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       blocks: () => execution.results(),
     },
   );
+
+  // Cadence coach: the rhythm of the ride so far, from the recording, only with a cadence source.
+  const rhythm = useRhythmLive(
+    ride.recorder,
+    runtime.segments,
+    isCadenceCoach(runtime.workout) && liveSnapshot.trainer !== 'off',
+  );
+  // The bar's band is the one the rhythm is scored on (±3 rpm), so green on the bar is a hit.
+  const liveView = useMemo(() => {
+    const c = live?.cadence;
+    if (!live || !c || !rhythm) return live;
+    const band =
+      c.target === null
+        ? c.band
+        : { low: c.target - RHYTHM_BAND_RPM, high: c.target + RHYTHM_BAND_RPM };
+    return { ...live, cadence: { ...c, ...(band ? { band } : {}), rhythm } };
+  }, [live, rhythm]);
 
   // The ghost line over the axis (R9): actual power, with a trainer, while riding.
   const ghost = useGhostLine({
@@ -989,7 +1008,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     workoutName: localizedText(runtime.workout, lang).name,
     controls,
     coach,
-    ...(live ? { live } : {}),
+    ...(liveView ? { live: liveView } : {}),
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
   const rootStyle: CSSProperties & Record<'--zone', string> = { '--zone': view.color };
