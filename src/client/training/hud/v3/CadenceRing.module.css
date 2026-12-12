@@ -103,7 +103,8 @@
 }
 
 .mid small {
-  font: 700 max(10px, calc(var(--cr) * 0.1)) var(--font-body);
+  /* A5: >= 14 px on a laptop, growing with the ring on a TV. */
+  font: 700 max(14px, calc(var(--cr) * 0.12)) var(--font-body);
   color: var(--sub, #a3adc0);
   text-transform: uppercase;
   letter-spacing: 0.04em;
