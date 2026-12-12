@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { expect, test } from './fixtures';
+import { rideKeysReady } from './ride-keys';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/domain/settings';
 
 // Starts a workout, so it autosaves a session: the fixture clears it before each test and the
@@ -80,6 +81,7 @@ async function startRoad(
   await expect(page.getByRole('radio', { name: world })).toBeChecked();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
+  await rideKeysReady(page);
   await page.keyboard.press('Space');
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running', {
     timeout: 8000,

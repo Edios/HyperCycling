@@ -125,6 +125,11 @@ test('launch: Start, or the last tab when reopened within 30 minutes', async ({ 
   await page.goto('./#/');
   await page.getByTestId('nav-freestyle').click();
   await expect(page).toHaveURL(/#\/freestyle$/);
+  // The URL changes at once, but the tab is stored when the shell renders it (the router renders
+  // in a transition, which a busy machine delays): reopening before that landed back on Start.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('hc.lastTab')))
+    .toContain('"path":"/freestyle"');
   // Reopened at the app's own address a moment later: back on Freestyle.
   await page.goto('./');
   await expect(page).toHaveURL(/#\/freestyle$/);

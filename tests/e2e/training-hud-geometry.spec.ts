@@ -584,7 +584,14 @@ test('music player on overlay layouts (World): the controls and the timeline are
     return !!(c.getContext('webgl2') ?? c.getContext('webgl'));
   });
   test.skip(!webgl, 'WebGL is not available in this headless browser');
+  // The control bar hides 3 s after the last input. With the World drawn in software, one step of
+  // this test can take longer than that, so the bar hid between the wake and the click or the
+  // measure (Quick settings "intercepts pointer events", "controls bar is hidden"). The page's
+  // time runs normally for the ride's start, then stands still while the layouts are measured
+  // (from a little ahead: on a slow machine a second can pass before the pause lands).
+  await page.clock.install();
   await playerRide(page, true);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10_000);
   const bad: string[] = [];
   for (const size of PLAYER_VIEWPORTS) {
     await page.setViewportSize({ width: size.width, height: size.height });

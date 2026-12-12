@@ -2,6 +2,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -86,7 +87,7 @@ import {
   setActive,
 } from './hud/v3/custom-layout';
 import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
-import { bindTrainingKeys } from './keyboard';
+import { bindTrainingKeys, type TrainingKeyActions } from './keyboard';
 import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
 import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
@@ -857,36 +858,53 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const skipSong = music.skip;
 
-  useEffect(() => {
-    if (confirmEnd || helpOpen) return;
-    const store = useSessionStore.getState;
-    return bindTrainingKeys(window, {
-      toggle,
-      prev: () => store().prev(),
-      next: () => store().next(),
-      togglePlayers,
-      cycleLayout,
-      fullscreen: toggleFullscreen,
-      mute: () => store().toggleMute(),
-      nextSong: () => void skipSong(),
-      ...(nudgeOk && erg ? { harder: () => erg.nudge(1), easier: () => erg.nudge(-1) } : {}),
-      help: () => setHelpOpen(true),
-      // Esc closes the quick settings first; with nothing open it asks how to leave.
-      escape: quickOpen ? () => setQuickOpen(false) : openEnd,
-    });
-  }, [
-    confirmEnd,
-    helpOpen,
-    quickOpen,
+  // What each key does now. The listener below is bound once and reads this, so a render never
+  // swaps the listener: a key pressed while React was swapping it (it flushes pending effects at
+  // the start of a key event) reached neither the old nor the new one and was lost.
+  const store = useSessionStore.getState;
+  const keyActions: TrainingKeyActions = {
     toggle,
+    prev: () => store().prev(),
+    next: () => store().next(),
     togglePlayers,
     cycleLayout,
-    toggleFullscreen,
-    openEnd,
-    skipSong,
-    nudgeOk,
-    erg,
-  ]);
+    fullscreen: toggleFullscreen,
+    mute: () => store().toggleMute(),
+    nextSong: () => void skipSong(),
+    ...(nudgeOk && erg ? { harder: () => erg.nudge(1), easier: () => erg.nudge(-1) } : {}),
+    help: () => setHelpOpen(true),
+    // Esc closes the quick settings first; with nothing open it asks how to leave.
+    escape: quickOpen ? () => setQuickOpen(false) : openEnd,
+  };
+  const keyActionsRef = useRef(keyActions);
+  useLayoutEffect(() => {
+    keyActionsRef.current = keyActions;
+  });
+  useEffect(() => {
+    if (confirmEnd || helpOpen) return;
+    const live = (name: keyof TrainingKeyActions) => () => keyActionsRef.current[name]?.();
+    const unbind = bindTrainingKeys(window, {
+      toggle: live('toggle'),
+      prev: live('prev'),
+      next: live('next'),
+      togglePlayers: live('togglePlayers'),
+      cycleLayout: live('cycleLayout'),
+      fullscreen: live('fullscreen'),
+      mute: live('mute'),
+      nextSong: live('nextSong'),
+      harder: live('harder'),
+      easier: live('easier'),
+      help: live('help'),
+      escape: live('escape'),
+    });
+    // The keys are bound after the screen first paints (an effect): until then a key press is
+    // lost. Marked on the page so automated rides wait for it instead of guessing.
+    document.documentElement.dataset.rideKeys = 'on';
+    return () => {
+      unbind();
+      delete document.documentElement.dataset.rideKeys;
+    };
+  }, [confirmEnd, helpOpen]);
 
   // Bluetooth remotes, headphone buttons and the system media controls (Media Session API).
   const hasMusic = runtime.config.music;
