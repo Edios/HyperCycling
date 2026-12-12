@@ -64,7 +64,7 @@ test('test mode rides a demo profile at ×10 and leaves the rider data alone', a
   const scenarios = page.getByTestId('scenarios-page');
   await expect(scenarios).toBeVisible();
   await expect(page.getByTestId('test-mode-badge')).toContainText('×10');
-  await expect(scenarios.locator('li[data-testid^="scenario-"]')).toHaveCount(7);
+  await expect(scenarios.locator('li[data-testid^="scenario-"]')).toHaveCount(8);
   // The demo profile does not see the rider's keys.
   expect(await riderKeys()).toEqual([null, null, null]);
 

@@ -13,7 +13,7 @@
     }
   },
   "category": "freestyle",
-  "tags": ["cadence", "tempo"],
+  "tags": ["cadence", "tempo", "cadence-coach"],
   "source": {
     "kind": "builtin",
     "file": "cadence-pyramid.json"

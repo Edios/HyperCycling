@@ -1,0 +1,129 @@
+{
+  "id": "cadence-ladder",
+  "name": "Cadence Ladder",
+  "description": "Seven three-minute steps from 80 to 110 rpm, five rpm higher each time. You are scored on how long you hold each beat. Why: climbing the ladder step by step shows where your cadence is still smooth and where it starts to bounce.",
+  "localized": {
+    "en": {
+      "name": "Cadence Ladder",
+      "description": "Seven three-minute steps from 80 to 110 rpm, five rpm higher each time. You are scored on how long you hold each beat. Why: climbing the ladder step by step shows where your cadence is still smooth and where it starts to bounce."
+    },
+    "pl": {
+      "name": "Drabina kadencji",
+      "description": "Siedem trzyminutowych stopni od 80 do 110 obr./min, za każdym razem o 5 więcej. Oceniamy, jak długo trzymasz rytm każdego stopnia. Po co: wchodzenie po drabinie pokazuje, gdzie kadencja jest jeszcze gładka, a gdzie zaczyna podskakiwać."
+    }
+  },
+  "category": "freestyle",
+  "tags": ["cadence", "cadence-coach"],
+  "source": {
+    "kind": "builtin",
+    "file": "cadence-ladder.json"
+  },
+  "blocks": [
+    {
+      "kind": "ramp",
+      "id": "cl-wu",
+      "durationSec": 300,
+      "from": {
+        "ftpPct": 40
+      },
+      "to": {
+        "ftpPct": 75
+      },
+      "rpm": 90,
+      "position": "seated",
+      "label": "@warmup"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-1",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 70
+      },
+      "rpm": 80,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-2",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 70
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-3",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 70
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-4",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 70
+      },
+      "rpm": 95,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-5",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 70
+      },
+      "rpm": 100,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-6",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 65
+      },
+      "rpm": 105,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "cl-7",
+      "durationSec": 180,
+      "intensity": {
+        "ftpPct": 65
+      },
+      "rpm": 110,
+      "position": "seated"
+    },
+    {
+      "kind": "ramp",
+      "id": "cl-cd",
+      "durationSec": 240,
+      "from": {
+        "ftpPct": 70
+      },
+      "to": {
+        "ftpPct": 45
+      },
+      "rpm": 80,
+      "position": "seated",
+      "label": "@cooldown"
+    }
+  ],
+  "musicCues": [],
+  "fallbackPlaylist": [],
+  "scaling": {
+    "warmupBlockId": "cl-wu",
+    "cooldownBlockId": "cl-cd"
+  },
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12T00:00:00.000Z"
+}

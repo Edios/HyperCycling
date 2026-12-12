@@ -13,7 +13,7 @@
     }
   },
   "category": "freestyle",
-  "tags": ["cadence"],
+  "tags": ["cadence", "cadence-coach"],
   "source": {
     "kind": "builtin",
     "file": "high-cadence-drills.json"
