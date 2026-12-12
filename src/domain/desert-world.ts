@@ -135,6 +135,12 @@ export const DESERT: Readonly<Record<DesertLookId, DesertLook>> = {
   }),
 };
 
+/** The section on screen and how thick the veil of a change is (0..1). */
+export interface DesertNow {
+  look: DesertLookId;
+  veil: number;
+}
+
 /** Length of the soft veil that hides a change of section, seconds (centred on the change). */
 export const VEIL_SEC = 2.4;
 
@@ -142,12 +148,14 @@ const isLook = (id: string): id is DesertLookId => (DESERT_LOOKS as readonly str
 
 /**
  * The section at ride second `t`: the look of the last chapter that started (unknown looks and no
- * chapter at all are the dawn), and how thick the veil is (0 away from a change, 1 on it).
+ * chapter at all are the dawn), and how thick the veil is (0 away from a change, 1 on it). The
+ * world passes `out` to reuse one object frame after frame.
  */
 export function desertAt(
   chapters: readonly { startSec: number; look: string }[],
   t: number,
-): { look: DesertLookId; veil: number } {
+  out: DesertNow = { look: 'dawn', veil: 0 },
+): DesertNow {
   let current: DesertLookId = 'dawn';
   let veil = 0;
   for (let i = 0; i < chapters.length; i++) {
@@ -161,7 +169,9 @@ export function desertAt(
     const u = 1 - Math.abs(t - c.startSec) / (VEIL_SEC / 2);
     if (u > veil) veil = u * u * (3 - 2 * u);
   }
-  return { look: current, veil };
+  out.look = current;
+  out.veil = veil;
+  return out;
 }
 
 /** Chevrons in one group on the sand track: more for a harder effort (1..5). */

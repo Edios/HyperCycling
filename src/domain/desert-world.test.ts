@@ -16,6 +16,12 @@ describe('desert world', () => {
     expect(desertAt([{ startSec: 0, look: 'mars' }], 10).look).toBe('dawn');
   });
 
+  it('writes into a given object, so a ride allocates nothing per frame', () => {
+    const out = desertAt(CHAPTERS, 50);
+    expect(desertAt(CHAPTERS, 300, out)).toBe(out);
+    expect(out.look).toBe('canyon');
+  });
+
   it('veils only a change of section, smoothly and centred on it', () => {
     expect(desertAt(CHAPTERS, 0).veil).toBe(0);
     expect(desertAt(CHAPTERS, 100).veil).toBe(1);

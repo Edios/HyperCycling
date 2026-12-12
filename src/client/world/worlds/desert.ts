@@ -3,6 +3,7 @@ import {
   chevronsFor,
   DESERT,
   desertAt,
+  type DesertNow,
   type DesertLook,
   type DesertLookId,
   type DesertRoad,
@@ -25,13 +26,30 @@ const CAM_HEIGHT = 3.6;
 const CAM_BACK = 9;
 const VIEW = 220;
 const HORIZON = 0.46;
+/**
+ * The land repeats every PERIOD units: ground and road are built once, long enough to cover one
+ * period plus the view, and only slid along the ride (rebuilding them per frame cost 8-12 ms).
+ * Every wave below is a whole number of turns per period, so the jump back is invisible.
+ */
+const PERIOD = 240;
+const turns = (n: number): number => PERIOD / (2 * Math.PI * n);
 /** Road bend: amplitude and length of its swing, world units. */
 const BEND = 3.5;
-const BEND_LEN = 38;
+const BEND_LEN = turns(1);
+const ROLL_LEN = turns(2);
+const RIDGE_LEN = turns(1);
+const SWELL_LEN = turns(3);
+const BEHIND = 30;
+const LAND_LENGTH = BEHIND + PERIOD + VIEW + 10;
 const ROAD_WIDTH = 8.4;
-const ROAD_SEGMENTS = 130;
-/** World length of one road texture tile. */
-const ROAD_TILE = 9;
+/** World length of one road texture tile and of one ripple tile (both divide the period). */
+const ROAD_TILE = PERIOD / 27;
+const RIPPLE_TILE = PERIOD / 30;
+/**
+ * Segments along the built land, given per period: a whole number, so that after the jump back the
+ * vertices land on the same spots and nothing shimmers.
+ */
+const rowsFor = (perPeriod: number): number => Math.round((LAND_LENGTH * perPeriod) / PERIOD);
 const ROCK_VARIANTS = 6;
 const PEBBLE_VARIANTS = 3;
 const ROCK_CAPACITY = 80;
@@ -41,6 +59,8 @@ const CHEVRON_EVERY = 14;
 const CHEVRON_CAPACITY = 240;
 const ARCH_EVERY = 190;
 const PYRAMID_EVERY = 62;
+
+const NO_CHAPTERS: readonly { startSec: number; look: string }[] = [];
 
 export interface DesertOptions {
   reducedMotion?: boolean;
@@ -58,9 +78,10 @@ interface Built {
   sunDisc: THREE.Mesh;
   halo: THREE.Sprite;
   stars: THREE.Points;
+  /** Ground, road and seam: tilted together on a climb. */
+  land: THREE.Group;
   ground: THREE.Mesh;
   groundMat: THREE.MeshLambertMaterial;
-  ripple: THREE.Texture;
   road: THREE.Mesh;
   roadMat: THREE.MeshLambertMaterial;
   roadTex: Record<DesertRoad, THREE.Texture>;
@@ -269,27 +290,31 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   const wallTones = [0xb4502f, 0xd07a48, 0x9c3f2c, 0xe09a62, 0xc4633a].map(
     (c) => new THREE.Color(c),
   );
+  /** The section and veil of this frame (one object, reused). */
+  const now: DesertNow = { look: 'dawn', veil: 0 };
   const rockCount = new Array<number>(ROCK_VARIANTS).fill(0);
   const pebbleCount = new Array<number>(PEBBLE_VARIANTS).fill(0);
 
-  /** Sideways position of the road at world position `w` (along the ride). */
-  const bendAt = (w: number): number =>
-    Math.sin(w / BEND_LEN) * BEND - Math.sin(dist / BEND_LEN) * BEND;
-  /** Height of the road `d` ahead: a little roll in the dunes and the climb of the block. */
-  const roadY = (d: number): number =>
-    Math.sin((dist + d) / 17) * 0.5 * look.dunes -
-    Math.sin(dist / 17) * 0.5 * look.dunes +
-    climb * Math.max(0, d) * 0.5;
-  /** Ground height `x` off the road, `d` ahead: flat by the road, dunes further out. */
-  const groundY = (x: number, d: number): number => {
-    const w = dist + d;
-    const off = Math.abs(x - bendAt(w));
+  /** The road's own bend, roll and the ridges, at world position `w` (all periodic). */
+  const bendOf = (w: number): number => Math.sin(w / BEND_LEN) * BEND;
+  const rollOf = (w: number): number => Math.sin(w / ROLL_LEN) * 0.5;
+  /** Ground height at full dune height: the road's roll, plus ridges away from the road. */
+  const terrainOf = (x: number, w: number): number => {
+    const off = Math.abs(x - bendOf(w));
     const k = Math.min(1, Math.max(0, (off - 6) / 18));
     const ridge =
-      Math.pow(1 - Math.abs(Math.sin(x / 19 + Math.sin(w / 27) * 1.6)), 2) * 6 +
-      Math.sin(w / 13 + x / 31) * 1.5;
-    return roadY(d) - 0.06 + k * ridge * look.dunes;
+      Math.pow(1 - Math.abs(Math.sin(x / 19 + Math.sin(w / RIDGE_LEN) * 1.6)), 2) * 6 +
+      Math.sin(w / SWELL_LEN + x / 31) * 1.5;
+    return rollOf(w) + k * ridge;
   };
+  /** Sideways position of the road at `w`, as seen from the rider (who is at x = 0). */
+  const bendAt = (w: number): number => bendOf(w) - bendOf(dist);
+  /** Height of the road `d` ahead: a little roll in the dunes and the climb of the block. */
+  const roadY = (d: number): number =>
+    (rollOf(dist + d) - rollOf(dist)) * look.dunes + climb * d * 0.5;
+  /** Ground height `x` off the rider, `d` ahead (where loose things stand). */
+  const groundY = (x: number, d: number): number =>
+    (terrainOf(x + bendOf(dist), dist + d) - rollOf(dist)) * look.dunes + climb * d * 0.5 - 0.06;
 
   function build(renderer: THREE.WebGLRenderer, high: boolean, created: Disposable[]): Built {
     renderer.setPixelRatio(renderPixelRatio(width, height, high));
@@ -357,27 +382,40 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     );
     scene.add(stars);
 
+    // ground and road: world z = -position along the ride, built once over one period and the view
     const ripple = keep(rippleTexture());
-    ripple.repeat.set(24, 30);
+    ripple.repeat.set(24, LAND_LENGTH / RIPPLE_TILE);
     const groundGeo = keep(
-      new THREE.PlaneGeometry(300, VIEW + 30, high ? 90 : 56, high ? 110 : 70),
+      new THREE.PlaneGeometry(300, LAND_LENGTH, high ? 90 : 56, rowsFor(high ? 108 : 72)),
     );
     groundGeo.rotateX(-Math.PI / 2);
-    groundGeo.translate(0, 0, -(VIEW + 30) / 2 + 20);
+    groundGeo.translate(0, 0, BEHIND - LAND_LENGTH / 2);
+    const g = groundGeo.getAttribute('position');
+    for (let i = 0; i < g.count; i++) g.setY(i, terrainOf(g.getX(i), -g.getZ(i)));
+    groundGeo.computeVertexNormals();
     const groundMat = keep(new THREE.MeshLambertMaterial({ map: ripple }));
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.frustumCulled = false;
-    scene.add(ground);
 
-    const roadGeo = keep(new THREE.PlaneGeometry(ROAD_WIDTH, VIEW + 16, 1, ROAD_SEGMENTS));
+    const roadGeo = keep(new THREE.PlaneGeometry(ROAD_WIDTH, LAND_LENGTH, 1, rowsFor(144)));
     roadGeo.rotateX(-Math.PI / 2);
-    roadGeo.translate(0, 0, -(VIEW + 16) / 2 + 14);
+    roadGeo.translate(0, 0, BEHIND - LAND_LENGTH / 2);
+    const q = roadGeo.getAttribute('position');
+    for (let i = 0; i < q.count; i++) {
+      const w = -q.getZ(i);
+      // two columns: left and right edge of the road
+      q.setX(i, bendOf(w) + (i % 2 === 0 ? -ROAD_WIDTH / 2 : ROAD_WIDTH / 2));
+      q.setY(i, rollOf(w));
+    }
+    roadGeo.computeVertexNormals();
     const roadTex = {
       track: keep(roadTexture('track')),
       sand: keep(roadTexture('sand')),
       slabs: keep(roadTexture('slabs')),
     };
-    for (const t of Object.values(roadTex)) t.repeat.set(1, (VIEW + 16) / ROAD_TILE);
+    for (const tex of [roadTex.track, roadTex.sand, roadTex.slabs]) {
+      tex.repeat.set(1, LAND_LENGTH / ROAD_TILE);
+    }
     const roadMat = keep(
       new THREE.MeshLambertMaterial({
         map: roadTex.track,
@@ -392,7 +430,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     road.frustumCulled = false;
     road.renderOrder = 1;
     const seamTex = keep(seamTexture());
-    seamTex.repeat.set(1, (VIEW + 16) / ROAD_TILE);
+    seamTex.repeat.set(1, LAND_LENGTH / ROAD_TILE);
     const seamMat = keep(
       new THREE.MeshBasicMaterial({
         map: seamTex,
@@ -406,7 +444,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     const seam = new THREE.Mesh(roadGeo, seamMat);
     seam.frustumCulled = false;
     seam.renderOrder = 2;
-    scene.add(road, seam);
+    const land = new THREE.Group();
+    land.add(ground, road, seam);
+    scene.add(land);
 
     const grain = keep(grainTexture());
     const stone = keep(new THREE.MeshLambertMaterial({ map: grain, vertexColors: true }));
@@ -498,9 +538,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       sunDisc,
       halo,
       stars,
+      land,
       ground,
       groundMat,
-      ripple,
       road,
       roadMat,
       roadTex,
@@ -598,26 +638,27 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     const first = Math.floor((dist - 12) / spacing);
     const last = Math.floor((dist + (max < 0.4 ? 70 : VIEW)) / spacing);
     for (let k = first; k <= last; k++) {
-      const r = (i: number): number => hash01(k * 17 + seed + i);
-      const w = (k + r(0)) * spacing;
+      // hash01(h + n): the n-th number of this slot (no closure per slot)
+      const h = k * 17 + seed;
+      const w = (k + hash01(h)) * spacing;
       const d = w - dist;
-      const side = r(1) > 0.5 ? 1 : -1;
-      const x = bendAt(w) + side * (near + r(2) * (far - near));
-      const size = min + Math.pow(r(3), 2) * (max - min);
+      const side = hash01(h + 1) > 0.5 ? 1 : -1;
+      const x = bendAt(w) + side * (near + hash01(h + 2) * (far - near));
+      const size = min + Math.pow(hash01(h + 3), 2) * (max - min);
       const meshes = big ? s.rocks : s.pebbles;
       const counts = big ? rockCount : pebbleCount;
       place(
         meshes,
         counts,
-        Math.floor(r(4) * meshes.length),
+        Math.floor(hash01(h + 4) * meshes.length),
         x,
         groundY(x, d) + size * 0.2,
         d,
-        size * (0.8 + r(5) * 0.7),
-        size * (0.45 + r(6) * 0.55),
-        size * (0.8 + r(7) * 0.5),
-        r(8) * 6.28,
-        rockTones[Math.floor(r(9) * rockTones.length)]!,
+        size * (0.8 + hash01(h + 5) * 0.7),
+        size * (0.45 + hash01(h + 6) * 0.55),
+        size * (0.8 + hash01(h + 7) * 0.5),
+        hash01(h + 8) * 6.28,
+        rockTones[Math.floor(hash01(h + 9) * rockTones.length)]!,
       );
     }
   }
@@ -630,27 +671,27 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     const last = Math.floor((dist + VIEW) / spacing);
     for (let k = first; k <= last; k++) {
       for (let side = -1; side <= 1; side += 2) {
-        const r = (i: number): number => hash01(k * 31 + side * 7 + 5 + i);
-        const w = (k + r(0) * 0.6) * spacing;
+        const n = k * 31 + side * 7 + 5;
+        const w = (k + hash01(n) * 0.6) * spacing;
         const d = w - dist;
-        const spire = r(1) < 0.22;
-        const h = 5 + r(2) * 9;
-        const thick = 3.5 + r(3) * 3;
+        const spire = hash01(n + 1) < 0.22;
+        const h = 5 + hash01(n + 2) * 9;
+        const thick = 3.5 + hash01(n + 3) * 3;
         const sx = spire ? thick * 0.4 : thick;
         const sy = spire ? h * 1.2 : h;
-        const x = bendAt(w) + side * (10.5 + r(4) * 3 + thick * 0.6);
+        const x = bendAt(w) + side * (10.5 + hash01(n + 4) * 3 + thick * 0.6);
         place(
           s.rocks,
           rockCount,
-          Math.floor(r(5) * ROCK_VARIANTS),
+          Math.floor(hash01(n + 5) * ROCK_VARIANTS),
           x,
           roadY(d) + h * 0.35,
           d,
           sx,
           sy,
-          3.5 + r(6) * 3.5,
-          r(7) * 6.28,
-          wallTones[Math.floor(r(8) * wallTones.length)]!,
+          3.5 + hash01(n + 6) * 3.5,
+          hash01(n + 7) * 6.28,
+          wallTones[Math.floor(hash01(n + 8) * wallTones.length)]!,
         );
       }
     }
@@ -661,21 +702,21 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     let n = 0;
     const first = Math.floor((dist - 40) / PYRAMID_EVERY);
     for (let k = first; k <= first + 8 && n < PYRAMIDS; k++) {
-      const r = (i: number): number => hash01(k * 53 + i);
-      const w = k * PYRAMID_EVERY + r(0) * 24;
+      const m = k * 53;
+      const w = k * PYRAMID_EVERY + hash01(m) * 24;
       const d = w - dist;
       if (d > VIEW + 60) continue;
       const side = k % 2 === 0 ? 1 : -1;
       // every third one stands close: the rider passes right under it
-      const off = k % 3 === 0 ? 19 : 30 + r(1) * 18;
-      const h = 15 + r(2) * 16;
+      const off = k % 3 === 0 ? 19 : 30 + hash01(m + 1) * 18;
+      const h = 15 + hash01(m + 2) * 16;
       const x = bendAt(w) + side * off;
       tmp.position.set(x, roadY(d) - 1.5, -d);
       tmp.rotation.set(0, Math.PI / 4 + 0.18, 0);
       tmp.scale.set(h, h, h);
       tmp.updateMatrix();
       s.pyramids.setMatrixAt(n, tmp.matrix);
-      tint.setRGB(1, 1, 1).multiplyScalar(0.85 + r(3) * 0.15);
+      tint.setRGB(1, 1, 1).multiplyScalar(0.85 + hash01(m + 3) * 0.15);
       s.pyramids.setColorAt(n, tint);
       n++;
     }
@@ -706,22 +747,18 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.chevrons.count = n;
   }
 
-  /** Moves the vertices of the ground and the road to where the ride is. */
-  function shapeGround(): void {
+  /** Slides the built land under the rider; only positions change, nothing is rebuilt. */
+  function slideLand(): void {
     if (!s) return;
-    const g = s.ground.geometry.getAttribute('position');
-    for (let i = 0; i < g.count; i++) g.setY(i, groundY(g.getX(i), -g.getZ(i)));
-    g.needsUpdate = true;
-    s.ground.geometry.computeVertexNormals();
-    const q = s.road.geometry.getAttribute('position');
-    for (let i = 0; i < q.count; i++) {
-      const d = -q.getZ(i);
-      // two columns: left and right edge of the road
-      q.setX(i, bendAt(dist + d) + (i % 2 === 0 ? -ROAD_WIDTH / 2 : ROAD_WIDTH / 2));
-      q.setY(i, roadY(d) + 0.04);
-    }
-    q.needsUpdate = true;
-    s.road.geometry.computeVertexNormals();
+    const x = -bendOf(dist);
+    const y = -rollOf(dist) * look.dunes;
+    const z = dist % PERIOD;
+    s.land.rotation.x = Math.atan(climb * 0.5);
+    s.ground.position.set(x, y - 0.06, z);
+    s.road.position.set(x, y + 0.04, z);
+    s.seam.position.copy(s.road.position);
+    // the dune height of the section: a scale, so the shape is never computed again
+    s.ground.scale.y = s.road.scale.y = s.seam.scale.y = look.dunes;
   }
 
   function update(frame: WorldFrame): void {
@@ -732,15 +769,10 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       dist += speed * dt;
       climb += (frame.slopeTarget * 0.45 - climb) * Math.min(1, dt);
     }
-    const chapters = frame.theme?.chapters ?? [];
-    const at = desertAt(chapters, frame.workoutSec);
+    const at = desertAt(frame.theme?.chapters ?? NO_CHAPTERS, frame.workoutSec, now);
     if (at.look !== shownLook) applyLook(at.look);
 
-    shapeGround();
-    s.ripple.offset.y = (dist / ((VIEW + 30) / 30)) % 1;
-    const roadOffset = (dist / ROAD_TILE) % 1;
-    for (const t of Object.values(s.roadTex)) t.offset.y = roadOffset;
-    s.seamMat.map!.offset.y = roadOffset;
+    slideLand();
     // the seam glows with the effort (slowly: no flicker)
     s.seamMat.opacity = 0.35 + 0.65 * frame.effortGlow;
 
