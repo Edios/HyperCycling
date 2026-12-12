@@ -78,6 +78,19 @@ for (const [device, size] of [
     await expect(tile.getByTestId('position-badge')).toBeVisible();
     await expect(tile.getByTestId('block-timer-value')).toHaveText(/^\d+:\d\d$/);
     await expect(tile.getByTestId('cadence-ring')).toContainText(/\d+\s*rpm/i);
+    // Nothing in the effort cell is cut by the tile or squashed (HUD audit: on a phone sideways
+    // the effort name was half hidden and the header ran off the top).
+    const tileBox = (await tile.boundingBox())!;
+    for (const part of await tile.getByTestId('focus-effort').locator(':scope > *').all()) {
+      if (!(await part.isVisible())) continue;
+      const what = (await part.textContent()) ?? '';
+      expect(inside((await part.boundingBox())!, tileBox), `inside the tile: ${what}`).toBe(true);
+      // The ring draws its glow past its box; only the text lines are checked for squashing.
+      const cut = await part.evaluate((el) =>
+        el.querySelector('svg') ? 0 : el.scrollHeight - el.clientHeight,
+      );
+      expect(cut, `not squashed: ${what}`).toBeLessThanOrEqual(2);
+    }
     await expect(page.getByTestId('timeline')).toBeVisible();
     await expect(page.getByTestId('coach-slot')).toBeAttached();
     for (const id of ['players-list', 'next-block', 'rpm-value', 'hr-zone-panel']) {
