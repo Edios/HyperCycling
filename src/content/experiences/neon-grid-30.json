@@ -50,7 +50,8 @@
         "atPin": 1,
         "look": "light-lanes",
         "transition": "portal",
-        "camera": "sway"
+        "camera": "sway",
+        "road": "palette"
       },
       {
         "atPin": 3,
@@ -65,7 +66,8 @@
             "sec": 12
           }
         ],
-        "camera": "tilt"
+        "camera": "tilt",
+        "road": "aurora"
       },
       {
         "atPin": 5,
@@ -80,7 +82,8 @@
           }
         ],
         "transition": "break",
-        "camera": "low"
+        "camera": "low",
+        "road": "chevron"
       },
       {
         "atPin": 6,
@@ -93,7 +96,8 @@
             "sec": 60
           }
         ],
-        "camera": "fly-up"
+        "camera": "fly-up",
+        "road": "palette"
       }
     ]
   },

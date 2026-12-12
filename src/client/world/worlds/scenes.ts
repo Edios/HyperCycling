@@ -45,6 +45,7 @@ import {
   roadStateAt,
   type RoadInput,
   type RoadState,
+  type RoadVariant,
 } from '../../../domain/living-road';
 import { THEMES, lookVariant, type ThemeDef } from './scenes-themes';
 import {
@@ -75,6 +76,10 @@ import {
 const CAM_HEIGHT = 4;
 /** SK0: at most this many light bars, drawn up to this depth, each this long (world units). */
 const MAX_LIGHT_BARS = 24;
+/** A chevron bar is two arms (instances); this many instances at most. */
+const MAX_BAR_INSTANCES = MAX_LIGHT_BARS * 2;
+/** Angle of the arms of a chevron bar, radians (they sweep back from the centre line). */
+const CHEVRON_ANGLE = 0.85;
 const LIGHT_BAR_VIEW = 160;
 const LIGHT_BAR_LENGTH = 1.8;
 /** Scene Kit: how high a `lift` moment or a `rise` transition takes the camera, world units. */
@@ -289,6 +294,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   };
   const roadInput: RoadInput = {
     layers: ALL_LAYERS,
+    variant: 'classic',
     music: undefined,
     workoutSec: 0,
     rpm: 85,
@@ -556,7 +562,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       polygonOffsetUnits: -16,
     });
     created.push(barMat);
-    const bars = new THREE.InstancedMesh(quad, barMat, MAX_LIGHT_BARS);
+    const bars = new THREE.InstancedMesh(quad, barMat, MAX_BAR_INSTANCES);
     created.push(bars);
     bars.frustumCulled = false;
     bars.renderOrder = 5;
@@ -736,7 +742,11 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
         return rest;
       });
       hasKit = fxChapters.some(
-        (c) => (c.moments?.length ?? 0) > 0 || c.transition !== undefined || c.camera !== undefined,
+        (c) =>
+          (c.moments?.length ?? 0) > 0 ||
+          c.transition !== undefined ||
+          c.camera !== undefined ||
+          c.road !== undefined,
       );
       fxInput.chapters = fxChapters;
     }
@@ -752,8 +762,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const seg = frame.segments[segmentAt(frame.segments as Segment[], frame.workoutSec)];
     // (one input and one state object are reused: nothing is allocated per frame)
     let roadState: RoadState | undefined;
+    let chapterRoad: RoadVariant | undefined;
+    if (hasKit) {
+      for (const c of fxChapters) if (c.startSec <= frame.workoutSec) chapterRoad = c.road;
+    }
     if (frame.road) {
       roadInput.layers = frame.road;
+      roadInput.variant = frame.road.variant ?? chapterRoad ?? 'classic';
       roadInput.music = frame.music;
       roadInput.workoutSec = frame.workoutSec;
       roadInput.rpm = seg?.rpm ?? 85;
@@ -880,6 +895,12 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     if (roadState && roadState.tint > 0) {
       tintA.copy(s.road.color).convertLinearToSRGB();
       tintB.copy(parsed(look.line)).convertLinearToSRGB();
+      if (roadState.accentMix > 0) {
+        const m = roadState.accentMix;
+        tintB.r += (roadState.accentR - tintB.r) * m;
+        tintB.g += (roadState.accentG - tintB.g) * m;
+        tintB.b += (roadState.accentB - tintB.b) * m;
+      }
       s.road.color.copy(tintA.lerp(tintB, roadState.tint)).convertSRGBToLinear();
     }
 
@@ -984,24 +1005,50 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // SK0 light bars: each reaches the rider on its beat, fading with distance
     const nBars = roadState ? lightBarDepths(roadState, vspeed, LIGHT_BAR_VIEW, barDepths) : 0;
+    let barCount = 0;
     if (nBars > 0 && roadState) {
-      barColor.copy(parsed(look.line)).lerp(white, 0.35);
+      if (roadState.accentMix > 0) {
+        barColor.setRGB(
+          roadState.accentR,
+          roadState.accentG,
+          roadState.accentB,
+          THREE.SRGBColorSpace,
+        );
+        barColor.lerp(white, 0.2);
+      } else {
+        barColor.copy(parsed(look.line)).lerp(white, 0.35);
+      }
+      // `chevron`: every bar is a V of two arms (twice the instances), else one straight bar
+      const chevron = roadState.variant === 'chevron';
+      let n = 0;
       for (let i = 0; i < nBars; i++) {
         const d = Math.max(barDepths[i] ?? 0, NEAR_DEPTH);
         const half = roadHalfAt(d, roadState, ROAD_HALF, vspeed);
-        tmp.position.set(roadX(d), roadY(d) + 0.06, -d);
-        tmp.rotation.set(0, yawAt(d), 0);
-        tmp.scale.set(half * 1.84, 1, LIGHT_BAR_LENGTH);
-        tmp.updateMatrix();
-        s.bars.setMatrixAt(i, tmp.matrix);
         const fade = (1 - d / LIGHT_BAR_VIEW) * (0.45 + 0.55 * roadState.energy);
         barTint.copy(barColor).multiplyScalar(Math.max(0, fade));
-        s.bars.setColorAt(i, barTint);
+        for (let arm = 0; arm < (chevron ? 2 : 1); arm++) {
+          if (chevron) {
+            // the arms meet on the centre line and sweep back toward the edges
+            const side = arm === 0 ? -1 : 1;
+            tmp.position.set(roadX(d) + side * half * 0.42, roadY(d) + 0.06, -d - half * 0.35);
+            tmp.rotation.set(0, yawAt(d) + side * CHEVRON_ANGLE, 0);
+            tmp.scale.set(half * 1.1, 1, LIGHT_BAR_LENGTH * 1.4);
+          } else {
+            tmp.position.set(roadX(d), roadY(d) + 0.06, -d);
+            tmp.rotation.set(0, yawAt(d), 0);
+            tmp.scale.set(half * 1.84, 1, LIGHT_BAR_LENGTH);
+          }
+          tmp.updateMatrix();
+          s.bars.setMatrixAt(n, tmp.matrix);
+          s.bars.setColorAt(n, barTint);
+          n++;
+        }
       }
+      barCount = n;
       s.bars.instanceMatrix.needsUpdate = true;
       if (s.bars.instanceColor) s.bars.instanceColor.needsUpdate = true;
     }
-    s.bars.count = nBars;
+    s.bars.count = barCount;
 
     // gate at the start of the next block, in that block's colour
     // (an Experience: only where the chapter changes; otherwise at every block)

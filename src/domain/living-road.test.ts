@@ -7,6 +7,8 @@ import {
   MAX_BARS_HZ,
   roadHalfAt,
   roadStateAt,
+  roadVariantSchema,
+  type RoadVariant,
   type RoadInput,
 } from './living-road';
 import { musicClockAt } from './music-clock';
@@ -129,5 +131,52 @@ describe('living road', () => {
       effort: 0.5,
     });
     expect(forced.barsEvery).toBe(1);
+  });
+
+  it('the looks: classic keeps the look colour, the others bring their own, never a zone hue', () => {
+    const state = (variant: RoadVariant, songSec: number) => at(songSec, { variant });
+    expect(state('classic', 12).accentMix).toBe(0);
+    // palette: a colour per part, cool or violet, not yellow, orange or red
+    for (const sec of [4, 12, 22]) {
+      const s = state('palette', sec);
+      expect(s.accentMix).toBe(1);
+      expect(s.accentB, `${sec}`).toBeGreaterThan(s.accentR);
+    }
+    expect(state('palette', 12)).not.toMatchObject({ accentR: state('palette', 4).accentR });
+    // aurora drifts bar by bar and stays between teal and violet
+    const seen = new Set<string>();
+    for (let t = 0; t < 40; t += 2) {
+      const s = state('aurora', 5 + t / 2);
+      seen.add(s.accentR.toFixed(2));
+      expect(s.accentB).toBeGreaterThan(s.accentR * 0.6);
+      expect(s.accentR).toBeLessThan(0.95);
+    }
+    expect(seen.size).toBeGreaterThan(3);
+    // chevron uses the palette colours; without a song the effort picks easy = verse, hard = chorus
+    expect(state('chevron', 12)).toMatchObject({
+      accentR: state('palette', 12).accentR,
+      variant: 'chevron',
+    });
+    const easy = roadStateAt({
+      layers: ALL_LAYERS,
+      variant: 'palette',
+      workoutSec: 0,
+      rpm: 90,
+      effort: 0.2,
+    });
+    const hard = roadStateAt({
+      layers: ALL_LAYERS,
+      variant: 'palette',
+      workoutSec: 0,
+      rpm: 90,
+      effort: 1,
+    });
+    expect(easy.accentG).toBeGreaterThan(easy.accentR);
+    expect(hard.accentG).not.toBe(easy.accentG);
+  });
+
+  it('an unknown look from a newer file is no look', () => {
+    expect(roadVariantSchema.parse('aurora')).toBe('aurora');
+    expect(roadVariantSchema.parse('lava')).toBeUndefined();
   });
 });

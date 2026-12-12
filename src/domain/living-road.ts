@@ -1,4 +1,5 @@
 import type { SectionKind } from './choreography';
+import { z } from 'zod';
 import { MAX_PULSE_HZ, pulseBeats, type MusicClock } from './music-clock';
 
 /**
@@ -22,6 +23,21 @@ export const PART_ENERGY: Readonly<Record<SectionKind, number>> = {
   outro: 0.2,
 };
 
+/**
+ * Looks of the living road (what colours and what shape the light bars take):
+ * - `classic`: the look's own line colour, straight bars.
+ * - `palette`: a colour per part of the song (cool blue intro, teal verse, violet build, cyan
+ *   chorus, pale violet drop), straight bars.
+ * - `aurora`: the colour drifts through teal, blue and violet, a little further on every bar.
+ * - `chevron`: bars bent into forward-pointing V shapes, in the palette colours.
+ * None uses the zone hues (yellow, orange, red): those stay on the road edge.
+ */
+export const ROAD_VARIANTS = ['classic', 'palette', 'aurora', 'chevron'] as const;
+export type RoadVariant = (typeof ROAD_VARIANTS)[number];
+
+/** An unknown look (a newer file in an older app) is no look: the chapter keeps `classic`. */
+export const roadVariantSchema = z.enum(ROAD_VARIANTS).optional().catch(undefined);
+
 /** Which layers of the living road are on (the /dev preview switches them one by one). */
 export interface RoadLayers {
   width: boolean;
@@ -29,12 +45,16 @@ export interface RoadLayers {
   bars: boolean;
   /** Preview only: play as if this part of a song were on. */
   part?: SectionKind;
+  /** Preview only: a look of the road for every chapter (else the chapter's own, else `classic`). */
+  variant?: RoadVariant;
 }
 
 export const ALL_LAYERS: Readonly<RoadLayers> = { width: true, colour: true, bars: true };
 
 export interface RoadInput {
   layers: RoadLayers;
+  /** The look of the road now (the chapter's, unless the preview forces one); default `classic`. */
+  variant?: RoadVariant | undefined;
   music?: MusicClock | undefined;
   workoutSec: number;
   /** Target cadence of the block (a beat without a song). */
@@ -64,13 +84,19 @@ export interface RoadState {
   barsEvery: number;
   /** Share of the look's colour on the road surface, 0..1. */
   tint: number;
+  variant: RoadVariant;
+  /** 0 = the look's own line colour, 1 = the accent colour below (sRGB 0..1). */
+  accentMix: number;
+  accentR: number;
+  accentG: number;
+  accentB: number;
 }
 
 /** Widest swing of the road width (share of the half width): 3.9..6.9 for a 5.4 half width. */
 export const MAX_WIDTH_AMP = 0.28;
 /** Bars only when it is this intense without a song (a hard block). */
 export const BARS_EFFORT = 0.75;
-/** Strongest tint of the road surface. */
+/** Strongest tint of the road surface (the looks with their own colours go 1.6 times as far). */
 export const MAX_TINT = 0.12;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
@@ -134,11 +160,71 @@ export function roadStateAt(input: RoadInput, out?: RoadState): RoadState {
   state.nextBeatInBar = ((nextBeat % beatsPerBar) + beatsPerBar) % beatsPerBar;
   state.beatsPerBar = beatsPerBar;
   state.barsEvery = barsEvery;
-  state.tint = layers.colour ? MAX_TINT * energy : 0;
+  state.variant = input.variant ?? 'classic';
+  // the looks with their own colours show it on the road surface a bit more
+  state.tint = layers.colour ? MAX_TINT * energy * (state.variant === 'classic' ? 1 : 1.6) : 0;
+  writeAccent(state, part, energy);
   return state;
 }
 
+/** sRGB colour of each part in the `palette` and `chevron` looks. */
+const PART_RGB: Readonly<Record<SectionKind, readonly [number, number, number]>> = {
+  intro: [0.29, 0.49, 1],
+  verse: [0.18, 0.77, 0.71],
+  build: [0.54, 0.36, 1],
+  chorus: [0.37, 0.9, 1],
+  drop: [0.72, 0.55, 1],
+  break: [0.23, 0.35, 0.55],
+  outro: [0.29, 0.49, 1],
+};
+
+/** Hue (degrees) at saturation .85, lightness .62 to sRGB, into `state`. */
+function hueToAccent(state: RoadState, hue: number): void {
+  const c = (1 - Math.abs(2 * 0.62 - 1)) * 0.85;
+  const h = (((hue % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((h % 2) - 1));
+  const m = 0.62 - c / 2;
+  const [r, g, b] =
+    h < 1
+      ? [c, x, 0]
+      : h < 2
+        ? [x, c, 0]
+        : h < 3
+          ? [0, c, x]
+          : h < 4
+            ? [0, x, c]
+            : h < 5
+              ? [x, 0, c]
+              : [c, 0, x];
+  state.accentR = (r ?? 0) + m;
+  state.accentG = (g ?? 0) + m;
+  state.accentB = (b ?? 0) + m;
+}
+
+function writeAccent(state: RoadState, part: SectionKind | undefined, energy: number): void {
+  if (state.variant === 'classic') {
+    state.accentMix = 0;
+    return;
+  }
+  state.accentMix = 1;
+  if (state.variant === 'aurora') {
+    // teal (165) → blue (225) → violet (285) and back, over eight bars
+    hueToAccent(state, 225 + 60 * Math.sin((2 * Math.PI * state.barPhase) / 8));
+    return;
+  }
+  // without a song the effort picks a part: easy = verse, hard = chorus
+  const p = PART_RGB[part ?? (energy >= BARS_EFFORT ? 'chorus' : 'verse')];
+  state.accentR = p[0];
+  state.accentG = p[1];
+  state.accentB = p[2];
+}
+
 const BLANK: RoadState = {
+  variant: 'classic',
+  accentMix: 0,
+  accentR: 1,
+  accentG: 1,
+  accentB: 1,
   energy: 0,
   widthAmp: 0,
   barPhase: 0,

@@ -6,6 +6,8 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'preview.roadVariant': 'look:',
+  'preview.roadVariantAuto': "the chapter's own",
   'preview.camera': 'Camera rig:',
   'preview.cameraAuto': "the chapter's own",
   'preview.cameraNone': 'none',
@@ -58,6 +60,8 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'preview.roadVariant': 'wygląd:',
+  'preview.roadVariantAuto': 'własny rozdziału',
   'preview.camera': 'Rig kamery:',
   'preview.cameraAuto': 'własny rozdziału',
   'preview.cameraNone': 'brak',
