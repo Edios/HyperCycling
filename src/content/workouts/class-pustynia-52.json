@@ -1,0 +1,803 @@
+{
+  "id": "class-pustynia-52",
+  "name": "Class: Desert 52",
+  "description": "Twelve songs across one day in the desert, effort 2–9: a climb in the dunes, short hard bursts in the canyon, a storm peak and an easy night. Why: a class-style ride, where the effort follows the music instead of the clock.",
+  "localized": {
+    "en": {
+      "name": "Class: Desert 52",
+      "description": "Twelve songs across one day in the desert, effort 2–9: a climb in the dunes, short hard bursts in the canyon, a storm peak and an easy night. Why: a class-style ride, where the effort follows the music instead of the clock.",
+      "songHints": {
+        "class-pustynia-52-s1": "Dawn: easy start, settle in. Harry Styles – Watermelon Sugar (95 BPM).",
+        "class-pustynia-52-s2": "Dawn: easy start, settle in. Coldplay – Hymn for the Weekend (90 BPM).",
+        "class-pustynia-52-s3": "Caravan: steady riding, lighter in the verses. Maanam – Boskie Buenos (88 BPM).",
+        "class-pustynia-52-s4": "Caravan: steady riding, lighter in the verses. Red Hot Chili Peppers – Can't Stop (91 BPM).",
+        "class-pustynia-52-s5": "Dunes: heavy and slow, stand on the climbs or stay seated. Strachy na Lachy – Piła tango (120 BPM).",
+        "class-pustynia-52-s6": "Dunes: heavy and slow, stand on the climbs or stay seated. Nirvana – Smells Like Teen Spirit (117 BPM).",
+        "class-pustynia-52-s7": "Oasis: recover and drink. Toto – Africa (93 BPM).",
+        "class-pustynia-52-s8": "Canyon: 30 s hard, then easier. The Prodigy – Out of Space (146 BPM).",
+        "class-pustynia-52-s9": "Canyon: 30 s hard, then easier. The Prodigy – Need Some1 (184 BPM).",
+        "class-pustynia-52-s10": "Storm: easy at first, then two hard efforts. Rammstein – Deutschland (120 BPM).",
+        "class-pustynia-52-s11": "Sunset: a light start, then the finish. a-ha – Take On Me (169 BPM).",
+        "class-pustynia-52-s12": "Night: ease down to the end. Beach House – Space Song (74 BPM)."
+      }
+    },
+    "pl": {
+      "name": "Zajęcia: Pustynia 52",
+      "description": "Dwanaście utworów przez jeden dzień na pustyni, wysiłek 2–9: podjazd na wydmach, krótkie mocne akcenty w kanionie, szczyt w burzy i spokojna noc. Po co: zajęcia jak na sali, gdzie wysiłek idzie za muzyką, a nie za zegarem.",
+      "songHints": {
+        "class-pustynia-52-s1": "Świt: spokojny start, złap rytm. Harry Styles – Watermelon Sugar (95 BPM).",
+        "class-pustynia-52-s2": "Świt: spokojny start, złap rytm. Coldplay – Hymn for the Weekend (90 BPM).",
+        "class-pustynia-52-s3": "Karawana: równa jazda, w zwrotkach lżej. Maanam – Boskie Buenos (88 BPM).",
+        "class-pustynia-52-s4": "Karawana: równa jazda, w zwrotkach lżej. Red Hot Chili Peppers – Can't Stop (91 BPM).",
+        "class-pustynia-52-s5": "Wydmy: ciężko i wolno, na podjazdach wstań albo zostań w siodle. Strachy na Lachy – Piła tango (120 BPM).",
+        "class-pustynia-52-s6": "Wydmy: ciężko i wolno, na podjazdach wstań albo zostań w siodle. Nirvana – Smells Like Teen Spirit (117 BPM).",
+        "class-pustynia-52-s7": "Oaza: odpoczywasz i pijesz. Toto – Africa (93 BPM).",
+        "class-pustynia-52-s8": "Kanion: 30 s mocno, potem lżej. The Prodigy – Out of Space (146 BPM).",
+        "class-pustynia-52-s9": "Kanion: 30 s mocno, potem lżej. The Prodigy – Need Some1 (184 BPM).",
+        "class-pustynia-52-s10": "Burza: najpierw lekko, potem dwa mocne wysiłki. Rammstein – Deutschland (120 BPM).",
+        "class-pustynia-52-s11": "Zachód: lekki początek, potem finisz. a-ha – Take On Me (169 BPM).",
+        "class-pustynia-52-s12": "Noc: zwalniaj do końca. Beach House – Space Song (74 BPM)."
+      }
+    }
+  },
+  "category": "freestyle",
+  "tags": ["music", "hiit", "climb"],
+  "source": {
+    "kind": "builtin",
+    "file": "class-pustynia-52.json"
+  },
+  "blocks": [
+    {
+      "kind": "steady",
+      "id": "p52-1-1",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "label": "@warmup"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-1-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-1-3",
+      "durationSec": 54,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 95,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-2-1",
+      "durationSec": 111,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-2-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-2-3",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 100,
+      "position": "seated",
+      "cue": "@spinUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-2-4",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-2-5",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 100,
+      "position": "seated",
+      "cue": "@spinUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-3-1",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 88,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-3-2",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 88,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-3-3",
+      "durationSec": 57,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-1",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-2",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-3",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 92,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-4",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-5",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 92,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-6",
+      "durationSec": 38,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-7",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 92,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-4-8",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 90,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-1",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 75,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 62,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-3",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 60,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-4",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 60,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-5",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 60,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-6",
+      "durationSec": 68,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 60,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-5-7",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 80,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-1",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 4
+      },
+      "rpm": 80,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-2",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 61,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-3",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 61,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-4",
+      "durationSec": 50,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 62,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-5",
+      "durationSec": 48,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 62,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-6",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 61,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-6-7",
+      "durationSec": 40,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 61,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-7-1",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "cue": "@sitDown",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-7-2",
+      "durationSec": 151,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 88,
+      "position": "seated",
+      "cue": "@breathe",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-7-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 90,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-1",
+      "durationSec": 29,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 73,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-2",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-4",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-5",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-6",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 105,
+      "position": "seated",
+      "cue": "@spinUp",
+      "label": "@sprint"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-8-7",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-9-1",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-9-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 73,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-9-3",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 72,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-9-4",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 105,
+      "position": "seated",
+      "cue": "@spinUp",
+      "label": "@sprint"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-9-5",
+      "durationSec": 13,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 75,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-1",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-2",
+      "durationSec": 35,
+      "intensity": {
+        "effort": 6
+      },
+      "rpm": 62,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 9
+      },
+      "rpm": 62,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-4",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 75,
+      "position": "seated",
+      "cue": "@sitDown",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-5",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 62,
+      "position": "standing",
+      "cue": "@standUp"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-10-6",
+      "durationSec": 35,
+      "intensity": {
+        "effort": 5
+      },
+      "rpm": 62,
+      "position": "seated",
+      "cue": "@sitDown"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-11-1",
+      "durationSec": 45,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 85,
+      "position": "seated",
+      "label": "@recovery"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-11-2",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-11-3",
+      "durationSec": 60,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-11-4",
+      "durationSec": 49,
+      "intensity": {
+        "effort": 8
+      },
+      "rpm": 86,
+      "position": "seated",
+      "cue": "@lastOne"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-11-5",
+      "durationSec": 30,
+      "intensity": {
+        "effort": 7
+      },
+      "rpm": 85,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-12-1",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 3
+      },
+      "rpm": 80,
+      "position": "seated",
+      "cue": "@breathe"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-12-2",
+      "durationSec": 110,
+      "intensity": {
+        "effort": 2
+      },
+      "rpm": 75,
+      "position": "seated"
+    },
+    {
+      "kind": "steady",
+      "id": "p52-12-3",
+      "durationSec": 90,
+      "intensity": {
+        "effort": 2
+      },
+      "rpm": 74,
+      "position": "seated",
+      "label": "@cooldown"
+    }
+  ],
+  "musicCues": [],
+  "fallbackPlaylist": [],
+  "format": "songs",
+  "songs": [
+    {
+      "id": "class-pustynia-52-s1",
+      "firstBlockId": "p52-1-1",
+      "lastBlockId": "p52-1-3",
+      "bpm": [92, 98],
+      "hint": "Dawn: easy start, settle in. Harry Styles – Watermelon Sugar (95 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s2",
+      "firstBlockId": "p52-2-1",
+      "lastBlockId": "p52-2-5",
+      "bpm": [87, 93],
+      "hint": "Dawn: easy start, settle in. Coldplay – Hymn for the Weekend (90 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s3",
+      "firstBlockId": "p52-3-1",
+      "lastBlockId": "p52-3-3",
+      "bpm": [85, 91],
+      "hint": "Caravan: steady riding, lighter in the verses. Maanam – Boskie Buenos (88 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s4",
+      "firstBlockId": "p52-4-1",
+      "lastBlockId": "p52-4-8",
+      "bpm": [88, 94],
+      "hint": "Caravan: steady riding, lighter in the verses. Red Hot Chili Peppers – Can't Stop (91 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s5",
+      "firstBlockId": "p52-5-1",
+      "lastBlockId": "p52-5-7",
+      "bpm": [117, 123],
+      "hint": "Dunes: heavy and slow, stand on the climbs or stay seated. Strachy na Lachy – Piła tango (120 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s6",
+      "firstBlockId": "p52-6-1",
+      "lastBlockId": "p52-6-7",
+      "bpm": [114, 120],
+      "hint": "Dunes: heavy and slow, stand on the climbs or stay seated. Nirvana – Smells Like Teen Spirit (117 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s7",
+      "firstBlockId": "p52-7-1",
+      "lastBlockId": "p52-7-3",
+      "bpm": [90, 96],
+      "hint": "Oasis: recover and drink. Toto – Africa (93 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s8",
+      "firstBlockId": "p52-8-1",
+      "lastBlockId": "p52-8-7",
+      "bpm": [143, 149],
+      "hint": "Canyon: 30 s hard, then easier. The Prodigy – Out of Space (146 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s9",
+      "firstBlockId": "p52-9-1",
+      "lastBlockId": "p52-9-5",
+      "bpm": [181, 187],
+      "hint": "Canyon: 30 s hard, then easier. The Prodigy – Need Some1 (184 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s10",
+      "firstBlockId": "p52-10-1",
+      "lastBlockId": "p52-10-6",
+      "bpm": [117, 123],
+      "hint": "Storm: easy at first, then two hard efforts. Rammstein – Deutschland (120 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s11",
+      "firstBlockId": "p52-11-1",
+      "lastBlockId": "p52-11-5",
+      "bpm": [166, 172],
+      "hint": "Sunset: a light start, then the finish. a-ha – Take On Me (169 BPM)."
+    },
+    {
+      "id": "class-pustynia-52-s12",
+      "firstBlockId": "p52-12-1",
+      "lastBlockId": "p52-12-3",
+      "bpm": [71, 77],
+      "hint": "Night: ease down to the end. Beach House – Space Song (74 BPM)."
+    }
+  ],
+  "scaling": {
+    "warmupBlockId": "p52-1-1",
+    "cooldownBlockId": "p52-12-3"
+  },
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12T00:00:00.000Z"
+}

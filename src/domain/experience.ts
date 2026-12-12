@@ -19,7 +19,12 @@ import {
  * changes what is seen. Design: docs/superpowers/specs/2026-11-07-experience-design.md (git-ignored).
  */
 
-export const THEME_IDS = ['abstract', 'neon-grid'] as const;
+/** `desert` has no Scenes looks yet: the world shows its plain scenes until they arrive. */
+export const THEME_IDS = ['abstract', 'neon-grid', 'desert'] as const;
+
+/** Experiences still being made: listed only on a device that switched the preview on. */
+export const PREVIEW_FLAGS = ['pustynia'] as const;
+export type PreviewFlag = (typeof PREVIEW_FLAGS)[number];
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const EXPERIENCE_LEVELS = ['easy', 'medium', 'hard'] as const;
@@ -143,7 +148,9 @@ export interface Experience {
   worldTheme: WorldTheme;
   /** Fixed route; absent = a new seed per session. */
   seed?: number;
-  lengthMin: 30 | 45 | 60;
+  lengthMin: 30 | 45 | 52 | 60;
+  /** Set on an Experience that is not released: hidden from the lists unless this flag is on. */
+  preview?: PreviewFlag;
   level: ExperienceLevel;
   bike: ExperienceBike;
   tags: string[];
@@ -258,7 +265,8 @@ export const experienceSchema: z.ZodType<Experience> = z
         .optional(),
     }),
     seed: z.number().int().min(0).optional(),
-    lengthMin: z.union([z.literal(30), z.literal(45), z.literal(60)]),
+    lengthMin: z.union([z.literal(30), z.literal(45), z.literal(52), z.literal(60)]),
+    preview: z.enum(PREVIEW_FLAGS).optional(),
     level: z.enum(EXPERIENCE_LEVELS),
     bike: z.enum(EXPERIENCE_BIKES),
     tags: z.array(z.string()).max(12),

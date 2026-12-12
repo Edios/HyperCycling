@@ -24,6 +24,7 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
   const [flags, setFlags] = useState(() => ({
     musicClock: readFlag('musicClock'),
     sceneKit: readFlag('sceneKit'),
+    pustynia: readFlag('pustynia'),
   }));
   const toggle = (flag: WorldFlag, on: boolean): void => {
     setFlag(flag, on);
@@ -97,6 +98,19 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
               onChange={(e) => toggle('sceneKit', e.target.checked)}
             />
             {dt('index.kitToggle')}
+          </label>
+        </li>
+        <li>
+          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{dt('index.desert')}</h2>
+          <p style={{ margin: 0 }}>{dt('index.desertHow')}</p>
+          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+            <input
+              type="checkbox"
+              data-testid="dev-desert-flag"
+              checked={flags.pustynia}
+              onChange={(e) => toggle('pustynia', e.target.checked)}
+            />
+            {dt('index.desertToggle')}
           </label>
         </li>
         <li>

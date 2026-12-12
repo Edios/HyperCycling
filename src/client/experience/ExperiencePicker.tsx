@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { experienceText, type Experience } from '../../domain/experience';
 import { flattenWorkout } from '../../domain/segments';
 import type { Workout } from '../../domain/workout';
-import { builtinExperiences } from '../data/builtin';
+import { visibleExperiences } from './visible';
 import { useLibrary } from '../data/useLibrary';
 import { useSettings } from '../data/useSettings';
 import { useLang, useT, type MessageKey } from '../i18n';
@@ -66,9 +66,9 @@ function filterLabel(f: CatalogFilter, t: ReturnType<typeof useT>): string {
  */
 export function ExperiencePicker() {
   const t = useT();
-  const items = useMemo(() => catalogItems(builtinExperiences, COMING_SOON), []);
+  const items = useMemo(() => catalogItems(visibleExperiences(), COMING_SOON), []);
   const filters = useMemo(() => catalogFilters(items), [items]);
-  const featured = useMemo(() => featuredExperience(builtinExperiences), []);
+  const featured = useMemo(() => featuredExperience(visibleExperiences()), []);
   const [filter, setFilter] = useState<CatalogFilter>('all');
   // A link or shortcut to a scenario (`/experiences?e=<id>`) opens its details; nothing starts.
   const [params] = useSearchParams();

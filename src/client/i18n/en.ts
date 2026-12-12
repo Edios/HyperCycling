@@ -1421,7 +1421,7 @@ export const en = {
       overdrive: 'Overdrive',
       afterglow: 'Afterglow',
     },
-    theme: { abstract: 'Abstract', 'neon-grid': 'Neon Grid' },
+    theme: { abstract: 'Abstract', 'neon-grid': 'Neon Grid', desert: 'Desert' },
     seriesKicker: '{title} · series',
     variantLabel: 'Length and variant',
     peak: 'peak {n}',

@@ -6,6 +6,10 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'index.desert': 'Desert Experience (being made)',
+  'index.desertHow':
+    'Pustynia 30 and 52 minutes: the workouts and songs are in; the desert world is still to come. Off by default; it only changes this device.',
+  'index.desertToggle': 'Show Desert in Experiences and in the workout list',
   'preview.roadVariant': 'look:',
   'preview.roadVariantAuto': "the chapter's own",
   'preview.camera': 'Camera rig:',
@@ -64,6 +68,10 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'index.desert': 'Experience Pustynia (w budowie)',
+  'index.desertHow':
+    'Pustynia 30 i 52 minuty: treningi i utwory już są, pustynny świat dopiero powstanie. Domyślnie ukryta; zmienia tylko to urządzenie.',
+  'index.desertToggle': 'Pokaż Pustynię w Experience i na liście treningów',
   'preview.roadVariant': 'wygląd:',
   'preview.roadVariantAuto': 'własny rozdziału',
   'preview.camera': 'Rig kamery:',

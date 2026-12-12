@@ -1,0 +1,50 @@
+{
+  "id": "pustynia-52",
+  "title": "Desert 52",
+  "preview": "pustynia",
+  "description": "One day in the desert, from dawn to night: dunes, a canyon, a storm and a quiet night sky.",
+  "localized": {
+    "pl": {
+      "title": "Pustynia 52",
+      "description": "Jeden dzień na pustyni, od świtu do nocy: wydmy, kanion, burza i ciche nocne niebo."
+    },
+    "en": {
+      "title": "Desert 52",
+      "description": "One day in the desert, from dawn to night: dunes, a canyon, a storm and a quiet night sky."
+    }
+  },
+  "workoutRef": {
+    "kind": "builtin",
+    "id": "class-pustynia-52"
+  },
+  "musicPins": [],
+  "musicFallback": [
+    {
+      "provider": "youtube",
+      "id": "LKZ3fGR2SDY",
+      "title": "1/1 (Remastered 2004)",
+      "artist": "Brian Eno",
+      "durationSec": 1042,
+      "startAtSec": 0,
+      "alternates": [
+        {
+          "provider": "youtube",
+          "id": "tLZtnadL1s0",
+          "title": "Discreet Music (Remastered 2004)",
+          "artist": "Brian Eno",
+          "durationSec": 1895,
+          "startAtSec": 0
+        }
+      ]
+    }
+  ],
+  "worldTheme": {
+    "theme": "desert"
+  },
+  "lengthMin": 52,
+  "level": "hard",
+  "bike": "manual-stepped",
+  "tags": ["pop", "rock", "intervals", "hills"],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-12T00:00:00.000Z"
+}
