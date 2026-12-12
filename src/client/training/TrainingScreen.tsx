@@ -14,6 +14,7 @@ import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
 import { musicClockEnabled, sceneKitEnabled } from '../world/flags';
 import { ALL_LAYERS } from '../../domain/living-road';
+import { ALL_POSTFX } from '../world/world';
 import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
 import { resolveChapters } from '../../domain/experience';
@@ -793,7 +794,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       table: settingsRef.current.effortTable,
       theme: worldTheme,
       ...(clock ? { music: clock } : {}),
-      ...(livingRoad ? { road: livingRoad } : {}),
+      ...(livingRoad ? { road: livingRoad, postFx: ALL_POSTFX } : {}),
     };
   }, [runtime.segments, worldTheme, songClock, livingRoad]);
   const motionOn = !reducedMotion;

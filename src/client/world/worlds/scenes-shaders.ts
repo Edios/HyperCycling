@@ -321,6 +321,9 @@ export type OverlayUniforms = {
   uDust: { value: number };
   uRing: { value: THREE.Vector3 };
   uTime: { value: number };
+  /** PostFX: strength of the light shafts and where the sun is (screen uv). */
+  uRays: { value: number };
+  uSun: { value: THREE.Vector2 };
 };
 
 export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUniforms } {
@@ -333,6 +336,8 @@ export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUni
     uDust: f(),
     uRing: v3(),
     uTime: f(),
+    uRays: f(),
+    uSun: { value: new THREE.Vector2(0.5, 0.5) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -348,7 +353,8 @@ export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUni
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor, uRing;
-      uniform float uWash, uVig, uAspect, uIris, uDust, uTime;
+      uniform vec2 uSun;
+      uniform float uWash, uVig, uAspect, uIris, uDust, uTime, uRays;
       varying vec2 vUv;
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -390,6 +396,19 @@ export function overlayMaterial(): THREE.ShaderMaterial & { uniforms: OverlayUni
         }
         float aOut = cover + a * (1.0 - cover);
         vec3 rgbOut = aOut > 0.0001 ? (coverRgb * cover + rgb * a * (1.0 - cover)) / aOut : vec3(0.0);
+        // PostFX light shafts from the sun, laid over everything: soft streaks that fade with
+        // distance from the sun (cheap: no render target, WebGL only)
+        if (uRays > 0.001) {
+          vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
+          float r = length(d);
+          float ang = atan(d.y, d.x);
+          float s = 0.5 + 0.3 * sin(ang * 13.0 + uTime * 0.05) + 0.2 * sin(ang * 29.0 - uTime * 0.03);
+          float ray = pow(clamp(s, 0.0, 1.0), 3.0) * exp(-r * 1.9) * smoothstep(0.0, 0.1, r);
+          float aRay = clamp(ray * uRays * 0.5, 0.0, 0.5);
+          float aMix = aRay + aOut * (1.0 - aRay);
+          rgbOut = aMix > 0.0001 ? (uRing * aRay + rgbOut * aOut * (1.0 - aRay)) / aMix : vec3(0.0);
+          aOut = aMix;
+        }
         gl_FragColor = vec4(rgbOut, aOut);
       }
     `,

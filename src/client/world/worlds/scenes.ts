@@ -24,6 +24,7 @@ import {
   sceneStateAt,
   type SceneScheduleEntry,
 } from './scenes-schedule';
+import { createBloom, type Bloom } from './scenes-bloom';
 import {
   cameraRigAt,
   NO_POSE,
@@ -74,6 +75,9 @@ import {
  */
 
 const CAM_HEIGHT = 4;
+/** Scene Kit PostFX: the vignette of a look is at least this strong, and never above this. */
+const VIGNETTE_MIN = 0.12;
+const VIGNETTE_MAX = 0.75;
 /** SK0: at most this many light bars, drawn up to this depth, each this long (world units). */
 const MAX_LIGHT_BARS = 24;
 /** A chevron bar is two arms (instances); this many instances at most. */
@@ -276,6 +280,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   let blockStarts = new Map<string, number>();
   let fxChapters: readonly FxChapter[] = [];
   let hasKit = false;
+  /** Made on first use, disposed with the scene. */
+  let bloom: Bloom | undefined;
   const rigInput: RigInput = {
     rig: undefined,
     chapterSec: 0,
@@ -1141,8 +1147,15 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       ou.uWash.value = washLevel;
     }
     // the edge vignette needs the extra full-screen pass: Standard only
-    const vig = s.high && !reduced ? look.vignette : 0;
+    // PostFX (sceneKit): the edges close in with the effort, and light shafts leave the sun
+    const fxVig = frame.postFx?.vignette === true;
+    const vigBase = fxVig
+      ? Math.max(look.vignette, VIGNETTE_MIN) * (0.6 + 0.9 * lit)
+      : look.vignette;
+    const vig = s.high && !reduced ? Math.min(vigBase, VIGNETTE_MAX) : 0;
     ou.uVig.value = vig;
+    ou.uRays.value = frame.postFx?.rays === true ? look.rays * (0.6 + 0.4 * lit) : 0;
+    ou.uSun.value.set(look.sunX - viewOffsetX, sky.uHorizonY.value + look.sunY);
 
     const { renderer } = s;
     renderer.info.reset();
@@ -1150,7 +1163,21 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     renderer.clear();
     renderer.render(s.bgScene, s.flatCam);
     renderer.render(s.scene, cam);
-    if (ou.uWash.value > 0.001 || vig > 0.01 || ou.uIris.value > 0.001 || ou.uDust.value > 0.001) {
+    // bloom (sceneKit, Standard only) goes on the world, under the washes and transitions
+    if (s.high && frame.postFx?.bloom === true && look.bloom > 0) {
+      if (!bloom) {
+        bloom = createBloom(renderer);
+        s.disposables.push(bloom);
+      }
+      bloom.render(look.bloom * (0.6 + 0.4 * lit));
+    }
+    if (
+      ou.uWash.value > 0.001 ||
+      vig > 0.01 ||
+      ou.uIris.value > 0.001 ||
+      ou.uDust.value > 0.001 ||
+      ou.uRays.value > 0.001
+    ) {
       renderer.render(s.overlayScene, s.flatCam);
     }
     s.gpuTimer?.end();

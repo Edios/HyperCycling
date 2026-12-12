@@ -157,6 +157,18 @@ describe('buildWorldFrame', () => {
     expect(late.effortGlow).toBeCloseTo(1, 10);
   });
 
+  it('passes the Scene Kit layers through only when the input has them', () => {
+    const ctx = { dtSec: 0.016, speed: 20, path };
+    const plain = buildWorldFrame(input({}), ctx);
+    expect(plain.road).toBeUndefined();
+    expect(plain.postFx).toBeUndefined();
+    const layers = { width: true, colour: true, bars: true };
+    const fx = { bloom: true, rays: true, vignette: false };
+    const on = buildWorldFrame({ ...input({}), road: layers, postFx: fx }, ctx);
+    expect(on.road).toBe(layers);
+    expect(on.postFx).toBe(fx);
+  });
+
   describe('colorAtDepth', () => {
     it('is the zone color of the block active when the camera gets there', () => {
       // t = 10, speed 20: depth 0 → t 10 (blue); depth 1000 → t 60 (sprint red);

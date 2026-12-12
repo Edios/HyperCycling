@@ -39,6 +39,8 @@ export interface FrameInput {
   music?: MusicClock | undefined;
   /** SK0 living road layers (sceneKit flag, or the /dev preview); absent = the road as before. */
   road?: RoadLayers | undefined;
+  /** SK4 PostFX layers (sceneKit flag, or the /dev preview); absent = the picture as before. */
+  postFx?: PostFxLayers | undefined;
 }
 
 /** Everything a world needs for one frame. Targets are smoothed by the world itself. */
@@ -67,7 +69,23 @@ export interface WorldFrame {
   music?: MusicClock | undefined;
   /** SK0 living road layers (see FrameInput.road). */
   road?: RoadLayers | undefined;
+  /** SK4 PostFX layers (see FrameInput.postFx). */
+  postFx?: PostFxLayers | undefined;
 }
+
+/**
+ * Screen effects of Scene Kit SK4, WebGL only. `bloom`: a glow around the bright parts, strength
+ * per look (Standard quality only: it costs extra passes). `rays`: light shafts from the sun,
+ * strength per look. `vignette`: the screen edges close in with the effort (a tunnel at a sprint).
+ * A WebGPU version waits for that phase.
+ */
+export interface PostFxLayers {
+  bloom: boolean;
+  rays: boolean;
+  vignette: boolean;
+}
+
+export const ALL_POSTFX: Readonly<PostFxLayers> = { bloom: true, rays: true, vignette: true };
 
 export interface WorldRenderer {
   init(canvas: HTMLCanvasElement, quality: WorldQuality): void;

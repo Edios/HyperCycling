@@ -134,6 +134,10 @@ test('dev World living road: its layers and a part switch from the panel and the
   await expect(page).toHaveURL(/rv=aurora/);
   await page.getByTestId('dev-road-part').selectOption('drop');
   await expect(page).toHaveURL(/part=drop/);
+  await page.getByTestId('dev-fx-bloom').uncheck();
+  await expect(page).toHaveURL(/fb=0/);
+  await page.getByTestId('dev-fx-rays').uncheck();
+  await expect(page).toHaveURL(/fr=0/);
   await page.getByTestId('dev-road-toggle').uncheck();
   await expect(page).toHaveURL(/road=0/);
   await expect(page.getByTestId('dev-road-width')).toHaveCount(0);
