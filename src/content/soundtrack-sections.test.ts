@@ -141,8 +141,10 @@ describe('sectionsOf on the built-in workouts', () => {
       for (const p of planSoundtrack(w, catalog).sections)
         if (!p.locked && p.picks.length === 0) empty.push(`${w.id}/${p.sectionId}`);
     }
-    // Section count over all built-in workouts before the profile existed (origin/main 91e298f).
-    expect(total).toBe(653);
+    // Section count over all built-in workouts before the profile existed (origin/main 91e298f): 653.
+    // Plus the 22 sections of the five cadence-coach workouts (ladder 5, hold the beat 5, peak 4,
+    // spin-up sets 4, wave 4); the other workouts are unchanged.
+    expect(total).toBe(675);
     expect(empty).toEqual([]);
     // Short-interval workouts; a long-recovery sprint (a repetition of 150 s or more) stays steady.
     expect(intervals.sort()).toEqual([
