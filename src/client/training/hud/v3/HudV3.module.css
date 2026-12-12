@@ -1649,6 +1649,26 @@
     display: none;
   }
 
+  /*
+   * The effort ring is what a phone held sideways reads from the saddle. The knob command, the HR
+   * target and the step chip squeezed it until its numeral sat behind the ring word (HUD audit):
+   * the command is a little smaller, the HR target (a phone rides alone) goes, and the step goes
+   * beside the command.
+   */
+  .zPower [data-testid='hr-target'] {
+    display: none;
+  }
+
+  .zPower .chips:has(.cmd) [data-testid='step-line'] {
+    display: none;
+  }
+
+  .zPower .cmd {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 20px;
+  }
+
   /* The ring is read from the saddle: as big as the short tile allows. */
   .zRing,
   .L-column .zRing {
