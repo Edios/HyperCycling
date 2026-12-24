@@ -174,6 +174,7 @@ export const en = {
     },
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
+      lost: 'Trainer connection lost.',
       power: 'Power',
       effortShort: '{label} (E{effort})',
       target: 'target {watts} W',
@@ -1814,6 +1815,7 @@ export const en = {
     updateReady: 'A new version is ready.',
     updateApply: 'Refresh',
     updateLater: 'Later',
+    updated: 'Updated.',
   },
   whatsNew: {
     eyebrow: 'Changelog',
