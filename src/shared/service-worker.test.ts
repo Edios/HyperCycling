@@ -64,25 +64,51 @@ describe('service worker', () => {
     expect(replies).toEqual([{ version: 'v123', windows: 2 }]);
   });
 
-  it('keeps the previous cache for pages still running it, drops older ones', async () => {
+  /** Activates the worker over these caches; `ran` are those of versions that were active. */
+  async function activate(keys: string[], ran: string[]) {
     const handlers: Record<string, (e: unknown) => void> = {};
     const deleted: string[] = [];
+    const marked = new Set(ran);
     new Script(source).runInContext(
       createContext({
+        URL,
+        Response: class {},
         self: {
+          registration: { scope: 'https://hypercycling.app/' },
           addEventListener: (type: string, h: (e: unknown) => void) => (handlers[type] = h),
           clients: { claim: () => Promise.resolve() },
         },
         caches: {
-          keys: () => Promise.resolve(['hc-a', 'other', 'hc-b', 'hc-v123', 'hc-newer']),
+          keys: () => Promise.resolve(keys),
           delete: (k: string) => Promise.resolve(deleted.push(k)),
+          open: (k: string) =>
+            Promise.resolve({
+              match: () => Promise.resolve(marked.has(k) ? {} : undefined),
+              put: () => Promise.resolve(marked.add(k)),
+            }),
         },
       }),
     );
     let done: Promise<unknown> | undefined;
     handlers.activate!({ waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    expect(deleted).toEqual(['hc-a']);
+    return { deleted, marked };
+  }
+
+  it('keeps the cache of the version that was active, not one that never ran', async () => {
+    const w = await activate(['hc-a', 'other', 'hc-b', 'hc-skipped', 'hc-v123'], ['hc-a', 'hc-b']);
+    expect(w.deleted).toEqual(['hc-a', 'hc-skipped']);
+    expect(w.marked.has('hc-v123')).toBe(true);
+  });
+
+  it('keeps the active cache when a skipped version shipped in between', async () => {
+    const w = await activate(['hc-a', 'hc-skipped', 'hc-v123', 'hc-newer'], ['hc-a']);
+    expect(w.deleted).toEqual(['hc-skipped']);
+  });
+
+  it('deletes nothing while no cache says which version was active', async () => {
+    const w = await activate(['hc-a', 'hc-skipped', 'hc-v123'], []);
+    expect(w.deleted).toEqual([]);
   });
 
   it('precaches the shell from public/: fonts, icons, manifest; not the docs or the bridge', () => {

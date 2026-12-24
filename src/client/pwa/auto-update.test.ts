@@ -221,6 +221,16 @@ describe('the take-over', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
+  it('another window applying the update: no reload here, then "Refresh" reloads', async () => {
+    const p = await page('#/train');
+    p.takeOver();
+    expect(p.reload).not.toHaveBeenCalled();
+    expect(usePwaStore.getState().taken).toBe(true);
+    applyUpdate();
+    expect(p.reload).toHaveBeenCalledOnce();
+    expect(p.worker.postMessage).not.toHaveBeenCalled();
+  });
+
   it('another version taking over does not reload this page', async () => {
     const p = await page();
     applyUpdate();

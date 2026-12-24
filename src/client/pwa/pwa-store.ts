@@ -57,11 +57,18 @@ export function applyUpdate(stillSafe?: () => boolean): void {
 /** The take-over this page asked for and has not seen yet; it arms at most one reload. */
 let pending: { worker: ServiceWorker; stillSafe: (() => boolean) | undefined } | undefined;
 
+const tookOver = (worker: ServiceWorker): boolean =>
+  worker.state === 'activating' || worker.state === 'activated';
+
 function onControllerChange(): void {
   const asked = pending;
   pending = undefined;
-  // Another version taking over (asked for by another window) never reloads this page.
-  if (!asked || (asked.worker.state !== 'activating' && asked.worker.state !== 'activated')) return;
+  if (!asked || !tookOver(asked.worker)) {
+    // Another window applied the update: no reload here, but "Refresh" must still work.
+    const { waiting } = usePwaStore.getState();
+    if (waiting && tookOver(waiting)) usePwaStore.setState({ taken: true });
+    return;
+  }
   const { stillSafe } = asked;
   if (stillSafe ? !stillSafe() : location.hash.startsWith('#/train')) {
     usePwaStore.setState({ taken: true });

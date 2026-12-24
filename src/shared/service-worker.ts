@@ -65,15 +65,28 @@ self.addEventListener('message', (event) => {
   );
 });
 
+// An entry only an activated version writes into its cache: a version that was installed but
+// never ran has none.
+const ACTIVATED = () => new URL('hc-activated', scope()).href;
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => {
-        // The previous version's cache stays: a page still running it loads its chunks from there.
+      .then(async (keys) => {
+        // The cache of the version that was active stays: a page still running it loads its
+        // chunks from there. With no mark to tell which one that is, nothing is deleted.
         const ours = keys.filter((k) => k.startsWith('hc-'));
-        const older = ours.slice(0, Math.max(0, ours.indexOf(CACHE) - 1));
-        return Promise.all(older.map((k) => caches.delete(k)));
+        const older = ours.slice(0, Math.max(0, ours.indexOf(CACHE)));
+        const ran = await Promise.all(
+          older.map((k) => caches.open(k).then((cache) => cache.match(ACTIVATED(), MATCH))),
+        );
+        const previous = older.filter((_, i) => ran[i]).pop();
+        if (previous) {
+          await Promise.all(older.filter((k) => k !== previous).map((k) => caches.delete(k)));
+        }
+        const cache = await caches.open(CACHE);
+        await cache.put(ACTIVATED(), new Response(''));
       })
       .then(() => self.clients.claim()),
   );
