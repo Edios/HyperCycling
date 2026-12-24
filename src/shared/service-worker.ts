@@ -29,6 +29,8 @@ const HASHED = /^assets\\//;
 // Modules and fonts are CORS requests (an Origin header); a server that answers with
 // \`Vary: Origin\` would make them miss what cache.addAll stored without one.
 const MATCH = { ignoreVary: true };
+// Offline fallbacks of unhashed files must not come from the previous version's cache.
+const CURRENT = { ignoreVary: true, cacheName: CACHE };
 
 const scope = () => new URL(self.registration.scope);
 const local = (url) => {
@@ -67,9 +69,12 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k.startsWith('hc-') && k !== CACHE).map((k) => caches.delete(k))),
-      )
+      .then((keys) => {
+        // The previous version's cache stays: a page still running it loads its chunks from there.
+        const ours = keys.filter((k) => k.startsWith('hc-'));
+        const older = ours.slice(0, Math.max(0, ours.indexOf(CACHE) - 1));
+        return Promise.all(older.map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -91,7 +96,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(index, MATCH).then((hit) => hit || Response.error())),
+        .catch(() => caches.match(index, CURRENT).then((hit) => hit || Response.error())),
     );
     return;
   }
@@ -112,7 +117,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then(store)
-      .catch(() => caches.match(request, MATCH).then((hit) => hit || Response.error())),
+      .catch(() => caches.match(request, CURRENT).then((hit) => hit || Response.error())),
   );
 });
 `;

@@ -15,6 +15,7 @@ beforeEach(() => {
     installPrompt: undefined,
     installed: false,
     waiting: undefined,
+    taken: false,
     updated: false,
   });
 });

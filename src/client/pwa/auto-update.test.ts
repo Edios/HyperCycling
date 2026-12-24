@@ -10,7 +10,7 @@ import {
   startAutoUpdate,
   type WorkerStatus,
 } from './auto-update';
-import { usePwaStore } from './pwa-store';
+import { applyUpdate, registerServiceWorker, usePwaStore } from './pwa-store';
 import { holdUnsavedWork } from './unsaved-work';
 
 const idleDevices: DevicesState = {
@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   location.hash = '#/';
-  usePwaStore.setState({ waiting: undefined });
+  usePwaStore.setState({ waiting: undefined, taken: false });
   useSessionStore.setState({ runtime: undefined });
   vi.spyOn(sharedDeviceStore(), 'getState').mockReturnValue(idleDevices);
 });
@@ -38,6 +38,8 @@ afterEach(() => {
   cleanup = [];
   document.body.innerHTML = '';
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -163,6 +165,68 @@ describe('safe self-update', () => {
     useSessionStore.setState({ runtime: {} as SessionRuntime });
     await vi.advanceTimersByTimeAsync(CHECK_EVERY_MS);
     expect(update).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the take-over', () => {
+  /** A registered page with a waiting version, over a fake service worker container. */
+  async function page(hash = '#/') {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_E2E', '');
+    const reload = vi.fn();
+    const at = { hash, reload };
+    vi.stubGlobal('location', at);
+    const worker = { state: 'installed', postMessage: vi.fn() };
+    const container = Object.assign(new EventTarget(), {
+      controller: {},
+      register: () =>
+        Promise.resolve({ waiting: worker, addEventListener: () => undefined, update }),
+    });
+    vi.stubGlobal('navigator', { serviceWorker: container });
+    registerServiceWorker();
+    await vi.advanceTimersByTimeAsync(0);
+    const takeOver = () => {
+      worker.state = 'activated';
+      container.dispatchEvent(new Event('controllerchange'));
+    };
+    return { at, reload, worker, container, takeOver };
+  }
+
+  it('leaving Start during it: no reload then, one at the next safe moment', async () => {
+    const p = await page();
+    stop = startAutoUpdate({ update }, () => Promise.resolve({ version: 'v2', windows: 1 }));
+    await vi.advanceTimersByTimeAsync(IDLE_MS + 5000);
+    expect(p.worker.postMessage).toHaveBeenCalledExactlyOnceWith('hc-skip-waiting');
+
+    p.at.hash = '#/setup/x';
+    p.takeOver();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(p.reload).not.toHaveBeenCalled();
+    expect(usePwaStore.getState().taken).toBe(true);
+
+    p.at.hash = '#/';
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(p.reload).toHaveBeenCalledOnce();
+    expect(p.worker.postMessage).toHaveBeenCalledOnce();
+  });
+
+  it('"Refresh" after a refused reload reloads directly and leaves nothing armed', async () => {
+    const p = await page();
+    applyUpdate(() => false);
+    p.takeOver();
+    applyUpdate();
+    expect(p.reload).toHaveBeenCalledOnce();
+    p.at.hash = '#/train';
+    p.container.dispatchEvent(new Event('controllerchange'));
+    expect(p.reload).toHaveBeenCalledOnce();
+  });
+
+  it('another version taking over does not reload this page', async () => {
+    const p = await page();
+    applyUpdate();
+    p.worker.state = 'redundant';
+    p.container.dispatchEvent(new Event('controllerchange'));
+    expect(p.reload).not.toHaveBeenCalled();
   });
 });
 

@@ -88,5 +88,9 @@ test('a new version waits while a second tab is open, then the app updates itsel
   await expect(page.getByTestId('updated')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('update-notice')).toHaveCount(0);
   const caches_ = await page.evaluate(() => caches.keys());
-  expect(caches_.filter((k) => k.startsWith('hc-'))).toEqual([expect.stringContaining('-next')]);
+  // The previous cache stays for pages that still run that version.
+  expect(caches_.filter((k) => k.startsWith('hc-'))).toEqual([
+    expect.not.stringContaining('-next'),
+    expect.stringContaining('-next'),
+  ]);
 });

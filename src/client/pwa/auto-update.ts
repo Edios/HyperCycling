@@ -118,6 +118,12 @@ export function startAutoUpdate(
     const waiting = usePwaStore.getState().waiting;
     const calm = (): boolean => isCalm(Date.now(), lastInputAt, returnedAt);
     if (asking || !waiting || !calm() || updateBlocker(readContext())) return;
+    const stillSafe = (): boolean => updateBlocker(readContext()) === undefined;
+    // Taken over earlier at a bad moment: only the reload is left.
+    if (usePwaStore.getState().taken) {
+      applyUpdate(stillSafe);
+      return;
+    }
     asking = true;
     try {
       const status = await ask(waiting);
@@ -126,7 +132,7 @@ export function startAutoUpdate(
       if (usePwaStore.getState().waiting !== waiting) return;
       if (!calm() || updateBlocker(readContext())) return;
       if (!rememberAttempt(status.version, () => localStorage)) return;
-      applyUpdate(() => updateBlocker(readContext()) === undefined);
+      applyUpdate(stillSafe);
     } finally {
       asking = false;
     }
@@ -145,7 +151,7 @@ export function startAutoUpdate(
   }
   document.addEventListener('visibilitychange', onVisibility);
   const unsubscribe = usePwaStore.subscribe((s, prev) => {
-    if (s.waiting !== prev.waiting) void attempt();
+    if (s.waiting !== prev.waiting || s.taken !== prev.taken) void attempt();
   });
   const tick = setInterval(() => void attempt(), TICK_MS);
   const check = setInterval(() => {

@@ -13,6 +13,8 @@ interface PwaState {
   installed: boolean;
   /** A new version is installed and waits for the page to let it take over. */
   waiting: ServiceWorker | undefined;
+  /** The new version already took over, but this page has not reloaded yet. */
+  taken: boolean;
   /** This page was just reloaded by the app updating itself. */
   updated: boolean;
 }
@@ -21,6 +23,7 @@ export const usePwaStore = create<PwaState>(() => ({
   installPrompt: undefined,
   installed: false,
   waiting: undefined,
+  taken: false,
   updated: false,
 }));
 
@@ -36,18 +39,47 @@ export async function promptInstall(): Promise<void> {
 
 /**
  * Lets the waiting version take over; the page reloads once it controls it. The app's own update
- * passes `stillSafe`, asked again right before that reload.
+ * passes `stillSafe`, asked again right before the reload. When the new version has taken over
+ * already, this only reloads.
  */
 export function applyUpdate(stillSafe?: () => boolean): void {
-  const waiting = usePwaStore.getState().waiting;
+  const { waiting, taken } = usePwaStore.getState();
+  if (taken) {
+    if (!stillSafe) location.reload();
+    else if (stillSafe()) reloadByItself();
+    return;
+  }
   if (!waiting) return;
-  reloadOnControllerChange = true;
-  reloadGuard = stillSafe;
+  pending = { worker: waiting, stillSafe };
   waiting.postMessage('hc-skip-waiting');
 }
 
-let reloadOnControllerChange = false;
-let reloadGuard: (() => boolean) | undefined;
+/** The take-over this page asked for and has not seen yet; it arms at most one reload. */
+let pending: { worker: ServiceWorker; stillSafe: (() => boolean) | undefined } | undefined;
+
+function onControllerChange(): void {
+  const asked = pending;
+  pending = undefined;
+  // Another version taking over (asked for by another window) never reloads this page.
+  if (!asked || (asked.worker.state !== 'activating' && asked.worker.state !== 'activated')) return;
+  const { stillSafe } = asked;
+  if (stillSafe ? !stillSafe() : location.hash.startsWith('#/train')) {
+    usePwaStore.setState({ taken: true });
+  } else if (stillSafe) {
+    reloadByItself();
+  } else {
+    location.reload();
+  }
+}
+
+function reloadByItself(): void {
+  try {
+    sessionStorage.setItem(UPDATED_KEY, '1');
+  } catch {
+    // Only the short "Updated" line is lost.
+  }
+  location.reload();
+}
 
 /** Set just before the app reloads itself, read once by the next page. */
 const UPDATED_KEY = 'hc.autoUpdate.done';
@@ -110,24 +142,13 @@ export function registerServiceWorker(
   const base = import.meta.env.BASE_URL;
   const sw = navigator.serviceWorker;
   if (takeUpdatedFlag()) usePwaStore.setState({ updated: true });
-  sw.addEventListener('controllerchange', () => {
-    if (!reloadOnControllerChange) return;
-    if (reloadGuard) {
-      if (!reloadGuard()) return;
-      try {
-        sessionStorage.setItem(UPDATED_KEY, '1');
-      } catch {
-        // Only the short "Updated" line is lost.
-      }
-    }
-    location.reload();
-  });
+  sw.addEventListener('controllerchange', onControllerChange);
   void sw
     .register(`${base}sw.js`, { scope: base })
     .then((reg) => {
       const offer = (worker: ServiceWorker | null): void => {
         // Only an update waits: the first install has no controller and takes over by itself.
-        if (worker && sw.controller) usePwaStore.setState({ waiting: worker });
+        if (worker && sw.controller) usePwaStore.setState({ waiting: worker, taken: false });
       };
       onRegistered?.(reg);
       offer(reg.waiting);
