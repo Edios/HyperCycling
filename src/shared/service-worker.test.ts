@@ -34,6 +34,57 @@ describe('service worker', () => {
     expect(source).toContain("if (event.data === 'hc-skip-waiting') self.skipWaiting();");
   });
 
+  it('tells the page its version and how many app windows are open', async () => {
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const windows = [
+      'https://hypercycling.app/#/',
+      'https://hypercycling.app/#/train',
+      'https://hypercycling.app/docs/guide.html',
+      'https://elsewhere.example/',
+    ];
+    new Script(source).runInContext(
+      createContext({
+        URL,
+        self: {
+          location: { origin: 'https://hypercycling.app' },
+          registration: { scope: 'https://hypercycling.app/' },
+          addEventListener: (type: string, h: (e: unknown) => void) => (handlers[type] = h),
+          clients: { matchAll: () => Promise.resolve(windows.map((url) => ({ url }))) },
+        },
+      }),
+    );
+    const replies: unknown[] = [];
+    let done: Promise<unknown> | undefined;
+    handlers.message!({
+      data: 'hc-status',
+      ports: [{ postMessage: (m: unknown) => replies.push(m) }],
+      waitUntil: (p: Promise<unknown>) => (done = p),
+    });
+    await done;
+    expect(replies).toEqual([{ version: 'v123', windows: 2 }]);
+  });
+
+  it('keeps the previous cache for pages still running it, drops older ones', async () => {
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const deleted: string[] = [];
+    new Script(source).runInContext(
+      createContext({
+        self: {
+          addEventListener: (type: string, h: (e: unknown) => void) => (handlers[type] = h),
+          clients: { claim: () => Promise.resolve() },
+        },
+        caches: {
+          keys: () => Promise.resolve(['hc-a', 'other', 'hc-b', 'hc-v123', 'hc-newer']),
+          delete: (k: string) => Promise.resolve(deleted.push(k)),
+        },
+      }),
+    );
+    let done: Promise<unknown> | undefined;
+    handlers.activate!({ waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+    expect(deleted).toEqual(['hc-a']);
+  });
+
   it('precaches the shell from public/: fonts, icons, manifest; not the docs or the bridge', () => {
     const files = publicShellFiles('public');
     expect(files).toEqual(
@@ -113,7 +164,8 @@ describe('service worker', () => {
       const w = load(false);
       expect(await w.run('fonts/Barlow-Regular.woff2', 'cors')).toEqual({ url: 'cached' });
       expect(await w.run('', 'navigate')).toEqual({ url: 'cached' });
-      expect(w.matches.map((m) => m.options)).toEqual([{ ignoreVary: true }, { ignoreVary: true }]);
+      const current = { ignoreVary: true, cacheName: 'hc-v123' };
+      expect(w.matches.map((m) => m.options)).toEqual([current, current]);
       expect(w.matches[1]?.url).toBe('https://hypercycling.app/index.html');
     });
   });

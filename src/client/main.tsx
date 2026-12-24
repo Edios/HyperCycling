@@ -6,6 +6,7 @@ import { App } from './App';
 import { loadSettings } from './data/useSettings';
 import { applyLaunchRule } from './home/launch';
 import { completeSpotifyCallbackOnLoad, settingsSpotifyStore } from './music/spotify';
+import { startAutoUpdate } from './pwa/auto-update';
 import { listenForInstallPrompt, registerServiceWorker } from './pwa/pwa-store';
 import './theme/tokens.css';
 import './theme/fonts.css';
@@ -17,7 +18,7 @@ async function bootstrap(container: HTMLElement): Promise<void> {
   // Installable app: the install prompt is caught before the first render; the service worker
   // (production builds) caches the app for offline rides and never touches the rider's data.
   listenForInstallPrompt();
-  registerServiceWorker();
+  registerServiceWorker(startAutoUpdate);
   // Returning from the Spotify consent page: finish the login before anything reads settings.
   const query = new URLSearchParams(location.search);
   if (query.has('code') || query.has('error')) {
