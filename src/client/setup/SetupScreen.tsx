@@ -6,7 +6,9 @@ import { newId } from '../../domain/ids';
 import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
 import {
   resolveResistanceMode,
+  type RideMemories,
   type SessionConfig,
+  type Settings,
   type WorldSettingId,
 } from '../../domain/settings';
 import { DEFAULT_PLAN_SETTINGS, type PlanSettings } from '../../domain/plan';
@@ -379,16 +381,17 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const youtubeInvalid =
     background === 'youtube' && (youtubeTrimmed === '' || parseYoutubeUrl(youtubeTrimmed) === null);
 
-  /** This bike's next ride opens with what this one starts with. */
-  const remember = (config: SessionConfig): void => {
-    // Unread settings would be replaced by the defaults.
-    if (didSettingsLoadFail()) return;
+  /** This bike's memory after this Start: the next ride opens with what this one starts with. */
+  const remembered = (config: SessionConfig): RideMemories => {
     const previous = rememberedRide(settings, bikeKind);
-    // A solo ride (phone, trainer) keeps the group this bike rides with on a big screen.
+    // A solo ride (phone, trainer) keeps the group this bike rides with on a big screen, with the
+    // rider just picked first: the next solo ride opens on them.
     const group = previous?.playerIds ?? [];
     const first = riders[0];
     const playerIds =
-      solo && group.length > 1 && first !== undefined && group.includes(first) ? group : riders;
+      solo && group.length > 1 && first !== undefined && group.includes(first)
+        ? [first, ...group.filter((id) => id !== first)]
+        : riders;
     const own = { playerIds, sounds: beeps, coach };
     // An Experience fixes its scenes and brings its music: those are not the rider's choices.
     const entry = experience
@@ -405,16 +408,11 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           world,
           ...(parseYoutubeUrl(youtubeTrimmed) !== null ? { youtubeUrl: youtubeTrimmed } : {}),
         };
-    updateSettings({ rideMemory: { ...settings.rideMemory, [bikeKind]: entry } }).catch((err) =>
-      console.warn('Saving the ride choices failed', err),
-    );
+    return { ...settings.rideMemory, [bikeKind]: entry };
   };
 
   const start = (): void => {
     if (youtubeInvalid) return;
-    // Starting without answering the bike question is the answer: it is not asked again.
-    if (!settings.bikeSetupDone)
-      void updateSettings({ bikeSetupDone: true }).catch(() => undefined);
     const config = buildConfig(
       {
         background,
@@ -427,13 +425,20 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       hasCues,
     );
     const runtime = buildRuntime(scaled, segments, config, pickPlayers(players, riders), plan);
-    // Never awaited: a failed write must not hold up the ride.
-    remember(config);
-    if (config.youtubeUrl) {
-      updateSettings({
-        recentYoutubeUrls: addRecentYoutubeUrl(settings.recentYoutubeUrls, config.youtubeUrl),
-      }).catch((err) => console.warn('Saving the recent links failed', err));
-    }
+    // One write with everything Start remembers: two at once can reach the server out of order and
+    // the older one would win. Never awaited: a failed write must not hold up the ride.
+    const patch: Partial<Settings> = {
+      // Starting without answering the bike question is the answer: it is not asked again.
+      ...(settings.bikeSetupDone ? {} : { bikeSetupDone: true }),
+      // Unread settings would be replaced by the defaults.
+      ...(didSettingsLoadFail() ? {} : { rideMemory: remembered(config) }),
+      ...(config.youtubeUrl
+        ? {
+            recentYoutubeUrls: addRecentYoutubeUrl(settings.recentYoutubeUrls, config.youtubeUrl),
+          }
+        : {}),
+    };
+    updateSettings(patch).catch((err) => console.warn('Saving the ride choices failed', err));
     useSessionStore.getState().load({
       ...runtime,
       options: {

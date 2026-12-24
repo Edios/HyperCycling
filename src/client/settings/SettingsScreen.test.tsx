@@ -271,6 +271,17 @@ describe('Training', () => {
     expect(db.settings?.lastSession).toMatchObject({ background: 'basic', playerIds: [] });
   });
 
+  it('a default changed here reaches every bike memory, a smart trainer too', async () => {
+    const ride = { background: 'basic', hud: 'solo', playerIds: ['a'], music: true } as const;
+    const memory = () => ({ ...ride, playerIds: ['a'] });
+    db.settings = { ...METERED_SETTINGS, rideMemory: { knobPower: memory(), smart: memory() } };
+    renderScreen();
+    const tr = await section('training');
+    fireEvent.click(await within(tr).findByRole('switch', { name: 'Music on by default' }));
+    await waitFor(() => expect(db.settings?.rideMemory?.smart?.music).toBe(false));
+    expect(db.settings?.rideMemory?.knobPower?.music).toBe(false);
+  });
+
   it('keeps the rest of an existing lastSession', async () => {
     db.settings = {
       ...METERED_SETTINGS,

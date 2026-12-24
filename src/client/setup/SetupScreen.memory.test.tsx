@@ -48,6 +48,7 @@ import { cleanup } from '@testing-library/react';
 import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
+import { PHONE_QUERY } from '../training/solo';
 import { SetupScreen } from './SetupScreen';
 
 // No built-in workout pins songs: a copy of one with a song.
@@ -129,6 +130,38 @@ describe('the ride memory', () => {
     expect(screen.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'Focus' })).toBeChecked();
     expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a solo ride keeps the group and puts the rider picked first', async () => {
+    db.settings = {
+      ...db.settings!,
+      rideMemory: {
+        knobPower: { background: 'basic', hud: 'solo', playerIds: ['p2', 'p1'], music: true },
+      },
+    };
+    // A phone: one rider.
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderSetup(`/setup/${withCues.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: /Mirek/ }));
+      await rideAndReturn();
+      expect(db.settings.rideMemory?.knobPower?.playerIds).toEqual(['p1', 'p2']);
+
+      renderSetup(`/setup/${withCues.id}`);
+      expect(await screen.findByRole('button', { name: /Mirek/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'false');
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('each bike type keeps its own memory', async () => {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { SessionConfig } from '../../domain/settings';
 import { bikeOf } from '../../domain/bike';
 import { useSettings } from '../data/useSettings';
+import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { asSessionConfig, editMemories, rememberedRide } from '../setup/ride-memory';
 import { useT, type MessageKey } from '../i18n';
 import { WORLD_CHOICES } from '../world/world-options';
@@ -55,17 +56,17 @@ export function TrainingSection() {
     saveHudLayouts(next);
     setHudLayouts(next);
   };
-  // The defaults shown and edited are what the current bike opens with.
-  const bike = bikeOf(settings);
+  // The defaults shown are what the current bike opens with; a connected trainer is the bike, as on
+  // the setup screen.
+  const devices = useDevicesState(useDeviceStore());
+  const bike = devices.trainer.status === 'connected' ? 'smart' : bikeOf(settings);
   const last = asSessionConfig(rememberedRide(settings, bike) ?? FALLBACK_SESSION);
-  /** A default changed here is the newest choice: the bike's remembered ride takes it too. */
+  /** A default changed here is the newest choice: every bike's remembered ride takes it. */
   const saveDefaults = (patch: Partial<SessionConfig>): void => {
-    const memory = settings.rideMemory?.[bike];
+    const memories = editMemories(settings.rideMemory, (ride) => Object.assign(ride, patch));
     void save({
       lastSession: { ...last, ...patch },
-      ...(memory
-        ? { rideMemory: { ...settings.rideMemory, [bike]: { ...memory, ...patch } } }
-        : {}),
+      ...(memories ? { rideMemory: memories } : {}),
     });
   };
   const hasPlayers = last.playerIds.length > 0;
