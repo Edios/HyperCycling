@@ -17,6 +17,10 @@ import { seedSettings } from './seed-settings';
 // with their size: a new failure, or a known one that grew, fails the test. After a HUD change,
 // rewrite the files with `HUD_KNOWN=write npx playwright test training-hud-geometry-matrix
 // --project=pages` and review the diff.
+//
+// Linux (CI) and Windows draw the same text up to about 2 px apart: the files keep the worse value
+// of the two. A rewrite holds only this machine's, so a CI failure after it may only need the CI
+// values (attached to the run as hud-findings.json) added to the files.
 
 test.describe.configure({ mode: 'parallel' });
 
