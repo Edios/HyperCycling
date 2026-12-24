@@ -140,6 +140,24 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
   await expect(screen).not.toHaveAttribute('data-status', 'paused', { timeout: 10_000 });
 });
 
+test('silent but connected trainer: auto-pause, then Resume reconnects it', async ({ page }) => {
+  await rideWithSensors(page);
+  await startRide(page);
+  await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
+    timeout: 10_000,
+  });
+  // A new link asks for control again, so Request Control writes count the links.
+  const controlRequests = () =>
+    page.evaluate(() => window.__fakeHub!.writes.filter((w) => w.bytes[0] === 0x00).length);
+  expect(await controlRequests()).toBe(1);
+  await page.evaluate(() => clearInterval(window.__pump));
+  const screen = page.getByTestId('training-screen');
+  await expect(screen).toHaveAttribute('data-status', 'paused', { timeout: 15_000 });
+  expect(await controlRequests()).toBe(1);
+  await page.keyboard.press('Space');
+  await expect.poll(controlRequests, { timeout: 12_000 }).toBe(2);
+});
+
 test('trainer lost for good: "Reconnect" on the ride screen brings it back', async ({ page }) => {
   test.setTimeout(90_000); // the automatic attempts alone take about 30 s
   await rideWithSensors(page);

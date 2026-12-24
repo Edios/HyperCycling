@@ -78,6 +78,34 @@ describe('pause and the no-data watchdog', () => {
     r.driver.dispose();
   });
 
+  it('reconnects a dead data stream although auto-pause comes before the limit', async () => {
+    const r = await ride();
+    await r.sec(10, true);
+    await r.sec(10, false); // silent while riding: the ride screen auto-pauses at about 10 s
+    r.run(false);
+    await r.sec(30, false);
+    expect(r.store.log.toText()).not.toContain('forcing a reconnect');
+    r.run(true); // Resume; auto-pause would come again after 7 s
+    await r.sec(4, false);
+    expect(r.store.log.toText()).not.toContain('forcing a reconnect');
+    await r.sec(3, false);
+    expect(r.store.log.toText()).toContain('forcing a reconnect (no data)');
+    r.driver.dispose();
+  });
+
+  it('keeps the link when data returns within a few seconds of resuming from auto-pause', async () => {
+    const r = await ride();
+    await r.sec(10, true);
+    await r.sec(10, false);
+    r.run(false);
+    await r.sec(30, false);
+    r.run(true);
+    await r.sec(3, false);
+    await r.sec(20, true);
+    expect(r.store.log.toText()).not.toContain('forcing a reconnect');
+    r.driver.dispose();
+  });
+
   it('still reconnects when silent for 12 s after the resume', async () => {
     const r = await ride();
     await r.sec(10, true);
