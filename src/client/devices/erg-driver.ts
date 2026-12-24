@@ -163,6 +163,8 @@ export function createErgDriver({
   let ownStopUntil = 0;
   let failures = 0;
   let nextAttemptMs = 0;
+  /** Start of the current running stretch (start or resume of the ride); null while not running. */
+  let ridingSinceMs: number | null = null;
 
   function publish(patch: Partial<ErgSnapshot>): void {
     const next = { ...snapshot, ...patch };
@@ -306,9 +308,12 @@ export function createErgDriver({
     const m = moment();
     const t = now();
 
-    // Watchdog: connected but silent while riding.
+    // Watchdog: connected but silent while riding. Silence during a pause does not count (a Tacx
+    // Flux stops sending when the cranks stop), so it is measured from the resume at the earliest.
+    if (!m?.running) ridingSinceMs = null;
+    else ridingSinceMs ??= t;
     const latest = trainer.latest();
-    if (m?.running && latest && t - latest.atMs > watchdogMs) {
+    if (ridingSinceMs !== null && latest && t - Math.max(latest.atMs, ridingSinceMs) > watchdogMs) {
       forceReconnect('no data');
       return;
     }

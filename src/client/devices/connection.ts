@@ -111,6 +111,7 @@ export function createDeviceConnection({
     let abandoned = false;
     const attempt = async () => {
       const server = await gatt.connect();
+      if (abandoned || myEpoch !== epoch) return;
       const remove = await setup(server, queue);
       if (abandoned || myEpoch !== epoch) {
         remove();
@@ -122,8 +123,12 @@ export function createDeviceConnection({
       await withTimeout(attempt(), attemptTimeoutMs);
     } catch (error) {
       abandoned = true;
-      dropSubscriptions();
-      if (gatt.connected) gatt.disconnect();
+      // A newer decision (disconnect, forget, a new connection) owns the link now: a late failure
+      // of this attempt must not close it. The GATT server is shared by every connection object.
+      if (myEpoch === epoch) {
+        dropSubscriptions();
+        if (gatt.connected) gatt.disconnect();
+      }
       throw error;
     }
   }

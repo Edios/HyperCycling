@@ -511,6 +511,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const signalBad = trainerMode && liveSnapshot.trainer !== 'live';
   const engineStatus = state.status;
+  const trainerLost = liveSnapshot.trainer === 'lost';
   useEffect(() => {
     if (!signalBad) {
       if (autoPausedRef.current) {
@@ -1111,7 +1112,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={dismissBlockResult}
           />
         )}
-        {autoPauseNotice && signalBad && (
+        {/* The app gave up reconnecting: retry from here, without leaving the ride. */}
+        {trainerLost && (
+          <Toast
+            message={t('training.erg.lost')}
+            durationMs={0}
+            onClose={() => undefined}
+            action={{
+              label: t('devices.reconnect'),
+              onClick: () => void deviceStore.reconnect('trainer'),
+            }}
+          />
+        )}
+        {autoPauseNotice && signalBad && !trainerLost && (
           <Toast message={t('training.erg.autoPaused')} onClose={() => setAutoPauseNotice(false)} />
         )}
         {wantsWorld && worldFailed && !unavailableDismissed && (
