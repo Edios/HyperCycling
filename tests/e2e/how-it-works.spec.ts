@@ -16,23 +16,23 @@ test('menu shows How it works and the page opens without console errors', async 
   });
   page.on('pageerror', (err) => errors.push(err.message));
   await seedSettings(page, info, null);
-  await page.goto('./#/');
+  await page.goto('./#/profile');
   const link = page.getByTestId('nav-how-it-works');
   await expect(link).toBeVisible();
-  await expect(link).toHaveAccessibleName('How it works');
+  await expect(link).toContainText('How it works');
   await link.click();
   await expect(page).toHaveURL(/#\/how-it-works/);
   await expect(page.getByTestId('how-it-works')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('You pedal');
   // Plan, Freestyle, Experience and Editor also name a tab in "Find your way" (R14).
-  for (const name of ['Plan', 'Freestyle', 'Experience', 'Editor', 'Open source (AGPL-3.0)']) {
+  for (const name of ['Plan', 'Workouts', 'Experience', 'Editor', 'Open source (AGPL-3.0)']) {
     await expect(page.getByRole('heading', { level: 3, name }).first()).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'See the code on GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/Edios/HyperCycling',
   );
-  await expect(link).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-profile')).toHaveAttribute('aria-current', 'page');
   await shot(page, `how-it-works-${info.project.name}`);
   await page.getByRole('link', { name: 'Choose a ride' }).click();
   await expect(page).toHaveURL(/#\/$/);
@@ -56,37 +56,9 @@ test('page has no horizontal scroll on a phone, portrait and landscape', async (
   }
 });
 
-test('top bar keeps the logo and its three icon links on one row on small phones', async ({
-  page,
-}, info) => {
-  await seedSettings(page, info, null);
-  for (const size of [
-    { width: 390, height: 844 },
-    { width: 360, height: 740 },
-    { width: 320, height: 568 },
-  ]) {
-    await page.setViewportSize(size);
-    await page.goto('./#/how-it-works');
-    await expect(page.getByTestId('how-it-works')).toBeVisible();
-    const label = `${size.width}x${size.height}`;
-    const logo = await page.getByTestId('app-logo').boundingBox();
-    const help = await page.getByTestId('nav-how-it-works').boundingBox();
-    const tabs = await page.getByTestId('app-tabs').boundingBox();
-    const bar = await page.getByTestId('app-bar').boundingBox();
-    expect(logo && help && tabs && bar, label).toBeTruthy();
-    // The help link sits on the logo row in the one-row top bar; the tabs are at the bottom.
-    expect(Math.abs(help!.y + help!.height / 2 - (logo!.y + logo!.height / 2)), label).toBeLessThan(
-      4,
-    );
-    expect(bar!.height, label).toBeLessThan(70);
-    expect(tabs!.y, label).toBeGreaterThan(bar!.y + bar!.height);
-    expect(help!.x + help!.width, label).toBeLessThanOrEqual(size.width);
-  }
-});
-
-// R14: the guide for the app frame of redesign v3: the six tabs, a ride in three steps and a
+// R14: the guide for the app frame of redesign v3: the five tabs, a ride in three steps and a
 // short tour of Start (never opened by itself, only from "Show me around").
-test('the guide shows the six tabs and a ride in three steps, then tours Start', async ({
+test('the guide shows the five tabs and a ride in three steps, then tours Start', async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -98,8 +70,8 @@ test('the guide shows the six tabs and a ride in three steps, then tours Start',
 
   await page.goto('./#/how-it-works');
   const tabs = page.getByTestId('guide-tabs');
-  await expect(tabs.locator('li[data-tab]')).toHaveCount(6);
-  for (const name of ['Start', 'Plan', 'Freestyle', 'Experience', 'Music', 'Editor']) {
+  await expect(tabs.locator('li[data-tab]')).toHaveCount(5);
+  for (const name of ['Start', 'Workouts', 'Experience', 'Plan', 'Me']) {
     await expect(tabs.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
   }
   const ride = page.getByTestId('guide-ride');
@@ -114,14 +86,7 @@ test('the guide shows the six tabs and a ride in three steps, then tours Start',
   await expect(page).toHaveURL(/#\/$/);
   const bubble = page.getByTestId('tour-bubble');
   await expect(bubble).toBeVisible();
-  const titles = [
-    'Today’s ride',
-    'Three ways to ride',
-    'The six tabs',
-    'How it works',
-    'Your profile',
-    'Settings',
-  ];
+  const titles = ['Today’s ride', 'Three ways to ride', 'Five tabs', 'Me'];
   for (const [i, title] of titles.entries()) {
     await expect(page.getByTestId('tour-count')).toHaveText(`Step ${i + 1} of ${titles.length}`);
     await expect(bubble.getByRole('heading', { name: title })).toBeVisible();
@@ -143,7 +108,7 @@ test('the tour of Start works on a phone, with the tabs at the bottom', async ({
   const bubble = page.getByTestId('tour-bubble');
   await expect(bubble).toBeVisible();
   for (let i = 0; i < 2; i += 1) await page.getByTestId('tour-next').click();
-  await expect(page.getByTestId('tour-count')).toHaveText('Step 3 of 6');
+  await expect(page.getByTestId('tour-count')).toHaveText('Step 3 of 4');
   await expect(page.getByTestId('tour-ring')).toBeVisible();
   await expect(page.getByTestId('tour-next')).toBeInViewport();
   await page.getByTestId('tour-skip').click();

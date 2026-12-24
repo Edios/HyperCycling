@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 // Settings show one section at a time and open on Devices, so a link from another screen that
 // means a particular setting must name its section (`/settings?section=music`). Only the general
-// ways into Settings may open it bare: the route itself, the top bar cog and the editor's menu.
-const BARE_ALLOWED = new Set(['App.tsx', 'ui/AppBar.tsx', 'editor/Editor.tsx']);
+// ways into Settings may open it bare: the route itself and the editor's menu. The tab model only
+// names the path (which tab it lights), it links nowhere.
+const BARE_ALLOWED = new Set(['App.tsx', 'ui/nav-tabs.ts', 'editor/Editor.tsx']);
 
 const ROOT = path.resolve(__dirname, '..');
 

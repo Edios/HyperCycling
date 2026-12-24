@@ -160,7 +160,7 @@ export function FreestyleTab() {
     <div className={`${styles.page} ${pane ? styles.withPane : ''}`}>
       <div className={styles.main}>
         <div className={styles.titleRow}>
-          <h1 className={styles.title}>{t('nav.freestyle')}</h1>
+          <h1 className={styles.title}>{t('nav.trainings')}</h1>
           <span className={styles.count} aria-live="polite">
             {loaded ? t('free.count', { n: shown.length }) : ''}
           </span>

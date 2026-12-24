@@ -71,7 +71,7 @@ test('settings: one section at a time, a link back to the Profile, old links sti
   await expect(page.getByTestId('settings-music')).toBeVisible();
   await expect(page.getByTestId('settings-equipment')).toHaveCount(0);
 
-  await page.getByTestId('settings-profile-hint').getByRole('link', { name: 'Profile' }).click();
+  await page.getByTestId('settings-profile-hint').getByRole('link', { name: 'Me' }).click();
   await expect(page.getByTestId('profile-screen')).toBeVisible();
 
   // An old single-page link opens the section holding that block.

@@ -1,10 +1,8 @@
 import { useRef } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogoMark, Wordmark } from '../brand';
 import { toggleDiagnostics } from '../diagnostics/GlobalDiagnostics';
 import { createTapCounter } from '../diagnostics/toggle';
-import { GuideIcon } from '../guide/GuideIcons';
-import { NewDot } from '../guide/NewDot';
 import { useT } from '../i18n';
 import { backTarget, originStore, readOrigin } from '../training/ride-origin';
 import styles from './AppBar.module.css';
@@ -16,15 +14,13 @@ interface AppBarProps {
 }
 
 /**
- * Top bar of the app shell: the logo (back to Start), then help, the profile avatar and the
- * settings cog. The six main tabs live in the shell's tab bar (see AppShell).
+ * Top bar of the app shell: the logo (back to Start) and, on a step of a flow, the back arrow.
+ * Every place of the app is in the tab bar (see AppShell); help, profile and settings are under Me.
  */
 export function AppBar({ back = false }: AppBarProps) {
   const t = useT();
   // Five quick taps on the logo switch diagnostics mode (the phone way to reach it anywhere).
   const tap = useRef(createTapCounter());
-  const ico = ({ isActive }: { isActive: boolean }): string =>
-    `${styles.ico} ${isActive ? styles.on : ''}`;
   return (
     <header className={styles.bar} data-testid="app-bar">
       {back && <BackButton />}
@@ -40,35 +36,6 @@ export function AppBar({ back = false }: AppBarProps) {
         <LogoMark size={30} />
         <Wordmark />
       </Link>
-      <div className={styles.sp} />
-      <NavLink
-        to="/how-it-works"
-        className={ico}
-        data-testid="nav-how-it-works"
-        aria-label={t('guide.menu')}
-        title={t('guide.menu')}
-      >
-        <GuideIcon name="help" />
-        <NewDot />
-      </NavLink>
-      <NavLink
-        to="/profile"
-        className={({ isActive }) => `${styles.avatar} ${isActive ? styles.on : ''}`}
-        data-testid="nav-profile"
-        aria-label={t('nav.profile')}
-        title={t('nav.profile')}
-      >
-        <Icon name="profile" size={20} />
-      </NavLink>
-      <NavLink
-        to="/settings"
-        className={ico}
-        data-testid="nav-settings"
-        aria-label={t('nav.settings')}
-        title={t('nav.settings')}
-      >
-        <Icon name="settings" size={28} />
-      </NavLink>
     </header>
   );
 }

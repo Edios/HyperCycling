@@ -1,4 +1,4 @@
-import { activeTab, type TabId } from '../ui/nav-tabs';
+import { sectionOf, type SectionId } from '../ui/nav-tabs';
 
 /**
  * Where a ride came from (redesign v3, user journeys "after" and "quit", option A): "Done" on the
@@ -19,9 +19,17 @@ export function originStore(): Store | undefined {
   }
 }
 
+type OriginId = Exclude<SectionId, 'me'>;
+
+/** A ride never starts from the screens under "Me" (settings, people, help). */
+function originOf(pathname: string): OriginId | undefined {
+  const section = sectionOf(pathname);
+  return section === 'me' ? undefined : section;
+}
+
 /** Remembers a main-tab path (e.g. '/plan', '/editor/abc'); any other path is ignored. */
 export function rememberOrigin(store: Store | undefined, pathname: string): void {
-  if (!store || activeTab(pathname) === undefined) return;
+  if (!store || originOf(pathname) === undefined) return;
   try {
     store.setItem(RIDE_ORIGIN_KEY, pathname);
   } catch {
@@ -33,7 +41,7 @@ export function rememberOrigin(store: Store | undefined, pathname: string): void
 export function readOrigin(store: Store | undefined): string | undefined {
   try {
     const v = store?.getItem(RIDE_ORIGIN_KEY);
-    return typeof v === 'string' && v.startsWith('/') && activeTab(v) !== undefined ? v : undefined;
+    return typeof v === 'string' && v.startsWith('/') && originOf(v) !== undefined ? v : undefined;
   } catch {
     return undefined;
   }
@@ -41,7 +49,7 @@ export function readOrigin(store: Store | undefined): string | undefined {
 
 export interface BackTarget {
   to: string;
-  tab: TabId;
+  tab: OriginId;
 }
 
 /**
@@ -52,7 +60,7 @@ export function backTarget(
   origin: string | undefined,
   ride: { experience: boolean; plan: boolean },
 ): BackTarget {
-  const tab = origin === undefined ? undefined : activeTab(origin);
+  const tab = origin === undefined ? undefined : originOf(origin);
   if (origin !== undefined && tab !== undefined) return { to: origin, tab };
   if (ride.experience) return { to: '/experiences', tab: 'exp' };
   if (ride.plan) return { to: '/plan', tab: 'plan' };

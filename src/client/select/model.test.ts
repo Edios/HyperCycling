@@ -160,10 +160,10 @@ describe('groupLibrary (audit N-09)', () => {
     const mine = make({ id: 'u', tags: ['music'], source: { kind: 'user' }, blocks: block(600) });
     const groups = groupLibrary([long, mine, short, hiit, music]);
     expect(groups.map((g) => [g.id, g.workouts.map((w) => w.id)])).toEqual([
-      ['recommended', ['m']],
-      ['short', ['s']],
-      ['hiit', ['h']],
       ['mine', ['u']],
+      ['recommended', ['m']],
+      ['hiit', ['h']],
+      ['short', ['s']],
       ['rest', ['l']],
     ]);
     expect(groupLibrary([long]).map((g) => g.id)).toEqual(['rest']);

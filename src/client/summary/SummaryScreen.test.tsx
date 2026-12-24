@@ -520,7 +520,7 @@ describe('SummaryScreen', () => {
     it('without a remembered tab, Done fits the ride: Freestyle list, Experience list', async () => {
       useLastResult.getState().set(result());
       const { unmount } = renderSummary();
-      fireEvent.click(await screen.findByRole('button', { name: 'Done · back to Freestyle' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Done · back to Workouts' }));
       expect(await screen.findByTestId('where')).toHaveTextContent('/freestyle');
       unmount();
 
@@ -568,7 +568,7 @@ describe('SummaryScreen', () => {
       sessionStorage.setItem(RIDE_ORIGIN_KEY, '/freestyle');
       useLastResult.getState().set(result({ workout: freestyleWorkout }));
       renderSummary();
-      await screen.findByRole('button', { name: 'Done · back to Freestyle' });
+      await screen.findByRole('button', { name: 'Done · back to Workouts' });
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(await screen.findByTestId('where')).toHaveTextContent('/freestyle');
       await waitFor(() => expect(useLastResult.getState().result).toBeUndefined());
