@@ -34,6 +34,36 @@ describe('service worker', () => {
     expect(source).toContain("if (event.data === 'hc-skip-waiting') self.skipWaiting();");
   });
 
+  it('tells the page its version and how many app windows are open', async () => {
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const windows = [
+      'https://hypercycling.app/#/',
+      'https://hypercycling.app/#/train',
+      'https://hypercycling.app/docs/guide.html',
+      'https://elsewhere.example/',
+    ];
+    new Script(source).runInContext(
+      createContext({
+        URL,
+        self: {
+          location: { origin: 'https://hypercycling.app' },
+          registration: { scope: 'https://hypercycling.app/' },
+          addEventListener: (type: string, h: (e: unknown) => void) => (handlers[type] = h),
+          clients: { matchAll: () => Promise.resolve(windows.map((url) => ({ url }))) },
+        },
+      }),
+    );
+    const replies: unknown[] = [];
+    let done: Promise<unknown> | undefined;
+    handlers.message!({
+      data: 'hc-status',
+      ports: [{ postMessage: (m: unknown) => replies.push(m) }],
+      waitUntil: (p: Promise<unknown>) => (done = p),
+    });
+    await done;
+    expect(replies).toEqual([{ version: 'v123', windows: 2 }]);
+  });
+
   it('precaches the shell from public/: fonts, icons, manifest; not the docs or the bridge', () => {
     const files = publicShellFiles('public');
     expect(files).toEqual(

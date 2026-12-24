@@ -13,12 +13,15 @@ interface PwaState {
   installed: boolean;
   /** A new version is installed and waits for the page to let it take over. */
   waiting: ServiceWorker | undefined;
+  /** This page was just reloaded by the app updating itself. */
+  updated: boolean;
 }
 
 export const usePwaStore = create<PwaState>(() => ({
   installPrompt: undefined,
   installed: false,
   waiting: undefined,
+  updated: false,
 }));
 
 /** Opens the browser's own install dialog; the saved prompt can be used once. */
@@ -31,15 +34,33 @@ export async function promptInstall(): Promise<void> {
   if (outcome === 'accepted') usePwaStore.setState({ installed: true });
 }
 
-/** Lets the waiting version take over; the page reloads once it controls it. */
-export function applyUpdate(): void {
+/**
+ * Lets the waiting version take over; the page reloads once it controls it. The app's own update
+ * passes `stillSafe`, asked again right before that reload.
+ */
+export function applyUpdate(stillSafe?: () => boolean): void {
   const waiting = usePwaStore.getState().waiting;
   if (!waiting) return;
   reloadOnControllerChange = true;
+  reloadGuard = stillSafe;
   waiting.postMessage('hc-skip-waiting');
 }
 
 let reloadOnControllerChange = false;
+let reloadGuard: (() => boolean) | undefined;
+
+/** Set just before the app reloads itself, read once by the next page. */
+const UPDATED_KEY = 'hc.autoUpdate.done';
+
+function takeUpdatedFlag(): boolean {
+  try {
+    const set = sessionStorage.getItem(UPDATED_KEY) === '1';
+    sessionStorage.removeItem(UPDATED_KEY);
+    return set;
+  } catch {
+    return false;
+  }
+}
 
 /** True when the app runs as an installed app (its own window, no browser bar). */
 export function isStandalone(): boolean {
@@ -75,7 +96,9 @@ const E2E_FLAG = 'hypercycling.e2e.sw';
  * Registers `sw.js` in production builds. The e2e build registers it only when a test asks for it
  * (a service worker would sit between Playwright's network mocks and the page in every other test).
  */
-export function registerServiceWorker(): void {
+export function registerServiceWorker(
+  onRegistered?: (registration: ServiceWorkerRegistration) => void,
+): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   if (import.meta.env.VITE_E2E === '1') {
     try {
@@ -86,8 +109,18 @@ export function registerServiceWorker(): void {
   }
   const base = import.meta.env.BASE_URL;
   const sw = navigator.serviceWorker;
+  if (takeUpdatedFlag()) usePwaStore.setState({ updated: true });
   sw.addEventListener('controllerchange', () => {
-    if (reloadOnControllerChange) location.reload();
+    if (!reloadOnControllerChange) return;
+    if (reloadGuard) {
+      if (!reloadGuard()) return;
+      try {
+        sessionStorage.setItem(UPDATED_KEY, '1');
+      } catch {
+        // Only the short "Updated" line is lost.
+      }
+    }
+    location.reload();
   });
   void sw
     .register(`${base}sw.js`, { scope: base })
@@ -96,6 +129,7 @@ export function registerServiceWorker(): void {
         // Only an update waits: the first install has no controller and takes over by itself.
         if (worker && sw.controller) usePwaStore.setState({ waiting: worker });
       };
+      onRegistered?.(reg);
       offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const worker = reg.installing;

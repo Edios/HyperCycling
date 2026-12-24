@@ -30,6 +30,11 @@
   font-size: max(var(--fs-min), 0.9375rem);
 }
 
+.updated {
+  padding: 0.5rem 1rem;
+  pointer-events: none;
+}
+
 .updateAction,
 .updateClose {
   min-height: 44px;

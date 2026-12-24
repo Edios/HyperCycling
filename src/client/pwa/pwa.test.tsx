@@ -11,7 +11,12 @@ const IPAD_DESKTOP =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 
 beforeEach(() => {
-  usePwaStore.setState({ installPrompt: undefined, installed: false, waiting: undefined });
+  usePwaStore.setState({
+    installPrompt: undefined,
+    installed: false,
+    waiting: undefined,
+    updated: false,
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -89,6 +94,12 @@ describe('UpdateNotice', () => {
     unmount();
     at('/train');
     expect(screen.queryByTestId('update-notice')).toBeNull();
+  });
+
+  it('says "Updated" after the app updated itself', () => {
+    usePwaStore.setState({ updated: true });
+    at('/');
+    expect(screen.getByRole('status')).toHaveTextContent('Updated.');
   });
 
   it('shows nothing without a waiting version', () => {

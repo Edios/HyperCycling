@@ -1817,6 +1817,7 @@ export const pl: Messages = {
     updateReady: 'Jest nowa wersja.',
     updateApply: 'Odśwież',
     updateLater: 'Później',
+    updated: 'Zaktualizowano.',
   },
   whatsNew: {
     eyebrow: 'Lista zmian',

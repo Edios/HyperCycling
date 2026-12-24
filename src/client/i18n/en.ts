@@ -1814,6 +1814,7 @@ export const en = {
     updateReady: 'A new version is ready.',
     updateApply: 'Refresh',
     updateLater: 'Later',
+    updated: 'Updated.',
   },
   whatsNew: {
     eyebrow: 'Changelog',
