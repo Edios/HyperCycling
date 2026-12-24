@@ -1,0 +1,190 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PlanProgress } from '../../domain/plan';
+import type { Player } from '../../domain/player';
+import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
+
+interface Db {
+  settings?: Settings;
+  players: Player[];
+  progress: PlanProgress[];
+  puts: Player[];
+  failPut?: boolean;
+  workouts?: import('../../domain/workout').Workout[];
+}
+const db: Db = { players: [], progress: [], puts: [] };
+const saved: Settings[] = [];
+
+vi.mock('../data/repositories', () => ({
+  getRepositories: () =>
+    Promise.resolve({
+      workouts: { list: () => Promise.resolve(db.workouts ?? []) },
+      activeSession: { clear: () => Promise.resolve() },
+      settings: {
+        get: () => Promise.resolve(db.settings),
+        put: (s: Settings) => {
+          saved.push(s);
+          return Promise.resolve();
+        },
+      },
+      players: {
+        list: () => Promise.resolve(db.players),
+        put: (p: Player) => {
+          if (db.failPut) return Promise.reject(new Error('disk'));
+          db.puts.push(p);
+          return Promise.resolve();
+        },
+      },
+      planProgress: {
+        get: (id: string) => Promise.resolve(db.progress.find((p) => p.planId === id)),
+      },
+    }),
+}));
+
+vi.setConfig({ testTimeout: 20_000 });
+
+import { cleanup } from '@testing-library/react';
+import { builtinWorkouts } from '../data/builtin';
+import { resetSettingsForTests } from '../data/useSettings';
+import { useSessionStore } from '../training/session-store';
+import { PHONE_QUERY } from '../training/solo';
+import { SetupScreen } from './SetupScreen';
+
+// No built-in workout pins songs: a copy of one with a song.
+const base = builtinWorkouts.find((w) => w.scaling)!;
+const withCues = {
+  ...base,
+  id: 'with-song',
+  source: { kind: 'user' as const },
+  musicCues: [
+    {
+      blockId: base.blocks[0]!.id,
+      rep: 1,
+      track: { provider: 'youtube' as const, id: 'abcdefghijk', title: 'Song', startAtSec: 0 },
+    },
+  ],
+};
+
+const mirek: Player = { id: 'p1', name: 'Mirek', ftp: 270 };
+const ania: Player = { id: 'p2', name: 'Ania', ftp: 190 };
+
+function Where() {
+  const loc = useLocation();
+  return <div data-testid="where">{loc.pathname}</div>;
+}
+
+function renderSetup(url: string) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/setup/:workoutId" element={<SetupScreen />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.setItem('hypercycling.setup.advanced', '1');
+  db.settings = {
+    ...DEFAULT_SETTINGS,
+    equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
+    resistanceMode: 'knobPower',
+  };
+  db.players = [mirek, ania];
+  db.workouts = [withCues];
+  saved.length = 0;
+  resetSettingsForTests();
+  useSessionStore.setState({ runtime: undefined });
+});
+
+/** Starts a ride and comes back to a freshly loaded app holding what was stored. */
+async function rideAndReturn(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  await screen.findByTestId('where');
+  await vi.waitFor(() => expect(saved.at(-1)?.rideMemory).toBeDefined());
+  db.settings = saved.at(-1);
+  cleanup();
+  resetSettingsForTests();
+}
+
+const musicSwitch = () => screen.findByRole('switch', { name: 'Music in this ride' });
+
+describe('the ride memory', () => {
+  it('a fresh profile has music on when the workout has music', async () => {
+    renderSetup(`/setup/${withCues.id}`);
+    expect(await musicSwitch()).toBeChecked();
+  });
+
+  it('the second ride opens with the same choices', async () => {
+    renderSetup(`/setup/${withCues.id}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Ania/ }));
+    fireEvent.click(await musicSwitch());
+    fireEvent.click(screen.getByRole('switch', { name: 'Beeps' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Focus' }));
+    await rideAndReturn();
+
+    renderSetup(`/setup/${withCues.id}`);
+    expect(await musicSwitch()).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Focus' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a solo ride keeps the group and puts the rider picked first', async () => {
+    db.settings = {
+      ...db.settings!,
+      rideMemory: {
+        knobPower: { background: 'basic', hud: 'solo', playerIds: ['p2', 'p1'], music: true },
+      },
+    };
+    // A phone: one rider.
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderSetup(`/setup/${withCues.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: /Mirek/ }));
+      await rideAndReturn();
+      expect(db.settings.rideMemory?.knobPower?.playerIds).toEqual(['p1', 'p2']);
+
+      renderSetup(`/setup/${withCues.id}`);
+      expect(await screen.findByRole('button', { name: /Mirek/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'false');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('each bike type keeps its own memory', async () => {
+    renderSetup(`/setup/${withCues.id}`);
+    fireEvent.click(await musicSwitch());
+    await rideAndReturn();
+    db.settings = { ...db.settings!, resistanceMode: 'smart' };
+
+    renderSetup(`/setup/${withCues.id}`);
+    expect(await musicSwitch()).toBeChecked();
+    await rideAndReturn();
+    expect(db.settings.rideMemory?.knobPower?.music).toBe(false);
+    expect(db.settings.rideMemory?.smart?.music).toBe(true);
+  });
+
+  it('a remembered YouTube ride without its link opens on Basic, so Start works', async () => {
+    db.settings = {
+      ...db.settings!,
+      rideMemory: {
+        knobPower: { background: 'youtube', hud: 'column', playerIds: ['p1'], music: true },
+      },
+    };
+    renderSetup(`/setup/${withCues.id}`);
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled();
+  });
+});

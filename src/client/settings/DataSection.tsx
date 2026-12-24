@@ -9,6 +9,7 @@ import {
   type DownloadFn,
   type ImportResult,
 } from '../data/import-export';
+import { editMemories } from '../setup/ride-memory';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
 import { Button } from '../ui/Button';
@@ -108,6 +109,9 @@ export function DataSection({
     const ok = await save({
       recentYoutubeUrls: [],
       ...(last?.youtubeUrl !== undefined && rest ? { lastSession: rest } : {}),
+      ...(settings.rideMemory
+        ? { rideMemory: editMemories(settings.rideMemory, (r) => delete r.youtubeUrl) }
+        : {}),
     });
     setCleared(ok);
   };

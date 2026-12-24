@@ -2,7 +2,8 @@ import { DEFAULT_PLAN_SETTINGS, type PlanSettings, type PlanSlot } from '../../d
 import type { Player } from '../../domain/player';
 import { scaleForPlan } from '../../domain/scale';
 import type { Segment } from '../../domain/segments';
-import type { SessionConfig, WorldSettingId } from '../../domain/settings';
+import type { BikeKind } from '../../domain/bike';
+import type { SessionConfig, Settings, WorldSettingId } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
 import type { MessageKey } from '../i18n';
 import {
@@ -15,6 +16,8 @@ import {
   type LayoutKind,
 } from '../training/overlay-layouts';
 import type { SessionOptions, SessionRuntime } from '../training/session-store';
+import { parseYoutubeUrl } from '../youtube/parseYoutubeUrl';
+import { rememberedRide } from './ride-memory';
 
 export const MAX_SESSION_PLAYERS = 10;
 
@@ -182,9 +185,33 @@ export function initialSetup(
     background: last?.background ?? 'basic',
     hud,
     showRiders: last?.showRiders ?? (last !== undefined && last.hud !== 'solo'),
-    music: last?.music ?? false,
+    // On unless the rider switched it off: it only plays when the workout has music.
+    music: last?.music ?? true,
     world: defaults.hyperrideWorld,
   };
+}
+
+/**
+ * {@link initialSetup} for one bike: its own last ride first. A remembered layout that is just the
+ * background's default stays "default", so changing the background still opens that one's default;
+ * a remembered YouTube ride without its link opens on Basic, so Start is never blocked by memory.
+ */
+export function openingSetup(
+  settings: Pick<Settings, 'rideMemory' | 'lastSession' | 'hyperrideWorld'>,
+  bike: BikeKind,
+  experience: boolean,
+): InitialSetup {
+  const memory = settings.rideMemory?.[bike];
+  const last = rememberedRide(settings, bike);
+  const world = memory?.world ?? settings.hyperrideWorld;
+  const init = initialSetup(last, { hyperrideWorld: world }, experience);
+  if (!memory || experience) return init;
+  const background =
+    init.background === 'youtube' && !parseYoutubeUrl(memory.youtubeUrl ?? '')
+      ? 'basic'
+      : init.background;
+  const hud = init.hud === defaultLayout(background, false) ? undefined : init.hud;
+  return { ...init, background, hud };
 }
 
 export interface SetupChoices {

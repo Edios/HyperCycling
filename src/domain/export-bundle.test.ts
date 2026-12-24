@@ -19,6 +19,31 @@ const good = () => ({
   settings: DEFAULT_SETTINGS as unknown,
 });
 
+describe('ride memory in stored data', () => {
+  const ride = { background: 'basic', hud: 'focus', playerIds: ['p1'], music: false } as const;
+  const parsed = (settings: unknown) => {
+    const r = parseExportBundle({ ...good(), settings });
+    if (!r.ok) throw new Error(r.reason);
+    return r.bundle.settings;
+  };
+  it('survives an export and import round trip', () => {
+    const rideMemory = { knob: { ...ride, sounds: false, coach: true, world: 'road' } };
+    expect(parsed({ ...DEFAULT_SETTINGS, rideMemory })?.rideMemory).toEqual(rideMemory);
+  });
+  it('is optional: older files keep loading unchanged', () => {
+    const old = { ...DEFAULT_SETTINGS, lastSession: ride };
+    expect(parsed(old)).toEqual(old);
+  });
+  it('drops only the damaged memory, never the settings', () => {
+    const settings = parsed({
+      ...DEFAULT_SETTINGS,
+      rideMemory: { knob: { background: 'nope' }, smart: ride },
+    });
+    expect(settings?.rideMemory?.knob).toBeUndefined();
+    expect(settings?.rideMemory?.smart).toEqual(ride);
+  });
+});
+
 describe('parseExportBundle', () => {
   it('accepts an object', () => {
     expect(parseExportBundle(good()).ok).toBe(true);

@@ -169,12 +169,12 @@ describe('initialSetup: what the screen opens with, from older saved rides', () 
     ...over,
   });
 
-  it('a first visit: Plan and Freestyle open on Basic, music off, the saved default world', () => {
+  it('a first visit: Plan and Freestyle open on Basic, music on, the saved default world', () => {
     expect(initialSetup(undefined, defaults, false)).toEqual({
       background: 'basic',
       hud: undefined,
       showRiders: false,
-      music: false,
+      music: true,
       world: 'road',
     });
   });
