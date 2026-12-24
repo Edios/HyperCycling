@@ -662,7 +662,7 @@ export const pl: Messages = {
       title: 'Znasz swoje FTP?',
       sub: 'FTP to moc, którą utrzymasz przez godzinę. Od niej zależy, jak mocno jedziesz.',
       yes: 'Tak, znam',
-      yesHint: 'Podstawiliśmy wartość z Twojego profilu.',
+      yesHint: 'Podstawiliśmy wartość z Twoich danych.',
       input: 'FTP w watach',
       unit: 'W',
       error: 'Wpisz liczbę całkowitą od 50 do 600.',
