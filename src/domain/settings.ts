@@ -37,6 +37,20 @@ export interface SessionConfig {
   music: boolean;
 }
 
+/**
+ * The last ride of one bike type: what the pre-ride screen opens with. Sounds, coach and world are
+ * absent until ridden with, or after the rider changed that default in Settings (the newer choice
+ * wins).
+ */
+export interface RideMemory extends SessionConfig {
+  sounds?: boolean;
+  coach?: boolean;
+  world?: WorldSettingId;
+}
+
+/** Keyed by the bike type (the same ids as the resistance modes). */
+export type RideMemories = Partial<Record<ResistanceMode, RideMemory>>;
+
 export interface SpotifySettings {
   clientId: string;
   deviceId?: string;
@@ -71,7 +85,9 @@ export interface Settings {
   /** Show heart-rate zones; undefined = on when the "me" player has an HRmax. */
   showHrZones?: boolean;
   activePlanId?: string;
+  /** The default ride from Settings (and older saved data); a bike without a memory uses it. */
   lastSession?: SessionConfig;
+  rideMemory?: RideMemories;
   spotify?: SpotifySettings;
   /** GetSongBPM API key for the BPM lookup; a credential: never logged, left out of exports. */
   getSongBpmKey?: string;
@@ -113,7 +129,7 @@ export const equipmentSchema: z.ZodType<Equipment> = z.object({
   hideRpmTile: z.boolean(),
 });
 
-export const sessionConfigSchema: z.ZodType<SessionConfig> = z.object({
+const sessionConfigObject = z.object({
   background: z.enum(['basic', 'hyperride', 'youtube']),
   youtubeUrl: z.string().optional(),
   hud: z.enum([
@@ -130,7 +146,24 @@ export const sessionConfigSchema: z.ZodType<SessionConfig> = z.object({
   showRiders: z.boolean().optional(),
   playerIds: z.array(z.string()).max(10),
   music: z.boolean(),
-}) as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
+});
+
+export const sessionConfigSchema = sessionConfigObject as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
+
+// A damaged memory is dropped on its own, so it never takes the rest of the settings with it.
+const rideMemorySchema = sessionConfigObject
+  .extend({
+    sounds: z.boolean().optional(),
+    coach: z.boolean().optional(),
+    world: z.enum(WORLD_SETTING_IDS).optional().catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
+const rideMemoriesSchema = z
+  .object({ knob: rideMemorySchema, knobPower: rideMemorySchema, smart: rideMemorySchema })
+  .optional()
+  .catch(undefined);
 
 export const spotifySettingsSchema: z.ZodType<SpotifySettings> = z.object({
   clientId: z.string(),
@@ -156,6 +189,7 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
   showHrZones: z.boolean().optional(),
   activePlanId: z.string().optional(),
   lastSession: sessionConfigSchema.optional(),
+  rideMemory: rideMemoriesSchema,
   spotify: spotifySettingsSchema.optional(),
   getSongBpmKey: z.string().optional(),
   deezerLookup: z.boolean().optional(),

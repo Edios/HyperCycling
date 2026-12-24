@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { PlanSlot } from './plan';
 import type { EngineSnapshot } from './session-engine';
 import {
+  RESISTANCE_MODES,
+  type ResistanceMode,
   WORLD_SETTING_IDS,
   sessionConfigSchema,
   type WorldSettingId,
@@ -19,6 +21,8 @@ export interface SessionOptions {
   world?: WorldSettingId;
   /** Built-in Experience being ridden: its theme drives the Scenes world. */
   experienceId?: string;
+  /** The bike type ridden: in-ride choices are remembered for it. */
+  bike?: ResistanceMode;
 }
 
 export interface SessionLog {
@@ -69,6 +73,7 @@ export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
       coach: z.boolean().optional(),
       world: z.enum(WORLD_SETTING_IDS).optional(),
       experienceId: z.string().min(1).max(100).optional(),
+      bike: z.enum(RESISTANCE_MODES).optional().catch(undefined),
     })
     .optional(),
   savedAt: z.iso.datetime({ offset: true }),

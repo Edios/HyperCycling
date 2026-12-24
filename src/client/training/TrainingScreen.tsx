@@ -22,6 +22,7 @@ import { MusicPlayerDock } from '../music/MusicPlayerDock';
 import { useMusicPlayerShown } from '../music/useMusicPlayerShown';
 import { useMediaQuery } from './useMediaQuery';
 import { useMusicDirector } from '../music/useMusicDirector';
+import { rememberInRide } from '../setup/ride-memory';
 import { Toast, ToastStack } from '../ui/Toast';
 import { getSettingsSnapshot } from '../data/useSettings';
 import { isSpotifyUsable } from '../music/spotify/shared';
@@ -765,18 +766,26 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const soloTiles = runtime.players.length === 1;
   const ridersAvailable = hasPlayers && !soloTiles && !solo && showsWatts;
 
+  const bike = runtime.options?.bike;
+  const background = runtime.config.background;
   const togglePlayers = useCallback(() => {
     if (!ridersAvailable) return;
     if (playersOn) {
       setShowPlayers(false);
+      rememberInRide(bike, { showRiders: false });
       return;
     }
     // Focus has no riders panel: showing them switches to Klasyczny.
-    if (!supportsRiders(kind)) setKind('classic');
+    if (!supportsRiders(kind)) {
+      setKind('classic');
+      rememberInRide(bike, {
+        hud: storedHud('classic', true, plainTilesOf(background, isExperience)),
+      });
+    }
     setShowPlayers(true);
-  }, [ridersAvailable, playersOn, kind]);
+    rememberInRide(bike, { showRiders: true });
+  }, [ridersAvailable, playersOn, kind, bike, background, isExperience]);
 
-  const background = runtime.config.background;
   const ownOn = ownSlot !== null;
   const cycleLayout = useCallback(() => {
     // With an own layout on screen, H first brings back the chosen one, then cycles as before.
@@ -784,8 +793,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setOwnOff(true);
       return;
     }
-    setKind((k) => nextLayout(k, background, isExperience));
-  }, [background, isExperience, ownOn, setOwnOff]);
+    const next = nextLayout(kind, background, isExperience);
+    setKind(next);
+    rememberInRide(bike, {
+      hud: storedHud(
+        next,
+        playersOn && supportsRiders(next),
+        plainTilesOf(background, isExperience),
+      ),
+    });
+  }, [background, isExperience, ownOn, setOwnOff, kind, playersOn, bike]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
@@ -858,17 +875,24 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const next = defaultLayout(bg, isExperience);
     if (next !== kind) setKind(next);
     if (url) setSessionYoutubeUrl(url);
-    applyChoice(bg, storedHud(next, playersOn, plainTilesOf(bg, isExperience)), url);
+    const hud = storedHud(next, playersOn, plainTilesOf(bg, isExperience));
+    applyChoice(bg, hud, url);
+    // An Experience's "Lite" is for this ride: it always opens on its scenes.
+    if (!isExperience) {
+      rememberInRide(bike, { background: bg, hud, ...(url ? { youtubeUrl: url } : {}) });
+    }
   };
 
   const changeLayout = (next: LayoutKind): void => {
     setOwnOff(true);
     setKind(next);
-    applyChoice(
-      background,
-      storedHud(next, playersOn && supportsRiders(next), plainTilesOf(background, isExperience)),
-      background === 'youtube' ? youtubeUrl : undefined,
+    const hud = storedHud(
+      next,
+      playersOn && supportsRiders(next),
+      plainTilesOf(background, isExperience),
     );
+    rememberInRide(bike, { hud });
+    applyChoice(background, hud, background === 'youtube' ? youtubeUrl : undefined);
   };
 
   // ± the trainer's load from the keys and remotes: only while the ±5 % buttons show (ERG on).
@@ -1247,7 +1271,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             if (on !== playersOn) togglePlayers();
           }}
           world={worldId}
-          onWorld={(w) => useSessionStore.getState().setOptions({ world: w })}
+          onWorld={(w) => {
+            useSessionStore.getState().setOptions({ world: w });
+            rememberInRide(bike, { world: w });
+          }}
           sounds={soundsOn}
           coach={coachOn}
           {...(runtime.config.music
@@ -1263,8 +1290,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             : {})}
           onBackground={changeBackground}
           onLayout={changeLayout}
-          onSounds={(on) => useSessionStore.getState().setOptions({ sounds: on })}
-          onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
+          onSounds={(on) => {
+            useSessionStore.getState().setOptions({ sounds: on });
+            rememberInRide(bike, { sounds: on });
+          }}
+          onCoach={(on) => {
+            useSessionStore.getState().setOptions({ coach: on });
+            rememberInRide(bike, { coach: on });
+          }}
           {...(hudDevice && HUD_LAYOUT_EDITOR
             ? {
                 ownLayouts: hudLayouts[hudDevice],

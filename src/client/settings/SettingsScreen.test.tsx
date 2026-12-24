@@ -265,9 +265,9 @@ describe('Training', () => {
     renderScreen();
     const tr = await section('training');
     const toggle = await within(tr).findByRole('switch', { name: 'Music on by default' });
-    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeChecked();
     fireEvent.click(toggle);
-    await waitFor(() => expect(db.settings?.lastSession?.music).toBe(true));
+    await waitFor(() => expect(db.settings?.lastSession?.music).toBe(false));
     expect(db.settings?.lastSession).toMatchObject({ background: 'basic', playerIds: [] });
   });
 
