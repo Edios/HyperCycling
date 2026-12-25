@@ -49,6 +49,7 @@ vi.setConfig({ testTimeout: 20_000 });
 import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
+import { resetSoundtrackSessionForTests } from '../soundtrack/session';
 import { SetupScreen } from './SetupScreen';
 
 const scalable = builtinWorkouts.find((w) => w.scaling && w.musicCues.length === 0)!;
@@ -87,7 +88,9 @@ function progress(settings: PlanSettings): PlanProgress {
 function lastRideWithoutMusic(): void {
   db.settings = {
     ...db.settings!,
-    lastSession: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+    rideMemory: {
+      knobPower: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+    },
   };
 }
 
@@ -106,6 +109,7 @@ beforeEach(() => {
   db.workouts = undefined;
   saved.length = 0;
   resetSettingsForTests();
+  resetSoundtrackSessionForTests(); // songs matched in one test are not the next one's
   useSessionStore.setState({ runtime: undefined });
 });
 
