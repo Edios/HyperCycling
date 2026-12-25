@@ -260,6 +260,23 @@ describe('TrainingScreen', () => {
     expect(useLastResult.getState().result).toMatchObject({ completed: true, riddenSec: 30 });
   });
 
+  it('skipping to the end logs the time ridden and is not a completed ride', async () => {
+    load();
+    await renderScreen();
+    await screen.findByTestId('layout-solo');
+    key('Space');
+    advance(3000);
+    advance(4000);
+    while (useSessionStore.getState().state.status === 'running') {
+      key('ArrowRight');
+      advance(100);
+    }
+    expect(await screen.findByTestId('summary-page')).toBeInTheDocument();
+    const r = useLastResult.getState().result;
+    expect(r).toMatchObject({ completed: false, reachedSec: 30 });
+    expect(r?.riddenSec).toBeLessThan(5);
+  });
+
   it('hideRpmTile gives two tiles', async () => {
     stored = {
       ...METERED_SETTINGS,

@@ -65,7 +65,7 @@ test('knob bike: no trainer anywhere, only the heart rate strap', async ({ page 
 test('knob + power meter: the trainer row is offered for the meter', async ({ page }) => {
   await openWithFake(page, '#/settings?section=equipment');
   await chooseBike(page, 'knobPower');
-  await expect(page.getByTestId('bike-card')).toContainText('Spin bike with a power meter');
+  await expect(page.getByTestId('bike-card')).toContainText('Bike with a power meter');
   await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
   const setup = page.getByTestId('setup-screen').getByTestId('devices');
   await expect(setup.getByRole('button', { name: 'Connect trainer' })).toBeVisible();

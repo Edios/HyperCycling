@@ -8,7 +8,10 @@ import type { Workout } from '../../domain/workout';
 
 export interface LastResult {
   workout: Workout;
+  /** Time really ridden, skipped blocks left out. */
   riddenSec: number;
+  /** Position in the workout where the ride ended; absent in results kept by older versions. */
+  reachedSec?: number;
   completed: boolean;
   config: SessionConfig;
   players: Player[];

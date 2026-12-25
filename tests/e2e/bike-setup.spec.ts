@@ -5,7 +5,8 @@ import { seedSettings } from './seed-settings';
 
 async function openSetup(page: Page, info: Parameters<typeof seedSettings>[1]): Promise<void> {
   await page.clock.install();
-  await seedSettings(page, info, 'build-form');
+  // The bike is not answered yet: the setup shows its bike line.
+  await seedSettings(page, info, 'build-form', { bikeSetupDone: false });
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
 }
