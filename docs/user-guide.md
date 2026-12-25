@@ -32,7 +32,7 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Freestyle](images/guide/freestyle.jpg)
 
-**Profile** keeps who you are: FTP, weight and max heart rate (the only place to change them), your ride history and the people you ride with.
+**Profile** keeps who you are: FTP, weight and max heart rate (the only place to change them), your ride history and the people you ride with. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again.
 
 ![Profile](images/guide/profile.jpg)
 

@@ -98,6 +98,7 @@ export function syncPlanEntry(result: LastResult, target: CountTarget, on: boole
             at,
             riddenSec: result.riddenSec,
             ...(cycle > 1 ? { cycle } : {}),
+            ...(result.logId !== undefined ? { logId: result.logId } : {}),
           }),
         );
       } else if (st.key) {
