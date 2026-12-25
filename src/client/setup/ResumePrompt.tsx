@@ -15,6 +15,7 @@ import { useSessionStore, type SessionRuntime } from '../training/session-store'
 import { Button } from '../ui/Button';
 import { ProfileChart } from '../ui/ProfileChart';
 import { useFocusTrap } from '../ui/useFocusTrap';
+import { keepInterrupted } from './keep-interrupted';
 import { buildRuntime, pickPlayers, snapshotFits, totalSec } from './model';
 import styles from './ResumePrompt.module.css';
 
@@ -35,7 +36,8 @@ async function clearActive(): Promise<void> {
 
 /**
  * Once per app start: offers to continue a session that was interrupted at most two hours ago.
- * Stale records, or ones whose workout no longer exists, are removed without asking.
+ * A ride that is older, or cannot be resumed, goes to the history as unfinished: ridden time is
+ * never deleted without asking.
  */
 export function ResumePrompt() {
   const navigate = useNavigate();
@@ -69,7 +71,7 @@ export function ResumePrompt() {
         // The session carries its own workout copy, so a deleted original must not discard it.
         const workout = active.workout ?? stored;
         if (!workout || !isActiveSessionFresh(active, now.toISOString())) {
-          await clearActive();
+          await keepInterrupted(active);
           return;
         }
         let ridden = active.workout ?? workout;
@@ -81,13 +83,13 @@ export function ResumePrompt() {
             ridden = scaleForPlan(stored, ps);
           } catch (err) {
             console.warn('Rebuilding the interrupted workout failed', err);
-            await clearActive();
+            await keepInterrupted(active);
             return;
           }
         }
         const segments = flattenWorkout(ridden, effortTable.current, resistanceMode.current);
         if (!snapshotFits(segments, active.snapshot)) {
-          await clearActive();
+          await keepInterrupted(active);
           return;
         }
         const players = pickPlayers(await repos.players.list(), active.config.playerIds);
@@ -128,22 +130,40 @@ export function ResumePrompt() {
     setPending(undefined);
     void clearActive();
   };
-  return <ResumeDialog pending={pending} onResume={resume} onDiscard={discard} />;
+  const save = async (): Promise<void> => {
+    await keepInterrupted(pending.active);
+    setPending(undefined);
+  };
+  return <ResumeDialog pending={pending} onResume={resume} onSave={save} onDiscard={discard} />;
 }
 
 function ResumeDialog({
   pending,
   onResume,
+  onSave,
   onDiscard,
 }: {
   pending: Pending;
   onResume: () => void;
+  /** Rejects when the ride could not be saved. */
+  onSave: () => Promise<void>;
   onDiscard: () => void;
 }) {
   const t = useT();
   const [lang] = useLang();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const save = (): void => {
+    setSaving(true);
+    setFailed(false);
+    onSave().catch((err) => {
+      console.warn('Saving the interrupted ride failed', err);
+      setSaving(false);
+      setFailed(true);
+    });
+  };
   const { runtime, active, minutesAgo } = pending;
   const total = totalSec(runtime.segments);
   const snap = active.snapshot;
@@ -184,9 +204,16 @@ function ResumeDialog({
           </span>
           <span>{t('resume.paused')}</span>
         </div>
+        <p className={styles.mut}>{t('resume.discardNote')}</p>
+        {failed && <p role="alert">{t('resume.saveFailed')}</p>}
         <div className={styles.actions}>
-          <Button onClick={onDiscard}>{t('resume.discard')}</Button>
-          <Button variant="primary" autoFocus onClick={onResume}>
+          <Button onClick={onDiscard} disabled={saving}>
+            {t('resume.discard')}
+          </Button>
+          <Button onClick={save} disabled={saving}>
+            {t('resume.save')}
+          </Button>
+          <Button variant="primary" autoFocus onClick={onResume} disabled={saving}>
             {t('resume.resume')}
           </Button>
         </div>
