@@ -10,6 +10,7 @@ import { useMePlayer } from '../settings/useMePlayer';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Icon, type IconName } from '../ui/Icon';
+import motion from '../ui/icon-motion.module.css';
 import { switchBike } from './switch-bike';
 import styles from './BikeFlow.module.css';
 
@@ -105,13 +106,13 @@ export function BikeFlow({
               <button
                 key={kind}
                 type="button"
-                className={styles.bike}
+                className={`${styles.bike} ${motion.host}`}
                 data-testid={`first-bike-${kind}`}
                 {...(first ? {} : { 'aria-pressed': bikeOf(settings) === kind })}
                 disabled={busy || !loaded}
                 onClick={() => pick(kind)}
               >
-                <Icon name={BIKE_CHOICES[kind].icon} size="2.75rem" />
+                <Icon name={BIKE_CHOICES[kind].icon} size="2.75rem" motion />
                 <b>{t(BIKE_CHOICES[kind].name)}</b>
                 <small>{t(`start.desc.${kind}`)}</small>
               </button>
