@@ -12,11 +12,13 @@ import { publishDiagScene } from '../diagnostics/scene';
 import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
-import { musicClockEnabled, sceneKitEnabled } from '../world/flags';
+import { flagEnabled, musicClockEnabled, sceneKitEnabled } from '../world/flags';
 import { ALL_LAYERS } from '../../domain/living-road';
 import { ALL_POSTFX } from '../world/world';
 import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
+import { directorPlanFor } from '../data/director';
+import { directorCuePlan } from '../../domain/director';
 import { resolveChapters } from '../../domain/experience';
 import { MusicPlayerDock } from '../music/MusicPlayerDock';
 import { useMusicPlayerShown } from '../music/useMusicPlayerShown';
@@ -594,15 +596,31 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   ]);
 
   // M2 script: announcement, closing and silence notice, driven by the workout clock (not frames).
+  // With a director script its short texts are the announcements instead; the command at the
+  // change itself ("Stand up!") stays.
+  const directorPlan = useMemo(() => {
+    const id = runtime.options?.experienceId;
+    return id && flagEnabled('pustynia')
+      ? directorPlanFor(id, runtime.workout, runtime.segments)
+      : undefined;
+  }, [runtime.options?.experienceId, runtime.workout, runtime.segments]);
   const cuePlan = useMemo(
     () =>
-      buildCuePlan(runtime.segments, {
-        numericCadence: settings.equipment.showsCadence,
-        ...(runtime.workout.silenceLastSec
-          ? { silenceLastSec: runtime.workout.silenceLastSec }
-          : {}),
-      }),
-    [runtime.segments, runtime.workout.silenceLastSec, settings.equipment.showsCadence],
+      directorPlan
+        ? directorCuePlan(directorPlan, lang)
+        : buildCuePlan(runtime.segments, {
+            numericCadence: settings.equipment.showsCadence,
+            ...(runtime.workout.silenceLastSec
+              ? { silenceLastSec: runtime.workout.silenceLastSec }
+              : {}),
+          }),
+    [
+      directorPlan,
+      lang,
+      runtime.segments,
+      runtime.workout.silenceLastSec,
+      settings.equipment.showsCadence,
+    ],
   );
   const lastPlanKey = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -837,8 +855,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       theme: worldTheme,
       ...(clock ? { music: clock } : {}),
       ...(livingRoad ? { road: livingRoad, postFx: ALL_POSTFX } : {}),
+      ...(directorPlan ? { director: directorPlan } : {}),
     };
-  }, [runtime.segments, worldTheme, songClock, livingRoad]);
+  }, [runtime.segments, worldTheme, songClock, livingRoad, directorPlan]);
   const motionOn = !reducedMotion;
   const onSway = useCallback((x: number, y: number) => {
     const el = rootRef.current;

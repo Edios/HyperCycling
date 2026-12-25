@@ -21,6 +21,7 @@ import {
 import { beatPulse, musicClockAt, type MusicClock } from '../../domain/music-clock';
 import type { TrackChoreo } from '../../domain/workout';
 import { builtinCueSheets, builtinExperiences, getExperience, getWorkout } from '../data/builtin';
+import { directorPlanFor } from '../data/director';
 import { WorldCanvas } from '../world/WorldCanvas';
 import type { FrameInput, PostFxLayers, WorldTheme } from '../world/world';
 import { DEFAULT_WORLD, WORLDS, type WorldId } from '../world/worlds';
@@ -68,6 +69,7 @@ function scaledClock(rate: number): () => number {
  * Query: `t` start second, `rate` time multiplier, `quality` high|low, `offset` view offset (0..1),
  * `world` world id (default neon-tunnel), `workout` built-in workout id (default demo-mixed),
  * `exp` built-in Experience id (its workout and theme; use with world=scenes).
+ * `director=0`: an Experience with a director script (Desert 30) without it, as every rider sees it.
  * Music clock demo: `music` = a cue sheet (index, or part of its title or artist) drives the
  * world's beat (Scenes pulse, default world=scenes, exp=neon-grid-30); `at` = song second to start
  * from (default 8 s before the first chorus or drop). "Start the click" plays a metronome on the
@@ -126,7 +128,8 @@ export function DevWorld() {
       experience && experience.worldTheme.theme !== 'abstract'
         ? { id: experience.worldTheme.theme, chapters: resolveChapters(experience, workout) }
         : undefined;
-    return { e, segments, theme, chapters: theme?.chapters ?? [] };
+    const director = experience && directorPlanFor(experience.id, workout, segments);
+    return { e, segments, theme, chapters: theme?.chapters ?? [], director };
   }, [startSec, rate, workoutId, experience]);
 
   // Scene Kit preview: the chapters' moments and transitions (on unless kit=0), plus the ones
@@ -227,6 +230,7 @@ export function DevWorld() {
     engine.e.resume();
   }, [engine]);
 
+  const directed = params.get('director') !== '0';
   const getFrameInput = useCallback((): FrameInput => {
     engine.e.tick();
     return {
@@ -237,8 +241,9 @@ export function DevWorld() {
       ...(demo.frame() ?? {}),
       ...(road ? { road } : {}),
       ...(postFx ? { postFx } : {}),
+      ...(directed && engine.director ? { director: engine.director } : {}),
     };
-  }, [engine, demo, theme, road, postFx]);
+  }, [engine, demo, theme, road, postFx, directed]);
 
   return (
     <main

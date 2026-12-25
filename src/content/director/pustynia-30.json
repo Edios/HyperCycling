@@ -1,0 +1,811 @@
+{
+  "format": "hc-director/1",
+  "experience": "pustynia-30",
+  "scenes": [
+    {
+      "id": "dawn",
+      "slot": 0,
+      "look": "dawn",
+      "bpm": 90,
+      "speed": [
+        {
+          "at": "1",
+          "to": 13
+        },
+        {
+          "at": {
+            "block": "p30-1-2"
+          },
+          "to": 18
+        },
+        {
+          "at": {
+            "block": "p30-1-3"
+          },
+          "to": 22
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 0,
+          "height": 6,
+          "lookUp": -1.5
+        },
+        {
+          "at": "3",
+          "bars": 12,
+          "height": 1
+        },
+        {
+          "at": {
+            "block": "p30-1-3"
+          },
+          "bars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": "3",
+          "text": {
+            "pl": "Spokojnie, złap rytm",
+            "en": "Easy now, find the rhythm"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-1-2",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Zaraz odrobinę mocniej",
+            "en": "A little harder soon"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-1-3",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Jeszcze trochę mocniej",
+            "en": "A little harder again"
+          }
+        }
+      ]
+    },
+    {
+      "id": "caravan",
+      "slot": 1,
+      "look": "caravan",
+      "bpm": 88,
+      "speed": [
+        {
+          "at": "1",
+          "to": 22
+        },
+        {
+          "at": {
+            "block": "p30-2-2"
+          },
+          "to": 28
+        },
+        {
+          "at": {
+            "block": "p30-2-3"
+          },
+          "to": 24
+        }
+      ],
+      "camera": [
+        {
+          "at": "5",
+          "bars": 8,
+          "side": 1.2,
+          "height": 0.8
+        },
+        {
+          "at": {
+            "block": "p30-2-2"
+          },
+          "bars": 4,
+          "side": -1.2,
+          "height": -0.4,
+          "fov": 4
+        },
+        {
+          "at": {
+            "block": "p30-2-3"
+          },
+          "bars": 8,
+          "height": 0.5
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "p30-2-2",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Refren, trochę mocniej",
+            "en": "Chorus ahead, a little harder"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-2-3",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Zaraz lżej, równe nogi",
+            "en": "Easier soon, steady legs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dunes",
+      "slot": 2,
+      "look": "dunes",
+      "bpm": 117,
+      "speed": [
+        {
+          "at": "1",
+          "to": 22
+        },
+        {
+          "at": {
+            "block": "p30-3-2"
+          },
+          "to": 17
+        },
+        {
+          "at": {
+            "block": "p30-3-3"
+          },
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-3-4"
+          },
+          "to": 25
+        },
+        {
+          "at": {
+            "block": "p30-3-5"
+          },
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-3-6"
+          },
+          "to": 18
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 4,
+          "height": -1.2
+        },
+        {
+          "at": {
+            "block": "p30-3-3",
+            "bars": -2
+          },
+          "bars": 6,
+          "height": 3,
+          "lookUp": -1,
+          "fov": 4
+        },
+        {
+          "at": {
+            "block": "p30-3-4"
+          },
+          "bars": 6,
+          "height": -1.2,
+          "fov": 2
+        },
+        {
+          "at": {
+            "block": "p30-3-5",
+            "bars": -2
+          },
+          "bars": 6,
+          "height": 3.5,
+          "lookUp": -1,
+          "fov": 4
+        },
+        {
+          "at": {
+            "block": "p30-3-6"
+          },
+          "bars": 6,
+          "height": -0.6
+        }
+      ],
+      "announce": [
+        {
+          "block": "p30-3-2",
+          "as": "road",
+          "leadBars": 8
+        },
+        {
+          "block": "p30-3-3",
+          "as": "road",
+          "leadBars": 8
+        },
+        {
+          "block": "p30-3-5",
+          "as": "road",
+          "leadBars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "p30-3-2",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Wydma przed tobą, ciężko i wolno",
+            "en": "Dune ahead, heavy and slow"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-3-3",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz wstajesz, trochę mocniej",
+            "en": "Ready to stand, a little harder"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-3-4",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz siadasz, będzie lżej",
+            "en": "Ready to sit, easier soon"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-3-5",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Druga wydma, zaraz wstajesz",
+            "en": "Second dune, ready to stand"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-3-6",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz siadasz, trzymaj siłę",
+            "en": "Ready to sit, stay strong"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-4-1",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz oaza, odpoczniesz",
+            "en": "Oasis ahead, time to recover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "oasis",
+      "slot": 3,
+      "look": "oasis",
+      "bpm": 93,
+      "speed": [
+        {
+          "at": "1",
+          "to": 15
+        },
+        {
+          "at": {
+            "block": "p30-4-2"
+          },
+          "to": 12
+        },
+        {
+          "at": {
+            "block": "p30-4-3"
+          },
+          "to": 17
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8
+        },
+        {
+          "at": "17",
+          "bars": 16,
+          "side": 1,
+          "height": -0.5
+        },
+        {
+          "at": "49",
+          "bars": 16,
+          "side": -1,
+          "height": -0.5
+        },
+        {
+          "at": {
+            "block": "p30-4-3"
+          },
+          "bars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": "13",
+          "text": {
+            "pl": "Napij się wody",
+            "en": "Take a drink"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-1",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Kanion przed tobą, trochę mocniej",
+            "en": "Canyon ahead, a little harder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "canyon",
+      "slot": 4,
+      "look": "canyon",
+      "bpm": 146,
+      "speed": [
+        {
+          "at": "1",
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-5-2"
+          },
+          "to": 42
+        },
+        {
+          "at": {
+            "block": "p30-5-3"
+          },
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-5-4"
+          },
+          "to": 42
+        },
+        {
+          "at": {
+            "block": "p30-5-5"
+          },
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-5-6"
+          },
+          "to": 42
+        },
+        {
+          "at": {
+            "block": "p30-5-7"
+          },
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "p30-5-8"
+          },
+          "to": 42
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 4,
+          "height": -0.8
+        },
+        {
+          "at": {
+            "block": "p30-5-2",
+            "bars": -1
+          },
+          "bars": 3,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 3
+        },
+        {
+          "at": {
+            "block": "p30-5-2",
+            "bars": 4
+          },
+          "bars": 6,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -1.5
+        },
+        {
+          "at": {
+            "block": "p30-5-3"
+          },
+          "bars": 4,
+          "height": -0.8
+        },
+        {
+          "at": {
+            "block": "p30-5-4",
+            "bars": -1
+          },
+          "bars": 3,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -3
+        },
+        {
+          "at": {
+            "block": "p30-5-4",
+            "bars": 4
+          },
+          "bars": 6,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 1.5
+        },
+        {
+          "at": {
+            "block": "p30-5-5"
+          },
+          "bars": 4,
+          "height": -0.8
+        },
+        {
+          "at": {
+            "block": "p30-5-6",
+            "bars": -1
+          },
+          "bars": 3,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 3
+        },
+        {
+          "at": {
+            "block": "p30-5-6",
+            "bars": 4
+          },
+          "bars": 6,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -1.5
+        },
+        {
+          "at": {
+            "block": "p30-5-7"
+          },
+          "bars": 4,
+          "height": -0.8
+        },
+        {
+          "at": {
+            "block": "p30-5-8",
+            "bars": -1
+          },
+          "bars": 3,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -3
+        },
+        {
+          "at": {
+            "block": "p30-5-8",
+            "bars": 4
+          },
+          "bars": 6,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 1.5
+        }
+      ],
+      "announce": [
+        {
+          "block": "p30-5-2",
+          "as": "gate",
+          "leadBars": 8
+        },
+        {
+          "block": "p30-5-4",
+          "as": "gate",
+          "leadBars": 8
+        },
+        {
+          "block": "p30-5-6",
+          "as": "gate",
+          "leadBars": 8
+        },
+        {
+          "block": "p30-5-8",
+          "as": "gate",
+          "leadBars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "p30-5-2",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Brama! Wstajesz na trzydzieści sekund",
+            "en": "Gate ahead! Stand, thirty seconds"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-3",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Jeszcze chwila, zaraz lżej",
+            "en": "Almost there, easier soon"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-4",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Druga brama, zaraz wstajesz",
+            "en": "Second gate, ready to stand"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-5",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Jeszcze chwila, zaraz lżej",
+            "en": "Almost there, easier soon"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-6",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Trzecia brama, zaraz wstajesz",
+            "en": "Third gate, ready to stand"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-7",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Jeszcze chwila, zaraz lżej",
+            "en": "Almost there, easier soon"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-5-8",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Ostatnia brama, wytrzymaj",
+            "en": "Last gate, hold on"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-6-1",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Wylot z kanionu, zaraz odpoczynek",
+            "en": "Canyon ends, recovery is next"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunset",
+      "slot": 5,
+      "look": "sunset",
+      "bpm": 169,
+      "speed": [
+        {
+          "at": "1",
+          "to": 22
+        },
+        {
+          "at": {
+            "block": "p30-6-2"
+          },
+          "to": 30
+        },
+        {
+          "at": {
+            "block": "p30-6-3"
+          },
+          "to": 36
+        },
+        {
+          "at": {
+            "block": "p30-6-4"
+          },
+          "to": 32
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": 3,
+          "lookUp": 0.5
+        },
+        {
+          "at": {
+            "block": "p30-6-2",
+            "bars": -2
+          },
+          "bars": 8,
+          "height": 0,
+          "fov": 4
+        },
+        {
+          "at": {
+            "block": "p30-6-3",
+            "bars": -2
+          },
+          "bars": 8,
+          "height": -0.8,
+          "fov": 8
+        },
+        {
+          "at": {
+            "block": "p30-6-4"
+          },
+          "bars": 16,
+          "height": 2,
+          "fov": 6,
+          "lookUp": 0.5
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "p30-6-2",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Finisz przed tobą, zaraz mocno",
+            "en": "Big finish ahead, get ready"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-6-3",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Jeszcze mocniej, prosto w słońce",
+            "en": "Harder now, into the sun"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-6-4",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Ostatnia prosta, odrobinę lżej",
+            "en": "Final stretch, slightly easier"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-7-1",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz noc, będzie lekko",
+            "en": "Night is near, easy riding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "night",
+      "slot": 6,
+      "look": "night",
+      "bpm": 74,
+      "speed": [
+        {
+          "at": "1",
+          "to": 18
+        },
+        {
+          "at": {
+            "block": "p30-7-2"
+          },
+          "to": 13
+        },
+        {
+          "at": {
+            "block": "p30-7-3"
+          },
+          "to": 9
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 6
+        },
+        {
+          "at": {
+            "block": "p30-7-3"
+          },
+          "bars": 20,
+          "height": 8,
+          "lookUp": 1.5
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "p30-7-2",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Zaraz lżej, oddychaj głęboko",
+            "en": "Easier soon, breathe deeply"
+          }
+        },
+        {
+          "at": {
+            "block": "p30-7-3",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Zwalniaj spokojnie do końca",
+            "en": "Slow down gently to the end"
+          }
+        }
+      ]
+    }
+  ]
+}
