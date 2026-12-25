@@ -1,10 +1,14 @@
-import type { HudV3Layout } from '../v3/model';
+import type { LayoutKind } from '../../overlay-layouts';
+import { hudLayoutFor, type HudV3Layout } from '../v3/model';
 
-/** The layouts the new HUD draws so far; every other one stays with HUD v3. */
-export type HudV4Layout = Extract<HudV3Layout, 'classic' | 'portrait'>;
+export type HudV4Layout = HudV3Layout;
 
-export function isV4Layout(layout: HudV3Layout): layout is HudV4Layout {
-  return layout === 'classic' || layout === 'portrait';
+/**
+ * What the new HUD draws for a chosen layout. Upright there is room for Klasyczny (`portrait`),
+ * Focus and Pasek; Kokpit and Kolumna need the width and become Klasyczny.
+ */
+export function v4LayoutFor(kind: LayoutKind, upright: boolean): HudV4Layout {
+  return hudLayoutFor(kind, upright && kind !== 'focus' && kind !== 'bottom');
 }
 
 /** What is behind the HUD: it decides how much of it may show through the tiles. */
@@ -62,7 +66,12 @@ export function offTarget(
   return value > band.high ? 'high' : null;
 }
 
-/** Columns of the riders list: a tall phone has the width for two from the fourth rider on. */
-export function riderColumns(riders: number, layout: HudV4Layout): 1 | 2 {
-  return layout === 'portrait' && riders > 3 ? 2 : 1;
+/**
+ * Columns of the riders list: one where the list may be as tall as the screen, two from the fourth
+ * rider on where it may not, a wide row under Focus and over Pasek.
+ */
+export function riderColumns(riders: number, layout: HudV4Layout, upright = false): number {
+  if (upright || layout === 'portrait' || layout === 'cockpit') return riders > 3 ? 2 : 1;
+  if (layout === 'classic' || layout === 'column') return 1;
+  return riders > 10 ? 6 : Math.min(5, Math.ceil(riders / (riders > 5 ? 2 : 1)));
 }

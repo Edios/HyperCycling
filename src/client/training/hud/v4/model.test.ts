@@ -3,19 +3,21 @@ import { ZONE_COLORS } from '../../../brand/palette';
 import {
   dialAngle,
   isBright,
-  isV4Layout,
   offTarget,
   riderColumns,
   tileOpacity,
+  v4LayoutFor,
   zoneText,
 } from './model';
 
 describe('new HUD model', () => {
-  it('draws Classic and the upright phone; the rest stays with HUD v3', () => {
-    expect(isV4Layout('classic')).toBe(true);
-    expect(isV4Layout('portrait')).toBe(true);
-    for (const other of ['cockpit', 'column', 'focus', 'bottom'] as const)
-      expect(isV4Layout(other)).toBe(false);
+  it('draws every layout; upright the wide ones become the upright board', () => {
+    for (const kind of ['classic', 'cockpit', 'column', 'focus', 'bottom'] as const)
+      expect(v4LayoutFor(kind, false)).toBe(kind);
+    for (const kind of ['classic', 'cockpit', 'column'] as const)
+      expect(v4LayoutFor(kind, true)).toBe('portrait');
+    expect(v4LayoutFor('focus', true)).toBe('focus');
+    expect(v4LayoutFor('bottom', true)).toBe('bottom');
   });
 
   it('keeps the target cadence at 12 o’clock and stops the needle at the end of the scale', () => {
@@ -47,6 +49,12 @@ describe('new HUD model', () => {
     expect(riderColumns(3, 'portrait')).toBe(1);
     expect(riderColumns(4, 'portrait')).toBe(2);
     expect(riderColumns(10, 'classic')).toBe(1);
+  });
+
+  it('lists the riders of Focus and Pasek in one row up to five, then two, three for sixteen', () => {
+    const rows = (n: number) => Math.ceil(n / riderColumns(n, 'bottom'));
+    expect([2, 5, 6, 10, 16].map(rows)).toEqual([1, 1, 2, 2, 3]);
+    expect(riderColumns(10, 'bottom', true)).toBe(2);
   });
 
   it('lets less of a brighter scene through', () => {

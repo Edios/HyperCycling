@@ -3,10 +3,12 @@ import { DEFAULT_PLAN_SETTINGS } from '../../domain/plan';
 import type { SessionConfig } from '../../domain/settings';
 import { totalDurationSec } from '../../domain/workout';
 import { builtinWorkouts } from '../data/builtin';
+import { supportsRiders } from '../training/overlay-layouts';
 import {
   applyPlanSettings,
   buildConfig,
   effectiveHud,
+  effectiveLayout,
   initialSelection,
   initialSetup,
   layoutOptions,
@@ -66,6 +68,24 @@ describe('ridersHintKey / ridersAvailable', () => {
       expect(ridersAvailable(kind, true)).toBe(true);
     }
     expect(ridersHintKey('tunnelTime', true)).toBe('setup.ridersHint.noRoom');
+  });
+});
+
+describe('with the new HUD (flag `tabliczka`)', () => {
+  it('Focus has room for the riders; without the flag it does not', () => {
+    expect(ridersAvailable('focus', true, true)).toBe(true);
+    expect(ridersAvailable('focus', false, true)).toBe(false);
+    expect(ridersHintKey('focus', true, true)).toBeUndefined();
+    expect(ridersAvailable('focus', true)).toBe(supportsRiders('focus'));
+  });
+  it('a first ride opens in the World, a saved one stays where it was', () => {
+    const defaults = { hyperrideWorld: 'neon-tunnel' as const };
+    const first = initialSetup(undefined, defaults, false, 'hyperride');
+    expect(first).toMatchObject({ background: 'hyperride', world: 'neon-tunnel' });
+    expect(effectiveLayout(first.background, first.hud)).toBe('cockpit');
+    expect(initialSetup(undefined, defaults, false).background).toBe('basic');
+    const last = { hud: 'solo', background: 'basic', playerIds: [] } as unknown as SessionConfig;
+    expect(initialSetup(last, defaults, false, 'hyperride').background).toBe('basic');
   });
 });
 

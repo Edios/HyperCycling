@@ -10,7 +10,6 @@ import type { TrainerHud } from '../ErgControls';
 import { useCadenceTurn } from '../v3/useCadenceTurn';
 import { Fit } from './Fit';
 import { dialAngle, dialPoint, offTarget, type OffTarget } from './model';
-import type { DuetHudOptions } from './options';
 import { PositionIcon } from './PositionIcon';
 import styles from './HudV4.module.css';
 
@@ -35,7 +34,8 @@ export interface DuetProps {
   hideCadence: boolean;
   reducedMotion: boolean;
   getSong?: () => SongBeat | null;
-  options: DuetHudOptions;
+  /** A bar has no height for the word under a dial; a trainer's targets always stay. */
+  bare?: boolean;
 }
 
 /** A number inside a dial: up to two digits big, three smaller, so it never reaches the ring. */
@@ -52,18 +52,16 @@ function DialNumber({ value, testId, off }: { value: string; testId: string; off
   );
 }
 
-/** One dial with its name above it (or inside, P1) and what is under it. */
+/** One dial with its name above it (owner, P1: only the number inside) and what is under it. */
 function Dial({
   id,
   name,
-  inside,
   warn = false,
   ring,
   children,
 }: {
   id: 'effort' | 'cadence';
   name: ReactNode;
-  inside: boolean;
   warn?: boolean;
   ring: ReactNode;
   children?: ReactNode;
@@ -74,19 +72,10 @@ function Dial({
       data-duet={id}
       data-testid={id === 'cadence' ? 'rpm-value' : undefined}
     >
-      {!inside && (
-        <span className={styles.label} data-warn={warn || undefined}>
-          {name}
-        </span>
-      )}
-      <div className={styles.ring}>
-        {ring}
-        {inside && (
-          <span className={styles.inside} data-warn={warn || undefined}>
-            {name}
-          </span>
-        )}
-      </div>
+      <span className={styles.label} data-warn={warn || undefined}>
+        {name}
+      </span>
+      <div className={styles.ring}>{ring}</div>
       {children}
     </div>
   );
@@ -120,19 +109,24 @@ function TargetBar({
 function Goal({ value, off, testId }: { value: number; off: OffTarget; testId: string }) {
   const t = useT();
   const key = off === 'low' ? 'up' : off === 'high' ? 'down' : null;
+  // Sized for three digits, so the text keeps its size from block to block.
   const text = key
     ? t(`training.duet.${key}`, { value })
     : t('training.live.target', { value: String(value) });
   return (
-    <span className={styles.goal} data-warn={off !== null || undefined} data-testid={testId}>
+    <span
+      className={styles.goal}
+      data-warn={off !== null || undefined}
+      data-testid={testId}
+      style={{ '--len': text.replace(/\d+/, '999').length } as CSSProperties}
+    >
       {text}
     </span>
   );
 }
 
-function EffortDial({ view, trainer, live, options }: DuetProps) {
+export function EffortDial({ view, trainer, live, bare = false }: DuetProps) {
   const t = useT();
-  const inside = options.dialNames === 'inside';
   const level = Math.min(10, Math.max(0, Math.round(trainer ? trainer.level : view.effort)));
   const segments = ringSegments({ effort: level });
   const marked = trainer && trainer.targetLevel > 0 ? segments[trainer.targetLevel - 1] : undefined;
@@ -168,10 +162,12 @@ function EffortDial({ view, trainer, live, options }: DuetProps) {
   );
   if (!trainer) {
     return (
-      <Dial id="effort" name={t('training.effort')} inside={inside} ring={ring}>
-        <span className={styles.under} data-testid="effort-name">
-          {t(`effort.${view.labelKey}`)}
-        </span>
+      <Dial id="effort" name={t('training.effort')} ring={ring}>
+        {!bare && (
+          <span className={styles.under} data-testid="effort-name">
+            {t(`effort.${view.labelKey}`)}
+          </span>
+        )}
       </Dial>
     );
   }
@@ -181,7 +177,6 @@ function EffortDial({ view, trainer, live, options }: DuetProps) {
   return (
     <Dial
       id="effort"
-      inside={inside}
       warn={silent}
       name={
         silent ? (
@@ -216,9 +211,8 @@ function EffortDial({ view, trainer, live, options }: DuetProps) {
   );
 }
 
-function CadenceDial({ view, live, reducedMotion, getSong, options }: DuetProps) {
+export function CadenceDial({ view, live, reducedMotion, getSong, bare = false }: DuetProps) {
   const t = useT();
-  const inside = options.dialNames === 'inside';
   const measured = live?.cadence;
   const target = view.segment.rpm;
   const band = measured?.band;
@@ -226,7 +220,7 @@ function CadenceDial({ view, live, reducedMotion, getSong, options }: DuetProps)
   const off = measured ? offTarget(rpm, band) : null;
   // A bike that measures shows the reading; the pulse is the pace to follow without one.
   const turn = useCadenceTurn(measured ? undefined : target, reducedMotion, getSong);
-  const gauge = measured && band && options.cadenceTarget === 'dial' ? band : undefined;
+  const gauge = measured ? band : undefined;
   const mid = band ? (band.low + band.high) / 2 : 0;
   const needle = gauge && rpm !== null ? dialAngle(rpm, mid) : null;
   const arc = (low: number, high: number): string =>
@@ -270,7 +264,6 @@ function CadenceDial({ view, live, reducedMotion, getSong, options }: DuetProps)
   return (
     <Dial
       id="cadence"
-      inside={inside}
       name={
         <>
           <span className={styles.cadenceIcon}>
@@ -284,28 +277,54 @@ function CadenceDial({ view, live, reducedMotion, getSong, options }: DuetProps)
       {measured && measured.target !== null ? (
         <div className={styles.goalBox}>
           <Goal value={measured.target} off={off} testId="cadence-target" />
-          {band && options.cadenceTarget === 'bar' && (
-            <TargetBar value={rpm} band={band} testId="cadence-bar" />
-          )}
         </div>
       ) : (
-        <span className={styles.under}>
-          {t(target === undefined ? 'training.hud.tempoFree' : 'training.hud.rpmUnit')}
-        </span>
+        !bare && (
+          <span className={styles.under}>
+            {t(target === undefined ? 'training.hud.tempoFree' : 'training.hud.rpmUnit')}
+          </span>
+        )
       )}
     </Dial>
   );
 }
 
-/** Seated or standing now; in the last seconds before a change, the call to make it. */
-function PositionNow({ view, reducedMotion }: { view: TrainingView; reducedMotion: boolean }) {
+/** The position on screen: the coming one in the last seconds before a change. */
+export function usePosition(view: TrainingView): {
+  shown: TrainingView['position'];
+  word: string;
+  /** "in 5 s" before a change, else empty. */
+  inSec: string;
+  label: string;
+} {
   const t = useT();
   const next = view.upcomingPosition;
   const shown = next ?? view.position;
-  const word = t(shown === 'standing' ? 'training.standing' : 'training.seated');
+  const now = t(shown === 'standing' ? 'training.standing' : 'training.seated');
   const call = t(shown === 'standing' ? 'training.duet.stand' : 'training.duet.sit');
   const inSec =
     next && view.upcomingInSec ? t('training.duet.inSec', { n: view.upcomingInSec }) : '';
+  return {
+    shown,
+    word: next ? call : now,
+    inSec,
+    label: `${t('training.position')}: ${next ? `${call} ${inSec}`.trim() : now}`,
+  };
+}
+
+/** Seated or standing now; in the last seconds before a change, the call to make it. */
+export function PositionNow({
+  view,
+  reducedMotion,
+  wordless = false,
+}: {
+  view: TrainingView;
+  reducedMotion: boolean;
+  /** Only the icon: the word is above it, or there is no room (its label still says it). */
+  wordless?: boolean;
+}) {
+  const { shown, word, inSec, label } = usePosition(view);
+  const next = view.upcomingPosition;
   return (
     <div
       className={styles.position}
@@ -314,18 +333,28 @@ function PositionNow({ view, reducedMotion }: { view: TrainingView; reducedMotio
       data-upcoming={next}
       data-animated={next && !reducedMotion ? 'true' : undefined}
       role="img"
-      aria-label={`${t('training.position')}: ${next ? `${call} ${inSec}`.trim() : word}`}
+      aria-label={label}
     >
       <PositionIcon position={shown} />
-      <span className={styles.posWord}>
-        {next ? call : word}
-        {inSec && <span className={styles.posSec}> {inSec}</span>}
-      </span>
+      {!wordless && (
+        <span className={styles.posWord}>
+          {word}
+          {inSec && <span className={styles.posSec}> {inSec}</span>}
+        </span>
+      )}
     </div>
   );
 }
 
-function WattBox({ label, value, testId }: { label: string; value: string; testId: string }) {
+export interface WattFact {
+  label: string;
+  /** The label where the box is narrow (Focus, Pasek). */
+  short?: string;
+  value: string;
+  testId: string;
+}
+
+export function WattBox({ label, value, testId }: Omit<WattFact, 'short'>) {
   return (
     <div className={styles.wattBox}>
       <span className={styles.label}>{label}</span>
@@ -336,31 +365,77 @@ function WattBox({ label, value, testId }: { label: string; value: string; testI
   );
 }
 
+export interface DuetFacts {
+  /** The bike measures the ride: readings against targets instead of a pace to follow. */
+  measures: boolean;
+  position: boolean;
+  watts: WattFact | null;
+  /** The heart rate, a dash without a reading; null = not shown on this bike. */
+  hr: string | null;
+  /** The trainer does not hold the target. */
+  alert: string | null;
+}
+
+/** What stands beside the dials, the same in every layout. */
+export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): DuetFacts {
+  const t = useT();
+  // Heart rate only on a bike that measures the ride: a spinning bike has none (owner, H10).
+  const measures = trainer !== undefined || live?.cadence !== undefined;
+  const hr = measures ? live?.hr : undefined;
+  const alertKey = trainer ? ERG_ALERT[trainer.status] : undefined;
+  const meter = !trainer && live?.power ? live.power : undefined;
+  return {
+    measures,
+    // On a trainer the seat is the default and stays unsaid; standing, or a change ahead, is news.
+    position: !measures || view.position === 'standing' || view.upcomingPosition !== undefined,
+    watts: meter
+      ? {
+          label: t('training.duet.powerW'),
+          value: meter.watts === null ? dash : String(meter.watts),
+          testId: 'live-power',
+        }
+      : soloTargetW !== undefined
+        ? {
+            label: t('training.duet.targetW'),
+            short: t('training.duet.targetShort'),
+            value: String(soloTargetW),
+            testId: 'solo-target',
+          }
+        : null,
+    hr: hr ? (hr.bpm === null ? dash : String(hr.bpm)) : null,
+    alert: alertKey ? t(alertKey) : null,
+  };
+}
+
+/** The heart rate: a red heart and the number, never a bar (owner, H32). */
+export function HeartRate({ value }: { value: string }) {
+  return (
+    <span className={styles.heart}>
+      <span className={styles.heartIcon}>
+        <Icon name="heart" size="0.8em" />
+      </span>
+      <b data-testid="live-hr">{value}</b>
+    </span>
+  );
+}
+
+export function ErgAlert({ text }: { text: string }) {
+  return (
+    <span className={styles.alert} role="status" data-testid="erg-alert">
+      <Fit text={text} />
+    </span>
+  );
+}
+
 /**
  * The Duet (owner's goal no. 1): effort and cadence side by side in ONE tile, whatever the bike,
  * the layout or the group. Under them, what else the rider holds now: the position, the watts of
  * a rider alone, the heart rate on a trainer.
  */
-export function DuetTile(props: DuetProps) {
-  const t = useT();
-  const { view, live, trainer, soloTargetW, hideCadence, reducedMotion } = props;
-  // Heart rate only on a bike that measures the ride: a spinning bike has none (owner, H10).
-  const measures = trainer !== undefined || live?.cadence !== undefined;
-  const hr = measures ? live?.hr : undefined;
-  const alertKey = trainer ? ERG_ALERT[trainer.status] : undefined;
-  const alert = alertKey ? t(alertKey) : null;
-  // On a trainer the seat is the default and stays unsaid; standing, or a change ahead, is news.
-  const position = !measures || view.position === 'standing' || view.upcomingPosition !== undefined;
-  const meter = !trainer && live?.power ? live.power : undefined;
-  const watts = meter ? (
-    <WattBox
-      label={t('training.duet.powerW')}
-      value={meter.watts === null ? dash : String(meter.watts)}
-      testId="live-power"
-    />
-  ) : soloTargetW !== undefined ? (
-    <WattBox label={t('training.duet.targetW')} value={String(soloTargetW)} testId="solo-target" />
-  ) : null;
+/** `narrow`: Kokpit and Kolumna, where the full "Target, watts" has no room beside the position. */
+export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: boolean }) {
+  const { view, hideCadence, reducedMotion } = props;
+  const { measures, position, watts, hr, alert } = useDuetFacts(props);
   const foot = watts ? 'watts' : position || hr || alert ? 'row' : 'none';
   return (
     <div className={styles.duet} data-foot={foot} data-goal={measures ? 'true' : undefined}>
@@ -371,23 +446,107 @@ export function DuetTile(props: DuetProps) {
       {foot !== 'none' && (
         <div className={styles.foot}>
           {alert ? (
-            <span className={styles.alert} role="status" data-testid="erg-alert">
-              <Fit text={alert} />
-            </span>
+            <ErgAlert text={alert} />
           ) : (
             position && <PositionNow view={view} reducedMotion={reducedMotion} />
           )}
-          {watts}
-          {hr && (
-            <span className={styles.heart}>
-              <span className={styles.heartIcon}>
-                <Icon name="heart" size="0.8em" />
-              </span>
-              <b data-testid="live-hr">{hr.bpm === null ? dash : String(hr.bpm)}</b>
-            </span>
+          {watts && (
+            <WattBox
+              label={(narrow && watts.short) || watts.label}
+              value={watts.value}
+              testId={watts.testId}
+            />
           )}
+          {hr !== null && <HeartRate value={hr} />}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A reading as a plain number with its target under it (Focus on a trainer, as in MyWhoosh): the
+ * triangle says which way to go, the strip is the target band or, for the cadence, a light that is
+ * green inside its zone.
+ */
+function Reading({
+  id,
+  name,
+  warn,
+  value,
+  off,
+  testId,
+  children,
+}: {
+  id: 'effort' | 'cadence';
+  name: ReactNode;
+  warn?: boolean;
+  value: string;
+  off: OffTarget;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.reading} data-duet={id}>
+      <span className={styles.label} data-warn={warn || undefined}>
+        {name}
+      </span>
+      <b className={styles.readNum} data-off={off ?? undefined} data-testid={testId}>
+        {value}
+      </b>
+      {children}
+    </div>
+  );
+}
+
+export function PowerReading({ trainer, live }: { trainer: TrainerHud; live?: LiveMeasures }) {
+  const t = useT();
+  const silent = trainer.watts === null && live !== undefined && live.signal !== 'live';
+  const band = trainer.targetW === null ? undefined : targetBand(trainer.targetW);
+  return (
+    <Reading
+      id="effort"
+      warn={silent}
+      name={
+        silent ? (
+          <span role="status" data-testid="live-signal">
+            {t(`training.live.${live.signal as 'stale' | 'reconnecting' | 'lost'}`)}
+          </span>
+        ) : (
+          t('training.duet.powerW')
+        )
+      }
+      value={trainer.watts === null ? dash : String(trainer.watts)}
+      off={offTarget(trainer.watts, band)}
+      testId="trainer-power"
+    >
+      {band && <TargetBar value={trainer.watts} band={band} testId="power-bar" />}
+    </Reading>
+  );
+}
+
+export function CadenceReading({ view, live }: DuetProps) {
+  const t = useT();
+  const measured = live?.cadence;
+  const target = view.segment.rpm;
+  const rpm = measured ? measured.rpm : target === undefined ? null : Math.round(target);
+  const band = measured?.band;
+  const off = measured ? offTarget(rpm, band) : null;
+  return (
+    <Reading
+      id="cadence"
+      name={t('training.cadence')}
+      value={rpm === null ? dash : String(rpm)}
+      off={off}
+      testId="rpm-value-number"
+    >
+      {band && (
+        <i
+          className={styles.zoneLight}
+          data-testid="cadence-zone"
+          data-zone={rpm === null ? undefined : off ? 'off' : 'in'}
+        />
+      )}
+    </Reading>
   );
 }
