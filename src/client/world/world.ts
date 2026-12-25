@@ -8,7 +8,8 @@ import type { EngineState } from '../../domain/session-engine';
 import type { DirectorPlan } from '../../domain/director';
 import type { DirectorFrame } from './director-player';
 
-export type WorldQuality = 'high' | 'low';
+/** `cinema` (Cinematic) is above `high`; only the worlds in CINEMA_WORLDS draw it. */
+export type WorldQuality = 'cinema' | 'high' | 'low';
 
 /** Read-only view of the tunnel centre line. All values are in world units along the path. */
 export interface PathModel {
@@ -102,6 +103,8 @@ export interface WorldRenderer {
   resize(width: number, height: number): void;
   /** Continuous resolution scale 0.5..1 set by the quality controller (optional: worlds without it ignore it). */
   setRenderScale?(scale: number): void;
+  /** Builds the shaders without blocking the page (optional; the cinema benchmark waits for it). */
+  prepare?(): Promise<void>;
   /** Horizontal view offset as a fraction of the width (Column HUD without players: 0.11). */
   setViewOffsetX(fraction: number): void;
   /** Current (smoothed) speed in units per second. */

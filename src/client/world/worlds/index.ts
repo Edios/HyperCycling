@@ -14,4 +14,6 @@ export const WORLDS = {
 } satisfies Record<string, () => Promise<WorldRenderer>>;
 
 export type WorldId = keyof typeof WORLDS;
+/** Worlds with a Cinematic (`cinema`) level; the others stop at `high`. */
+export const CINEMA_WORLDS: readonly WorldId[] = ['desert'];
 export const DEFAULT_WORLD: WorldId = 'neon-tunnel';

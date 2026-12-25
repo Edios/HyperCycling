@@ -7,7 +7,14 @@
 let latest: string | null = null;
 
 export type WebglEventKind =
-  'probe-failed' | 'init-failed' | 'started' | 'lost' | 'restored' | 'not-restored' | 'gave-up';
+  | 'probe-failed'
+  | 'init-failed'
+  | 'started'
+  | 'lost'
+  | 'restored'
+  | 'not-restored'
+  | 'cinema-off'
+  | 'gave-up';
 
 export interface WebglEvent {
   /** Epoch ms. */

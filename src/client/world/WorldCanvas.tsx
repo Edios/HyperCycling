@@ -13,7 +13,8 @@ import { createDirectorPlayer } from './director-player';
 import { createPathModel } from './path-model';
 import { createSway } from './sway';
 import type { FrameInput, WorldQuality, WorldRenderer } from './world';
-import { DEFAULT_WORLD, WORLDS, type WorldId } from './worlds';
+import type { CinemaMode } from './cinema';
+import { CINEMA_WORLDS, DEFAULT_WORLD, WORLDS, type WorldId } from './worlds';
 import styles from './WorldCanvas.module.css';
 
 export interface WorldCanvasProps {
@@ -21,6 +22,12 @@ export interface WorldCanvasProps {
   getFrameInput(): FrameInput;
   /** 'auto' starts on high and drops to low once if a 5 s window averages under 45 fps. */
   quality: WorldQuality | 'auto';
+  /**
+   * Cinematic, one level above `quality`, in the worlds that have it (others ignore it). `auto`
+   * lowers the resolution and then goes back to `quality` when it runs slowly; `hold` stays. Both
+   * go back when it cannot be drawn at all.
+   */
+  cinema?: CinemaMode | undefined;
   /** Which world to show (default Neon Tunnel). */
   world?: WorldId;
   /** Horizontal view offset as a fraction of the width (0.11 for Column HUD without players). */
@@ -31,6 +38,8 @@ export interface WorldCanvasProps {
   onUnavailable?(): void;
   /** Automatic quality just switched to low (once per canvas lifetime). */
   onAutoLowered?(): void;
+  /** Cinematic just went back to `quality` (at most once per canvas lifetime). */
+  onCinemaLost?(): void;
   /**
    * Waits (ms) before each new try when WebGL is refused or the world fails to start, e.g. while
    * the GPU is still busy at app start; `onUnavailable` is called only after the last one fails.
@@ -81,6 +90,7 @@ export function webglAvailable(): boolean {
 export function WorldCanvas(props: WorldCanvasProps) {
   const { viewOffsetX = 0, world: worldId = DEFAULT_WORLD } = props;
   const [lowered, setLowered] = useState(false);
+  const [cinemaLost, setCinemaLost] = useState(false);
   // Bumped to start over on a fresh canvas after the browser restored a lost context.
   const [epoch, setEpoch] = useState(0);
   // Failed tries so far; survives the restarts above, reset once a world runs or a context returns.
@@ -88,8 +98,15 @@ export function WorldCanvas(props: WorldCanvasProps) {
   // When the world started over on a fresh canvas (epoch ms), for the restart limit.
   const restarts = useRef<number[]>([]);
   const auto = props.quality === 'auto';
-  const quality: WorldQuality =
-    props.quality === 'auto' ? (lowered ? 'low' : 'high') : props.quality;
+  const cinema =
+    props.cinema && !cinemaLost && CINEMA_WORLDS.includes(worldId) ? props.cinema : undefined;
+  const quality: WorldQuality = cinema
+    ? 'cinema'
+    : props.quality === 'auto'
+      ? lowered
+        ? 'low'
+        : 'high'
+      : props.quality;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldRef = useRef<WorldRenderer | null>(null);
   const latest = useRef(props);
@@ -120,6 +137,12 @@ export function WorldCanvas(props: WorldCanvasProps) {
       latest.current.onUnavailable?.();
     };
     const limit = props.restartLimit ?? DEFAULT_RESTART_LIMIT;
+    /** Back to the usual picture for the rest of this ride, on a fresh canvas. */
+    const dropCinema = (why: string): void => {
+      logWebglEvent('cinema-off', why);
+      setCinemaLost(true);
+      latest.current.onCinemaLost?.();
+    };
     /** Starts over on a fresh canvas, unless that happened too often lately (then Basic). */
     const restart = (why: string): void => {
       if (cancelled) return;
@@ -130,6 +153,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
         unavailable(`too many restarts (${n} in ${Math.round(limit.windowMs / 1000)} s): ${why}`);
         return;
       }
+      if (cinema) dropCinema(why); // the heavier picture may be what the card gave up on
       setEpoch((e) => e + 1);
     };
     /** Another try after the next delay; false when the delays are used up. */
@@ -191,6 +215,10 @@ export function WorldCanvas(props: WorldCanvasProps) {
         w.dispose();
         // A canvas whose context failed stays unusable: try again on a fresh one.
         const reason = `world init failed: ${err instanceof Error ? err.message : String(err)}`;
+        if (cinema) {
+          dropCinema(reason);
+          return;
+        }
         if (!retryLater('init-failed', reason, () => restart(reason))) unavailable(reason);
         return;
       }
@@ -208,9 +236,10 @@ export function WorldCanvas(props: WorldCanvasProps) {
         observer.observe(canvas);
       }
 
-      const autoQuality = auto && !lowered ? createAutoQuality() : undefined;
+      const watched = cinema ? cinema === 'auto' : auto;
+      const autoQuality = watched && (cinema || !lowered) ? createAutoQuality() : undefined;
       // continuous resolution scaling comes first; the high->low switch is the fallback at the floor
-      const scaler = auto && w.setRenderScale ? createRenderScaleController() : undefined;
+      const scaler = watched && w.setRenderScale ? createRenderScaleController() : undefined;
       const path = createPathModel({ rand: Math.random });
       const sway = createSway();
       const director = createDirectorPlayer();
@@ -225,6 +254,10 @@ export function WorldCanvas(props: WorldCanvasProps) {
           if (next !== undefined) w.setRenderScale?.(next);
         }
         if ((!scaler || scaler.scale <= SCALE_MIN) && autoQuality?.onFrame(now)) {
+          if (cinema) {
+            dropCinema('slow');
+            return;
+          }
           setLowered(true);
           latest.current.onAutoLowered?.();
         }
@@ -255,6 +288,11 @@ export function WorldCanvas(props: WorldCanvasProps) {
             onSway(o.x, o.y);
           }
         } catch (err) {
+          if (cinema) {
+            if (!reported) dropCinema(`frame failed: ${String(err)}`);
+            reported = true;
+            return;
+          }
           if (!reported) console.error('World frame failed', err);
           reported = true;
         }
@@ -277,7 +315,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
     };
     // lowered is read only to decide whether to watch; its change is already covered by quality.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quality, worldId, auto, epoch]);
+  }, [quality, worldId, auto, cinema, epoch]);
 
   // A new canvas per world/quality: a disposed renderer leaves its canvas with a lost context.
   return (

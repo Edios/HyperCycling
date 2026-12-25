@@ -112,6 +112,24 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
             />
             {dt('index.desertToggle')}
           </label>
+          <p style={{ margin: '6px 0 0', display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+            {(
+              [
+                ['compare=1', 'index.desertCompare'],
+                ['quality=cinema', 'index.desertCinema'],
+                ['quality=high', 'index.desertLight'],
+              ] as const
+            ).map(([q, key]) => (
+              <Link
+                key={q}
+                to={`/dev/world?exp=pustynia-30&t=1025&${q}`}
+                style={{ color: '#7fe7ff' }}
+                data-testid={`dev-link-${q}`}
+              >
+                {dt(key)}
+              </Link>
+            ))}
+          </p>
         </li>
         <li>
           <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>

@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { publishDiagScene } from '../diagnostics/scene';
+import { cinemaMode, rejectCinema } from '../world/cinema';
 import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
@@ -201,6 +202,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Automatic quality switched to low for this session (the canvas reports it once).
   const [autoLowered, setAutoLowered] = useState(false);
   const [autoToastDismissed, setAutoToastDismissed] = useState(false);
+  // Cinematic or Light is settled when the ride opens; a slow Cinematic goes back to Light once.
+  const [cinema] = useState(() => cinemaMode(settings));
+  const [cinemaLost, setCinemaLost] = useState(false);
   const effectiveQuality =
     settings.hyperrideQuality === 'auto'
       ? autoLowered
@@ -866,6 +870,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     );
     return { id: exp.worldTheme.theme, chapters };
   }, [experienceId, runtime.workout, livingRoad]);
+  const isDesert = worldTheme?.id === 'desert';
+  const cinemaNow = isDesert && !cinemaLost ? cinema : undefined;
   // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
   // cue sheet. Without the flag the clock is never read and the world runs exactly as before.
   const songClock = useMemo(
@@ -1029,10 +1035,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       scene: world
         ? `${t('setup.backgroundWorld')} / ${resolveWorld(worldId)}`
         : t(hasYoutube ? 'setup.backgroundYoutube' : 'setup.backgroundBasic'),
-      quality: world ? effectiveQuality : undefined,
+      quality: world ? (cinemaNow ? 'cinema' : effectiveQuality) : undefined,
     });
     return () => publishDiagScene(null);
-  }, [diagOn, world, worldId, hasYoutube, effectiveQuality, t]);
+  }, [diagOn, world, worldId, hasYoutube, effectiveQuality, cinemaNow, t]);
 
   if (!view) return null;
 
@@ -1151,8 +1157,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           <WorldCanvas
             getFrameInput={getFrameInput}
             quality={settings.hyperrideQuality}
-            onAutoLowered={() => setAutoLowered(true)}
-            world={worldTheme?.id === 'desert' ? 'desert' : resolveWorld(worldId)}
+            onAutoLowered={() => {
+              setAutoLowered(true);
+              setAutoToastDismissed(false); // Cinematic may have said so before
+            }}
+            cinema={cinemaNow}
+            onCinemaLost={() => {
+              rejectCinema();
+              setCinemaLost(true);
+            }}
+            world={isDesert ? 'desert' : resolveWorld(worldId)}
             {...(motionOn ? { onSway } : {})}
             onUnavailable={() => setWorldFailed(true)}
           />
@@ -1226,7 +1240,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={() => setYoutubeToastDismissed(true)}
           />
         )}
-        {autoLowered && !autoToastDismissed && (
+        {(autoLowered || cinemaLost) && !autoToastDismissed && (
           <Toast
             message={t('diagnostics.autoLowered')}
             onClose={() => setAutoToastDismissed(true)}
