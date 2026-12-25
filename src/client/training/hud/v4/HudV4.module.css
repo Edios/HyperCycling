@@ -576,12 +576,12 @@
 
 .num[data-long] {
   /* A small dial keeps the same few pixels between its ring and three digits. */
-  font-size: min(calc(var(--v4-ring) * 0.37), calc(var(--v4-ring) * 0.47 - 8.4px));
+  font-size: min(calc(var(--v4-ring) * 0.37), calc(var(--v4-ring) * 0.5 - 11.1px));
 }
 
 /* Leaning in Kokpit, the ring is a little narrower than it is tall. */
 .wing .num[data-long] {
-  font-size: min(calc(var(--v4-ring) * 0.355), calc(var(--v4-ring) * 0.47 - 8.4px));
+  font-size: min(calc(var(--v4-ring) * 0.355), calc(var(--v4-ring) * 0.5 - 11.1px));
 }
 
 .num[data-off] {
@@ -2487,7 +2487,7 @@
   }
 
   .root[data-layout='column'][data-trainer] .lay {
-    --under: calc(var(--f-dial) + var(--f-goal) + calc(var(--v4-q) * 20));
+    --under: calc(var(--f-dial) + var(--f-goal) + calc(var(--v4-q) * 16));
   }
 
   .root:is([data-layout='focus'], [data-layout='bottom']) .lay {
