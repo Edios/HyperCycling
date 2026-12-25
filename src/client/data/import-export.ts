@@ -1,5 +1,6 @@
 import { parseExportBundle, stripSecrets, type ParseExportResult } from '../../domain/export-bundle';
 import type { Repositories } from '../../domain/repositories';
+import { readDeviceData, writeDeviceData } from './device-data';
 
 export type DownloadFn = (blob: Blob, fileName: string) => void | Promise<void>;
 
@@ -32,7 +33,9 @@ export function readBlobText(blob: Blob): Promise<string> {
 
 export async function exportToFile(repos: Repositories): Promise<Blob> {
   const bundle = stripSecrets(await repos.exportAll());
-  return new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const device = readDeviceData();
+  const file = device ? { ...bundle, device } : bundle;
+  return new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
 }
 
 /** Saves a blob through a temporary link, which works in every browser without extra permissions. */
@@ -86,7 +89,8 @@ export async function importFromFile(
   file: Blob,
   options: ImportOptions = {},
 ): Promise<ImportResult> {
-  const parsed = parseExportBundle(await readBlobText(file));
+  const text = await readBlobText(file);
+  const parsed = parseExportBundle(text);
   if (!parsed.ok) {
     return parsed.details === undefined
       ? { ok: false, reason: parsed.reason }
@@ -106,6 +110,7 @@ export async function importFromFile(
         ? { ...incoming, settings: { ...incoming.settings, getSongBpmKey: keep } }
         : incoming;
     await repos.replaceAll(bundle);
+    writeDeviceData(text);
     return { ok: true };
   } catch (err) {
     return {

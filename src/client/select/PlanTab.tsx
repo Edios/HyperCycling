@@ -18,6 +18,7 @@ import { useLang, useT } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ProfileChart } from '../ui/ProfileChart';
+import { LeavePlan } from './LeavePlan';
 import { effectiveSession, swapAlternativeId } from '../plans/effective-session';
 import { minutesOf } from './model';
 import { SwapModal } from './SwapModal';
@@ -425,6 +426,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
               );
             })}
           </ol>
+          <LeavePlan name={planText.name} />
         </Card>
       </div>
 
