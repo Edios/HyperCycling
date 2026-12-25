@@ -226,6 +226,20 @@ export const en = {
       group: 'Group · block target',
       effortOf: '{effort}/10',
     },
+    duet: {
+      /** The new HUD (flag `tabliczka`). */
+      timeLeft: 'Block time left',
+      powerW: 'Power W',
+      targetW: 'Target, watts',
+      groupW: 'Watts in this block',
+      /** The live value is under (up) or over (down) its target. */
+      up: '▲ to {value}',
+      down: '▼ to {value}',
+      /** The call in the last seconds before a seated / standing change. */
+      stand: 'Stand up',
+      sit: 'Sit down',
+      inSec: 'in {n} s',
+    },
     live: {
       power: 'Power',
       heartRate: 'Heart rate',

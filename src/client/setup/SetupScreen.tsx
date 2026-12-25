@@ -89,7 +89,8 @@ import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ri
 import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { useMediaQuery } from '../training/useMediaQuery';
-import { PHONE_QUERY, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
+import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
+import { flagEnabled } from '../world/flags';
 
 const BIKE_LABEL: Record<BikeKind, MessageKey> = {
   knob: 'bike.shortKnob',
@@ -251,7 +252,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
   const phone = useMediaQuery(PHONE_QUERY);
-  const solo = soloReason(phone, trainerConnected);
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const solo = soloReason(phone && phoneRidesAlone(newHud), trainerConnected);
   const riders = soloRiders(selected, solo);
   const spotifyConnected = useSpotifyConnected();
   // Songs the rider matched to their Spotify for this Experience (kept in this browser only).

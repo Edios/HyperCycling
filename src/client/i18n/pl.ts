@@ -227,6 +227,20 @@ export const pl: Messages = {
       group: 'Grupa · cel w bloku',
       effortOf: '{effort}/10',
     },
+    duet: {
+      /** The new HUD (flag `tabliczka`). */
+      timeLeft: 'Do końca bloku',
+      powerW: 'Moc W',
+      targetW: 'Cel, waty',
+      groupW: 'Waty w tym bloku',
+      /** The live value is under (up) or over (down) its target. */
+      up: '▲ do {value}',
+      down: '▼ do {value}',
+      /** The call in the last seconds before a seated / standing change. */
+      stand: 'Wstań',
+      sit: 'Usiądź',
+      inSec: 'za {n} s',
+    },
     live: {
       power: 'Moc',
       heartRate: 'Tętno',
