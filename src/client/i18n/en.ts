@@ -1232,7 +1232,7 @@ export const en = {
       title: 'Data',
       exportTitle: 'Export',
       exportBody:
-        'Download all your workouts, players, plans, history and settings as one file. Music sign-in tokens are left out.',
+        'Download all your workouts, players, plans, history, settings, screen layouts and song library as one file. Music sign-in tokens are left out.',
       exportButton: 'Export data',
       exportFailed: 'Could not export the data.',
       importTitle: 'Import',
@@ -1271,7 +1271,8 @@ export const en = {
       wipeLostMine: 'your workouts, songs, music plans and song ratings',
       wipeLostProfile: 'players, FTP, settings, screen layouts and music sign-ins',
       wipeExportHint:
-        'Export first if you may want any of it back. The export file does not include ride recordings or music sign-ins.',
+        'Export first if you may want any of it back. The export file does not include ride recordings, music sign-ins and keys, the play history or small choices such as which tips you have seen.',
+      wipeOtherTabs: 'Close other tabs with the app first, or they may save the data again.',
       wipeServerBackup:
         'The local server also keeps a backup copy of the database in its data folder.',
       wipeExport: 'Export data first',
@@ -1279,7 +1280,7 @@ export const en = {
       wipeFinalTitle: 'Delete everything now?',
       wipeFinalBody: 'This cannot be undone.',
       wipeYes: 'Delete everything',
-      wipeFailed: 'Could not clear all the data.',
+      wipeFailed: 'Could not clear all the data. The app was reloaded; try again.',
       cancel: 'Cancel',
     },
     music: {

@@ -210,7 +210,7 @@ export function DataSection({
         onExport={doExport}
         exportFailed={exportError}
         serverBackup={where?.kind === 'server'}
-        onCleared={reload}
+        reload={reload}
       />
 
       {exported && (

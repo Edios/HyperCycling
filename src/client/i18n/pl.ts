@@ -1230,7 +1230,7 @@ export const pl: Messages = {
       title: 'Dane',
       exportTitle: 'Eksport',
       exportBody:
-        'Pobierz wszystkie treningi, graczy, plany, historię i ustawienia jako jeden plik. Tokeny logowania do muzyki są pomijane.',
+        'Pobierz wszystkie treningi, graczy, plany, historię, ustawienia, układy ekranu i bibliotekę utworów jako jeden plik. Tokeny logowania do muzyki są pomijane.',
       exportButton: 'Eksportuj dane',
       exportFailed: 'Nie udało się wyeksportować danych.',
       importTitle: 'Import',
@@ -1270,14 +1270,16 @@ export const pl: Messages = {
       wipeLostMine: 'własne treningi, utwory, plany muzyczne i oceny utworów',
       wipeLostProfile: 'zawodników, FTP, ustawienia, układy ekranu i logowania do muzyki',
       wipeExportHint:
-        'Jeśli coś może się jeszcze przydać, najpierw wyeksportuj dane. Plik eksportu nie zawiera zapisów jazd ani logowań do muzyki.',
+        'Jeśli coś może się jeszcze przydać, najpierw wyeksportuj dane. Plik eksportu nie zawiera zapisów jazd, logowań i kluczy do muzyki, historii odtwarzania ani drobnych wyborów, np. obejrzanych podpowiedzi.',
+      wipeOtherTabs: 'Najpierw zamknij inne karty z aplikacją, bo mogą zapisać dane ponownie.',
       wipeServerBackup: 'Serwer lokalny zachowuje też kopię zapasową bazy w swoim folderze danych.',
       wipeExport: 'Najpierw eksportuj dane',
       wipeContinue: 'Dalej',
       wipeFinalTitle: 'Usunąć teraz wszystko?',
       wipeFinalBody: 'Tego nie da się cofnąć.',
       wipeYes: 'Usuń wszystko',
-      wipeFailed: 'Nie udało się wyczyścić wszystkich danych.',
+      wipeFailed:
+        'Nie udało się wyczyścić wszystkich danych. Aplikacja została przeładowana; spróbuj ponownie.',
       cancel: 'Anuluj',
     },
     music: {

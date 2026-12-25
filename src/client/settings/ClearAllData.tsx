@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clearAllData } from '../data/clear-all';
 import { getRepositories } from '../data/repositories';
 import { useT } from '../i18n';
@@ -12,31 +12,35 @@ interface ClearAllDataProps {
   exportFailed: boolean;
   /** The local server keeps its own copy of the database. */
   serverBackup: boolean;
-  onCleared: () => void;
+  /**
+   * Reloads the app. Also after a failure: part of the data may be gone, and what this page still
+   * holds in memory must not be written back.
+   */
+  reload: () => void;
 }
 
+/** Carries "it failed" over the reload. */
+export const WIPE_FAILED_KEY = 'hypercycling.wipeFailed';
+
+const takeFailure = (): boolean => sessionStorage.getItem(WIPE_FAILED_KEY) !== null;
+
 /** "Clear all data": what is lost and an export offer first, then a second, final confirmation. */
-export function ClearAllData({
-  onExport,
-  exportFailed,
-  serverBackup,
-  onCleared,
-}: ClearAllDataProps) {
+export function ClearAllData({ onExport, exportFailed, serverBackup, reload }: ClearAllDataProps) {
   const t = useT();
   const [step, setStep] = useState<'closed' | 'lost' | 'final' | 'busy'>('closed');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(takeFailure);
+  useEffect(() => sessionStorage.removeItem(WIPE_FAILED_KEY), []);
   const close = (): void => setStep('closed');
 
   const wipe = async (): Promise<void> => {
     setStep('busy');
     try {
       await clearAllData(await getRepositories());
-      onCleared();
     } catch (err) {
       console.warn('Clearing the data failed', err);
-      setFailed(true);
-      setStep('closed');
+      sessionStorage.setItem(WIPE_FAILED_KEY, '1');
     }
+    reload();
   };
 
   return (
@@ -70,6 +74,7 @@ export function ClearAllData({
             <li>{t('settings.data.wipeLostProfile')}</li>
           </ul>
           <p>{t('settings.data.wipeExportHint')}</p>
+          <p>{t('settings.data.wipeOtherTabs')}</p>
           {serverBackup && <p>{t('settings.data.wipeServerBackup')}</p>}
           <div>
             <Button onClick={() => void onExport()}>{t('settings.data.wipeExport')}</Button>
