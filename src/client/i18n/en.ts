@@ -2132,7 +2132,7 @@ export const en = {
     ngEaseOff: 'Back right off.',
     ngSprint15: 'Sprint: fifteen seconds, now!',
     ngAddChorus: 'Turn up, chorus.',
-    ngReady: 'Turn up, sprint next.',
+    ngReady: 'Get ready, sprint next.',
     ngLastSprint: 'Last sprint: everything you have got!',
     ngBreathe2: 'Ease off, breathe.',
     ngWindDown: 'Take it all off, easy spin, breathe.',

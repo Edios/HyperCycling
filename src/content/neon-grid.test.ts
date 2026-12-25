@@ -84,15 +84,17 @@ describe('Neon Grid 45 scenario', () => {
     }
   });
 
-  it('keeps an effort level for at least 20 s', () => {
+  it('keeps an effort level for at least 20 s, a 15 s sprint excepted', () => {
     const segs = flattenWorkout(workout!);
     let run = 0;
     let effort = -1;
+    let minSec = 20;
     for (const s of segs) {
       if (s.effortStart === effort) run += s.durationSec;
       else {
-        if (effort !== -1) expect(run).toBeGreaterThanOrEqual(20);
+        if (effort !== -1) expect(run).toBeGreaterThanOrEqual(minSec);
         effort = s.effortStart;
+        minSec = s.label === '@sprint' ? 15 : 20;
         run = s.durationSec;
       }
     }
