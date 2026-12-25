@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
 
-// The simplified Experience flow: one series card, a lean setup ("Who is riding?" and Start), and
+// The simplified Experience flow: one door per world, a lean setup ("Who is riding?" and Start), and
 // the advanced settings as four named groups with a "?" under the rows that need an explanation.
 // Nothing here starts a ride, so no sound is ever played.
 
@@ -32,33 +32,30 @@ for (const [name, size] of [
   ['phone', { width: 390, height: 844 }],
   ['phone-landscape', { width: 844, height: 390 }],
 ] as const) {
-  test(`Experience: series card → lean setup → advanced groups (${name})`, async ({
-    page,
-  }, info) => {
+  test(`Experience: door → lean setup → advanced groups (${name})`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await closedAccordion(page);
     await page.setViewportSize(size);
     await seedSettings(page, info, null, { bikeSetupDone: true });
 
-    // Every ride is a tile; the full 45 shows its scenario in the folded details.
+    // One door per world; the full 45 shows its script on the poster.
     await page.goto('./#/experiences');
-    await expect(page.getByTestId('experience-card')).toHaveCount(6);
-    await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
-    await expect(page.getByTestId('experience-selected')).toHaveAttribute(
-      'data-experience',
-      'neon-grid-45',
+    await expect(page.getByTestId('experience-card')).toHaveCount(4);
+    await page.locator('[data-testid="experience-card"][data-experience="neon-grid"]').click();
+    await page.locator('[data-variant="neon-grid-45"]').click();
+    await expect(page.getByTestId('experience-facts')).toContainText(
+      '7 chapters, 11 songs, effort up to 9/10',
     );
-    await expect(page.getByTestId('experience-scenario-summary')).toHaveText(
-      '45 min · 11 songs · peak 9',
-    );
-    await page.getByTestId('experience-details').locator('summary').click();
+    await page.getByTestId('experience-details').click();
     await expect(page.getByTestId('experience-scenario').locator('li')).toHaveCount(11);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-picker-${name}.png` });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('experience-enter').click();
 
     // Setup: the title and who rides; everything else waits in the closed accordion.
-    await page.getByTestId('experience-start').click();
+    await page.getByTestId('experience-settings').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
     await expect(page.getByRole('heading', { level: 2, name: 'Who is riding?' })).toBeVisible();
     const toggle = page.getByTestId('advanced-toggle');

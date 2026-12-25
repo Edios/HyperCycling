@@ -1,7 +1,12 @@
-import { flattenWorkout } from '../../domain/segments';
+import { flattenWorkout, type Segment } from '../../domain/segments';
 import { songDurationSec, type SongSlot, type Workout } from '../../domain/workout';
 import type { EffortTable } from '../../domain/effort';
-import { EXPERIENCE_LEVELS, type Experience, type ExperienceLevel } from '../../domain/experience';
+import {
+  EXPERIENCE_LEVELS,
+  songStartsSec,
+  type Experience,
+  type ExperienceLevel,
+} from '../../domain/experience';
 import { intensityEffort } from '../editor/model';
 
 export type LevelFilter = 'all' | ExperienceLevel;
@@ -88,20 +93,6 @@ export function effortRange(
   return efforts.length > 0 ? { min: Math.min(...efforts), max: Math.max(...efforts) } : undefined;
 }
 
-/** The experience to feature on the start page: the longest one; a tie goes to the first by id (explicit, not by accident). */
-export function featuredExperience(list: readonly Experience[]): Experience | undefined {
-  let best: Experience | undefined;
-  for (const e of list) {
-    if (
-      !best ||
-      e.lengthMin > best.lengthMin ||
-      (e.lengthMin === best.lengthMin && e.id.localeCompare(best.id) < 0)
-    )
-      best = e;
-  }
-  return best;
-}
-
 /** Rides of one world shown as a single card: the variants differ in length and difficulty. */
 export interface ExperienceSeries {
   /** Theme id for a series; the experience id for a ride that stands alone. */
@@ -175,57 +166,59 @@ export interface SoonScenario {
   lengthMin: number;
   /** Highest effort (1..10). */
   peak: number;
-  /** Look of the card art. */
+  /** Shape of the door and look of the picture behind it. */
   art: 'dawn' | 'storm' | 'city';
 }
 
-/** One tile of the catalogue grid: a ride, or a scenario coming soon. */
-export type CatalogItem =
-  { kind: 'ride'; experience: Experience } | { kind: 'soon'; scenario: SoonScenario };
-
-/** Catalogue filter: everything, one world, rides up to 30 minutes, lighter ones, or coming soon. */
-export type CatalogFilter = 'all' | 'short' | 'lighter' | 'soon' | `theme:${string}`;
-
-export function itemId(item: CatalogItem): string {
-  return item.kind === 'ride' ? item.experience.id : item.scenario.id;
+/** One chapter of a ride, as the chapter screen shows it before the start. */
+export interface ChapterCard {
+  /** Scene of the chapter; undefined for a ride without a theme (one chapter per song then). */
+  look?: string;
+  startSec: number;
+  durationSec: number;
+  /** Songs of the script, in order: "Artist – Title". */
+  songs: string[];
+  minEffort: number;
+  maxEffort: number;
+  /** Blocks of the chapter, for its part of the effort profile. */
+  segments: Segment[];
 }
 
-/**
- * The grid: every ride (series together, shortest and easiest first, as `groupSeries` orders
- * them) followed by the scenarios coming soon.
- */
-export function catalogItems(
-  rides: readonly Experience[],
-  soon: readonly SoonScenario[],
-): CatalogItem[] {
-  return [
-    ...groupSeries(rides).flatMap((s) =>
-      s.variants.map((experience): CatalogItem => ({ kind: 'ride', experience })),
-    ),
-    ...soon.map((scenario): CatalogItem => ({ kind: 'soon', scenario })),
-  ];
-}
+/** The song as people say it: no "(Remastered 2019)" and the like. */
+export const songName = (title: string): string =>
+  title.replace(/\s*[([-]\s*(\d{4}\s+)?remaster(ed)?(\s+\d{4})?\s*[)\]]?\s*$/i, '');
 
-export function matchesFilter(item: CatalogItem, f: CatalogFilter): boolean {
-  if (f === 'all') return true;
-  if (f === 'soon') return item.kind === 'soon';
-  const length = item.kind === 'ride' ? item.experience.lengthMin : item.scenario.lengthMin;
-  if (f === 'short') return length <= 30;
-  if (item.kind === 'soon') return false;
-  // Lighter: anything but the hard level.
-  if (f === 'lighter') return item.experience.level !== 'hard';
-  return `theme:${item.experience.worldTheme.theme}` === f;
-}
-
-/**
- * The chips over the grid: All, one per world with more than one ride (an abstract ride is no
- * world), Up to 30 min, Lighter, Coming soon. Chips that would show nothing are left out.
- */
-export function catalogFilters(items: readonly CatalogItem[]): CatalogFilter[] {
-  const themes: CatalogFilter[] = [];
-  for (const s of groupSeries(items.flatMap((i) => (i.kind === 'ride' ? [i.experience] : [])))) {
-    if (s.theme && s.theme !== 'abstract' && s.variants.length > 1) themes.push(`theme:${s.theme}`);
-  }
-  const all: CatalogFilter[] = ['all', ...themes, 'short', 'lighter', 'soon'];
-  return all.filter((f) => f === 'all' || items.some((i) => matchesFilter(i, f)));
+/** The chapters of a ride with their songs, length and effort (chapter = scene of the theme). */
+export function chapterCards(w: Workout, e: Experience, table: EffortTable): ChapterCard[] {
+  const slots = w.songs ?? [];
+  const starts = songStartsSec(w);
+  const rows = scenarioRows(w, e, table);
+  const segments = flattenWorkout(w, table);
+  const last = segments.at(-1);
+  const total = last ? last.startSec + last.durationSec : 0;
+  const themed = (e.worldTheme.chapters ?? []).filter((c) => c.atPin < slots.length);
+  const cuts: { atPin: number; look?: string }[] =
+    themed.length > 0 ? themed : slots.map((_, i) => ({ atPin: i }));
+  return cuts.map((c, i) => {
+    // the first scene shows from the first second, whatever song it is pinned to
+    const from = i === 0 ? 0 : c.atPin;
+    const to = cuts[i + 1]?.atPin ?? slots.length;
+    const startSec = starts[from] ?? 0;
+    const endSec = starts[to] ?? total;
+    const own = segments.filter((s) => s.startSec >= startSec && s.startSec < endSec);
+    const efforts = own.flatMap((s) => [s.effortStart, s.effortEnd]);
+    return {
+      ...(c.look !== undefined ? { look: c.look } : {}),
+      startSec,
+      durationSec: endSec - startSec,
+      songs: rows
+        .slice(from, to)
+        .flatMap((r) =>
+          r.title ? [r.artist ? `${r.artist} – ${songName(r.title)}` : songName(r.title)] : [],
+        ),
+      minEffort: efforts.length > 0 ? Math.min(...efforts) : 0,
+      maxEffort: efforts.length > 0 ? Math.max(...efforts) : 0,
+      segments: own,
+    };
+  });
 }
