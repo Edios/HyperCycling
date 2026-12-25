@@ -439,7 +439,11 @@ export const pl: Messages = {
     progress: 'Blok {n} z {total} · {elapsed} z {duration}',
     paused: 'Wznowi się w pauzie',
     resume: 'Wznów',
+    save: 'Zakończ i zapisz',
     discard: 'Odrzuć',
+    discardNote:
+      '„Zakończ i zapisz” zachowa przejechany czas w historii. „Odrzuć” usunie tę jazdę.',
+    saveFailed: 'Nie zapisano jazdy. Spróbuj ponownie.',
   },
   ui: {
     help: 'Pomoc',
