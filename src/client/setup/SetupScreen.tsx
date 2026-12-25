@@ -448,6 +448,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         sounds: beeps,
         coach,
         bike: bikeKind,
+        ...(experience ? { setupExperienceId: experience.id } : {}),
         ...(background === 'hyperride' ? { world } : {}),
         ...(experience && background === 'hyperride' && world === 'scenes'
           ? { experienceId: experience.id }
@@ -473,7 +474,20 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     youtubeInvalid ||
     unplayable.length > 0;
   useEffect(() => clearRideNow, []);
-  const loadingSongs = matching || soundtrack.state === 'loading';
+  // Anything the rider does while the songs load means they want this screen: no auto start.
+  useEffect(() => {
+    if (!rideNow) return undefined;
+    const disarm = (): void => {
+      clearRideNow();
+      setRideNow(false);
+    };
+    const inputs = ['pointerdown', 'keydown', 'wheel', 'click', 'input'] as const;
+    for (const type of inputs) window.addEventListener(type, disarm, true);
+    return () => {
+      for (const type of inputs) window.removeEventListener(type, disarm, true);
+    };
+  }, [rideNow]);
+  const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
   useEffect(() => {
     if (!rideNow || loadingSongs) return undefined;
     const id = setTimeout(() => {

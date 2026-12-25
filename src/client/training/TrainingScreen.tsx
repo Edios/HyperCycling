@@ -691,7 +691,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     if (!rt) return;
     ended.current = true;
     ride.finish();
-    const experienceId = rt.options?.experienceId;
+    const experienceId = rt.options?.setupExperienceId;
     navigate(
       setupPath({
         workout: rt.workout,

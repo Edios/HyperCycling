@@ -22,6 +22,8 @@ export interface SoundtrackOverlay {
   /** Why a plan is stale: the ride changed, or an own song of the plan was removed. */
   staleReason?: StaleReason;
   songs: number;
+  /** The saved plan is still being read from the device: 'none' is not yet the answer. */
+  lookingUp: boolean;
 }
 
 export type StaleReason = 'ride' | 'ownSongGone';
@@ -47,12 +49,13 @@ export function useSoundtrackOverlay(
   chain: Pick<ChainOptions, 'source' | 'spotifyUsable' | 'dead'>,
 ): SoundtrackOverlay {
   const plan = useSoundtrackSession((s) => s.plans[base.id]);
+  const looked = useSoundtrackSession((s) => s.looked[base.id] === true);
   // The plan saved on this device comes into the session the first time the workout is looked at.
   useEffect(() => {
     void loadSavedPlan(base.id);
   }, [base.id]);
   const catalog = useSoundtrackCatalog(plan !== undefined);
-  return useMemo((): SoundtrackOverlay => {
+  const overlay = useMemo((): Omit<SoundtrackOverlay, 'lookingUp'> => {
     if (!plan) return { workout: base, state: 'none', songs: 0 };
     if (catalog.status === 'error') return { workout: base, state: 'error', songs: 0 };
     if (catalog.status !== 'ready') return { workout: base, state: 'loading', songs: 0 };
@@ -62,4 +65,6 @@ export function useSoundtrackOverlay(
     const songs = compiled.cues.reduce((n, c) => n + 1 + (c.queue?.length ?? 0), 0);
     return { workout: withSoundtrack(base, compiled), state: 'ready', songs };
   }, [plan, catalog.status, catalog.catalog, base, chain]);
+  const lookingUp = !looked && plan === undefined;
+  return useMemo(() => ({ ...overlay, lookingUp }), [overlay, lookingUp]);
 }

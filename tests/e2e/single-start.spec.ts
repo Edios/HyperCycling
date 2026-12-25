@@ -117,3 +117,19 @@ test('"Ride" with a smart trainer that is not connected stays on setup', async (
   await start(page).click();
   await expect(training(page)).toBeVisible();
 });
+
+test('Cancel returns to the Experience setup also on the Lite background', async ({
+  page,
+}, info) => {
+  await seedSettings(page, info, null, { bikeSetupDone: true });
+  await page.goto('./#/experiences');
+  await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
+  await page.getByTestId('experience-start').click();
+  await expect(page.getByTestId('setup-experience')).toBeVisible();
+  const url = page.url();
+  expect(url).toContain('exp=neon-grid-45');
+  await page.getByRole('switch', { name: 'Lite (weaker device)' }).check();
+  await start(page).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(url);
+});
