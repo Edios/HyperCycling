@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { HUD_LAYOUT_EDITOR } from '../../src/client/training/hud/editor/flag';
 import { expect, test } from './fixtures';
 import { packAtMinimum, storeWith } from './hud-fit';
+import { startFromSetup } from './start-from-setup';
 
 // R15: the HUD layout editor. Edit a layout (keyboard on a PC, a finger on a phone held
 // sideways), save it in a slot, and the ride draws it; with nothing saved the ride is unchanged.
@@ -28,7 +29,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function startRide(page: Page): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(screenEl).toBeVisible();
   await expect(async () => {

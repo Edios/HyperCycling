@@ -154,6 +154,8 @@ async function startRide(page: Page, info: TestInfo, bike: Bike, lang: Lang): Pr
       await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('rpm-value').first()).toBeAttached({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
+  // Measured with ERG holding, the state the ride is in: the chip's words change the ring's size.
+  if (trainer) await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg');
   // The ride stands still from here: nothing renders under a measurement.
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000);
 }

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
 import { rideKeysReady } from './ride-keys';
+import { startFromSetup } from './start-from-setup';
 
 // Shared by soundtrack.spec.ts and training-hud-geometry.spec.ts: YouTube's IFrame API stub, the
 // way to a ride with matched music (a visible YouTube player) and the geometry the HUD must keep
@@ -56,7 +57,7 @@ export async function matchMusicInSetup(page: Page, workoutId: string): Promise<
 
 /** From the ride setup: start, run, and wait until a YouTube song plays. */
 export async function startRunningWithMusic(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);
   await expect(async () => {

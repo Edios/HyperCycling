@@ -9,6 +9,63 @@
   pointer-events: none;
 }
 
+/* The whole screen is dimmed, so no HUD number competes with the count-in. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: calc(1.6 * var(--vh));
+  padding: 16px;
+  overflow-y: auto;
+  background: rgb(7 10 18 / 0.95);
+  color: #f4f6f5;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(22px, calc(5 * var(--vh)), 64px);
+}
+
+.detail {
+  margin: 0;
+  font-size: clamp(16px, calc(2.6 * var(--vh)), 32px);
+}
+
+.now,
+.cancel {
+  min-height: 48px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: clamp(16px, calc(2.6 * var(--vh)), 30px);
+  color: inherit;
+  cursor: pointer;
+}
+
+.now {
+  background: transparent;
+  border: 2px solid currentcolor;
+  border-radius: 12px;
+}
+
+.cancel {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+
+.now:focus-visible,
+.cancel:focus-visible {
+  outline: 3px solid #f4f6f5;
+  outline-offset: 3px;
+}
+
 .tick {
   animation: tick 0.95s ease-out both;
 }

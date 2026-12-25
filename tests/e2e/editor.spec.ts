@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 const ZWO = path.join(process.cwd(), 'src/domain/parsers/__fixtures__/normal.zwo');
 
@@ -49,7 +50,7 @@ test('editor: new workout, palette blocks, keyboard resize, save, then ride it',
   await card.click();
   await page.getByTestId('workout-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   expect(errors).toEqual([]);
 });

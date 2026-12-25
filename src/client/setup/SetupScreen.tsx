@@ -81,6 +81,8 @@ import { BikeWizard } from '../bike/BikeWizard';
 import { AdvancedPanel, Group, readAdvancedOpen, saveAdvancedOpen } from './AdvancedPanel';
 import { StartBar } from './StartBar';
 import styles from './SetupScreen.module.css';
+import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
+import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { useMediaQuery } from '../training/useMediaQuery';
 import { PHONE_QUERY, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
@@ -411,8 +413,9 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     return { ...settings.rideMemory, [bikeKind]: entry };
   };
 
-  const start = (): void => {
+  const start = (replace = false): void => {
     if (youtubeInvalid) return;
+    primeSound();
     const config = buildConfig(
       {
         background,
@@ -445,14 +448,55 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         sounds: beeps,
         coach,
         bike: bikeKind,
+        ...(experience ? { setupExperienceId: experience.id } : {}),
         ...(background === 'hyperride' ? { world } : {}),
         ...(experience && background === 'hyperride' && world === 'scenes'
           ? { experienceId: experience.id }
           : {}),
       },
     });
-    navigate('/train');
+    requestAutostart();
+    navigate('/train', { replace });
   };
+
+  // "Ride" on the Start screen: go on by itself, unless something is missing (the bike is not
+  // known, a smart trainer is not connected, nobody to show watts for, a video or a song). Then
+  // this screen stays, with the way to fix it, and Start still rides.
+  const [rideNow, setRideNow] = useState(() => rideNowRequested(workout.id));
+  const startRef = useRef(start);
+  useEffect(() => {
+    startRef.current = start;
+  });
+  const missing =
+    !settings.bikeSetupDone ||
+    (bikeKind === 'smart' && !trainerConnected) ||
+    (showsWatts && !hasPlayers) ||
+    youtubeInvalid ||
+    unplayable.length > 0;
+  useEffect(() => clearRideNow, []);
+  // Anything the rider does while the songs load means they want this screen: no auto start.
+  useEffect(() => {
+    if (!rideNow) return undefined;
+    const disarm = (): void => {
+      clearRideNow();
+      setRideNow(false);
+    };
+    const inputs = ['pointerdown', 'keydown', 'wheel', 'click', 'input'] as const;
+    for (const type of inputs) window.addEventListener(type, disarm, true);
+    return () => {
+      for (const type of inputs) window.removeEventListener(type, disarm, true);
+    };
+  }, [rideNow]);
+  const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
+  useEffect(() => {
+    if (!rideNow || loadingSongs) return undefined;
+    const id = setTimeout(() => {
+      clearRideNow();
+      setRideNow(false);
+      if (!missing) startRef.current(true);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [rideNow, loadingSongs, missing]);
 
   const peak = peakEffort(segments);
   const musicOn = music && (hasCues || matching);
@@ -993,7 +1037,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               }
             : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
-        onStart={start}
+        onStart={() => start()}
       />
 
       {layoutOpen && (

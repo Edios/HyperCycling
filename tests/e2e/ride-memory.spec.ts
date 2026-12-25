@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Settings } from '../../src/domain/settings';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // The second ride opens with the first one's choices. Start opens the ride screen on its own Start
 // button, which is not pressed, so no sound is ever played.
@@ -37,7 +38,7 @@ test('the second ride has the same choices', async ({ page }) => {
   await expect(coach).toBeChecked();
   await coach.click();
   await page.getByRole('button', { name: 'World', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page).toHaveURL(/#\/train/);
   // The save is not awaited by Start: a reload right away could cut it off.
   await expect.poll(() => storedCoachOff(page)).toBe(true);

@@ -8,7 +8,7 @@ export interface EngineState {
   workoutElapsedSec: number;
   segmentElapsedSec: number;
   segmentRemainingSec: number;
-  /** 3,2,1 while status === 'countdown'. */
+  /** Seconds left while status === 'countdown'. */
   startCountdown?: number;
 }
 
@@ -25,7 +25,10 @@ export interface EngineSnapshot {
 }
 
 export interface SessionEngine {
-  start(): void;
+  /** Counts down (`countdownSec` overrides the default for this start), then runs. */
+  start(countdownSec?: number): void;
+  /** Ends a running countdown: the next tick starts the workout. */
+  startNow(): void;
   pause(): void;
   resume(): void;
   next(): void;
@@ -65,8 +68,9 @@ function build(
   if (segments.length === 0) throw new Error('Session engine needs at least one segment');
 
   const last = segments.length - 1;
-  const countdownSec = opts.startCountdownSec ?? 3;
-  const countdownMs = countdownSec * 1000;
+  const defaultCountdownSec = opts.startCountdownSec ?? 3;
+  let countdownSec = defaultCountdownSec;
+  let countdownMs = countdownSec * 1000;
   const gapMs = (opts.gapThresholdSec ?? 2) * 1000;
   const startMsOf = segments.map((s) => Math.round(s.startSec * 1000));
   const endMsOf = segments.map((s) => Math.round((s.startSec + s.durationSec) * 1000));
@@ -135,13 +139,19 @@ function build(
   }
 
   return {
-    start() {
+    start(seconds = defaultCountdownSec) {
       if (status !== 'idle') return;
+      countdownSec = seconds;
+      countdownMs = seconds * 1000;
       const now = nowMs();
       status = 'countdown';
       countdownStart = now;
       lastCountdownN = null;
       lastTickNow = now;
+    },
+
+    startNow() {
+      if (status === 'countdown') countdownStart = nowMs() - countdownMs;
     },
 
     pause() {

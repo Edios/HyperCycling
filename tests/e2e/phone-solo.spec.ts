@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Review v3 (owner, 29.11): a phone is ridden alone. On a touch phone the setup keeps one rider
 // (a new pick replaces the last one, no group switch) and the HUD never shows the riders panel;
@@ -51,7 +52,7 @@ async function rideAlone(page: Page): Promise<void> {
     'aria-pressed',
     'false',
   );
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');

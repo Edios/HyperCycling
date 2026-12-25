@@ -1,6 +1,7 @@
 import { HUD_LAYOUT_EDITOR } from '../../src/client/training/hud/editor/flag';
 import { expect, test } from './fixtures';
 import { cellFits, cutBy, packAtMinimum, storeWith } from './hud-fit';
+import { startFromSetup } from './start-from-setup';
 
 // R15 review: every HUD block at the editor's minimum size still shows all of its content, on a
 // phone held sideways (one grid row ~25 px) and on a PC. Checked in the editor's preview, whose
@@ -58,7 +59,7 @@ for (const [device, viewport] of [
       storeWith(device, packAtMinimum(device)),
     );
     await page.goto('./#/setup/demo-mixed');
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(async () => {
       if ((await screenEl.getAttribute('data-status')) === 'idle')

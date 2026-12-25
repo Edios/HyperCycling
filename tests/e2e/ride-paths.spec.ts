@@ -9,27 +9,18 @@ import { seedSettings } from './seed-settings';
 
 const training = (page: Page) => page.getByTestId('training-screen');
 
-/** Space until the countdown runs (the first key press can land before the screen listens). */
-async function startCountdown(page: Page): Promise<void> {
-  await expect(async () => {
-    await page.keyboard.press('Space');
-    await expect(training(page)).toHaveAttribute('data-status', 'countdown', { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-}
-
 /**
- * Setup → Start → countdown → running. With the World background the countdown is jumped over
- * (`fastForward`) instead of replayed (`runFor`): `runFor` renders every World frame of those
- * 3.2 s under the fake clock, which took ~26 s and used up the test's whole time.
+ * Setup → Start → countdown (by itself) → running. With the World background the countdown is
+ * jumped over (`fastForward`) instead of replayed (`runFor`): `runFor` renders every World frame
+ * of those seconds under the fake clock, which used up the test's whole time.
  */
 async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(training(page)).toHaveAttribute('data-status', 'idle');
-  await startCountdown(page);
+  await expect(training(page)).toHaveAttribute('data-status', 'countdown');
   await expect(training(page)).toHaveAttribute('data-background', world ? 'hyperride' : 'basic');
-  if (world) await page.clock.fastForward(3200);
-  else await page.clock.runFor(3200);
+  if (world) await page.clock.fastForward(10_200);
+  else await page.clock.runFor(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');
 }
 
@@ -62,7 +53,7 @@ test('from Freestyle: Done returns to Freestyle with "done today"; Ride again co
   await page.getByRole('button', { name: 'Ride again' }).click();
   await page.clock.runFor(100); // the start is deferred a tick
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
-  await page.clock.runFor(3200);
+  await page.clock.runFor(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');
   await page.clock.fastForward(3_600_000);
   await expect(page.getByTestId('summary-screen')).toBeVisible();

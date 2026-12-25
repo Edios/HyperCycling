@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Review v3, the cadence ring: without a cadence reading the block's target cadence sits inside a
 // ring that pulses once per crank turn (in every ride, no music needed); it stands still in a
@@ -38,7 +39,7 @@ async function ride(page: Page, trainer = false): Promise<void> {
     await ftp.press('Enter');
     await expect(form).toBeHidden();
   }
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');

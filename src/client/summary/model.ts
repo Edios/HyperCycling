@@ -106,7 +106,7 @@ export function withFtp(player: Player, ftp: number): Player | undefined {
   return r.success ? r.data : undefined;
 }
 
-export function setupPath(result: LastResult): string {
+export function setupPath(result: Pick<LastResult, 'workout' | 'plan' | 'experienceId'>): string {
   const base = `/setup/${encodeURIComponent(result.workout.id)}`;
   const p = result.plan;
   if (!p) {

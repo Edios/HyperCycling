@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/domain/settings';
+import { startFromSetup } from './start-from-setup';
 
 // Starts a workout, so it autosaves a session: the fixture clears it before each test and the
 // test clears it again at the end, which keeps the shared local database tidy.
@@ -79,7 +80,7 @@ async function startRoad(
   await page.getByRole('button', { name: /^World/ }).click();
   await page.getByRole('radio', { name: world }).click();
   await expect(page.getByRole('radio', { name: world })).toBeChecked();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);
   await page.keyboard.press('Space');

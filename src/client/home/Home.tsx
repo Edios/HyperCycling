@@ -16,6 +16,8 @@ import { groupSeries } from '../experience/model';
 import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
 import { minutesOf } from '../select/model';
+import { clearRideNow, requestRideNow } from '../training/ride-again';
+import { primeSound } from '../training/sound';
 import { useActivePlan } from '../select/useActivePlan';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -341,18 +343,30 @@ function TodayCard({
           ✓ {t('home.doneToday')}
         </p>
       ) : (
-        <Button
-          variant="primary"
-          size="big"
-          className={styles.ride}
-          data-testid="home-ride"
-          disabled={!workout}
-          onClick={() =>
-            navigate(planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle))
-          }
-        >
-          <Icon name="play" size={24} /> {t('home.ride')}
-        </Button>
+        <>
+          <Button
+            variant="primary"
+            size="big"
+            className={styles.ride}
+            data-testid="home-ride"
+            disabled={!workout}
+            onClick={() => {
+              primeSound();
+              requestRideNow(today.workoutId);
+              navigate(planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle));
+            }}
+          >
+            <Icon name="play" size={24} /> {t('home.ride')}
+          </Button>
+          <Link
+            to={planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle)}
+            className={styles.more}
+            data-testid="home-ride-settings"
+            onClick={clearRideNow}
+          >
+            {t('home.rideSettings')} ›
+          </Link>
+        </>
       )}
     </Card>
   );

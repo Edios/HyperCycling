@@ -144,6 +144,12 @@ export const en = {
       body: 'HyperCycling went to the background, so the ride and the music stopped where they were.',
       resume: 'Resume',
     },
+    countdown: {
+      now: 'Start now',
+      cancel: 'Cancel',
+    },
+    firstBlock: 'First block: effort {effort}, {time}',
+    lobbyBack: 'Back',
     pressToStart: 'Press Space or click Start',
     tapToStart: 'Tap Start',
     previous: 'Previous block',
@@ -1535,6 +1541,7 @@ export const en = {
     todayTag: 'For today',
     todayPlan: 'For today · plan, week {week} of {weeks}',
     ride: 'Ride',
+    rideSettings: 'Ride settings',
     doneToday: 'Done today',
     noPlanTitle: 'No plan yet',
     noPlanBody:

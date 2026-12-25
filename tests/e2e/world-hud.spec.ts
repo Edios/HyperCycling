@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Sessions autosave to the shared local database, so the local projects would collide with each
 // other; the pages build has its own IndexedDB per test and runs this on its own.
@@ -39,7 +40,7 @@ async function startWorld(page: Page, withPlayer: boolean): Promise<void> {
     if (!(await riders.isChecked())) await riders.click();
     await expect(riders).toBeChecked();
   }
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 }
 
@@ -162,7 +163,7 @@ test('Phone: riders zone lists every rider with their target, unclipped and clea
   const toggle = page.getByRole('switch', { name: 'Show riders' });
   await expect(toggle).toBeEnabled();
   if (!(await toggle.isChecked())) await toggle.click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 
   const list = page.getByTestId('players-list');
@@ -285,7 +286,7 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
   const toggle = page.getByRole('switch', { name: 'Show riders' });
   await expect(toggle).toBeEnabled();
   if (!(await toggle.isChecked())) await toggle.click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 
   const problems: string[] = [];

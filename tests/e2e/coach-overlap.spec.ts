@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // The big coach cue of an Experience ride must never overlap the control buttons or the timeline
 // (owner report: on a phone in portrait the text ran over both). Pages build only.
@@ -25,7 +26,7 @@ const LONGEST = [
 
 async function startExperience(page: Page): Promise<void> {
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(async () => {
     if ((await page.getByTestId('training-screen').getAttribute('data-status')) === 'idle')
@@ -129,7 +130,7 @@ test('knob bike at 360x640: the coach cue never covers the knob command', async 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./#/setup/demo-mixed');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
@@ -174,7 +175,7 @@ for (const size of [
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     await page.goto('./#/setup/demo-mixed');
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(async () => {
       if ((await screenEl.getAttribute('data-status')) === 'idle')
