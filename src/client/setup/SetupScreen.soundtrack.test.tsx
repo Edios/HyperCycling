@@ -64,9 +64,9 @@ function Where() {
   return <div data-testid="where">{loc.pathname + loc.search}</div>;
 }
 
-function renderSetup(id = workout.id) {
+function renderSetup(id = workout.id, state?: { musicOn: boolean }) {
   return render(
-    <MemoryRouter initialEntries={[`/setup/${id}`]}>
+    <MemoryRouter initialEntries={[{ pathname: `/setup/${id}`, state }]}>
       <Routes>
         <Route path="/setup/:workoutId" element={<SetupScreen />} />
         <Route path="*" element={<Where />} />
@@ -83,7 +83,13 @@ function musicOnInThisRide(): void {
 
 beforeEach(() => {
   localStorage.setItem('hypercycling.setup.advanced', '1');
-  db.settings = { ...DEFAULT_SETTINGS };
+  // Most tests here start without music; "by default" below is the fresh profile.
+  db.settings = {
+    ...DEFAULT_SETTINGS,
+    lastSession: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+  };
+  localStorage.removeItem('hypercycling.soundtrack.mode');
+  localStorage.removeItem('hypercycling.soundtrack.prefs');
   db.saved.clear();
   db.removed.length = 0;
   db.gate = undefined;
@@ -110,7 +116,7 @@ describe('the ride setup with matched music', () => {
   it('puts the matched music on the ride: music on, songs counted, cues in the session', async () => {
     const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 3 });
     useSoundtrackSession.getState().setPlan(workout.id, plan);
-    renderSetup();
+    renderSetup(workout.id, { musicOn: true }); // as the wizard comes back
     const row = await screen.findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
     const songs = plan.sections.reduce((n, s) => n + s.picks.length, 0);
@@ -175,15 +181,31 @@ describe('the ride setup with matched music', () => {
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
 
-  it('the Music chip of the bar matches songs too', async () => {
+  it('the Music chip opens the sheet: Automatic matches songs, Genres others, Off stops', async () => {
     localStorage.removeItem('hypercycling.setup.advanced');
     renderSetup();
     const chip = await screen.findByTestId('bar-music');
     expect(chip).toBeEnabled();
     expect(chip).toHaveTextContent('Music: off');
     fireEvent.click(chip);
-    await waitFor(() => expect(useSoundtrackSession.getState().plans[workout.id]).toBeDefined());
-    await waitFor(() => expect(chip).toHaveTextContent('Music: on'));
+    const planned = () => useSoundtrackSession.getState().plans[workout.id];
+    fireEvent.click(screen.getByRole('radio', { name: 'Automatic' }));
+    await waitFor(() => expect(planned()).toBeDefined());
+    expect(chip).toHaveTextContent('Music: auto');
+    fireEvent.click(screen.getByRole('radio', { name: 'Genres' }));
+    fireEvent.click(await screen.findByTestId('music-sheet-rock'));
+    await waitFor(() => expect(planned()!.prefs.categories).toEqual(['electronic', 'pop', 'rock']));
+    expect(chip).toHaveTextContent('Music: genres');
+    const songs = screen.getByTestId('music-sheet-songs');
+    await waitFor(() => expect(songs).toBeEnabled());
+    fireEvent.click(screen.getByRole('radio', { name: 'Off' }));
+    expect(chip).toHaveTextContent('Music: off');
+    expect(screen.queryByTestId('music-sheet-songs')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Genres' }));
+    fireEvent.click(await screen.findByTestId('music-sheet-songs'));
+    expect(await screen.findByTestId('where')).toHaveTextContent(
+      `/soundtrack/${workout.id}?from=setup&view=songs`,
+    );
   });
 
   it('"New order" draws other songs for this ride only; the saved plan stays', async () => {
@@ -300,6 +322,63 @@ describe('the ride setup with matched music', () => {
     );
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByTestId('setup-soundtrack')).not.toBeInTheDocument();
+  });
+});
+
+describe('music by default', () => {
+  beforeEach(() => {
+    db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
+  });
+
+  it('a fresh profile gets songs matched by itself; Start keeps them', async () => {
+    renderSetup();
+    const row = await screen.findByTestId('setup-soundtrack');
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    expect(screen.getByTestId('bar-music')).toHaveTextContent('Music: auto');
+    expect(db.saved.size).toBe(0); // looking at a ride writes nothing
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    const runtime = useSessionStore.getState().runtime!;
+    expect(runtime.config.music).toBe(true);
+    expect(effectiveMusicCues(runtime.workout).length).toBeGreaterThan(0);
+    await waitFor(() => expect(db.saved.has(workout.id)).toBe(true));
+  });
+
+  it('Start pressed while the songs are still being matched waits for them', async () => {
+    renderSetup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('"Ride" from Start has its songs too', async () => {
+    requestRideNow(workout.id);
+    renderSetup();
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('Remove leaves the ride without music (no other songs jump in)', async () => {
+    renderSetup();
+    const row = await screen.findByTestId('setup-soundtrack');
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    fireEvent.click(within(row).getByTestId('setup-match-remove'));
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'none'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(row).toHaveAttribute('data-state', 'none');
+    expect(screen.getByTestId('bar-music')).toHaveTextContent('Music: off');
+  });
+
+  it('does not match by itself offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      renderSetup();
+      const row = await screen.findByTestId('setup-soundtrack');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(row).toHaveAttribute('data-state', 'none');
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

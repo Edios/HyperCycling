@@ -199,6 +199,12 @@ test.describe('Match music', () => {
     // The song of the ride is from the matched plan, in YouTube's player.
     await expect.poll(async () => (await ytCalls(page))[0]).toMatch(/^create:/);
 
+    // The caption opens the song on YouTube (the corner label is hidden behind the player here).
+    await expect(page.getByTestId('music-player-name')).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.youtube\.com\/watch\?v=/,
+    );
+
     // Hide it with its own button: the music goes on (nothing paused), the choice is remembered.
     const callsBefore = (await ytCalls(page)).filter((c) => c === 'pause').length;
     await page.getByTestId('music-player-hide').click();

@@ -1,7 +1,15 @@
 import { effectiveMusicCues, totalDurationSec } from '../../domain/workout';
-import { MIN_WIZARD_SEC } from '../../domain/soundtrack-wizard';
+import type { SoundtrackPrefs } from '../../domain/soundtrack-plan';
+import { MIN_WIZARD_SEC, toggleCategory } from '../../domain/soundtrack-wizard';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { newId } from '../../domain/ids';
 import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
 import {
@@ -38,11 +46,20 @@ import { useCinemaPick } from '../world/useCinemaPick';
 import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
-  autoMatchMusic,
+  keepPlan,
+  matchMusic,
   drawNewOrder,
   forgetPlan,
   useSoundtrackSession,
 } from '../soundtrack/session';
+import { MusicSheet, type MusicChoice } from '../soundtrack/MusicSheet';
+import {
+  loadMusicMode,
+  loadSoundtrackPrefs,
+  saveMusicMode,
+  saveSoundtrackPrefs,
+  type MusicMode,
+} from '../soundtrack/prefs';
 import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
 import { useSoundtrackOverlay } from '../soundtrack/useSoundtrackOverlay';
 import { formatClock } from '../training/format';
@@ -176,6 +193,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
+  const location = useLocation();
   const { settings, updateSettings } = useSettings();
   // A connected trainer IS the bike: smart, with watts. Nothing to ask about the bike then.
   const devices = useDevicesState(useDeviceStore());
@@ -206,10 +224,9 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   // What the rider wants, which is what is remembered: a ride without songs does not switch it off.
   const [musicWanted, setMusicWanted] = useState(init.music);
   // An Experience is built around its music, so it starts on; the rider can switch it off here.
-  // Music matched in this visit switches the ride's music on.
-  const [music, setMusic] = useState(
-    () => init.music || useSoundtrackSession.getState().plans[workout.id] !== undefined,
-  );
+  // Songs just taken over in "Match music" switch the ride's music on.
+  const musicChosen = (location.state as { musicOn?: boolean } | null)?.musicOn === true;
+  const [music, setMusic] = useState(() => init.music || musicChosen);
   const [world, setWorld] = useState<WorldSettingId>(init.world);
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
   // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
@@ -232,7 +249,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       setBeeps(next.beeps);
       setCoach(next.coach);
       setMusicWanted(next.music);
-      setMusic(next.music || useSoundtrackSession.getState().plans[workout.id] !== undefined);
+      setMusic(next.music || musicChosen);
       setWorld(next.world);
       setYoutubeUrl(next.youtubeUrl);
     }
@@ -320,22 +337,88 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   // A Freestyle or plan ride long enough for "Match music": the music switch works without songs
   // picked first, since switching it on matches them (review v3 V7).
   const canMatch = !experience && totalDurationSec(scaledBase) >= MIN_WIZARD_SEC;
-  const [matching, setMatching] = useState(false);
+  // The app matches songs by itself where they can play: not where YouTube refuses to (the app
+  // opened from an IP address) and not offline. Asking for music tries anyway.
+  const [musicAsked, setMusicAsked] = useState(false);
+  const canPlaySongs = ipOriginHost() === undefined && navigator.onLine;
+  const [musicMode, setMusicMode] = useState(loadMusicMode);
+  const [taste, setTaste] = useState(() => loadSoundtrackPrefs());
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [rematching, setRematching] = useState(0);
   const [matchFailed, setMatchFailed] = useState(false);
+  // Nothing to play yet, or the ride changed under songs the app had picked by itself.
+  const needsMatch =
+    music &&
+    canMatch &&
+    !hasCues &&
+    !matchFailed &&
+    (musicAsked || canPlaySongs) &&
+    ((soundtrack.state === 'none' && !soundtrack.lookingUp) ||
+      (soundtrack.state === 'stale' && (musicAsked || musicMode === 'auto')));
+  const matching = needsMatch || rematching > 0;
+  useEffect(() => {
+    if (!needsMatch) return undefined;
+    let live = true;
+    void matchMusic(scaledBase, musicMode).then((ok) => {
+      if (!ok) {
+        if (live) setMatchFailed(true);
+        return;
+      }
+      // Asked for by hand: kept at once (the plan itself already ended this effect, so `live` says
+      // nothing here). Matched by default: kept when the ride starts.
+      if (musicAsked) void keepPlan(scaledBase.id);
+    });
+    return () => {
+      live = false;
+    };
+  }, [needsMatch, scaledBase, musicMode, musicAsked]);
+  const rematch = (mode: MusicMode): void => {
+    setMatchFailed(false);
+    if (!canMatch) return;
+    setRematching((n) => n + 1);
+    void matchMusic(scaledBase, mode).then((ok) => {
+      setRematching((n) => n - 1);
+      if (!ok) setMatchFailed(true);
+    });
+  };
   const turnMusic = (on: boolean): void => {
     setTouched(true);
     setMusicWanted(on);
     setMusic(on);
+    setMusicAsked(on);
     setMatchFailed(false);
-    const nothingToPlay = soundtrack.state === 'none' || soundtrack.state === 'stale';
-    if (!on || hasCues || !canMatch || matching || !nothingToPlay) return;
-    setMatching(true);
-    void autoMatchMusic(scaledBase).then((ok) => {
-      setMatching(false);
-      if (ok) return;
-      setMatchFailed(true);
-      setMusic(false);
-    });
+  };
+  // The workout's own pinned songs, with nothing matched on top: "Automatic" leaves them be.
+  const pinnedSongs = effectiveMusicCues(scaledBase).length > 0;
+  const ownSongs = pinnedSongs && !hasPlan;
+  const musicChoice: MusicChoice = !(music && (hasCues || matching))
+    ? 'off'
+    : ownSongs
+      ? 'auto'
+      : musicMode;
+  const chooseMusic = (choice: MusicChoice): void => {
+    if (choice === 'off') {
+      turnMusic(false);
+      return;
+    }
+    turnMusic(true);
+    const other = choice !== musicMode || ownSongs;
+    saveMusicMode(choice);
+    setMusicMode(choice);
+    if (!other) return;
+    if (choice === 'auto' && pinnedSongs) void forgetPlan(workout.id);
+    else if (hasPlan || pinnedSongs) rematch(choice); // else the effect above matches
+  };
+  const changeTaste = (next: SoundtrackPrefs): void => {
+    setTouched(true);
+    setTaste(next);
+    saveSoundtrackPrefs(next);
+    rematch('genres');
+  };
+  const removeSongs = (): void => {
+    void forgetPlan(workout.id);
+    // Without this the app would match others at once.
+    if (!pinnedSongs) turnMusic(false);
   };
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
@@ -429,6 +512,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   const start = (replace = false): void => {
     if (youtubeInvalid) return;
+    if (music && canMatch && soundtrack.state === 'ready') void keepPlan(workout.id);
     cinemaPick.stop(); // the ride never waits for the measurement
     primeSound();
     const config = buildConfig(
@@ -504,12 +588,30 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   }, [rideNow]);
   const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
   // A request that never settles (IndexedDB, the song catalog) must not hold the ride for good.
+  const [startWaits, setStartWaits] = useState(false);
   const [songsGaveUp, setSongsGaveUp] = useState(false);
   useEffect(() => {
-    if (!rideNow || !loadingSongs) return undefined;
+    if (!(rideNow || startWaits) || !loadingSongs) return undefined;
     const id = setTimeout(() => setSongsGaveUp(true), SONGS_WAIT_MS);
     return () => clearTimeout(id);
-  }, [rideNow, loadingSongs]);
+  }, [rideNow, startWaits, loadingSongs]);
+  // Start pressed while the songs are still being matched: the ride begins with them, not without.
+  useEffect(() => {
+    if (!startWaits || (loadingSongs && !songsGaveUp)) return undefined;
+    const id = setTimeout(() => {
+      setStartWaits(false);
+      startRef.current();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [startWaits, loadingSongs, songsGaveUp]);
+  const pressStart = (): void => {
+    if (!music || !loadingSongs || songsGaveUp) {
+      start();
+      return;
+    }
+    primeSound(); // inside the press: later the browser would keep the sound off
+    setStartWaits(true);
+  };
   useEffect(() => {
     if (!rideNow || (loadingSongs && !songsGaveUp)) return undefined;
     const id = setTimeout(() => {
@@ -537,6 +639,16 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const openSoundtrack = (): void => {
     useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
     navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup`);
+  };
+
+  /** The songs of the ride, to swap, lock or shuffle; the wizard when nothing is matched yet. */
+  const openSongs = (): void => {
+    if (soundtrack.state !== 'ready') {
+      openSoundtrack();
+      return;
+    }
+    useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
+    navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup&view=songs`);
   };
 
   // What this ride will play, in order (the songs a "Match music" plan or the workout brings).
@@ -600,7 +712,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 <Button
                   variant="text"
                   className={styles.small}
-                  onClick={() => void forgetPlan(workout.id)}
+                  onClick={removeSongs}
                   data-testid="setup-match-remove"
                 >
                   {t('soundtrack.setup.remove')}
@@ -1056,14 +1168,15 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           label: t(
             !musicAvailable
               ? 'setup.musicChipNone'
-              : musicOn
-                ? 'setup.musicChipOn'
-                : 'setup.musicChipOff',
+              : !musicOn
+                ? 'setup.musicChipOff'
+                : musicChoice === 'genres'
+                  ? 'setup.musicChipGenres'
+                  : 'setup.musicChipAuto',
           ),
           icon: musicOn ? 'volume' : 'mute',
-          pressed: musicOn,
           disabled: !musicAvailable,
-          onClick: () => turnMusic(!musicOn),
+          onClick: () => setMusicOpen(true),
           testId: 'bar-music',
         }}
         layout={{
@@ -1097,8 +1210,27 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               }
             : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
-        onStart={() => start()}
+        onStart={pressStart}
       />
+
+      {musicOpen && (
+        <MusicSheet
+          choice={musicChoice}
+          onChoice={chooseMusic}
+          categories={taste.categories}
+          onCategory={(c) =>
+            changeTaste({ ...taste, categories: toggleCategory(taste.categories, c) })
+          }
+          polish={taste.polish === true}
+          onPolish={(polish) => changeTaste({ ...taste, polish })}
+          ownSongs={ownSongs}
+          canMatch={canMatch}
+          matching={matching}
+          failed={matchFailed}
+          onSongs={openSongs}
+          onClose={() => setMusicOpen(false)}
+        />
+      )}
 
       {layoutOpen && (
         <Modal title={t('setup.layout')} onClose={() => setLayoutOpen(false)}>

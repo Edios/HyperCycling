@@ -7,7 +7,12 @@ import { EffortRing } from '../brand/EffortRing';
 import { useT } from '../i18n';
 import { OwnTrackForm } from '../soundtrack/OwnTracksPanel';
 import { loadOwnTracks, removeOwnTrack, useOwnTracks } from '../soundtrack/own-tracks';
-import { loadSoundtrackPrefs, saveSoundtrackPrefs } from '../soundtrack/prefs';
+import {
+  loadMusicMode,
+  loadSoundtrackPrefs,
+  saveMusicMode,
+  saveSoundtrackPrefs,
+} from '../soundtrack/prefs';
 import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -181,6 +186,8 @@ export function MusicPage() {
   const [prefs, setPrefs] = useState<SoundtrackPrefs>(() => loadSoundtrackPrefs());
   const change = (patch: MusicTabPatch): void => {
     const next = musicTabPrefs(prefs, patch);
+    // Picking kinds of music here means they are used; the other switches leave the mode as it was.
+    saveMusicMode(patch.categories || patch.polish !== undefined ? 'genres' : loadMusicMode());
     setPrefs(next);
     saveSoundtrackPrefs(next);
   };

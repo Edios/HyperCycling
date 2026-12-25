@@ -32,7 +32,7 @@ import { OwnTracksPanel } from './OwnTracksPanel';
 import { useOwnTracks } from './own-tracks';
 import { effortRange, PartCard } from './PartCard';
 import { freshSeed, historyIds, loadSoundtrackHistory } from './history';
-import { loadSoundtrackPrefs, saveSoundtrackPrefs } from './prefs';
+import { loadMusicMode, loadSoundtrackPrefs, saveMusicMode, saveSoundtrackPrefs } from './prefs';
 import { confirmPlan, useSoundtrackSession } from './session';
 import { useSoundtrackCatalog } from './useCatalog';
 import { usePreview } from './usePreview';
@@ -50,10 +50,25 @@ export function SoundtrackWizard() {
   const workout = scaled ?? workouts.find((w) => w.id === workoutId);
   if (!workout && loaded) return <Navigate to="/" replace />;
   if (!workout || !settingsLoaded) return <div className={styles.page} aria-busy="true" />;
-  return <Wizard key={workout.id} workout={workout} from={params.get('from')} />;
+  return (
+    <Wizard
+      key={workout.id}
+      workout={workout}
+      from={params.get('from')}
+      songsView={params.get('view') === 'songs'}
+    />
+  );
 }
 
-function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
+function Wizard({
+  workout,
+  from,
+  songsView,
+}: {
+  workout: Workout;
+  from: string | null;
+  songsView: boolean;
+}) {
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
@@ -74,17 +89,23 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
   const byId = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
   const sectionById = useMemo(() => new Map(sections.map((s) => [s.id, s])), [sections]);
 
-  const [step, setStep] = useState<Step>(1);
+  // "See and change songs": straight to the songs the ride has now. Nothing matched (a reload of
+  // this address): the wizard from its first step.
+  const [songsPlan] = useState(() =>
+    songsView ? useSoundtrackSession.getState().plans[workout.id] : undefined,
+  );
+  const songsOnly = songsPlan !== undefined;
+  const [step, setStep] = useState<Step>(songsOnly ? 2 : 1);
   // A new opening draws a new seed (spec §3b); a workout with a saved plan keeps that plan's seed,
   // so the same choices give the same songs again.
   const savedSeed = useSoundtrackSession((s) => s.plans[workout.id]?.prefs.seed);
   const [prefs, setPrefs] = useState<SoundtrackPrefs>(() => ({
-    ...loadSoundtrackPrefs(),
+    ...(songsPlan?.prefs ?? loadSoundtrackPrefs()),
     seed: savedSeed ?? freshSeed(),
   }));
   // The songs of the last confirmed rides (newest first): they step back in the new plans.
   const history = useMemo(() => historyIds(loadSoundtrackHistory()), []);
-  const [plan, setPlan] = useState<SoundtrackPlan | undefined>();
+  const [plan, setPlan] = useState<SoundtrackPlan | undefined>(songsPlan);
   const [locked, setLocked] = useState<ReadonlySet<string>>(() => new Set());
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set());
   // What the plan on screen was made for: another choice in step 1 plans again.
@@ -144,6 +165,7 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
 
   const goPlan = (): void => {
     saveSoundtrackPrefs(prefs);
+    saveMusicMode('genres'); // chosen by hand here
     const key = planKey(prefs);
     if (!plan || plannedFor.current !== key) {
       const fresh = new Set<string>();
@@ -165,12 +187,35 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
     setStep(2);
   };
 
+  // In the songs view the rider's own songs sit under the list: adding one, or changing how many
+  // play, plans the unlocked parts again.
+  const ownKey = planKey(prefs);
+  useEffect(() => {
+    if (!songsOnly || !ready) return;
+    const before = plannedFor.current;
+    plannedFor.current = ownKey;
+    if (before === '' || before === ownKey) return;
+    setPlan((cur) =>
+      makePlan(workout, catalog, prefs, { locked, excluded }, cur, sections, history),
+    );
+  }, [songsOnly, ready, ownKey, workout, catalog, prefs, locked, excluded, sections, history]);
+  const changeOwn = (
+    patch: Pick<Partial<SoundtrackPrefs>, 'includeLibrary' | 'ownShare'>,
+  ): void => {
+    changePrefs(patch);
+    if (!songsOnly) return;
+    // Kept for the next rides; the mode is fixed first, as stored kinds of music would imply one.
+    saveMusicMode(loadMusicMode());
+    saveSoundtrackPrefs({ ...loadSoundtrackPrefs(), ...patch });
+  };
+
   const shuffle = (): void => {
     if (!plan) return;
     preview.stop();
     const out = shufflePlan(workout, catalog, prefs, { locked, excluded }, plan, sections, history);
     setPrefs(out.prefs);
-    saveSoundtrackPrefs(out.prefs);
+    // The songs view works on this ride's plan; its kinds of music may be the app's own pick.
+    if (!songsOnly) saveSoundtrackPrefs(out.prefs);
     setPlan(out.plan);
   };
 
@@ -212,12 +257,12 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
     // Taken over at once and written to the device meanwhile; the ride setup says if the write
     // failed (a slow or blocked storage never holds the button).
     void confirmPlan(plan);
-    navigate(`/setup/${encodeURIComponent(workout.id)}`);
+    navigate(`/setup/${encodeURIComponent(workout.id)}`, { state: { musicOn: true } });
   };
 
   const back = (): void => {
     preview.stop();
-    if (step === 1) leave();
+    if (step === 1 || songsOnly) leave();
     else setStep((s) => (s - 1) as Step);
   };
 
@@ -225,7 +270,7 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
     step === 1
       ? t('soundtrack.chooseTitle')
       : step === 2
-        ? t('soundtrack.planTitle')
+        ? t(songsOnly ? 'musicSheet.songsTitle' : 'soundtrack.planTitle')
         : t('soundtrack.doneTitle');
   const bestList = best.map((c) => t(`soundtrack.category.${c}`)).join(', ');
   const previewKeyBySection = (sectionId: string): string | null =>
@@ -253,6 +298,16 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
   };
   // Every part of the ride gets a number, shown on its strip part and on its song group.
   const partNo = new Map(plan?.sections.map((x, i) => [x.sectionId, i + 1]));
+
+  const ownPanel = (
+    <OwnTracksPanel
+      use={prefs.includeLibrary}
+      onUseChange={(includeLibrary) => changeOwn({ includeLibrary })}
+      share={prefs.ownShare ?? 'half'}
+      onShareChange={(ownShare) => changeOwn({ ownShare })}
+      catalog={catalog}
+    />
+  );
 
   let body: ReactNode;
   if (tooShort) {
@@ -322,19 +377,14 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
             )}
           </p>
         </div>
-        <OwnTracksPanel
-          use={prefs.includeLibrary}
-          onUseChange={(includeLibrary) => changePrefs({ includeLibrary })}
-          share={prefs.ownShare ?? 'half'}
-          onShareChange={(ownShare) => changePrefs({ ownShare })}
-          catalog={catalog}
-        />
+        {ownPanel}
       </>
     );
   } else if (step === 2 && plan && summary) {
     const problems = summary.gapParts + summary.emptyParts;
     body = (
       <>
+        {songsOnly && <p className={styles.help}>{t('musicSheet.songsHelp')}</p>}
         {problems > 0 && (
           <p className={styles.banner} role="status" data-testid="soundtrack-warnings">
             {t('soundtrack.warnBanner', { n: problems })}
@@ -371,6 +421,7 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
           })}
         </div>
         <p className={styles.help}>{t('soundtrack.previewNote')}</p>
+        {songsOnly && ownPanel}
         {history.length > 0 && (
           <p className={styles.help} data-testid="soundtrack-rotation">
             {t('soundtrack.rotation', { n: history.length })}
@@ -410,9 +461,12 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
     ready &&
     !tooShort &&
     (step !== 2 || (summary?.songs ?? 0) > 0 || prefs.continuity === 'gapsOk');
-  const primary =
-    step === 1 ? t('soundtrack.next') : step === 2 ? t('soundtrack.next') : t('soundtrack.toRide');
-  const onPrimary = step === 1 ? goPlan : step === 2 ? () => setStep(3) : finish;
+  const primary = songsOnly
+    ? t('soundtrack.done')
+    : step === 3
+      ? t('soundtrack.toRide')
+      : t('soundtrack.next');
+  const onPrimary = songsOnly || step === 3 ? finish : step === 1 ? goPlan : () => setStep(3);
 
   return (
     <div className={styles.page} data-testid="soundtrack-wizard" data-step={step} data-mode="free">
@@ -427,9 +481,11 @@ function Wizard({ workout, from }: { workout: Workout; from: string | null }) {
           ←
         </button>
         <h1 className={styles.title}>{t('soundtrack.title')}</h1>
-        <span className={styles.stepNo} aria-label={t('soundtrack.stepLabel', { n: step })}>
-          {t('soundtrack.stepOf', { n: step })}
-        </span>
+        {!songsOnly && (
+          <span className={styles.stepNo} aria-label={t('soundtrack.stepLabel', { n: step })}>
+            {t('soundtrack.stepOf', { n: step })}
+          </span>
+        )}
       </header>
       <div className={styles.layout}>
         <aside className={styles.side} aria-label={name}>

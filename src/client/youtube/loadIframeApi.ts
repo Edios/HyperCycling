@@ -22,6 +22,8 @@ export interface YTPlayerOptions {
     onReady?: (e: YTPlayerEvent) => void;
     onError?: (e: YTPlayerEvent) => void;
     onStateChange?: (e: YTPlayerEvent) => void;
+    /** The browser refused to start playback without a tap (no `data`). */
+    onAutoplayBlocked?: (e: YTPlayerEvent) => void;
   };
 }
 
