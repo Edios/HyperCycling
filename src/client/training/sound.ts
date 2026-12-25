@@ -15,12 +15,29 @@ const FINISH_TONES = [660, 880, 1100];
 const FINISH_STEP_SEC = 0.18;
 const TAIL_SEC = 0.02;
 
+let primed: AudioContext | undefined;
+
+/**
+ * Creates and resumes the AudioContext inside the tap that leads to the ride screen: an iPhone lets
+ * audio start only from a user gesture, and the single Start is pressed before that screen exists.
+ */
+export function primeSound(): void {
+  try {
+    if (typeof AudioContext === 'undefined') return;
+    if (!primed || primed.state === 'closed') primed = new AudioContext();
+    if (primed.state === 'suspended') void primed.resume().catch(() => undefined);
+  } catch {
+    // Sound must never hold up a ride.
+  }
+}
+
 /** WebAudio sine beeps. The AudioContext is created lazily so it can start on a user gesture. */
 export function createSound(ctx?: AudioContext): Sound {
   let ac = ctx;
   let enabled = true;
 
   const context = (): AudioContext | undefined => {
+    if (!ac && primed && primed.state !== 'closed') ac = primed;
     if (!ac) {
       try {
         ac = typeof AudioContext === 'undefined' ? undefined : new AudioContext();

@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { startFromSetup } from './start-from-setup';
 
 test('plan tab with an active plan: Ride starts the training screen', async ({ page }, info) => {
   const errors: string[] = [];
@@ -13,7 +14,7 @@ test('plan tab with an active plan: Ride starts the training screen', async ({ p
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('setup-badge')).toContainText('Progress · week 1');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'idle');
   expect(errors).toEqual([]);
@@ -40,7 +41,7 @@ test('freestyle tab filters and searches', async ({ page }) => {
   await cards.first().click();
   await page.getByTestId('workout-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 });
 

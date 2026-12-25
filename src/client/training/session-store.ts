@@ -43,7 +43,9 @@ export interface SessionStore {
   muted: boolean;
   /** With a snapshot the engine is restored paused. */
   load(r: SessionRuntime, snapshot?: EngineSnapshot): void;
-  start(): void;
+  start(countdownSec?: number): void;
+  /** Skips what is left of the countdown. */
+  startNow(): void;
   pause(): void;
   resume(): void;
   next(): void;
@@ -206,9 +208,15 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       set({ runtime: r, state: engine.getState() });
     },
 
-    start() {
+    start(countdownSec) {
       if (!engine) return;
-      engine.start();
+      engine.start(countdownSec);
+      after(false);
+    },
+
+    startNow() {
+      if (!engine) return;
+      engine.startNow();
       after(false);
     },
 

@@ -95,7 +95,9 @@ import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
-import { consumeAutostart, keepForAgain } from './ride-again';
+import { autostartRequested, consumeAutostart, keepForAgain } from './ride-again';
+import { setupPath } from '../summary/model';
+import { formatClock } from './format';
 import { backTarget, originStore, readOrigin } from './ride-origin';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
 import { createSound, type Sound } from './sound';
@@ -665,6 +667,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     );
   }, [navigate, ride]);
 
+  /** "Cancel" in the countdown, "Back" in the waiting room: to this ride's setup, nothing saved. */
+  const backToSetup = useCallback(() => {
+    const rt = useSessionStore.getState().runtime;
+    if (!rt) return;
+    ended.current = true;
+    ride.finish();
+    const experienceId = rt.options?.experienceId;
+    navigate(
+      setupPath({
+        workout: rt.workout,
+        ...(rt.plan ? { plan: rt.plan } : {}),
+        ...(experienceId ? { experienceId } : {}),
+      }),
+      { replace: true },
+    );
+  }, [navigate, ride]);
+
   // Engine events: beeps, edge flash, coach cue, finish.
   useEffect(() => {
     const { segments } = runtime;
@@ -688,12 +707,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     });
   }, [runtime, sound, coachOn, settings.equipment.showsCadence, leave]);
 
+  // A group waits in the waiting room for its Start and then goes at once; a solo ride counts down.
+  const group = runtime.players.length > 1;
   const toggle = useCallback(() => {
     sound.unlock();
     const s = useSessionStore.getState();
     switch (s.state.status) {
       case 'idle':
         s.start();
+        if (group) s.startNow();
         break;
       case 'paused':
         s.resume();
@@ -705,16 +727,22 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       case 'finished':
         break;
     }
-  }, [sound]);
+  }, [sound, group]);
 
-  // "Ride again" on the summary: straight into the countdown (once; never after a reload).
+  // The single Start (setup, "Ride again"): straight into the countdown, 3 s on a phone and 10 s
+  // on a big screen (once; never after a reload). A group stays in its waiting room.
   // Deferred a tick, so a development double mount (StrictMode) cannot pause it again at once.
+  const [starting, setStarting] = useState(() => autostartRequested() && !group);
   useEffect(() => {
     const id = setTimeout(() => {
-      if (consumeAutostart() && useSessionStore.getState().state.status === 'idle') toggle();
+      setStarting(false);
+      const s = useSessionStore.getState();
+      if (!consumeAutostart() || group || s.state.status !== 'idle') return;
+      sound.unlock();
+      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10);
     }, 0);
     return () => clearTimeout(id);
-  }, [toggle]);
+  }, [sound, group]);
 
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();
@@ -993,11 +1021,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const hideControls = controlsIdle && status === 'running';
   // The song thumbs come with the controls, so the HUD stays clean while riding.
   const rateOn = !hideControls && status !== 'idle';
-  const countdownN =
-    status === 'countdown' &&
-    (state.startCountdown === 3 || state.startCountdown === 2 || state.startCountdown === 1)
-      ? state.startCountdown
-      : null;
+  const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
+  const workoutName = localizedText(runtime.workout, lang).name;
+  const first = runtime.segments[0];
+  const firstBlock = first
+    ? t('training.firstBlock', {
+        effort: first.effortStart,
+        time: formatClock(first.durationSec),
+      }) + (first.rpm !== undefined ? `, ${first.rpm} RPM` : '')
+    : '';
 
   const controls = (
     <ControlsBar
@@ -1208,7 +1240,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       )}
       <EdgeFlash trigger={flash} color={view.color} reducedMotion={reducedMotion} />
       <div className={styles.center}>
-        <Countdown n={countdownN} color={view.color} reducedMotion={reducedMotion} />
+        <Countdown
+          n={countdownN}
+          color={view.color}
+          reducedMotion={reducedMotion}
+          title={workoutName}
+          detail={firstBlock}
+          onNow={() => useSessionStore.getState().startNow()}
+          onCancel={backToSetup}
+        />
       </div>
       {runtime.config.music && (
         <ChoreoCall
@@ -1218,9 +1258,25 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           reducedMotion={reducedMotion}
         />
       )}
-      {status === 'idle' && (
+      {status === 'idle' && !starting && (
         <div className={`${styles.promptSlot} ${styles.promptOverlay}`}>
-          <div className={styles.prompt}>
+          <div className={`${styles.prompt} ${group ? styles.lobby : ''}`}>
+            {group && (
+              <div className={styles.lobbyInfo} data-testid="lobby">
+                <strong>{workoutName}</strong>
+                <span>{firstBlock}</span>
+                <ul>
+                  {runtime.players.map((p) => (
+                    <li key={p.id}>
+                      {p.name}
+                      {showsWatts && first && Number.isFinite(p.ftp) && p.ftp > 0 && (
+                        <b>{`${ergTargetWatts({ ftp: p.ftp, ftpPct: first.ftpPctStart })} W`}</b>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <button
               type="button"
               className={styles.startButton}
@@ -1232,6 +1288,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               {t('training.start')}
             </button>
             <span>{t(isTouch() ? 'training.tapToStart' : 'training.pressToStart')}</span>
+            {group && (
+              <button type="button" className={styles.lobbyBack} onClick={backToSetup}>
+                {t('training.lobbyBack')}
+              </button>
+            )}
           </div>
         </div>
       )}

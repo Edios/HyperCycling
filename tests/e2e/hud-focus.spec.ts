@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Review v3: Focus is a layout again, the one for a group riding to a big screen. One big tile:
 // the effort with standing / seated, the time to the end of the section, the tempo (the target
@@ -39,7 +40,7 @@ async function rideFocus(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Screen layout' });
   await dialog.getByText('Focus', { exact: true }).click();
   await expect(page.getByTestId('bar-layout')).toContainText('Focus');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await screenEl.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');

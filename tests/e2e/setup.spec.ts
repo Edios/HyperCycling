@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { startFromSetup } from './start-from-setup';
 
 /** Stores settings through the storage the project's build uses (HTTP API or IndexedDB) and loads the app. */
 async function seedSettings(page: Page, info: TestInfo, activePlanId: string): Promise<void> {
@@ -86,7 +87,7 @@ test('Ride opens setup; Start rides it; reload mid-session offers Resume at the 
   await expect(page.getByRole('radio', { name: 'Classic' })).toBeChecked();
   await expect(page.getByRole('button', { name: /^World/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /YouTube/ })).toBeEnabled();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
 
   const training = page.getByTestId('training-screen');
   await expect(training).toHaveAttribute('data-status', 'idle');
@@ -124,7 +125,7 @@ test('Discard on the resume prompt forgets the session', async ({ page }, info) 
   await page.clock.install();
   await seedSettings(page, info, 'build-form');
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'idle');
   await startCountdown(page);
   await page.clock.runFor(3200);
@@ -150,7 +151,7 @@ test('plan ride to the summary counts toward the plan; the Plan tab shows it don
   await seedSettings(page, info, 'build-form');
   await expect(page.getByTestId('week-1-progres')).toHaveAttribute('data-status', 'open');
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const training = page.getByTestId('training-screen');
   await expect(training).toHaveAttribute('data-status', 'idle');
   await startCountdown(page);

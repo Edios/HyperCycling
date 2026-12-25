@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Live trainer and strap values in the training HUD, on the fake navigator.bluetooth from the e2e
 // build hook. Pages build only. Set SHOTS_DIR to also save screenshots for the PR.
@@ -50,7 +51,7 @@ async function rideWithSensors(page: Page, pickSmart = false): Promise<void> {
   await form.getByLabel('Name').fill('Mirek');
   await form.getByLabel('FTP (W)', { exact: true }).fill('250');
   await form.getByRole('button', { name: 'Add rider' }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 }
 

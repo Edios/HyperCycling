@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
 // background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden
@@ -135,7 +136,7 @@ async function openRide(page: Page, bg: Background, trainer: boolean): Promise<v
     const riders = page.getByRole('switch', { name: 'Show riders' });
     if (!(await riders.isChecked())) await riders.click();
   }
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 }
 

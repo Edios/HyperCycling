@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // R9: the block axis follows the ride on a phone and shows all of it on a PC; a quiet icon in the
 // control bar (audit A7) changes it; with a smart trainer the ghost line of actual power is drawn over the bars. Fake
@@ -44,7 +45,7 @@ async function ride(page: Page, trainer: boolean): Promise<void> {
     await ftp.press('Enter');
     await expect(form).toBeHidden();
   }
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(screenEl).toBeVisible();
   await expect(async () => {
@@ -137,7 +138,7 @@ for (const size of [
     await page.setViewportSize(size);
     await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
     await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(async () => {
       if ((await screenEl.getAttribute('data-status')) === 'idle')

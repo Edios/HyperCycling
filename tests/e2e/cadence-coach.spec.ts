@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Cadence coach: a ride of a cadence workout with a (simulated) trainer is judged by rhythm; the
 // summary shows the share of time in the band, the best streak and a chart of cadence vs target.
@@ -16,7 +17,7 @@ test('a cadence-coach ride with a trainer is scored on rhythm in the summary', a
   await page.getByTestId('scenario-start-cadenceCoach').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const ride = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
@@ -50,7 +51,7 @@ test('without a trainer the summary says there is no rhythm score', async ({ pag
     location.hash = '#/setup/cadence-wave';
   });
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const ride = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
@@ -73,7 +74,7 @@ test('phone sideways, Column: the ERG buttons keep their room', async ({ page })
   await page.getByTestId('test-mode-enter').click();
   await page.getByTestId('scenario-start-cadenceCoach').click();
   await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   const ride = page.getByTestId('training-screen');
   await expect(async () => {
     if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');

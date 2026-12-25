@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { startFromSetup } from './start-from-setup';
 
 // Choreography in Neon Grid 30: the summit song is moved so that its drop starts with the first
 // standing block, and the HUD counts the stand in on the song's beat. YouTube is a stub whose
@@ -74,7 +75,7 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
   // WebGL that is ~120 ms of real time per 16 ms frame, so the ride crawled (1-3 min per run) and
   // the clock, which also runs on its own, drifted past the windows the test looks at.
   await page.getByRole('switch', { name: 'Lite (weaker device)' }).setChecked(true);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await startCountdown(page);
   await page.clock.runFor(3100);

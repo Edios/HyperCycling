@@ -16,6 +16,7 @@ import { formatClock } from '../training/format';
 import { saveSongOrder, useSoundtrackSession } from '../soundtrack/session';
 import { useLastResult, type LastResult } from '../training/last-result';
 import { againRuntime, requestAutostart } from '../training/ride-again';
+import { primeSound } from '../training/sound';
 import { backTarget, originStore, readOrigin } from '../training/ride-origin';
 import { useSessionStore } from '../training/session-store';
 import { NoticePage } from '../screens/NoticePage';
@@ -162,6 +163,7 @@ function Summary({ result }: { result: LastResult }) {
       return;
     }
     useSessionStore.getState().load(rt);
+    primeSound();
     requestAutostart();
     leave('/train', true);
   };
