@@ -92,6 +92,7 @@ test('a connected trainer is the bike: the bike line goes and FTP is asked with 
 
 test('start page captions are short and carry no counts', async ({ page }) => {
   await page.goto('./#/');
+  await page.getByTestId('first-bike-knob').click();
   const tiles = page.getByTestId('home').locator('a[data-tile]');
   await expect(tiles).toHaveCount(3);
   const text = (await tiles.allInnerTexts()).join(' ');

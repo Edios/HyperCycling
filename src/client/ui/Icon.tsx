@@ -39,6 +39,12 @@ export function cogPath(teeth = 8): string {
 
 const PATHS = {
   settings: cogPath(),
+  // The three bikes: an exercise bike, the same with a power bolt (and the trainer below).
+  bike: 'M6 13a4 4 0 1 0 0 8 4 4 0 0 0 0-8M6 17l5-8h6M11 9l3 11M9 5h4M14 20h6M8 21h12M17 9l1-4h2',
+  bikePower: [
+    { d: 'M5 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M5 18l4-7h3M9 11l3 10M8 8h2M11 21h9' },
+    { d: 'M18.5 2.5L14 10h3l-1 5 5.5-7.5h-3.2z' },
+  ],
   edit: 'M4 20l4-1 11-11-3-3L5 16z',
   players:
     'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M17.5 11.5a2.5 2.5 0 1 0 0-5M17 14c2.5 0 4 1.5 4.5 5',

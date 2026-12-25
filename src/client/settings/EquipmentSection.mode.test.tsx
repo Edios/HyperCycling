@@ -67,7 +67,7 @@ describe('bike card (one source of truth)', () => {
     await loadSettings();
     renderSection();
     expect(screen.getByTestId('bike-card')).toHaveAttribute('data-kind', 'knob');
-    expect(screen.getByTestId('bike-card')).toHaveTextContent('Manual knob (no watts)');
+    expect(screen.getByTestId('bike-card')).toHaveTextContent('Spin bike');
     expect(screen.queryByRole('button', { name: 'Connect trainer' })).toBeNull();
     expect(screen.queryByTestId('trainer-test-open')).toBeNull();
   });
