@@ -107,6 +107,14 @@ export function parseTitle(
   return { type: type as ChangeType, ...(scope ? { scope } : {}), title: clean };
 }
 
+/**
+ * Every entry reads as a sentence: a title without final punctuation gets a full stop. Done here, as
+ * the Pages deploy rebuilds the list from the pull request titles.
+ */
+export function withStop(text: string): string {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+}
+
 /** The day of an ISO timestamp in Poland (the owner's and the riders' day), YYYY-MM-DD. */
 export function polishDay(iso: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -141,7 +149,7 @@ export function buildChangelog(
       pr: pr.number,
       date: polishDay(pr.mergedAt),
       ...parsed,
-      ...(text !== undefined ? { title: text } : {}),
+      title: withStop(text ?? parsed.title),
     });
   }
   entries.sort((a, b) => (a.date === b.date ? b.pr - a.pr : a.date < b.date ? 1 : -1));
