@@ -127,9 +127,6 @@
   color: var(--plan);
   font-weight: 600;
 }
-[data-theme='light'] .done {
-  color: #11693a;
-}
 
 .door[data-soon] .scene {
   filter: brightness(0.75) saturate(0.7);

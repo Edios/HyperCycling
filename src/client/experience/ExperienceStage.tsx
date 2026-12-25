@@ -213,7 +213,7 @@ function RideStage({ e }: { e: Experience }) {
     // The same way as "Ride" on Start: the setup starts the ride at once unless something is missing.
     requestRideNow(workout.id);
     if (policy.motion) {
-      // The still, already loaded: a copy of the live picture held the page for up to a second.
+      // The still, already loaded: nothing to prepare between the tap and the ride.
       const picture = stillOf(look);
       if (picture !== undefined) raiseCurtain({ picture, workoutId: workout.id });
     }

@@ -1,5 +1,5 @@
 /*
- * Full screen and always dark, like the ride it leads to (also on the light theme). The door's box
+ * Full screen, like the ride it leads to. The door's box
  * is --dx --dy --dw --dh; --sx --sy move the picture so that its vanishing point stands in the door.
  */
 .stage {
@@ -368,6 +368,22 @@
   }
 }
 
+/* Upright phone: the drawn worlds in the making have a lower horizon than the road scenes. */
+@media (max-width: 760px) {
+  .picture > [data-art] {
+    transform: translateY(-16vh);
+  }
+}
+
+/* A short phone: a smaller door, so the title stays below it. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .stage {
+    --dh: 25vh;
+    --dy: 12vh;
+    --sy: -17vh;
+  }
+}
+
 /* A phone on its side. */
 @media (min-width: 761px) and (max-height: 500px) {
   .stage {
@@ -423,4 +439,12 @@
 }
 .stage[data-calm] .chapter > * {
   animation: none;
+}
+
+/* The door growing from the list into the poster: short, and it never swallows a tap. */
+:global(:root)::view-transition {
+  pointer-events: none;
+}
+:global(:root)::view-transition-group(*) {
+  animation-duration: 300ms;
 }
