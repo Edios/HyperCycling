@@ -137,6 +137,10 @@
   font-size: 0.8125rem;
 }
 
+.fitHint a {
+  color: var(--act-text, var(--acc));
+}
+
 .privacy {
   color: var(--mut);
   font-size: 0.8125rem;
