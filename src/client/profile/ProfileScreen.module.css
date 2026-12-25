@@ -90,6 +90,11 @@
   font-size: 0.9375rem;
 }
 
+/* A status line with nothing to say takes no room. */
+.note:empty {
+  display: none;
+}
+
 .note b {
   color: var(--fg);
 }
@@ -170,6 +175,61 @@
   gap: 0.75rem;
   padding: 0.625rem 0;
   border-top: 1px solid var(--line);
+}
+
+/* A ride of the history: the whole row opens its details. */
+.ride {
+  width: 100%;
+  align-items: center;
+  min-height: 44px;
+  border-width: 1px 0 0;
+  border-style: solid;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ride:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.ride:focus-visible {
+  outline: 2px solid var(--act);
+  outline-offset: 2px;
+}
+
+.eyebrow:focus {
+  outline: none;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 1.25rem;
+  margin: 0 0 1.25rem;
+}
+
+.facts dt {
+  color: var(--mut);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.error {
+  color: var(--z9);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 .rowMain {

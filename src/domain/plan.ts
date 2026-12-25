@@ -52,6 +52,8 @@ export interface ProgressEntry {
   cycle?: number;
   /** Time really ridden; absent in older entries, which count as the whole session. */
   riddenSec?: number;
+  /** The ride (`SessionLog.id`) that ticked it off; absent in older entries. */
+  logId?: string;
 }
 
 export interface PlanProgress {
@@ -108,6 +110,7 @@ const progressEntrySchema = z.object({
   at: z.iso.datetime({ offset: true }),
   cycle: z.number().int().min(1).optional(),
   riddenSec: z.number().min(0).optional(),
+  logId: z.string().min(1).optional(),
 });
 
 export const planProgressSchema: z.ZodType<PlanProgress> = z.object({

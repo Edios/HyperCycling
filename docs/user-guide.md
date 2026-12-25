@@ -34,7 +34,7 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Workouts](images/guide/freestyle.jpg)
 
-**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**.
+**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again.
 
 ![Profile](images/guide/profile.jpg)
 
@@ -64,7 +64,7 @@ You choose your bike first (on your first visit; later at the top of **Start**, 
 
 - **Knob.** Effort is the shared 1-10 scale and you decide where "hard" is on your own knob. At each change a big command says what to do: **Add resistance**, **Ease off** or **Hold**. Watts and % FTP appear only on bikes that measure power.
 - **Power meter.** The same, with target watts from each rider's FTP.
-- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection.
+- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection. When the trainer is not connected, a line above Start says so, with **Connect**; you can still start and set the resistance yourself.
 - **Heart rate strap.** Connect it over Bluetooth for live heart rate and your zone.
 
 Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone and iPad browsers cannot use Bluetooth: open HyperCycling in the free Bluefy browser there.
@@ -129,6 +129,8 @@ Your FTP, weight and max heart rate are under **Me**.
 ### Data export and import
 
 **Export data** downloads one JSON file with workouts, players, plans, history and settings (Spotify tokens excluded). **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. The local build backs up the database to `data/backups/` first (10 newest kept).
+
+In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more. The file does not include the recordings of power, cadence and heart rate.
 
 ### Clear all data
 
