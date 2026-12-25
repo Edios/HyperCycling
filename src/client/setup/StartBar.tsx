@@ -24,8 +24,8 @@ interface Props {
   more?: Shortcut;
   /** The one line above Start in the `status` variant. */
   status?: string;
-  /** Why Start is off, with the way out; shown above Start. */
-  notice?: { text: string; action: string; onAction: () => void };
+  /** Why Start is off, or what the ride will miss, with the way out if there is one now. */
+  notice?: { text: string; action?: { label: string; onClick: () => void } };
   disabled: boolean;
   onStart: () => void;
 }
@@ -143,9 +143,11 @@ export function StartBar({
         {notice && (
           <p className={styles.notice} role="status" data-testid="start-notice">
             <span>{notice.text}</span>
-            <button type="button" className={styles.noticeAction} onClick={notice.onAction}>
-              {notice.action}
-            </button>
+            {notice.action && (
+              <button type="button" className={styles.noticeAction} onClick={notice.action.onClick}>
+                {notice.action.label}
+              </button>
+            )}
           </p>
         )}
         {variant === 'shortcuts' ? (
