@@ -428,6 +428,8 @@ export const pl: Messages = {
     bikeEdit: 'Zmień rower',
     checkOptional: 'opcjonalne',
     youtubeNeeded: 'Podaj link do filmu z YouTube w ustawieniach zaawansowanych.',
+    trainerOff: 'Trenażer niepołączony: aplikacja nie ustawi oporu.',
+    trainerConnect: 'Połącz',
     fix: 'Uzupełnij',
     startBar: 'Start jazdy',
   },

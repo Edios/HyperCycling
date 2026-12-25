@@ -428,6 +428,8 @@ export const en = {
     bikeEdit: 'Change bike',
     checkOptional: 'optional',
     youtubeNeeded: 'Enter a YouTube video link in the advanced settings.',
+    trainerOff: 'Trainer not connected: the app will not set the resistance.',
+    trainerConnect: 'Connect',
     fix: 'Fix it',
     startBar: 'Start the ride',
   },
