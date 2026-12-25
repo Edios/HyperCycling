@@ -10,6 +10,7 @@ import type { TrainerHud } from '../ErgControls';
 import { Fit } from './Fit';
 import { riderColumns, zoneText, type HudV4Layout } from './model';
 import { PositionIcon } from './PositionIcon';
+import type { Charge } from './sprint';
 import styles from './HudV4.module.css';
 
 type TileId = 'time' | 'duet' | 'group' | 'next' | 'hold';
@@ -29,11 +30,14 @@ export function Tile({
   id,
   testId,
   style,
+  light,
   children,
 }: {
   id: TileId;
   testId?: string;
   style?: CSSProperties;
+  /** What shines behind the content (the sprint). */
+  light?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -43,13 +47,40 @@ export function Tile({
       data-testid={testId}
       style={style}
     >
+      {light}
       <div className={styles.in}>{children}</div>
     </div>
   );
 }
 
+/**
+ * The sprint (owner, H11): the Duet tile fills with the colour of the sprint like an armed power-up
+ * and empties while it lasts. It never blinks; with reduced motion the light stands still.
+ */
+export function SprintLight({
+  charge,
+  reducedMotion,
+}: {
+  charge: Charge | null;
+  reducedMotion: boolean;
+}) {
+  if (!charge) return null;
+  const fill = !reducedMotion ? charge.fill : charge.state === 'on' ? 1 : 0;
+  return (
+    <span
+      className={styles.charge}
+      data-testid="sprint-light"
+      data-state={charge.state}
+      aria-hidden="true"
+      style={{ '--arm': charge.color } as CSSProperties}
+    >
+      <i style={{ transform: `scaleY(${Math.round(fill * 1000) / 1000})` }} />
+    </span>
+  );
+}
+
 /** From here the clock is in the zone's colour: the block is about to end. */
-const LAST_SEC = 5;
+export const LAST_SEC = 5;
 
 /** The block's time left, as text. `short`: "Time left" where the tile has no room for more. */
 export function Clock({
@@ -229,11 +260,14 @@ export function NextLine({ tight = false, ...props }: NextProps & { tight?: bool
 export function GroupTile({
   players,
   ftpPct,
+  coming = false,
   layout,
   upright,
 }: {
   players: readonly Player[];
   ftpPct: number;
+  /** These are the watts of the next block: it starts in a moment. */
+  coming?: boolean;
   layout: HudV4Layout;
   upright: boolean;
 }) {
@@ -253,11 +287,18 @@ export function GroupTile({
         } as CSSProperties
       }
     >
-      <span className={styles.label}>{t('training.duet.groupW')}</span>
+      <span className={styles.label}>
+        {t(coming ? 'training.duet.groupNextW' : 'training.duet.groupW')}
+      </span>
       <ul className={styles.riders}>
         {players.map((p) => (
           <li key={p.id}>
             <span className={styles.rdName}>{p.name}</span>
+            {coming && (
+              <i className={styles.rdNext} aria-hidden="true">
+                ›
+              </i>
+            )}
             <b>
               {Number.isFinite(p.ftp) && p.ftp > 0 && Number.isFinite(ftpPct)
                 ? targetWatts(p.ftp, ftpPct)

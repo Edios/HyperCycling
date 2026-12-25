@@ -69,3 +69,17 @@ describe('HUD v3 layouts', () => {
     for (const kind of layoutChoices()) expect(supportsRiders(kind)).toBe(kind !== 'focus');
   });
 });
+
+describe('a group with the new HUD (H28)', () => {
+  it('rides in Cockpit on Basic too; the other backgrounds keep their default', () => {
+    expect(defaultLayout('basic', false, true)).toBe('cockpit');
+    expect(defaultLayout('hyperride', false, true)).toBe('cockpit');
+    expect(defaultLayout('youtube', false, true)).toBe('column');
+  });
+
+  it('reads the old tiles as nothing chosen, and stores Classic outright', () => {
+    expect(layoutKindOf('players', 'basic', false, true)).toBe('cockpit');
+    expect(layoutKindOf('classic', 'basic', false, true)).toBe('classic');
+    expect(storedHud('classic', true, plainTilesOf('basic', false, true))).toBe('classic');
+  });
+});

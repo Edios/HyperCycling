@@ -85,9 +85,11 @@ for (const bike of BIKES) {
 // woken over it, a pause, a lost signal, and the largest group.
 for (const [bike, states] of [
   ['bike=trainer', ['cue', 'soon', 'pause', 'lost']],
+  ['bike=trainer&motion=1', ['sprint']],
   ['bike=power', ['cue', 'soon']],
   ['bike=power&riders=5', ['cue']],
-  ['bike=power&riders=16', ['cue', 'normal']],
+  ['bike=power&riders=6', ['soon']],
+  ['bike=power&riders=16', ['cue', 'soon']],
 ] as const)
   for (const layout of LAYOUTS)
     test(`new HUD · ${layout} · ${bike}: cue, controls and pause leave every tile whole`, async ({
@@ -119,3 +121,33 @@ for (const [bike, states] of [
       }
       expect([...new Set(bad)]).toEqual([]);
     });
+
+test('new HUD: a sprint lights the Duet tile, and a command stays for eight seconds (H09, H11)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await startRide(page, info, 'knob', 'en');
+  const root = page.locator('[data-hud="v4"]');
+  const cue = page.getByTestId('coach-overlay');
+  const nextBlock = async (): Promise<void> => {
+    await page.keyboard.press('ArrowRight');
+    await page.clock.runFor(100);
+  };
+  // On to the 30 s sprint: the only block that glows.
+  await expect(async () => {
+    if ((await root.getAttribute('data-sprint')) !== 'on') await nextBlock();
+    await expect(root).toHaveAttribute('data-sprint', 'on', { timeout: 200 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.getByTestId('sprint-light')).toHaveCount(1);
+  // Then the two minutes standing: "Stand up!".
+  await nextBlock();
+  await expect(root).not.toHaveAttribute('data-sprint', /./);
+  await expect(cue).toHaveText('Stand up!');
+  await page.clock.runFor(7_000);
+  await expect(cue).toHaveText('Stand up!');
+  await page.clock.runFor(1_200);
+  await expect(cue).toHaveCount(0);
+  await expect(page.getByTestId('ride-caption')).toBeVisible();
+});
