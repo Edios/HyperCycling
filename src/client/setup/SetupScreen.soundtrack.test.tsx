@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
@@ -327,6 +327,20 @@ describe('"Ride" from Start', () => {
     release();
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('starts anyway, without songs, when the saved plan is never read', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      rideWithSlowPlan();
+      await screen.findByTestId('setup-soundtrack');
+      await act(() => vi.advanceTimersByTimeAsync(7000));
+      expect(useSessionStore.getState().runtime).toBeUndefined();
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

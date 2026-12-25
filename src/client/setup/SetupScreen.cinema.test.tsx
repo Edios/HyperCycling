@@ -84,6 +84,15 @@ describe('Experience quality on the setup screen', () => {
     expect(runs[1]!.known).toEqual({ cinema: true, gpu: 'A' });
   });
 
+  it('stops saying it is checking when the measurement gives no answer', async () => {
+    await open('pustynia-30');
+    await measuring();
+    await act(async () => runs[0]!.end(undefined));
+    expect(row()).toHaveTextContent('could not check this device');
+    expect(row()).not.toHaveTextContent('checking this device');
+    expect(cinemaMode(db.settings)).toBeUndefined();
+  });
+
   it('Start never waits: it stops the measurement and the ride is Light', async () => {
     await open('pustynia-30');
     await measuring();

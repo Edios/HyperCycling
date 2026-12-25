@@ -142,6 +142,8 @@ export function pickCinema(known: CinemaPick | undefined): {
           world.update(frameOf(Math.min(0.1, gap / 1000), scene === 0 ? 50 : 150));
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
           const cost = performance.now() - before;
+          // A lost context draws nothing in no time: those frames say nothing about the device.
+          if (gl.isContextLost()) return resolve(undefined);
           inScene += 1;
           if (inScene > WARM_UP_FRAMES) {
             costs.push(cost);
@@ -151,7 +153,8 @@ export function pickCinema(known: CinemaPick | undefined): {
           if (inScene > 1 && cost > HOPELESS_MS) hopeless += 1;
           if (hopeless >= HOPELESS_FRAMES) return resolve(false);
         } catch {
-          return resolve(false); // it cannot draw it at all
+          // it cannot draw it at all, unless the context was taken away
+          return resolve(gl.isContextLost() ? undefined : false);
         }
         raf = requestAnimationFrame(loop);
       };
