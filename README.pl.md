@@ -21,14 +21,14 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 ## Trzy sposoby jazdy
 
 - **Plan.** Odpowiadasz na kilka pytań (długość, trudność, liczba sesji w tygodniu) i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu. Zakładka Plan pokazuje tydzień jak kalendarz, a Start dzisiejszą jazdę.
-- **Freestyle.** Wybierasz jeden ze 116 gotowych treningów, filtrujesz lub szukasz i jedziesz od razu.
+- **Treningi.** Wybierasz jeden z ponad stu gotowych treningów, filtrujesz lub szukasz i jedziesz od razu.
 - **Experience.** Jazda w stylu zajęć: muzyka, rozdziały, wezwania ruchów i świat, który rozjaśnia się razem z wysiłkiem. W zestawie trzy jazdy Neon Grid (30 i 45 minut oraz lżejsza 45).
 
-|                                                                                                           |                                                                                                      |
-| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| ![Zakładka Plan](docs/images/readme/pl/plan.jpg)<br>Plan: tydzień, dzisiejsza jazda i jej szczegóły       | ![Biblioteka Freestyle](docs/images/readme/pl/freestyle.jpg)<br>Freestyle: 116 treningów z podglądem |
-| ![Ekran jazdy](docs/images/readme/pl/training.jpg)<br>Jazda: trenażer w ERG, jedna osoba                  | ![Jazda Experience](docs/images/readme/pl/experience.jpg)<br>Experience: Neon Grid 45                |
-| ![Jazda na telefonie](docs/images/readme/pl/training-phone.jpg)<br>Na telefonie: jedna osoba, duże liczby | ![Zakładka Muzyka](docs/images/readme/pl/music.jpg)<br>Muzyka: Twój gust i Twoje piosenki            |
+|                                                                                                           |                                                                                                  |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![Zakładka Plan](docs/images/readme/pl/plan.jpg)<br>Plan: tydzień, dzisiejsza jazda i jej szczegóły       | ![Biblioteka treningów](docs/images/readme/pl/freestyle.jpg)<br>Treningi: biblioteka z podglądem |
+| ![Ekran jazdy](docs/images/readme/pl/training.jpg)<br>Jazda: trenażer w ERG, jedna osoba                  | ![Jazda Experience](docs/images/readme/pl/experience.jpg)<br>Experience: Neon Grid 45            |
+| ![Jazda na telefonie](docs/images/readme/pl/training-phone.jpg)<br>Na telefonie: jedna osoba, duże liczby | ![Ekran Muzyka](docs/images/readme/pl/music.jpg)<br>Muzyka: Twój gust i Twoje piosenki           |
 
 ## Dla kogo
 
@@ -38,20 +38,20 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 
 ## Funkcje
 
-- **Sześć zakładek.** Start, Plan, Freestyle, Experience, Muzyka i Edytor; Twój Profil (FTP, waga, tętno maksymalne, historia jazd) i Ustawienia są w górnym pasku. Na telefonie zakładki są paskiem na dole, na komputerze menu z boku.
+- **Pięć zakładek.** Start, Treningi, Experience, Plan i Ja (profil, ustawienia i pomoc). Na telefonie to pasek na dole, na komputerze menu z boku, w którym są też Muzyka i Edytor.
 - **Wysiłek 1-10, nie waty.** Jedziesz według prostej skali; FTP wpisujesz tylko wtedy, gdy chcesz mieć waty docelowe. Waty pojawiają się tylko dla rowerów, które je mierzą.
-- **Najpierw rower.** Wybierasz pokrętło, rower z miernikiem mocy albo trenażer smart, a aplikacja pokazuje tylko to, co do niego pasuje. Na rowerze z pokrętłem duża komenda mówi, co zrobić z oporem: dodaj, odpuść albo utrzymaj.
+- **Najpierw rower.** Przy pierwszym wejściu wybierasz pokrętło, rower z miernikiem mocy albo trenażer smart, a aplikacja pokazuje tylko to, co do niego pasuje. Na rowerze z pokrętłem duża komenda mówi, co zrobić z oporem: dodaj, odpuść albo utrzymaj.
 - **Urządzenia Bluetooth (nieobowiązkowe).** Trenażery smart (FTMS) w trybie ERG, w którym aplikacja sama ustawia waty, i pasy tętna; w Chrome lub Edge na komputerze i w Chrome na Androidzie (na iPhonie w Bluefy). Minutowy test trenażera sprawdza połączenie.
-- **Ekran jazdy.** Układy Klasyczny, Kokpit, Kolumna i Focus (jeden duży kafel dla całej sali na telewizorze); pierścień wysiłku, pierścień kadencji pulsujący z Twoim pedałowaniem, tętno, następna sekcja i wykres bloków. Telefon i trenażer smart to jazda solo; laptop albo telewizor pokażą grupę.
+- **Ekran jazdy.** Układy Klasyczny, Kokpit, Kolumna i Focus (jeden duży kafel dla całej sali na telewizorze); odliczanie, które można pominąć lub anulować, pierścień wysiłku, pierścień kadencji pulsujący z Twoim pedałowaniem, tętno, następna sekcja i wykres bloków. Telefon i trenażer smart to jazda solo; laptop albo telewizor pokażą grupę.
 - **Komendy Coacha.** Komunikaty na ekranie przed każdą zmianą: dodaj opór, wstań, usiądź.
-- **Muzyka.** Zakładka Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio), na YouTube albo Spotify. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
+- **Muzyka.** Ekran Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio), na YouTube albo Spotify. Stuknięty w czasie jazdy tytuł utworu otwiera go na YouTube. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
 - **Po jeździe.** Podsumowanie z mocą, kadencją i tętnem, plik FIT do Stravy, Garmin Connect albo intervals.icu i jazda w historii.
 - **Edytor.** Układasz trening z bloków albo importujesz pliki `.zwo`, `.erg` i `.mrc` (patrz [Importing workouts](docs/importing-workouts.md)).
 - **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę, a z pasem także swoją bieżącą strefę.
 - **Instalacja i jazda offline.** Zainstalujesz ją z przeglądarki jak aplikację; raz wczytana działa bez internetu.
 - **Tryb testowy.** Ustawienia → O aplikacji → Tryb testowy przełącza jedno urządzenie na osobny profil demo z symulowanym trenażerem i pasem tętna, zegarem jazdy 10 razy szybszym i listą scenariuszy (sala solo, grupa na telewizorze, trenażer, Experience, YouTube, muzyka): każdy sposób jazdy sprawdzony w godzinę, Twoje dane nietknięte.
 - **Tryb Lite.** Prosty ekran z tym samym treningiem i muzyką, dla słabego urządzenia.
-- **Dane lokalnie, bez backendu.** Wszystko zostaje w przeglądarce (IndexedDB) albo, w wersji lokalnej, w pliku na Twoim komputerze. Bez konta, bez analityki. Patrz [Privacy](docs/privacy.md).
+- **Dane lokalnie, bez backendu.** Wszystko zostaje w przeglądarce (IndexedDB) albo, w wersji lokalnej, w pliku na Twoim komputerze. Bez konta, bez analityki; w Ustawieniach, w sekcji Dane, wyeksportujesz albo wyczyścisz wszystko. Patrz [Privacy](docs/privacy.md).
 - **PL i EN.** Interfejs jest po polsku i po angielsku.
 
 ## Uruchomienie
@@ -110,7 +110,7 @@ Pełna lista zasad w [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Kod jest na licencji [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Możesz go używać, studiować, modyfikować i udostępniać. Jeśli uruchamiasz zmodyfikowaną wersję dla innych przez sieć (na przykład jako usługę w internecie), musisz zaoferować tym użytkownikom kod źródłowy swojej wersji na tej samej licencji. Licencje składników zewnętrznych opisuje [docs/licensing.md](docs/licensing.md) (po angielsku). Nazwa i logo "HyperCycling" nie są objęte licencją; prosimy nie używać ich w produkcie pochodnym.
 - HyperCycling nie rozpowszechnia muzyki. Utwory odtwarzają YouTube i Spotify na swoich zasadach, w osadzonym odtwarzaczu lub przez Twoje konto Spotify. Przy użyciu dla grupy (salka, zajęcia) sprawdź licencje, które Cię dotyczą.
-- Muzyka z YouTube gra przez osadzony odtwarzacz YouTube, który aplikacja trzyma poza ekranem. Sprawdź, czy pasuje to do zasad YouTube dla Twojego sposobu użycia. Gdy filmu nie da się osadzić, aplikacja przechodzi na tło Basic, a trening trwa dalej.
+- Muzyka z YouTube gra przez osadzony odtwarzacz YouTube, domyślnie widoczny na komputerze i schowany poza ekranem na telefonie i tablecie (można to zmienić). Sprawdź, czy pasuje to do zasad YouTube dla Twojego sposobu użycia. Gdy filmu nie da się osadzić, aplikacja przechodzi na tło Basic, a trening trwa dalej.
 - Wyszukiwanie tempa wysyła wpisanego wykonawcę i tytuł do Deezer lub GetSongBPM, tylko gdy z niego korzystasz. Patrz [Privacy](docs/privacy.md).
 
 ## Status

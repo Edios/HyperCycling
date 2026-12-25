@@ -6,12 +6,80 @@ under "What's new" (Polish texts for recent changes are written by hand).
 
 ## 2.0.0
 
+### 2026-12-25
+
+- Fixed: **ride:** Skipped blocks no longer count as ridden time, and a friendly screen appears if something breaks. ([#268](https://github.com/Edios/HyperCycling/pull/268))
+- New: **app:** Tap a song title to open it on YouTube; leave a plan; clear all data in Settings. ([#267](https://github.com/Edios/HyperCycling/pull/267))
+- New: **start:** Pick your bike on the first visit; Start and Workouts have a new look. ([#266](https://github.com/Edios/HyperCycling/pull/266))
+- New: **ride:** One Start, with a countdown that can be skipped or cancelled ([#261](https://github.com/Edios/HyperCycling/pull/261))
+- New: **nav:** Five tabs: Start, Workouts, Experience, Plan and Me ([#260](https://github.com/Edios/HyperCycling/pull/260))
+- Fixed: **pwa:** Refresh works after another tab updated the app. ([#259](https://github.com/Edios/HyperCycling/pull/259))
+- New: **setup:** The app remembers your last ride's choices for each bike. ([#257](https://github.com/Edios/HyperCycling/pull/257))
+
+### 2026-12-24
+
+- Fixed: **devices:** The trainer stays connected after a long pause, with a Reconnect button if it is lost ([#256](https://github.com/Edios/HyperCycling/pull/256))
+- New: **pwa:** The app updates itself when you are on Start or a workout list and nothing is in progress. ([#255](https://github.com/Edios/HyperCycling/pull/255))
+
+### 2026-12-12
+
+- Fixed: **hud:** A tablet held upright gets the upright ride screen. ([#248](https://github.com/Edios/HyperCycling/pull/248))
+- Fixed: **hud:** Nothing is cut off in the Focus layout on a phone held sideways. ([#247](https://github.com/Edios/HyperCycling/pull/247))
+- New: **hud:** Cadence workouts show your rhythm live. ([#246](https://github.com/Edios/HyperCycling/pull/246))
+- Fixed: **hud:** The control bar no longer covers the coach cue in the Classic layout. ([#244](https://github.com/Edios/HyperCycling/pull/244))
+- Fixed: **hud:** The effort ring is readable on a phone held sideways. ([#243](https://github.com/Edios/HyperCycling/pull/243))
+- New: **freestyle:** Cadence workouts are judged by rhythm, with a rhythm card in the summary. ([#241](https://github.com/Edios/HyperCycling/pull/241))
+- New: **hud:** The bottom bar layout is clearer: effort and time biggest, then cadence and heart rate. ([#239](https://github.com/Edios/HyperCycling/pull/239))
+- New: **hud:** The Column layout holds all the ride data on one side. ([#228](https://github.com/Edios/HyperCycling/pull/228))
+
+### 2026-12-11
+
+- New: **hud:** A new experimental layout: the ride data in one bar at the bottom. ([#236](https://github.com/Edios/HyperCycling/pull/236))
+- Fixed: **hud:** The heart rate target reads "target Z2" and stays off a shared screen. ([#234](https://github.com/Edios/HyperCycling/pull/234))
+- New: **hud:** The switch for the ride chart is now a quiet icon in the control bar. ([#232](https://github.com/Edios/HyperCycling/pull/232))
+- New: **hud:** The knob command also shows in the Focus layout. ([#231](https://github.com/Edios/HyperCycling/pull/231))
+- Fixed: **plan:** The Plan tab fits a narrow phone in Polish. ([#230](https://github.com/Edios/HyperCycling/pull/230))
+- New: **guide:** A rewritten How it works page with a short tour of Start. ([#227](https://github.com/Edios/HyperCycling/pull/227))
+- New: **home:** The Plan is described as leading you step by step to your goal. ([#224](https://github.com/Edios/HyperCycling/pull/224))
+- Fixed: **shell:** No tab bar on Before the ride on a phone. ([#222](https://github.com/Edios/HyperCycling/pull/222))
+- New: **test:** A test mode with a demo profile to try every way of riding. ([#221](https://github.com/Edios/HyperCycling/pull/221))
+
+### 2026-11-30
+
+- Fixed: **hud:** No riders panel when no bike shows watts. ([#215](https://github.com/Edios/HyperCycling/pull/215))
+- New: **hud:** On a bike with a resistance knob a big command says what to do with it. ([#214](https://github.com/Edios/HyperCycling/pull/214))
+- New: **hud:** Focus is a layout again: one big tile for the whole room. ([#213](https://github.com/Edios/HyperCycling/pull/213))
+- New: **hud:** A cadence ring that pulses once per pedal turn. ([#212](https://github.com/Edios/HyperCycling/pull/212))
+- New: **bike:** Choose your bike first; the app then shows only what fits it. ([#211](https://github.com/Edios/HyperCycling/pull/211))
+- Fixed: **hud:** A phone and a smart trainer ride solo, with bigger numbers on a phone. ([#210](https://github.com/Edios/HyperCycling/pull/210))
+- New: **music:** Simpler music settings, with groups of songs linked to the ride chart. ([#209](https://github.com/Edios/HyperCycling/pull/209))
+- Fixed: **hud:** The next section and the icons on the ride screen are easier to read. ([#208](https://github.com/Edios/HyperCycling/pull/208))
+
+### 2026-11-29
+
+- Fixed: **hud:** Next block readable on a phone, RPM unit on cadence ([#206](https://github.com/Edios/HyperCycling/pull/206))
+- New: **setup:** The ride setup and the remaining buttons got the new look. ([#203](https://github.com/Edios/HyperCycling/pull/203))
+- New: **hud:** On a phone the ride chart follows you, with a line of your actual power. ([#200](https://github.com/Edios/HyperCycling/pull/200))
+- New: **hud:** A new ride screen: Classic, Cockpit and Column layouts, and one for a phone held upright. ([#199](https://github.com/Edios/HyperCycling/pull/199))
+- Fixed: **freestyle:** Preview pane scrolls so Ride is reachable in phone landscape ([#198](https://github.com/Edios/HyperCycling/pull/198))
+- New: **ride:** After a ride, Done takes you back where you started and Ride again starts it once more. ([#197](https://github.com/Edios/HyperCycling/pull/197))
+- New: **redesign:** Workouts, Music and the Editor got the new look. ([#196](https://github.com/Edios/HyperCycling/pull/196))
+- New: **profile:** Your details and ride history moved to a Profile, separate from Settings. ([#195](https://github.com/Edios/HyperCycling/pull/195))
+- New: **experience:** A new Experience tab with a featured ride and a grid of the others. ([#194](https://github.com/Edios/HyperCycling/pull/194))
+- New: **plan:** The plan shows your week as a calendar, with day details and week progress. ([#193](https://github.com/Edios/HyperCycling/pull/193))
+- New: **home:** A new Start tab with today's ride; after a short break the app reopens where you left it. ([#192](https://github.com/Edios/HyperCycling/pull/192))
+
 ### 2026-11-28
 
+- New: **nav:** A new layout with tabs: at the bottom on a phone, at the side on a computer. ([#191](https://github.com/Edios/HyperCycling/pull/191))
+- New: **theme:** New colours and one set of icons. ([#190](https://github.com/Edios/HyperCycling/pull/190))
+- Fixed: **pwa:** The installed app picks up new versions reliably. ([#187](https://github.com/Edios/HyperCycling/pull/187))
+- Fixed: **soundtrack:** Calm songs are matched at their slow pulse. ([#186](https://github.com/Edios/HyperCycling/pull/186))
+- New: **devices:** Test the trainer in a minute ([#185](https://github.com/Edios/HyperCycling/pull/185))
 - New: **pwa:** Install as an app, offline rides, a quiet "new version" line ([#184](https://github.com/Edios/HyperCycling/pull/184))
+- New: **guide:** "What's new" page with the changelog, version in the footer, a quiet new-items dot ([#182](https://github.com/Edios/HyperCycling/pull/182))
 - Fixed: **hud:** One scale per ride; the % FTP waits behind a tap ([#181](https://github.com/Edios/HyperCycling/pull/181))
 - New: **freestyle:** Each kind says what it does; "Easy start" filter ([#180](https://github.com/Edios/HyperCycling/pull/180))
-- New: **ride-import:** Ride files (FIT) are read right in your browser. ([#179](https://github.com/Edios/HyperCycling/pull/179))
 - New: **soundtrack:** 35 new songs for the most common cadence, and more variety between rides. ([#178](https://github.com/Edios/HyperCycling/pull/178))
 - Fixed: **setup:** One way into the ride settings, the music chip says its state ([#177](https://github.com/Edios/HyperCycling/pull/177))
 - Fixed: **summary:** FIT for Strava first, the JSON file under More, back to where the ride came from ([#176](https://github.com/Edios/HyperCycling/pull/176))
