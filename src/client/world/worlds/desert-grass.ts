@@ -23,6 +23,8 @@ export interface GrassFrame {
   wind: number;
   /** Light on the sand now, on top of the look's own (a lightning flash). */
   light: number;
+  /** How far it has grown in at the start of the ride, 0..1. */
+  grown: number;
 }
 
 const PER_CLUMP = 9;
@@ -68,7 +70,7 @@ export function createGrass(
   keep: <T extends { dispose(): void }>(d: T) => T,
 ): Grass {
   const geo = keep(high ? tuftGeometry(26, 3) : tuftGeometry(12, 2));
-  const count = high ? 700 : 280;
+  const count = high ? 700 : 400;
   const span = high ? 170 : 120;
   const rnd = sequence(8800);
   const clumps = Math.ceil(count / PER_CLUMP);
@@ -129,7 +131,7 @@ export function createGrass(
           float w = from + ahead + (hash(id, 1.0) - 0.5) * 7.0 + aOff.y;
           float side = hash(id, 2.0) < 0.5 ? -1.0 : 1.0;
           float far = hash(id, 3.0);
-          float x = bendOf(w) + side * (7.0 + 30.0 * far * far) + aOff.x;
+          float x = bendOf(w) + side * (6.6 + 25.0 * far * far) + aOff.x;
           float grows = step(hash(id, 4.0), uAmount) * step(5.0, abs(x - bendOf(w)));
           float own = hash(id + aSeed.z, 5.0);
           float size = grows * uHeight * aOff.z * (0.7 + 0.6 * own);
@@ -151,7 +153,7 @@ export function createGrass(
           at.y += (terrainOf(x, w) - rollOf(uDist)) * uDunes + uClimb * d * 0.5 - 0.1;
           vec4 mvPosition = viewMatrix * vec4(at, 1.0);
           // blades face the rider, and never get thinner than about a pixel
-          float blade = max(0.02 * size, 0.0007 * -mvPosition.z * grows);
+          float blade = max(${high ? '0.024' : '0.034'} * size, 0.0007 * -mvPosition.z * grows);
           mvPosition.x += aShape.y * blade;
           gl_Position = projectionMatrix * mvPosition;
           vT = aShape.x;
@@ -183,20 +185,21 @@ export function createGrass(
   );
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
+  let height = 1;
 
   return {
     mesh,
     setLook(look) {
+      height = look.grass.height;
       u.uAmount.value = look.grass.amount;
-      u.uHeight.value = look.grass.height;
       u.uDunes.value = look.dunes;
       u.uRoot.value.set(look.grass.root);
       u.uTip.value.set(look.grass.tip);
       u.uSun.value.set(look.sun);
-      mesh.visible = look.grass.amount > 0;
     },
     update(f) {
       if (!reduced) u.uTime.value += f.dtSec;
+      u.uHeight.value = height * f.grown;
       u.uDist.value = f.dist;
       u.uClimb.value = f.climb;
       u.uWind.value = f.wind;

@@ -211,7 +211,8 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
         float peak = max(c.r, max(c.g, c.b));
         // the shafts start from the open sky around the sun
         vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
-        float sky = step(320.0, distanceOf(texture2D(tDepth, vUv).r));
+        // beyond the horizon range (345), up to the sun (380)
+        float sky = step(365.0, distanceOf(texture2D(tDepth, vUv).r));
         gl_FragColor = vec4(c * smoothstep(0.95, 1.7, peak), sky * exp(-dot(d, d) * 9.0));
       }
     `,

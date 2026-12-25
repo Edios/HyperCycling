@@ -20,7 +20,8 @@ import { bendOf, PERIOD, ROAD_WIDTH, rollOf, terrainOf, VIEW } from './desert-la
 import {
   archGeometry,
   CAMP_FIRE,
-  landmarkGeometries,
+  landmarkCount,
+  landmarkGeometry,
   pyramidGeometry,
   rangeGeometry,
   rockGeometry,
@@ -83,6 +84,9 @@ const SHADOWS = 12;
 const AHEAD_SEC = 25;
 /** Seconds for the storm to follow the effort. */
 const STORM_LAG = 5;
+/** The start of the ride: things on the sand wait this long, then grow in over this long. */
+const GROW_AFTER_SEC = 0.9;
+const GROW_SEC = 1.2;
 const CHEVRON_EVERY = 14;
 const CHEVRON_CAPACITY = 240;
 const ARCH_EVERY = 190;
@@ -118,6 +122,7 @@ interface Built {
   roadTex: Map<DesertRoad, THREE.Texture>;
   seam: THREE.Mesh;
   seamMat: THREE.MeshBasicMaterial;
+  /** Canyon walls and pyramids: empty until their section is near. */
   rocks: THREE.InstancedMesh[];
   pebbles: THREE.InstancedMesh[];
   pyramids: THREE.InstancedMesh[];
@@ -130,7 +135,10 @@ interface Built {
   fire: THREE.Sprite;
   storm: Storm | undefined;
   chevrons: THREE.InstancedMesh;
-  arch: THREE.Mesh;
+  arch: THREE.Mesh | undefined;
+  /** Adds an instanced thing to the scene (none of it shown yet). */
+  instanced(geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh;
+  stone: THREE.Material;
   veilScene: THREE.Scene;
   veilCam: THREE.OrthographicCamera;
   veilMat: THREE.MeshBasicMaterial;
@@ -184,6 +192,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   /** Pieces of the next section still to be built, and which section that is. */
   let queue: (() => void)[] = [];
   let queuedFor: DesertLookId | undefined;
+  /** Seconds since the first frame, and how far the things on the sand have grown in, 0..1. */
+  let age = -1;
+  let grown = 0;
   const normal = new THREE.Vector3();
   const flat = new THREE.Vector3(0, 1, 0);
   const lie = new THREE.Quaternion();
@@ -224,16 +235,20 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     sunLight.position.set(-28, 30, -6);
     scene.add(hemi, sunLight);
 
+    // white vertex colours: the sun and the horizon then share one shader, one less to wait for
+    const sunGeo = keep(new THREE.SphereGeometry(9, 24, 12));
+    const white = new Float32Array(sunGeo.getAttribute('position').count * 3).fill(1);
+    sunGeo.setAttribute('color', new THREE.BufferAttribute(white, 3));
     const sunDisc = new THREE.Mesh(
-      keep(new THREE.SphereGeometry(9, 24, 12)),
-      keep(new THREE.MeshBasicMaterial({ fog: false })),
+      sunGeo,
+      keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })),
     );
     const haloTex = keep(
       glowTexture([
-        [0, 'rgba(255,236,200,1)'],
-        [0.13, 'rgba(255,226,170,.72)'],
-        [0.32, 'rgba(255,190,120,.26)'],
-        [1, 'rgba(255,170,100,0)'],
+        [0, 'rgba(255,255,255,1)'],
+        [0.13, 'rgba(255,245,225,.7)'],
+        [0.32, 'rgba(255,232,205,.24)'],
+        [1, 'rgba(255,225,195,0)'],
       ]),
     );
     const halo = new THREE.Sprite(
@@ -351,24 +366,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       scene.add(m);
       return m;
     };
-    const rocks = Array.from({ length: ROCK_VARIANTS }, (_, i) =>
-      instanced(keep(rockGeometry(i, high ? 7 : 4, 9)), stone, ROCK_CAPACITY),
-    );
     const pebbles = Array.from({ length: PEBBLE_VARIANTS }, (_, i) =>
       instanced(keep(rockGeometry(i + 20, high ? 2 : 1, 3)), stone, PEBBLE_CAPACITY),
-    );
-    const courses = keep(coursesTexture());
-    courses.repeat.set(3, 3);
-    const pyramidMat = keep(
-      new THREE.MeshLambertMaterial({
-        map: courses,
-        color: 0xffe2b8,
-        vertexColors: true,
-        emissive: 0x3a1f0c,
-      }),
-    );
-    const pyramids = ([0, 1, 2] as const).map((kind) =>
-      instanced(keep(pyramidGeometry(kind)), pyramidMat, PYRAMIDS_EACH),
     );
     const propMat = keep(
       new THREE.MeshLambertMaterial({ map: grain, vertexColors: true, side: THREE.DoubleSide }),
@@ -378,9 +377,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     patch.rotateX(-Math.PI / 2);
     const shadowTex = keep(
       glowTexture([
-        [0, 'rgba(40,14,20,.8)'],
-        [0.45, 'rgba(40,14,20,.5)'],
-        [1, 'rgba(40,14,20,0)'],
+        [0, 'rgba(24,10,18,.8)'],
+        [0.45, 'rgba(24,10,18,.5)'],
+        [1, 'rgba(24,10,18,0)'],
       ]),
     );
     const shadows = instanced(
@@ -411,6 +410,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
         new THREE.SpriteMaterial({
           map: haloTex,
           color: 0xff8a3c,
+          fog: false,
           transparent: true,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
@@ -435,12 +435,6 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       CHEVRON_CAPACITY,
     );
     chevrons.renderOrder = 3;
-
-    const arch = new THREE.Mesh(
-      keep(archGeometry(high)),
-      keep(new THREE.MeshLambertMaterial({ color: 0xc8623a, map: grain, vertexColors: true })),
-    );
-    scene.add(arch);
 
     let cinema: Cinema | undefined;
     if (quality === 'cinema') {
@@ -475,9 +469,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       roadTex: new Map(),
       seam,
       seamMat,
-      rocks,
+      rocks: [],
       pebbles,
-      pyramids,
+      pyramids: [],
       shadows,
       grass,
       range,
@@ -487,7 +481,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       fire,
       storm: undefined,
       chevrons,
-      arch,
+      arch: undefined,
+      instanced,
+      stone,
       veilScene,
       veilCam,
       veilMat,
@@ -508,12 +504,12 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   }
 
   /** From the map, or made now and kept until the world ends. */
-  function made<K, T extends Disposable>(map: Map<K, T>, key: K, make: () => T): T {
+  function made<K, T extends object>(map: Map<K, T>, key: K, make: () => T): T {
     let v = map.get(key);
     if (!v) {
       v = make();
       map.set(key, v);
-      s?.disposables.push(v);
+      if ('dispose' in v) s?.disposables.push(v as T & Disposable);
     }
     return v;
   }
@@ -525,22 +521,69 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       return tex;
     });
   const rangeOf = (id: DesertLookId) => made(s!.ranges, id, () => rangeGeometry(DESERT[id]));
-  function landmarksOf(id: DesertLookId): THREE.Mesh[] {
+  /** One more landmark of a section; false when all of them stand ready. */
+  function landmarkPiece(id: DesertLookId): boolean {
     const cur = s!;
-    let list = cur.landmarks.get(id);
-    if (!list) {
-      list = landmarkGeometries(id, cur.high).map((geo) => {
-        cur.disposables.push(geo);
-        geo.computeBoundingBox();
-        const m = new THREE.Mesh(geo, cur.propMat);
-        m.visible = false;
-        cur.scene.add(m);
-        return m;
-      });
-      cur.landmarks.set(id, list);
-    }
-    return list;
+    const list = made(cur.landmarks, id, () => []);
+    if (list.length >= landmarkCount(id)) return false;
+    const geo = keepLate(landmarkGeometry(id, list.length, cur.high));
+    geo.computeBoundingBox();
+    const m = new THREE.Mesh(geo, cur.propMat);
+    m.visible = false;
+    cur.scene.add(m);
+    list.push(m);
+    return true;
   }
+  function landmarksOf(id: DesertLookId): THREE.Mesh[] {
+    while (landmarkPiece(id));
+    return s!.landmarks.get(id)!;
+  }
+
+  /** The driver builds the shaders on its own while the ride goes on. */
+  function warm(...things: THREE.Object3D[]): void {
+    if (!s) return;
+    for (const o of things) {
+      if (s.cinema) s.cinema.compile(o, s.scene, s.cam);
+      else s.renderer.compile(o, s.cam, s.scene);
+    }
+  }
+  const keepLate = <T extends Disposable>(d: T): T => {
+    s!.disposables.push(d);
+    return d;
+  };
+  /** One more wall rock of the canyon, then its arch. */
+  function canyonPiece(): void {
+    const cur = s!;
+    const i = cur.rocks.length;
+    if (i < ROCK_VARIANTS) {
+      const geo = keepLate(rockGeometry(i, cur.high ? 7 : 4, 9));
+      cur.rocks.push(cur.instanced(geo, cur.stone, ROCK_CAPACITY));
+    } else if (!cur.arch) {
+      cur.arch = new THREE.Mesh(keepLate(archGeometry(cur.high)), cur.propMat);
+      cur.arch.visible = false;
+      cur.scene.add(cur.arch);
+    }
+  }
+  function pyramidsOf(): THREE.InstancedMesh[] {
+    const cur = s!;
+    if (cur.pyramids.length === 0) {
+      const courses = keepLate(coursesTexture());
+      courses.repeat.set(3, 3);
+      const mat = keepLate(
+        new THREE.MeshLambertMaterial({
+          map: courses,
+          color: 0xffe2b8,
+          vertexColors: true,
+          emissive: 0x3a1f0c,
+        }),
+      );
+      for (const kind of [0, 1, 2] as const) {
+        cur.pyramids.push(cur.instanced(keepLate(pyramidGeometry(kind)), mat, PYRAMIDS_EACH));
+      }
+    }
+    return cur.pyramids;
+  }
+
   function stormOf(): Storm {
     const cur = s!;
     if (!cur.storm) {
@@ -558,11 +601,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       cur.storm = storm;
       cur.scene.add(storm.group);
       cur.land.add(storm.drift);
-      // the driver builds the shaders on its own while the ride goes on
-      for (const o of [storm.group, storm.drift]) {
-        if (cur.cinema) cur.cinema.compile(o, cur.scene, cur.cam);
-        else cur.renderer.compile(o, cur.cam, cur.scene);
-      }
+      warm(storm.group, storm.drift);
       storm.group.visible = storm.drift.visible = false;
     }
     return cur.storm;
@@ -588,10 +627,28 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     queue = [
       () => backdropOf(id),
       () => s!.renderer.initTexture(roadTexOf(DESERT[id].road)),
-      () => landmarksOf(id),
+      ...Array.from({ length: landmarkCount(id) }, () => () => void landmarkPiece(id)),
     ];
     if (DESERT[id].range !== 'none') queue.push(() => rangeOf(id));
     if (id === 'storm') queue.push(() => stormOf());
+    if (id === 'dunes') queue.push(() => pyramidsOf());
+    if (id === 'canyon') for (let i = 0; i <= ROCK_VARIANTS; i++) queue.push(canyonPiece);
+  }
+
+  /**
+   * The first picture is sky, sand, road and horizon; what stands on the sand gets its shapes and
+   * shaders in the frames after it, and then grows in. So the ride starts at once.
+   */
+  function begin(): void {
+    const cur = s!;
+    const look0 = shownLook!;
+    queue.push(
+      () => warm(cur.grass.mesh),
+      () => warm(...cur.pebbles),
+      () => warm(cur.shadows),
+      ...Array.from({ length: landmarkCount(look0) }, () => () => void landmarkPiece(look0)),
+      () => warm(...landmarksOf(look0)),
+    );
   }
 
   function applyLook(id: DesertLookId): void {
@@ -601,7 +658,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.scene.background = backdropOf(id);
     for (const [other, list] of s.landmarks)
       if (other !== id) for (const m of list) m.visible = false;
-    landmarksOf(id);
+    // the start does not wait for them (see `begin`)
+    if (grown > 0) landmarksOf(id);
     const range: DesertRange = look.range;
     s.range.visible = range !== 'none';
     if (range !== 'none') s.range.geometry = rangeOf(id);
@@ -741,10 +799,11 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       // some near, some well off; never on the road
       const far = hash01(h + 3);
       const x = bendAt(w) + side * (ROAD_WIDTH / 2 + 2 + wide + far * far * 20);
-      const y = groundY(x, d);
+      // on the lowest sand under it, so nothing hovers on a slope
+      const y = Math.min(groundY(x, d), groundY(x - wide * 0.4, d), groundY(x + wide * 0.4, d));
       m.position.set(x, y, -d);
       m.rotation.y = side * (hash01(h + 4) - 0.5) * 1.2;
-      m.scale.setScalar(size);
+      m.scale.setScalar(size * grown);
       m.visible = true;
       shade(shadowCount, x, d, wide * 0.9, box.max.y * size);
       if (shownLook === 'night' && m === list[0]) {
@@ -761,6 +820,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   /** The canyon walls: tall layered rock on both sides, now and then a spire. */
   function walls(): void {
     if (!s) return;
+    while (!s.arch) canyonPiece();
     const spacing = 8.5;
     const first = Math.floor((dist - 16) / spacing);
     const last = Math.floor((dist + VIEW) / spacing);
@@ -793,7 +853,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   }
 
   function placePyramids(): void {
-    if (!s) return;
+    const meshes = pyramidsOf();
     const first = Math.floor((dist - 40) / PYRAMID_EVERY);
     for (let k = first; k <= first + 3; k++) {
       const m = k * 53;
@@ -814,7 +874,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
         foot = Math.min(foot, groundY(x + (i & 1 ? half : -half), d + (i & 2 ? half : -half)));
       }
       place(
-        s.pyramids,
+        meshes,
         pyramidCount,
         kind,
         x,
@@ -888,6 +948,13 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     const at = desertAt(chapters, second, now);
     if (at.look !== shownLook) applyLook(at.look);
     getReady(chapters, second);
+    if (age < 0) {
+      age = 0;
+      begin();
+    } else if (grown < 1) {
+      age += dt;
+      grown = Math.min(1, Math.max(0, (age - GROW_AFTER_SEC) / GROW_SEC));
+    }
 
     slideLand();
     // the seam glows with the effort (slowly: no flicker)
@@ -898,8 +965,10 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     pyramidCount.fill(0);
     shadowCount = 0;
 
-    stones();
-    placeLandmarks();
+    if (grown > 0) {
+      stones();
+      placeLandmarks();
+    }
     if (shownLook === 'dunes') {
       placePyramids();
       const a = d?.announce;
@@ -920,10 +989,12 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     // one arch over the road at a time, the next one far ahead
     // (with a script it is the gate of an effort: only there, and only when one is announced)
     const gate = d && !reduced;
-    s.arch.visible = shownLook === 'canyon' && (!gate || d.announce?.kind === 'gate');
-    if (s.arch.visible) {
-      const w = gate ? announcedAt(d) : Math.ceil((dist - 14) / ARCH_EVERY) * ARCH_EVERY;
-      s.arch.position.set(bendAt(w), roadY(w - dist) - 0.4, -(w - dist));
+    if (s.arch) {
+      s.arch.visible = shownLook === 'canyon' && (!gate || d.announce?.kind === 'gate');
+      if (s.arch.visible) {
+        const w = gate ? announcedAt(d) : Math.ceil((dist - 14) / ARCH_EVERY) * ARCH_EVERY;
+        s.arch.position.set(bendAt(w), roadY(w - dist) - 0.4, -(w - dist));
+      }
     }
     blow(frame);
     s.cam.position.set(bendAt(dist), roadY(0) + CAM_HEIGHT, CAM_BACK);
@@ -973,7 +1044,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       wind = 0.25 + 0.75 * level * (0.75 + 0.25 * gust);
       Object.assign(stormFrame, { dtSec, dist, climb, level, gust });
     }
-    s.grass.update({ dtSec, dist, climb, wind, light });
+    s.grass.mesh.visible = grown > 0;
+    s.grass.update({ dtSec, dist, climb, wind, light, grown });
   }
 
   /** Place on the road where the camera is when the announced effort starts. */
@@ -1040,7 +1112,18 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
             applySize();
           };
           world.prepare = async () => {
-            if (s?.cinema) await s.cinema.prepare(s.scene, s.cam);
+            if (!s?.cinema) return;
+            // the benchmark judges the full picture: everything stands from its first frame on
+            age = 0;
+            grown = 1;
+            while (!s.arch) canyonPiece();
+            pyramidsOf();
+            for (const id of ['dunes', 'canyon'] as const) {
+              backdropOf(id);
+              roadTexOf(DESERT[id].road);
+              landmarksOf(id);
+            }
+            await s.cinema.prepare(s.scene, s.cam);
           };
         }
       } catch (err) {

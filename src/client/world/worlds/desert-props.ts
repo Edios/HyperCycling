@@ -256,6 +256,7 @@ export function archGeometry(high: boolean): THREE.BufferGeometry {
   ).toNonIndexed();
   const p = geo.getAttribute('position');
   const color = new Float32Array(p.count * 3);
+  const tone = new THREE.Color(0xc8623a);
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
     const turn = Math.atan2(y, x);
@@ -274,7 +275,7 @@ export function archGeometry(high: boolean): THREE.BufferGeometry {
       z * thick * rough * 1.35,
     );
     const shade = 0.62 + 0.42 * step;
-    color.set([shade, shade, shade], i * 3);
+    color.set([tone.r * shade, tone.g * shade, tone.b * shade], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
   softNormals(geo, 0.7);
@@ -530,7 +531,7 @@ const deadTree =
   (s, rnd) => {
     const lean = new THREE.Vector3(0.35, 1, 0.1);
     branches(s, rnd, [0, -0.3, 0], lean, tall, tall * 0.085, 3, C(tone));
-    debris(s, rnd, 3, 2, BROWN);
+    debris(s, rnd, 3, 2, tone);
   };
 
 /** Landmarks of every section but the canyon, which has its walls. */
@@ -724,13 +725,14 @@ const LANDMARKS: Readonly<Record<DesertLookId, readonly Make[]>> = {
 /** The fire of the night camp, in the camp's own units (its light is a glow drawn by the world). */
 export const CAMP_FIRE: V3 = [0, 0.8, 2];
 
-/** Builds the landmarks of a section (called once, when the section first shows). */
-export function landmarkGeometries(id: DesertLookId, high: boolean): THREE.BufferGeometry[] {
-  return LANDMARKS[id].map((make, i) => {
-    const s = new Shape();
-    make(s, sequence(3000 + i * 211 + id.length * 37), high);
-    return s.build();
-  });
+/** How many landmarks a section has. */
+export const landmarkCount = (id: DesertLookId): number => LANDMARKS[id].length;
+
+/** Builds one landmark of a section (`i` below its landmarkCount). */
+export function landmarkGeometry(id: DesertLookId, i: number, high: boolean): THREE.BufferGeometry {
+  const s = new Shape();
+  LANDMARKS[id][i]!(s, sequence(3000 + i * 211 + id.length * 37), high);
+  return s.build();
 }
 
 // ---- horizon ----
