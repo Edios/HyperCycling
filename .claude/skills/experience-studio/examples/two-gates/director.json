@@ -1,0 +1,311 @@
+{
+  "format": "hc-director/1",
+  "experience": "two-gates-3",
+  "scenes": [
+    {
+      "id": "first-light",
+      "slot": 0,
+      "look": "dawn",
+      "bpm": 160,
+      "speed": [
+        {
+          "at": "1",
+          "to": 12
+        },
+        {
+          "at": {
+            "block": "tg-1-2"
+          },
+          "to": 20
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 0,
+          "height": 7,
+          "lookUp": -1.5
+        },
+        {
+          "at": "3",
+          "bars": 12,
+          "height": 1.5
+        },
+        {
+          "at": {
+            "block": "tg-1-2"
+          },
+          "bars": 8,
+          "height": 0,
+          "fov": 3
+        }
+      ],
+      "cues": [
+        {
+          "at": "3",
+          "text": {
+            "pl": "Spokojnie, złap rytm",
+            "en": "Easy now, find the rhythm"
+          }
+        },
+        {
+          "at": {
+            "block": "tg-1-2",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz trochę mocniej",
+            "en": "A little harder soon"
+          }
+        }
+      ]
+    },
+    {
+      "id": "long-dune",
+      "slot": 1,
+      "look": "dunes",
+      "bpm": 160,
+      "speed": [
+        {
+          "at": "1",
+          "to": 22
+        },
+        {
+          "at": {
+            "block": "tg-2-2"
+          },
+          "to": 14
+        },
+        {
+          "at": {
+            "block": "tg-2-3"
+          },
+          "to": 26
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 6,
+          "height": -1
+        },
+        {
+          "at": {
+            "block": "tg-2-2",
+            "bars": -1
+          },
+          "bars": 10,
+          "height": 3,
+          "lookUp": -1,
+          "fov": 2
+        },
+        {
+          "at": {
+            "block": "tg-2-3",
+            "bars": -1
+          },
+          "bars": 6,
+          "height": -1.2,
+          "fov": 6
+        }
+      ],
+      "announce": [
+        {
+          "block": "tg-2-2",
+          "as": "road",
+          "leadBars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "tg-2-2",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Wydma przed tobą, dołóż opór",
+            "en": "Dune ahead, add resistance"
+          }
+        },
+        {
+          "at": {
+            "block": "tg-2-3",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Szczyt blisko, zaraz w dół",
+            "en": "Top is close, then down"
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-gates",
+      "slot": 2,
+      "look": "canyon",
+      "bpm": 160,
+      "speed": [
+        {
+          "at": "1",
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "tg-3-2"
+          },
+          "to": 38
+        },
+        {
+          "at": {
+            "block": "tg-3-3"
+          },
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "tg-3-4"
+          },
+          "to": 44
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 6,
+          "height": -0.8
+        },
+        {
+          "at": {
+            "block": "tg-3-2",
+            "bars": -1
+          },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 3
+        },
+        {
+          "at": {
+            "block": "tg-3-2",
+            "bars": 8
+          },
+          "bars": 6,
+          "height": -0.6,
+          "fov": 8,
+          "roll": -2
+        },
+        {
+          "at": {
+            "block": "tg-3-3"
+          },
+          "bars": 6,
+          "height": 2,
+          "lookUp": 0.5
+        },
+        {
+          "at": {
+            "block": "tg-3-4",
+            "bars": -1
+          },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 12
+        }
+      ],
+      "announce": [
+        {
+          "block": "tg-3-2",
+          "as": "gate",
+          "leadBars": 8
+        },
+        {
+          "block": "tg-3-4",
+          "as": "gate",
+          "leadBars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "tg-3-2",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Pierwsza brama, szykuj nogi",
+            "en": "First gate, get ready"
+          }
+        },
+        {
+          "at": {
+            "block": "tg-3-3",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz lżej, wytrzymaj",
+            "en": "Easier soon, hold on"
+          }
+        },
+        {
+          "at": {
+            "block": "tg-3-4",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Druga brama, wszystko co masz",
+            "en": "Second gate, all you have"
+          }
+        },
+        {
+          "at": {
+            "block": "tg-4-1",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Jeszcze chwila i gwiazdy",
+            "en": "Almost there, stars are next"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stars",
+      "slot": 3,
+      "look": "night",
+      "bpm": 160,
+      "speed": [
+        {
+          "at": "1",
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "tg-4-2"
+          },
+          "to": 10
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": 1
+        },
+        {
+          "at": "11",
+          "bars": 13,
+          "height": 7,
+          "lookUp": 1.5
+        }
+      ],
+      "cues": [
+        {
+          "at": "7",
+          "text": {
+            "pl": "Odpuść opór, oddychaj głęboko",
+            "en": "Ease off, breathe deeply"
+          }
+        }
+      ]
+    }
+  ]
+}

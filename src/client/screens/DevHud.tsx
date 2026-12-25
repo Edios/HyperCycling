@@ -12,6 +12,7 @@ import { defaultAxisMode } from '../training/hud/axis';
 import { CoachOverlay } from '../training/hud/CoachOverlay';
 import type { TrainerHud } from '../training/hud/ErgControls';
 import { HudV4 } from '../training/hud/v4/HudV4';
+import { v4LayoutFor } from '../training/hud/v4/model';
 import type { LiveMeasures } from '../training/live-measures';
 import styles from '../training/TrainingScreen.module.css';
 import { useMediaQuery } from '../training/useMediaQuery';
@@ -38,13 +39,16 @@ const RIDERS: readonly (readonly [string, number])[] = [
   ['Ola', 165],
 ];
 
+const LAYOUTS = ['classic', 'cockpit', 'column', 'focus', 'bottom'] as const;
+
 const noop = (): void => undefined;
 
 /**
  * Developer page: the new ride HUD on sample data, the moment of the ride the approved mock-up
  * draws, so the two can be laid side by side. Query: `bike` knob | power | trainer, `riders`
  * 1..16 (power only), `state` normal | soon | cue | pause | lost, `rpm` and `w` the trainer's
- * readings, `scene=1` glass tiles, `block` and `left` another moment (block number, seconds left).
+ * readings, `scene=1` glass tiles, `block` and `left` another moment (block number, seconds left),
+ * `layout` classic | cockpit | column | focus | bottom.
  */
 export function DevHud() {
   const [params] = useSearchParams();
@@ -61,6 +65,7 @@ export function DevHud() {
     const n = raw === null ? NaN : Number(raw);
     return Number.isFinite(n) ? n : fallback;
   };
+  const kind = LAYOUTS.find((k) => k === params.get('layout')) ?? 'classic';
   const bike = params.get('bike') ?? 'power';
   const state = params.get('state') ?? 'normal';
   const paused = state === 'pause';
@@ -118,6 +123,7 @@ export function DevHud() {
         hr: { bpm: 148, zone: 3, noContact: false },
       }
     : undefined;
+  const axisMode = kind === 'bottom' ? 'follow' : defaultAxisMode(phone);
   const scene = params.get('scene') === '1';
   const style = {
     '--zone': view.color,
@@ -128,7 +134,8 @@ export function DevHud() {
       <div className={styles.topbar} aria-hidden="true" />
       <div className={styles.layout}>
         <HudV4
-          layout={portrait ? 'portrait' : 'classic'}
+          layout={v4LayoutFor(kind, portrait)}
+          upright={portrait}
           view={view}
           segments={segments}
           players={players}
@@ -138,7 +145,7 @@ export function DevHud() {
           reducedMotion
           paused={paused}
           workoutName={localizedText(workout, lang).name}
-          axisMode={defaultAxisMode(phone)}
+          axisMode={axisMode}
           riderFtp={FTP}
           {...(trainer ? { trainer } : {})}
           {...(live ? { live } : {})}
@@ -158,7 +165,7 @@ export function DevHud() {
               onMenu={noop}
               quickOpen={false}
               onQuick={noop}
-              axisMode={defaultAxisMode(phone)}
+              axisMode={axisMode}
               onAxis={noop}
             />
           }

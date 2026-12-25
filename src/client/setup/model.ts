@@ -94,15 +94,22 @@ export function layoutOptions(background: Background, experience = false): Layou
   }));
 }
 
-/** Whether the riders panel can be on: needs a selected rider and a layout with room for it. */
-export function ridersAvailable(kind: LayoutKind, hasPlayers: boolean): boolean {
-  return hasPlayers && supportsRiders(kind);
+/**
+ * Whether the riders panel can be on: needs a selected rider and a layout with room for it. The new
+ * HUD (`newHud`) lists them in Focus too.
+ */
+export function ridersAvailable(kind: LayoutKind, hasPlayers: boolean, newHud = false): boolean {
+  return hasPlayers && (supportsRiders(kind) || (newHud && kind === 'focus'));
 }
 
 /** Visible reason the "Show riders" switch is off-limits (never only a tooltip). */
-export function ridersHintKey(kind: LayoutKind, hasPlayers: boolean): MessageKey | undefined {
+export function ridersHintKey(
+  kind: LayoutKind,
+  hasPlayers: boolean,
+  newHud = false,
+): MessageKey | undefined {
   if (!hasPlayers) return 'setup.ridersHint.none';
-  return supportsRiders(kind) ? undefined : 'setup.ridersHint.noRoom';
+  return ridersAvailable(kind, true, newHud) ? undefined : 'setup.ridersHint.noRoom';
 }
 
 /**
@@ -160,11 +167,15 @@ export interface InitialSetup {
  *
  * An Experience always runs on its own scenes, starts with its music on and shows the riders
  * whenever someone is picked and the layout has room (there is no switch for it there).
+ *
+ * `firstBackground` is for a rider with no saved ride: the new HUD starts them in the World (owner,
+ * P10: Kokpit over the tunnel).
  */
 export function initialSetup(
   last: SessionConfig | undefined,
   defaults: { hyperrideWorld: WorldSettingId },
   experience: boolean,
+  firstBackground: Background = 'basic',
 ): InitialSetup {
   const hud = last ? layoutKindOf(last.hud, last.background) : undefined;
   if (experience) {
@@ -182,7 +193,7 @@ export function initialSetup(
     };
   }
   return {
-    background: last?.background ?? 'basic',
+    background: last?.background ?? firstBackground,
     hud,
     showRiders: last?.showRiders ?? (last !== undefined && last.hud !== 'solo'),
     // On unless the rider switched it off: it only plays when the workout has music.
@@ -200,11 +211,12 @@ export function openingSetup(
   settings: Pick<Settings, 'rideMemory' | 'lastSession' | 'hyperrideWorld'>,
   bike: BikeKind,
   experience: boolean,
+  firstBackground?: Background,
 ): InitialSetup {
   const memory = settings.rideMemory?.[bike];
   const last = rememberedRide(settings, bike);
   const world = memory?.world ?? settings.hyperrideWorld;
-  const init = initialSetup(last, { hyperrideWorld: world }, experience);
+  const init = initialSetup(last, { hyperrideWorld: world }, experience, firstBackground);
   if (!memory || experience) return init;
   const background =
     init.background === 'youtube' && !parseYoutubeUrl(memory.youtubeUrl ?? '')

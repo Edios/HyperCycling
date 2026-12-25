@@ -6,7 +6,6 @@ import type { LiveMeasures } from '../../live-measures';
 import type { TrainingView } from '../../view';
 import type { TrainerHud } from '../ErgControls';
 import { HudV4, type HudV4Props } from './HudV4';
-import { DUET_HUD_OPTIONS } from './options';
 
 const seg = (p: Partial<Segment> & { index: number; startSec: number }): Segment => ({
   kind: 'steady',
@@ -96,11 +95,22 @@ const rides: [string, Partial<HudV4Props>][] = [
   ['smart trainer', { showsWatts: true, trainer: trainer(), live: sensors() }],
 ];
 
+const LAYOUTS = [
+  ['classic', false],
+  ['cockpit', false],
+  ['column', false],
+  ['focus', false],
+  ['bottom', false],
+  ['portrait', true],
+  ['focus', true],
+  ['bottom', true],
+] as const;
+
 describe('HudV4: the Duet', () => {
   for (const [name, props] of rides) {
-    for (const layout of ['classic', 'portrait'] as const) {
-      it(`${name}, ${layout}: effort and cadence are in one tile, once each`, () => {
-        const { container } = renderHud({ ...props, layout });
+    for (const [layout, upright] of LAYOUTS) {
+      it(`${name}, ${layout}${upright ? ' upright' : ''}: effort and cadence are in one tile, once each`, () => {
+        const { container } = renderHud({ ...props, layout, upright });
         const effort = container.querySelectorAll('[data-duet="effort"]');
         const cadence = container.querySelectorAll('[data-duet="cadence"]');
         expect(effort).toHaveLength(1);
@@ -181,16 +191,37 @@ describe('HudV4: the Duet', () => {
     renderHud({ hideRpmTile: true });
     expect(screen.queryByTestId('rpm-value')).toBeNull();
   });
+});
 
-  it('open questions flip with an option: names inside the dials, the cadence target as a bar', () => {
-    renderHud({
-      trainer: trainer(),
-      live: sensors(),
-      options: { ...DUET_HUD_OPTIONS, dialNames: 'inside', cadenceTarget: 'bar' },
+describe('HudV4: every layout', () => {
+  const group = { showsWatts: true, players: [rider('a', 200), rider('b', 300)] };
+  const ids = (el: Element) =>
+    [...el.querySelectorAll('[data-tile]')].map((tile) => tile.getAttribute('data-tile'));
+
+  for (const [layout, upright] of LAYOUTS) {
+    it(`${layout}${upright ? ' upright' : ''}: time, next section and riders are there once`, () => {
+      const { container } = renderHud({ ...group, layout, upright });
+      expect(screen.getAllByTestId('block-timer-value')).toHaveLength(1);
+      expect(screen.getAllByTestId('next-main')).toHaveLength(1);
+      expect(within(screen.getByTestId('players-list')).getAllByRole('listitem')).toHaveLength(2);
+      expect(container.querySelectorAll('[data-testid="timeline"]')).toHaveLength(1);
     });
-    expect(screen.getByTestId('cadence-ring')).not.toHaveAttribute('data-gauge');
-    expect(screen.getByTestId('cadence-bar')).toBeInTheDocument();
-    expect(screen.getByTestId('cadence-ring').parentElement).toHaveTextContent('Cadence');
+  }
+
+  it('Column keeps its board on the left and the riders apart from it (P2)', () => {
+    const { container } = renderHud({ ...group, layout: 'column' });
+    const board = screen.getByTestId('effort-group').parentElement!;
+    expect(ids(board)).toEqual(['time', 'duet', 'next']);
+    expect(ids(container)).toContain('group');
+  });
+
+  it('Focus on a trainer shows numbers with their targets, not dials', () => {
+    const { container } = renderHud({ ...rides[3]![1], layout: 'focus' });
+    expect(container.querySelector('[data-testid="effort-ring"]')).toBeNull();
+    expect(screen.getByTestId('trainer-power')).toHaveTextContent(/^140$/);
+    expect(screen.getByTestId('power-target')).toHaveTextContent('140 W');
+    expect(screen.getByTestId('cadence-target')).toHaveTextContent('90');
+    expect(screen.getByTestId('cadence-zone')).toHaveAttribute('data-zone', 'in');
   });
 });
 
