@@ -1,0 +1,1218 @@
+/*
+ * The new ride HUD (redesign V3, round 3). Every size is the approved mock-up's pixel value times
+ * --v4-q, one mock-up pixel on this screen: 1920 x 1080 (PC, TV, tablet), 844 x 390 (a phone on its
+ * side) or 390 x 844 (upright). Each tile's inside is a size container, and the things that can
+ * outgrow it (rings, the clock, long words) are also capped by it, so they shrink instead of
+ * leaving their tile. Registered lengths resolve where they are set and are inherited as pixels.
+ */
+@property --v4-q {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --v4-ring {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 100px;
+}
+
+@property --v4-row {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 30px;
+}
+
+/* ---------------------------------------------------------------- tokens */
+.root {
+  position: absolute;
+  inset: 0;
+  container: hud / size;
+  color: #f2f5fa;
+  font-family: var(--font-body);
+  /* Granat, lit by the zone (owner: between Granat and Holo, medium glow). */
+  --v4-tile: color-mix(in srgb, var(--zone) 7%, #18213a);
+  --v4-edge: color-mix(in srgb, var(--zone) 48%, #33405e);
+  --v4-glow: color-mix(in srgb, var(--zone) 14%, transparent);
+  --v4-light: color-mix(in srgb, var(--zone) 50%, transparent);
+  --v4-sub: #b7c1d4;
+  --v4-outline: #56627c;
+  --v4-track: #2a3448;
+  --v4-warn: #ffd23f;
+}
+
+/* The tiles are dark in every theme until the white skin exists, so is what is around them. */
+.root[data-material='solid'] {
+  background: color-mix(in srgb, var(--zone) 4%, #0b1018);
+}
+
+.root[data-material='glass'] {
+  --v4-tile: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--zone) 7%, #111a30) var(--tile-opacity),
+    transparent
+  );
+  --v4-edge: color-mix(in srgb, var(--zone) 55%, rgb(255 255 255 / 0.25));
+  --v4-sub: #d3dae6;
+  --v4-outline: #8a93a3;
+  --v4-track: rgb(255 255 255 / 0.16);
+}
+
+/* ---------------------------------------------------------------- PC, TV, tablet */
+.lay {
+  --v4-q: min(calc(100cqw / 1920), calc(100cqh / 1080));
+  --pad: calc(var(--v4-q) * 20);
+  --line: max(1.5px, calc(var(--v4-q) * 2.1));
+  --cut: calc(var(--v4-q) * 18);
+  --f-label: max(14px, calc(var(--v4-q) * 30));
+  --f-dial: max(14px, calc(var(--v4-q) * 34));
+  --time-gap: calc(var(--v4-q) * 12);
+  --bar: calc(var(--v4-q) * 12);
+  --f-name: max(14px, calc(var(--v4-q) * 52));
+  --f-goal: calc(var(--v4-q) * 64);
+  --f-clock: calc(var(--v4-q) * 216);
+  --f-watts: calc(var(--v4-q) * 124);
+  --f-heart: calc(var(--v4-q) * 72);
+  --f-pos: calc(var(--v4-q) * 52);
+  --pos-icon: calc(var(--v4-q) * 104);
+  --ring-max: calc(var(--v4-q) * 424);
+  --ring-gap: calc(var(--v4-q) * 130);
+  /* What the dials' names, captions and the foot take of the tile's height. */
+  --under: calc(var(--f-dial) + var(--v4-q) * 104);
+  --foot: calc(var(--v4-q) * 130);
+  --rail: calc(var(--v4-q) * 18);
+  --f-big: calc(var(--v4-q) * 116);
+  --f-next: calc(var(--v4-q) * 60);
+  --next-icon: calc(var(--v4-q) * 104);
+  --next-gap: calc(var(--v4-q) * 24);
+  --f-fact: calc(var(--v4-q) * 44);
+  --row-max: calc(var(--v4-q) * 110);
+  --f-rider: calc(var(--v4-q) * 44);
+  --f-rider-w: calc(var(--v4-q) * 84);
+  --rider-k: 0.88;
+  --name-k: 0.68;
+  --slot: calc(var(--v4-q) * 100);
+  --f-cap: max(14px, calc(var(--v4-q) * 34));
+  --f-cue: calc(var(--v4-q) * 62);
+  --axis: calc(var(--v4-q) * 140);
+  --btn: max(48px, calc(var(--v4-q) * 88));
+  /* The row the controls need when they share the bottom with a cue. */
+  --ctl: var(--btn);
+  --gap-y: calc(var(--v4-q) * 12);
+  --f-erg: max(14px, calc(var(--v4-q) * 30));
+  position: absolute;
+  inset: max(11px, calc(var(--v4-q) * 24)) calc(var(--v4-q) * 24) calc(var(--v4-q) * 24);
+  display: grid;
+  gap: var(--gap-y) calc(var(--v4-q) * 16);
+  grid-template-columns: minmax(0, 560fr) minmax(0, 1296fr);
+  grid-template-rows: minmax(0, 400fr) minmax(0, 356fr) auto var(--axis);
+  grid-template-areas: 'time duet' 'next duet' 'slot slot' 'axis axis';
+}
+
+.root[data-players='true'] .lay {
+  --f-clock: calc(var(--v4-q) * 168);
+  --ring-max: calc(var(--v4-q) * 350);
+  --ring-gap: calc(var(--v4-q) * 70);
+  --f-big: calc(var(--v4-q) * 96);
+  --f-next: calc(var(--v4-q) * 48);
+  --next-icon: calc(var(--v4-q) * 84);
+  --f-fact: calc(var(--v4-q) * 38);
+  grid-template-columns: minmax(0, 440fr) minmax(0, 920fr) minmax(0, 480fr);
+  grid-template-areas: 'time duet group' 'next duet group' 'slot slot slot' 'axis axis axis';
+}
+
+/* From the fourth rider the rows close up, so the list stays one group and not a ladder. */
+.root[data-crowd] .lay {
+  --row-max: calc(var(--v4-q) * 84);
+  --f-rider: calc(var(--v4-q) * 42);
+  --f-rider-w: calc(var(--v4-q) * 74);
+}
+
+/* ---------------------------------------------------------------- a phone on its side */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root .lay {
+    --v4-q: min(calc(100cqw / 844), calc(100cqh / 390));
+    --pad: calc(var(--v4-q) * 8);
+    --cut: calc(var(--v4-q) * 8);
+    --f-label: max(14px, calc(var(--v4-q) * 15));
+    --f-dial: var(--f-label);
+    --line: 1px;
+    --time-gap: calc(var(--v4-q) * 5);
+    --bar: calc(var(--v4-q) * 8);
+    --f-name: max(14px, calc(var(--v4-q) * 20));
+    --f-goal: max(14px, calc(var(--v4-q) * 22));
+    --f-clock: calc(var(--v4-q) * 84);
+    --f-watts: calc(var(--v4-q) * 50);
+    --f-heart: max(40px, calc(var(--v4-q) * 38));
+    --f-pos: max(14px, calc(var(--v4-q) * 22));
+    --pos-icon: calc(var(--v4-q) * 40);
+    --ring-max: calc(var(--v4-q) * 140);
+    --ring-gap: calc(var(--v4-q) * 60);
+    --under: calc(var(--f-dial) + var(--f-name) + var(--v4-q) * 18);
+    --foot: calc(var(--v4-q) * 46);
+    --rail: calc(var(--v4-q) * 8);
+    --f-big: calc(var(--v4-q) * 49);
+    --f-next: max(14px, calc(var(--v4-q) * 23));
+    --next-icon: calc(var(--v4-q) * 40);
+    --next-gap: calc(var(--v4-q) * 9);
+    --f-fact: max(14px, calc(var(--v4-q) * 20));
+    --row-max: calc(var(--v4-q) * 48);
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+    --rider-k: 1.3;
+    --name-k: 0.8;
+    --slot: calc(var(--v4-q) * 50);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --f-cue: calc(var(--v4-q) * 30);
+    --axis: calc(var(--v4-q) * 52);
+    --btn: 48px;
+    --gap-y: calc(var(--v4-q) * 6);
+    --f-erg: 16px;
+    --level-fs: max(14px, calc(var(--v4-q) * 16));
+    inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
+    gap: var(--gap-y) calc(var(--v4-q) * 8);
+    grid-template-columns: minmax(0, 250fr) minmax(0, 570fr);
+    grid-template-rows: minmax(0, 124fr) minmax(0, 130fr) auto var(--axis);
+  }
+
+  .root[data-players='true'] .lay {
+    --f-clock: calc(var(--v4-q) * 72);
+    --ring-max: calc(var(--v4-q) * 126);
+    --f-fact: max(14px, calc(var(--v4-q) * 20));
+    --ring-gap: calc(var(--v4-q) * 30);
+    --f-big: calc(var(--v4-q) * 38);
+    --f-next: max(14px, calc(var(--v4-q) * 20));
+    --next-icon: calc(var(--v4-q) * 32);
+    grid-template-columns: minmax(0, 196fr) minmax(0, 410fr) minmax(0, 206fr);
+  }
+
+  .root[data-crowd] .lay {
+    --row-max: calc(var(--v4-q) * 32);
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+  }
+
+  /* Ten names need every pixel: the list of watts says what it is by itself. */
+  .root[data-crowd] .group .label {
+    display: none;
+  }
+
+  .root .lay .factPos {
+    display: none;
+  }
+
+  .root .under {
+    line-height: 0.9;
+  }
+
+  .root .elapsed {
+    display: none;
+  }
+
+  .root .posWord,
+  .root .goal {
+    font-weight: 600;
+    font-style: normal;
+  }
+
+  /* The two rare buttons (previous block, full screen) stay on the keyboard and bigger screens. */
+  .controls > :global([data-testid='controls']) > button:first-child,
+  .controls > :global([data-testid='controls']) > button:nth-last-child(3) {
+    display: none;
+  }
+}
+
+/* Browser bars on a phone held sideways: the strip keeps only its text; controls and cues lie over
+   the axis for the seconds they are shown. */
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .root .lay {
+    --slot: calc(var(--f-cap) * 1.25);
+  }
+
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])) .controls,
+  .slot:not(:has(:global([data-testid='controls'][data-hidden='false']))) .coach {
+    bottom: calc((var(--axis) + var(--gap-y)) * -1);
+  }
+
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])) ~ .axis,
+  .slot:has(:global([data-testid='coach-overlay'])) ~ .axis {
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------- a phone or tablet upright */
+.root[data-layout='portrait'] .lay {
+  --v4-q: min(calc(100cqw / 390), calc(100cqh / 844));
+  --pad: calc(var(--v4-q) * 8);
+  --cut: calc(var(--v4-q) * 9);
+  --f-label: max(14px, calc(var(--v4-q) * 15));
+  --f-dial: var(--f-label);
+  --line: 1px;
+  --time-gap: calc(var(--v4-q) * 5);
+  --bar: calc(var(--v4-q) * 8);
+  --f-name: max(14px, calc(var(--v4-q) * 22));
+  --f-goal: calc(var(--v4-q) * 33);
+  --f-clock: calc(var(--v4-q) * 104);
+  --f-watts: calc(var(--v4-q) * 66);
+  --f-heart: max(40px, calc(var(--v4-q) * 40));
+  --f-pos: max(14px, calc(var(--v4-q) * 28));
+  --pos-icon: calc(var(--v4-q) * 54);
+  --ring-max: calc(var(--v4-q) * 164);
+  --ring-gap: calc(var(--v4-q) * 24);
+  --under: calc(var(--f-dial) + var(--v4-q) * 42);
+  --foot: calc(var(--v4-q) * 62);
+  --rail: calc(var(--v4-q) * 10);
+  --f-big: calc(var(--v4-q) * 52);
+  --f-next: max(14px, calc(var(--v4-q) * 28));
+  --next-icon: calc(var(--v4-q) * 48);
+  --next-gap: calc(var(--v4-q) * 12);
+  --f-fact: max(14px, calc(var(--v4-q) * 22));
+  --row-max: calc(var(--v4-q) * 40);
+  --f-rider: max(14px, calc(var(--v4-q) * 24));
+  --f-rider-w: calc(var(--v4-q) * 38);
+  --rider-k: 0.95;
+  --name-k: 0.62;
+  --slot: calc(var(--v4-q) * 84);
+  --f-cap: max(14px, calc(var(--v4-q) * 20));
+  --f-cue: calc(var(--v4-q) * 27);
+  --axis: calc(var(--v4-q) * 80);
+  --btn: 48px;
+  --gap-y: calc(var(--v4-q) * 8);
+  --f-erg: 16px;
+  --level-fs: max(14px, calc(var(--v4-q) * 16));
+  inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-y);
+}
+
+.root[data-layout='portrait'] .time {
+  flex: 140 1 0;
+}
+
+.root[data-layout='portrait'] .duo {
+  flex: 316 1 0;
+}
+
+.root[data-layout='portrait'] .next {
+  flex: 140 1 0;
+}
+
+.root[data-layout='portrait'] .slot,
+.root[data-layout='portrait'] .axis {
+  flex: none;
+}
+
+/* A rider alone with watts to hold: their number takes a line of its own height. */
+.root[data-layout='portrait'] .duo:has([data-foot='watts']) {
+  flex-grow: 348;
+}
+
+.root[data-layout='portrait'] .duo:has([data-foot='watts']) ~ .next {
+  flex-grow: 122;
+}
+
+/* The trainer's controls take two rows (the ride, then ERG). */
+.root[data-layout='portrait'][data-trainer] .lay {
+  --slot: max(104px, calc(var(--v4-q) * 100));
+  --ctl: 102px;
+  --under: calc(var(--f-dial) + var(--v4-q) * 47);
+}
+
+.root[data-layout='portrait'][data-players='true'] .lay {
+  --f-big: calc(var(--v4-q) * 38);
+  --f-next: max(14px, calc(var(--v4-q) * 22));
+  --next-icon: calc(var(--v4-q) * 36);
+  --f-fact: max(14px, calc(var(--v4-q) * 20));
+  --f-pos: max(14px, calc(var(--v4-q) * 22));
+  --pos-icon: calc(var(--v4-q) * 38);
+  --foot: calc(var(--v4-q) * 47);
+  --ring-max: calc(var(--v4-q) * 146);
+}
+
+.root[data-layout='portrait'][data-players='true'] .duo {
+  flex-grow: 252;
+}
+
+.root[data-layout='portrait'][data-players='true'] .next {
+  flex-grow: 108;
+}
+
+.root[data-layout='portrait'] .group {
+  flex: 0 1 calc(var(--f-label) + var(--pad) * 2 + var(--v4-q) * (10 + 40 * var(--rider-rows)));
+}
+
+.root[data-layout='portrait'][data-crowd] .lay {
+  --slot: max(50px, calc(var(--v4-q) * 60));
+  --axis: calc(var(--v4-q) * 66);
+  --f-rider: max(14px, calc(var(--v4-q) * 20));
+  --f-rider-w: calc(var(--v4-q) * 34);
+}
+
+.root[data-layout='portrait'][data-crowd] .time {
+  flex-grow: 112;
+}
+
+/* The clock says what it is; the word stays only while it is the news (a pause). */
+.root[data-layout='portrait'][data-crowd] .time .label:not([data-warn]) {
+  display: none;
+}
+
+.root[data-layout='portrait'][data-crowd]:not([data-paused]) .time .in {
+  --used-label: 0px;
+}
+
+.root[data-layout='portrait'][data-crowd] .group {
+  flex-basis: calc(var(--f-label) + var(--pad) * 2 + var(--v4-q) * (8 + 35 * var(--rider-rows)));
+}
+
+/* More than ten: the list gives way before the dials do. */
+.root[data-layout='portrait'][data-full] .group {
+  flex-basis: 29cqh;
+}
+
+.root[data-layout='portrait'][data-full] .time {
+  flex-grow: 96;
+}
+
+.root[data-layout='portrait'][data-full] .next .in {
+  gap: calc(var(--v4-q) * 3);
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-full] .riders {
+    --cols: 2 !important;
+    --rows: var(--half-rows) !important;
+
+    column-gap: calc(var(--v4-q) * 10);
+  }
+
+  .root[data-full] .rdName {
+    font-family: var(--font-display);
+  }
+
+  .root[data-full] .lay {
+    --f-rider: max(14px, calc(var(--v4-q) * 15));
+    --f-rider-w: calc(var(--v4-q) * 22);
+  }
+}
+
+/* ---------------------------------------------------------------- tiles */
+.tile {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pad);
+  border: var(--line) solid var(--v4-edge);
+  /* Two cut corners, closed by a stroke of the edge's colour. */
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+  background:
+    linear-gradient(225deg, var(--v4-edge) calc(var(--cut) * 0.7071 + var(--line)), transparent 0)
+      border-box,
+    linear-gradient(45deg, var(--v4-edge) calc(var(--cut) * 0.7071 + var(--line)), transparent 0)
+      border-box,
+    radial-gradient(130% 100% at 50% 0, var(--v4-glow), transparent 75%) border-box,
+    var(--v4-tile) padding-box;
+}
+
+.root[data-paused] .tile:not(.time) {
+  opacity: 0.88;
+}
+
+.in {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container: tile / size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.time {
+  grid-area: time;
+}
+
+.next {
+  grid-area: next;
+}
+
+.group {
+  grid-area: group;
+}
+
+/* The tile; `.duet` is what is in it. */
+.duo {
+  grid-area: duet;
+  border-top: calc(var(--line) * 2) solid var(--zone);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font: 600 var(--f-label) / 1 var(--font-body);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--v4-sub);
+}
+
+.label[data-warn],
+.inside[data-warn] {
+  color: var(--v4-warn);
+}
+
+.watts {
+  color: #ffd23f;
+}
+
+.cadenceIcon {
+  color: #35d07f;
+}
+
+.heartIcon {
+  color: #ff6b6b;
+}
+
+.watts,
+.cadenceIcon,
+.heartIcon {
+  display: inline-flex;
+}
+
+[data-fit] {
+  white-space: nowrap;
+  font-size: min(var(--fs), calc(var(--room) / (var(--len) * 0.47)));
+}
+
+/* ---------------------------------------------------------------- the Duet */
+.duet {
+  /* A ring as big as the mock-up's, while the tile has the width for two and the height for the
+     name above, the caption under it and the foot. */
+  --v4-ring: min(
+    var(--ring-max),
+    calc((100cqw - var(--ring-gap)) / 2),
+    calc(100cqh - var(--under) - var(--used-foot, 0px))
+  );
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
+.duet[data-foot='row'] {
+  --used-foot: var(--foot);
+}
+
+.duet[data-foot='watts'] {
+  --used-foot: calc(var(--f-label) + var(--f-watts) * 0.84 + var(--v4-q) * 14);
+}
+
+.dials {
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--v4-ring) + var(--ring-gap)));
+  justify-content: center;
+}
+
+.dials[data-dials='1'] {
+  grid-template-columns: auto;
+}
+
+.dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--v4-q) * 6);
+  min-width: 0;
+}
+
+.dial > .label {
+  font-size: var(--f-dial);
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  width: var(--v4-ring);
+  height: var(--v4-ring);
+}
+
+.effort,
+.cadence {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.effort svg {
+  filter: drop-shadow(0 0 calc(var(--v4-ring) * 0.035) var(--v4-light));
+}
+
+.num {
+  position: relative;
+  font: 800 italic calc(var(--v4-ring) * 0.46) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  padding-right: 0.05em;
+}
+
+.num[data-long] {
+  font-size: calc(var(--v4-ring) * 0.37);
+}
+
+.num[data-off] {
+  color: var(--v4-warn);
+}
+
+.effort .num {
+  color: var(--zone-text);
+  text-shadow: 0 0 calc(var(--v4-ring) * 0.055) var(--v4-light);
+}
+
+/* The name inside the dial (P1), in the ring's open bottom. */
+.inside {
+  position: absolute;
+  inset: auto 0 5%;
+  display: flex;
+  justify-content: center;
+  font: 600 calc(var(--v4-ring) * 0.095) / 1 var(--font-body);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--v4-sub);
+}
+
+.cadence + .inside {
+  bottom: 19%;
+}
+
+.inside svg {
+  display: none;
+}
+
+/* Cadence (owner, variant B): a dark face, the zone's colour round it, no glow. */
+.face {
+  fill: rgb(10 15 27 / 0.72);
+  stroke: var(--zone);
+  stroke-width: 7;
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--zone);
+  stroke-width: 4;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  animation: turn var(--turn, 1s) ease-out;
+}
+
+@keyframes turn {
+  0% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+
+  70%,
+  100% {
+    transform: scale(1.13);
+    opacity: 0;
+  }
+}
+
+/* On a trainer the ring is a gauge: the light arc is the target zone, the needle is the rider. */
+.zoneArc {
+  fill: none;
+  stroke: #f4f6fa;
+  stroke-width: 7;
+}
+
+.needleEdge {
+  stroke: #05070c;
+  stroke-width: 8;
+}
+
+.needle {
+  stroke: #2fd27c;
+  stroke-width: 4.5;
+}
+
+.cadence[data-off] .face {
+  stroke-opacity: 0.3;
+}
+
+.cadence[data-off] .needle {
+  stroke: var(--v4-warn);
+}
+
+.under {
+  font: 600 var(--f-name) / 1 var(--font-display);
+  white-space: nowrap;
+}
+
+.goalBox {
+  width: var(--v4-ring);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--v4-q) * 6);
+}
+
+.goal {
+  font: 800 italic var(--f-goal) / 0.98 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal[data-warn] {
+  color: var(--v4-warn);
+}
+
+.bar {
+  position: relative;
+  width: 100%;
+  height: max(6px, var(--bar));
+  background: var(--v4-track);
+}
+
+.bar i {
+  position: absolute;
+  inset-block: 0;
+  background: rgb(255 255 255 / 0.82);
+}
+
+.bar u {
+  position: absolute;
+  inset-block: -35%;
+  width: max(6px, calc(var(--v4-q) * 8));
+  transform: translateX(-50%);
+  background: var(--zone);
+  border: 1.5px solid #05070c;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.bar[data-off='low'] u {
+  background: #6fd3ff;
+}
+
+.bar[data-off='high'] u {
+  background: #ff6a5c;
+}
+
+/* ---------------------------------------------------------------- under the dials */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: calc(var(--v4-q) * 12);
+}
+
+.position {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font: 800 italic var(--f-pos) / 1 var(--font-display);
+  white-space: nowrap;
+  padding-right: 0.2em;
+}
+
+.position .rider {
+  width: var(--pos-icon);
+  height: var(--pos-icon);
+}
+
+.position[data-upcoming] {
+  color: #fff;
+  background: rgb(244 246 250 / 0.12);
+}
+
+.position[data-animated] {
+  animation: call 1s ease-in-out infinite;
+}
+
+@keyframes call {
+  50% {
+    background: rgb(244 246 250 / 0.3);
+  }
+}
+
+.root[data-layout='portrait'] .posWord {
+  font-weight: 600;
+  font-style: normal;
+}
+
+/* Upright there is no width for "in 5 s" beside the watts; the clock on top counts it down. */
+.root[data-layout='portrait'] .posSec {
+  display: none;
+}
+
+.rider {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bike {
+  stroke-width: 2.6;
+  opacity: 0.7;
+}
+
+.head {
+  fill: currentColor;
+  stroke: none;
+}
+
+.wattBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--v4-q) * 6);
+}
+
+.wattNum {
+  font: 800 italic var(--f-watts) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.heart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  font: 800 italic var(--f-heart) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.heart b {
+  font-weight: inherit;
+}
+
+.alert {
+  --fs: var(--f-name);
+  --room: 62cqw;
+  font: 600 var(--f-name) / 1.1 var(--font-display);
+  color: var(--v4-warn);
+}
+
+/* ---------------------------------------------------------------- time */
+.time .in {
+  --used-label: var(--f-label);
+  align-items: center;
+  gap: var(--time-gap);
+}
+
+.clock {
+  font: 800 italic
+    min(
+      var(--f-clock),
+      calc(100cqw / (var(--len) * 0.48)),
+      calc((100cqh - var(--used-label) - var(--rail) - var(--time-gap) * 2.2) / 0.8)
+    ) /
+    0.8 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clock[data-state='last'] {
+  color: var(--zone-text);
+}
+
+.clock[data-state='paused'] {
+  color: var(--v4-warn);
+}
+
+/* Ten dashes, as in a game; what is lit is what is left. */
+.rail {
+  --gap: max(2px, calc(var(--v4-q) * 4));
+  --dash: linear-gradient(
+    90deg,
+    #000 0 calc(100% - var(--gap)),
+    transparent calc(100% - var(--gap))
+  );
+  flex: none;
+  width: 100%;
+  height: var(--rail);
+  background: var(--v4-track);
+  -webkit-mask: var(--dash) 0 0 / 10% 100%;
+  mask: var(--dash) 0 0 / 10% 100%;
+}
+
+.rail i {
+  display: block;
+  height: 100%;
+  background: var(--zone);
+}
+
+/* ---------------------------------------------------------------- next */
+.next .in {
+  gap: calc(var(--v4-q) * 8);
+}
+
+.next .label {
+  justify-content: flex-start;
+}
+
+.nextMain {
+  display: flex;
+  align-items: center;
+  gap: var(--next-gap);
+}
+
+.nextBig {
+  font: 800 italic var(--f-big) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nextName {
+  --fs: var(--f-next);
+  --room: calc(100cqw - var(--f-big) * 1.05 - var(--next-icon) - var(--next-gap) * 2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.nextMain .rider {
+  width: var(--next-icon);
+  height: var(--next-icon);
+  margin-left: auto;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1em 0.55em;
+  font: 600 var(--f-fact) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.root[data-layout='portrait'] .factPos {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- riders */
+.group .label {
+  align-self: flex-start;
+  margin-bottom: calc(var(--v4-q) * 8);
+}
+
+.riders {
+  --v4-row: min(var(--row-max), calc((100cqh - var(--f-label) - var(--v4-q) * 9) / var(--rows)));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--v4-row);
+  column-gap: calc(var(--v4-q) * 18);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-crowd] .riders {
+    --v4-row: min(var(--row-max), calc(100cqh / var(--rows)));
+  }
+}
+
+.riders li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3em;
+  min-width: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.rdName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 min(var(--f-rider), calc(var(--v4-row) * var(--name-k))) / 1.2 var(--font-body);
+}
+
+.riders b {
+  flex: none;
+  font: 800 italic min(var(--f-rider-w), calc(var(--v4-row) * var(--rider-k))) / 0.8
+    var(--font-display);
+  font-variant-numeric: tabular-nums;
+  padding-right: 0.08em;
+}
+
+/* ---------------------------------------------------------------- the strip above the axis */
+.slot {
+  grid-area: slot;
+  position: relative;
+  z-index: 6;
+  display: flex;
+  gap: calc(var(--v4-q) * 16);
+  height: var(--slot);
+  min-width: 0;
+}
+
+.slotMain {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1em;
+  padding-bottom: calc(var(--v4-q) * 4);
+  font: 600 var(--f-cap) / 1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--v4-sub);
+  /* Back only when the controls have faded out. */
+  transition: visibility 0s 0.3s;
+}
+
+.caption strong {
+  font-weight: inherit;
+  color: #f2f5fa;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: inherit;
+  color: #f2f5fa;
+}
+
+.root[data-layout='portrait'] .caption {
+  justify-content: space-between;
+}
+
+.root[data-layout='portrait'] .elapsed {
+  display: none;
+}
+
+.root[data-material='glass'] .caption {
+  text-shadow:
+    0 0 4px #000,
+    0 1px 3px #000;
+}
+
+.root[data-bright] .caption {
+  inset: auto 0 0;
+  padding: calc(var(--v4-q) * 4) 0.4em;
+  background: rgb(9 14 26 / 0.72);
+}
+
+.root[data-bright] .axis {
+  background: rgb(9 14 26 / 0.72);
+}
+
+.controls {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--v4-q) * 14) max(8px, calc(var(--v4-q) * 24));
+}
+
+.root[data-layout='portrait'] .controls {
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The bar in the HUD's own shape: square, dark on any scene. */
+.controls > :global([data-testid='controls']) {
+  gap: max(5px, min(calc(var(--v4-q) * 12), 1.6cqw));
+}
+
+.controls > :global([data-testid='controls']) > button {
+  border: 2px solid #7383a3;
+  border-radius: 0;
+  background: #111a2c;
+  color: #f4f6fa;
+  width: var(--btn);
+  height: var(--btn);
+}
+
+.controls > :global([data-testid='controls']) > button[aria-pressed='true'] {
+  border-color: var(--act);
+}
+
+.controls > :global([data-testid='controls']) > button:nth-child(2) {
+  border-color: #35d07f;
+  background: #35d07f;
+  color: #05070c;
+}
+
+.erg {
+  --cap: var(--f-erg);
+  flex: none;
+}
+
+.erg > div {
+  flex-wrap: nowrap;
+}
+
+.erg button {
+  min-height: 48px;
+}
+
+.erg :global([data-testid='erg-toggle']),
+.erg :global([data-testid='erg-target']) {
+  border-radius: 0;
+  background: #111a2c;
+}
+
+/* Woken controls or a cue take the caption's place; the ERG buttons come and go with the bar. */
+.slot:has(:global([data-testid='controls'][data-hidden='false'])) .caption,
+.slot:has(:global([data-testid='coach-overlay'])) .caption {
+  visibility: hidden;
+  transition: none;
+}
+
+.slot:not(:has(:global([data-testid='controls'][data-hidden='false']))) .erg {
+  visibility: hidden;
+}
+
+/* The coach: a plate of its own over the strip, there only while there is something to do. */
+.coach {
+  --cue-fs: var(--f-cue);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.coach > :global([data-testid='coach-overlay']) {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.4em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: none;
+  background: rgb(3 5 9 / 0.9);
+  border: var(--line) solid var(--zone);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Both at once: they share the strip and the axis under it for those seconds, each in a row of its
+   own. The tiles never move or shrink for it. */
+.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+    :global([data-testid='coach-overlay'])
+  )
+  .coach {
+  bottom: calc((var(--axis) + var(--gap-y) - var(--ctl) - 4px) * -1);
+}
+
+.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+    :global([data-testid='coach-overlay'])
+  )
+  .controls {
+  top: calc(var(--slot) + var(--gap-y) + var(--axis) - var(--ctl));
+  bottom: calc((var(--axis) + var(--gap-y)) * -1);
+}
+
+.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+    :global([data-testid='coach-overlay'])
+  )
+  ~ .axis {
+  visibility: hidden;
+}
+
+/* Too low even for two rows: side by side. */
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    )
+    .coach {
+    right: 63%;
+    bottom: calc((var(--axis) + var(--gap-y)) * -1);
+  }
+
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    )
+    .controls {
+    top: 0;
+    left: 38%;
+  }
+}
+
+/* The song: on the left of the strip; upright a line at the top. */
+.chip {
+  flex: 0 1 auto;
+  max-width: 28%;
+  min-width: 0;
+  align-self: center;
+}
+
+.chip > :global([data-testid='now-playing']),
+.chipRow > :global([data-testid='now-playing']) {
+  position: static !important;
+  max-width: 100% !important;
+}
+
+.chipRow {
+  flex: none;
+}
+
+/* The music player's own caption says the song. */
+:global([data-player='true']) .chipRow {
+  display: none;
+}
+
+.axis {
+  grid-area: axis;
+  height: var(--axis);
+  min-width: 0;
+}
+
+.timeline.timeline {
+  --tl: var(--axis);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The bars are solid blocks here, the one being ridden the brightest. */
+.timeline [data-state] [data-fill] {
+  background: color-mix(in srgb, var(--c) 33%, transparent);
+}
+
+.timeline [data-state='current'] [data-fill] {
+  background: color-mix(in srgb, var(--c) 68%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .position[data-animated] {
+    animation: none;
+  }
+}

@@ -1,13 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { cadenceTurns, type SongBeat } from '../../../../domain/cadence-pulse';
+import type { SongBeat } from '../../../../domain/cadence-pulse';
 import { useT } from '../../../i18n';
-import { useSessionStore } from '../../session-store';
+import { useCadenceTurn } from './useCadenceTurn';
 import styles from './CadenceRing.module.css';
-
-/** How often the song clock is read; between reads it runs on (as the choreography does). */
-const SONG_POLL_MS = 250;
-/** A song reading older than this is not trusted. */
-const SONG_STALE_MS = 1500;
 
 export interface CadenceRingProps {
   /** The block's target cadence. */
@@ -26,48 +20,8 @@ export interface CadenceRingProps {
  */
 export function CadenceRing({ rpm, reducedMotion, getSong }: CadenceRingProps) {
   const t = useT();
-  const [turn, setTurn] = useState<number | null>(null);
-  const songRef = useRef(getSong);
-  useEffect(() => {
-    songRef.current = getSong;
-  });
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    let raf = 0;
-    let shown: number | null = null;
-    let song: { beat: SongBeat; at: number } | null = null;
-    const poll = (): void => {
-      const beat = songRef.current?.() ?? null;
-      song = beat ? { beat, at: performance.now() } : null;
-    };
-    const tick = (): void => {
-      raf = requestAnimationFrame(tick);
-      const { state } = useSessionStore.getState();
-      if (state.status !== 'running') return;
-      const now = performance.now();
-      const live =
-        song && now - song.at < SONG_STALE_MS
-          ? { ...song.beat, songSec: song.beat.songSec + (now - song.at) / 1000 }
-          : null;
-      const turns = cadenceTurns(rpm, state.segmentElapsedSec, live);
-      const whole = turns === null ? null : Math.floor(turns);
-      if (whole !== shown) {
-        shown = whole;
-        setTurn(whole);
-      }
-    };
-    poll();
-    const timer = setInterval(poll, SONG_POLL_MS);
-    tick();
-    return () => {
-      clearInterval(timer);
-      cancelAnimationFrame(raf);
-    };
-  }, [rpm, reducedMotion]);
-
   // Still with reduced motion: no turn, no pulse.
-  const shownTurn = reducedMotion ? null : turn;
+  const shownTurn = useCadenceTurn(rpm, reducedMotion, getSong);
   return (
     <div
       className={styles.ring}

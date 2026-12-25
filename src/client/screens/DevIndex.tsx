@@ -25,6 +25,7 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
     musicClock: readFlag('musicClock'),
     sceneKit: readFlag('sceneKit'),
     pustynia: readFlag('pustynia'),
+    tabliczka: readFlag('tabliczka'),
   }));
   const toggle = (flag: WorldFlag, on: boolean): void => {
     setFlag(flag, on);
@@ -60,6 +61,38 @@ export function DevIndex({ withRides }: { withRides: boolean }) {
       <p style={{ margin: 0, color: '#9aa3b8', maxWidth: '65ch' }}>{dt('index.note')}</p>
 
       <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 18, maxWidth: '70ch' }}>
+        <li>
+          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{dt('index.hud')}</h2>
+          <p style={{ margin: 0 }}>{dt('index.hudHow')}</p>
+          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
+            <input
+              type="checkbox"
+              data-testid="dev-hud-flag"
+              checked={flags.tabliczka}
+              onChange={(e) => toggle('tabliczka', e.target.checked)}
+            />
+            {dt('index.hudToggle')}
+          </label>
+          <p style={{ margin: '6px 0 0', display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+            {(
+              [
+                ['bike=knob', 'index.hudKnob'],
+                ['bike=power', 'index.hudPower'],
+                ['bike=power&riders=5', 'index.hudGroup'],
+                ['bike=trainer', 'index.hudTrainer'],
+              ] as const
+            ).map(([q, key]) => (
+              <Link
+                key={q}
+                to={`/dev/hud?${q}`}
+                style={{ color: '#7fe7ff' }}
+                data-testid={`dev-hud-${q}`}
+              >
+                {dt(key)}
+              </Link>
+            ))}
+          </p>
+        </li>
         <li>
           <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>
             <Link to="/dev/world" style={{ color: '#7fe7ff' }} data-testid="dev-link-world">

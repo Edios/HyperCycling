@@ -158,7 +158,8 @@
  * on a phone - bottom left it lay over the block axis. The HUD already keeps that room.
  */
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
-  :global([data-hud='v3'][data-layout='portrait']) .root.root {
+  :global([data-hud='v3'][data-layout='portrait']) .root.root,
+  :global([data-hud='v4'][data-layout='portrait']) .root.root {
     top: 12px;
     bottom: auto;
     left: 3vw;

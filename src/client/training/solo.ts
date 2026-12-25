@@ -1,4 +1,5 @@
 import type { MessageKey } from '../i18n';
+import { DUET_HUD_OPTIONS } from './hud/v4/options';
 
 /**
  * A phone: a touch screen the size of a phone, either way round. The owner rides a group only on
@@ -10,6 +11,14 @@ export const PHONE_QUERY =
 
 /** Why a ride is for one rider: a phone, or a smart trainer (always ridden alone at home). */
 export type SoloReason = 'phone' | 'trainer';
+
+/**
+ * Whether a phone is ridden alone: always, except with the new HUD, whose phone layout has a place
+ * for the riders (open question P5, see `hud/v4/options.ts`).
+ */
+export function phoneRidesAlone(newHud: boolean): boolean {
+  return !(newHud && DUET_HUD_OPTIONS.phoneGroup);
+}
 
 export function soloReason(phone: boolean, trainer: boolean): SoloReason | null {
   if (phone) return 'phone';

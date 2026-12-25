@@ -1,0 +1,179 @@
+import { useMemo, type CSSProperties } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
+import { ergTargetWatts, powerLevel } from '../../domain/erg';
+import type { Player } from '../../domain/player';
+import { flattenWorkout } from '../../domain/segments';
+import { getWorkout } from '../data/builtin';
+import { localizedText } from '../data/localized';
+import { useLang } from '../i18n';
+import { ControlsBar } from '../training/ControlsBar';
+import { defaultAxisMode } from '../training/hud/axis';
+import { CoachOverlay } from '../training/hud/CoachOverlay';
+import type { TrainerHud } from '../training/hud/ErgControls';
+import { HudV4 } from '../training/hud/v4/HudV4';
+import type { LiveMeasures } from '../training/live-measures';
+import styles from '../training/TrainingScreen.module.css';
+import { useMediaQuery } from '../training/useMediaQuery';
+import { buildTrainingView } from '../training/view';
+
+const FTP = 250;
+/** The riders of the approved mock-up, with their FTP. */
+const RIDERS: readonly (readonly [string, number])[] = [
+  ['Ania', 190],
+  ['Bartek', 230],
+  ['Celina', 175],
+  ['Darek', 260],
+  ['Ewa', 205],
+  ['Filip', 240],
+  ['Gosia', 160],
+  ['Hubert', 280],
+  ['Iza', 185],
+  ['Janek', 250],
+  ['Kasia M.', 170],
+  ['Kasia W.', 195],
+  ['Leszek', 235],
+  ['Magda', 180],
+  ['Norbert', 265],
+  ['Ola', 165],
+];
+
+const noop = (): void => undefined;
+
+/**
+ * Developer page: the new ride HUD on sample data, the moment of the ride the approved mock-up
+ * draws, so the two can be laid side by side. Query: `bike` knob | power | trainer, `riders`
+ * 1..16 (power only), `state` normal | soon | cue | pause | lost, `rpm` and `w` the trainer's
+ * readings, `scene=1` glass tiles, `block` and `left` another moment (block number, seconds left).
+ */
+export function DevHud() {
+  const [params] = useSearchParams();
+  const [lang] = useLang();
+  const portrait = useMediaQuery('(max-width: 1100px) and (orientation: portrait)');
+  const phone = useMediaQuery('(max-width: 760px), (max-height: 500px)');
+  const workout = getWorkout('climb-and-attack') ?? getWorkout('demo-mixed');
+  const segments = useMemo(
+    () => (workout ? flattenWorkout(workout, DEFAULT_EFFORT_TABLE) : []),
+    [workout],
+  );
+  const number = (key: string, fallback: number): number => {
+    const raw = params.get(key);
+    const n = raw === null ? NaN : Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const bike = params.get('bike') ?? 'power';
+  const state = params.get('state') ?? 'normal';
+  const paused = state === 'pause';
+  const lost = state === 'lost';
+  const index = Math.min(segments.length, Math.max(1, number('block', 12))) - 1;
+  const segment = segments[index];
+  if (!segment || !workout) return null;
+  const left = Math.min(segment.durationSec, number('left', state === 'soon' ? 5 : 84));
+  const view = buildTrainingView(
+    segments,
+    {
+      status: paused ? 'paused' : 'running',
+      segmentIndex: index,
+      segmentElapsedSec: segment.durationSec - left,
+      segmentRemainingSec: left,
+      workoutElapsedSec: segment.startSec + segment.durationSec - left,
+    },
+    DEFAULT_EFFORT_TABLE,
+  );
+  if (!view) return null;
+
+  const isTrainer = bike === 'trainer';
+  const count = bike === 'power' ? Math.min(16, Math.max(1, number('riders', 1))) : 1;
+  const players: Player[] =
+    count === 1
+      ? [{ id: 'me', name: 'Mirek', ftp: FTP }]
+      : RIDERS.slice(0, count).map(([name, ftp]) => ({ id: name, name, ftp }));
+  const watts = lost ? null : number('w', 209);
+  const rpm = lost ? null : number('rpm', 71);
+  const targetW = ergTargetWatts({ ftp: FTP, ftpPct: view.ftpPct });
+  const target = view.segment.rpm ?? null;
+  const trainer: TrainerHud | undefined = isTrainer
+    ? {
+        watts,
+        targetW,
+        level: powerLevel(watts, FTP),
+        targetLevel: powerLevel(targetW, FTP),
+        status: 'erg',
+        enabled: true,
+        biasPct: 0,
+        onToggle: noop,
+        onNudge: noop,
+        onRetry: noop,
+      }
+    : undefined;
+  const live: LiveMeasures | undefined = isTrainer
+    ? {
+        signal: lost ? 'stale' : 'live',
+        cadence: {
+          rpm,
+          target,
+          judgement: null,
+          ...(target === null ? {} : { band: { low: target - 5, high: target + 5 } }),
+        },
+        hr: { bpm: 148, zone: 3, noContact: false },
+      }
+    : undefined;
+  const scene = params.get('scene') === '1';
+  const style = {
+    '--zone': view.color,
+    ...(scene ? { background: 'linear-gradient(160deg, #04050c, #1b1f6b 45%, #05060f)' } : {}),
+  } as CSSProperties;
+  return (
+    <div className={styles.root} data-theme="dark" data-testid="dev-hud" style={style}>
+      <div className={styles.topbar} aria-hidden="true" />
+      <div className={styles.layout}>
+        <HudV4
+          layout={portrait ? 'portrait' : 'classic'}
+          view={view}
+          segments={segments}
+          players={players}
+          withPlayers
+          showsWatts={bike !== 'knob'}
+          hideRpmTile={false}
+          reducedMotion
+          paused={paused}
+          workoutName={localizedText(workout, lang).name}
+          axisMode={defaultAxisMode(phone)}
+          riderFtp={FTP}
+          {...(trainer ? { trainer } : {})}
+          {...(live ? { live } : {})}
+          {...(scene ? { backdrop: 'neon-tunnel' as const } : {})}
+          controls={
+            <ControlsBar
+              status={paused ? 'paused' : 'running'}
+              muted={false}
+              hidden={!paused}
+              hasPlayers={count > 1}
+              onPrev={noop}
+              onToggle={noop}
+              onNext={noop}
+              onMute={noop}
+              onFullscreen={noop}
+              onPlayers={noop}
+              onMenu={noop}
+              quickOpen={false}
+              onQuick={noop}
+              axisMode={defaultAxisMode(phone)}
+              onAxis={noop}
+            />
+          }
+          coach={
+            state === 'cue' || state === 'soon' ? (
+              <CoachOverlay
+                cue={{ kind: 'pre', change: 'attack', inSec: 5 }}
+                cueKey={1}
+                color={view.color}
+                reducedMotion
+              />
+            ) : null
+          }
+        />
+      </div>
+    </div>
+  );
+}

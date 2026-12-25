@@ -6,6 +6,14 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'index.hud': 'New ride screen (Duet)',
+  'index.hudHow':
+    'Effort and cadence in one tile. So far it draws Classic on a wide screen and on a phone, either way round; the other layouts stay as they are. Off by default; it only changes this device. The links show it with sample data, without a ride (add state=soon, cue, pause or lost, and riders=2 to 16).',
+  'index.hudToggle': 'New ride screen on in my rides on this device',
+  'index.hudKnob': 'Spinning bike',
+  'index.hudPower': 'Bike with a power meter',
+  'index.hudGroup': 'Group of 5',
+  'index.hudTrainer': 'Smart trainer',
   'index.desert': 'Desert Experience (being made)',
   'index.desertHow':
     'Pustynia 30 and 52 minutes: the workouts and songs are in; the desert world is still to come. Off by default; it only changes this device.',
@@ -74,6 +82,14 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'index.hud': 'Nowy ekran jazdy (Duet)',
+  'index.hudHow':
+    'Wysiłek i kadencja w jednym kafelku. Na razie rysuje układ Klasyczny na szerokim ekranie i na telefonie, w pionie i w poziomie; pozostałe układy zostają bez zmian. Domyślnie wyłączony; zmienia tylko to urządzenie. Linki pokazują go na przykładowych danych, bez jazdy (dopisz state=soon, cue, pause albo lost oraz riders=2 do 16).',
+  'index.hudToggle': 'Nowy ekran jazdy w moich jazdach na tym urządzeniu',
+  'index.hudKnob': 'Rower spinningowy',
+  'index.hudPower': 'Rower z pomiarem mocy',
+  'index.hudGroup': 'Grupa 5 osób',
+  'index.hudTrainer': 'Trenażer',
   'index.desert': 'Experience Pustynia (w budowie)',
   'index.desertHow':
     'Pustynia 30 i 52 minuty: treningi i utwory już są, pustynny świat dopiero powstanie. Domyślnie ukryta; zmienia tylko to urządzenie.',
