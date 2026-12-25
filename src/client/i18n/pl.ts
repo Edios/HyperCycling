@@ -1455,6 +1455,16 @@ export const pl: Messages = {
     start: 'Start',
     lite: 'Lite (słabsze urządzenie)',
     liteHint: 'Zwykły ekran zamiast wizualizacji, ten sam trening i muzyka.',
+    quality: {
+      label: 'Jakość',
+      auto: 'Auto',
+      cinema: 'Kinowa',
+      light: 'Lekka',
+      help: 'Kinowa dodaje poświatę, warstwy mgły, pył i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
+      measuring: 'Auto: sprawdzam to urządzenie. Do tego czasu: Lekka.',
+      autoCinema: 'Auto: Kinowa na tym urządzeniu.',
+      autoLight: 'Auto: Lekka na tym urządzeniu.',
+    },
     music: {
       title: 'Utwory ze Spotify',
       intro: 'Dopasuj utwory ze scenariusza do swojego konta Spotify.',

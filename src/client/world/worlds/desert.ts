@@ -10,6 +10,7 @@ import {
 } from '../../../domain/desert-world';
 import { createRoadFollower, type DirectorFrame } from '../director-player';
 import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
+import { CINEMA_LOOKS, createCinema, type Cinema } from './desert-cinema';
 import { prefersReducedMotion } from './motion';
 import { renderPixelRatio, watchDevicePixelRatio, wantsAntialias } from './pixel-ratio';
 import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
@@ -24,6 +25,9 @@ import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
  *
  * With a director script (preview) the sections, the speed and the camera come from it, and an effort
  * is seen before it starts: the rock arch stands exactly where it begins, or the chevrons change there.
+ *
+ * Quality `cinema` draws the same world and the same script through desert-cinema (glow, haze in
+ * layers, light shafts, dust, speed streaks); `high` and `low` never touch that code.
  */
 
 const CAM_HEIGHT = 3.6;
@@ -100,6 +104,8 @@ interface Built {
   veilCam: THREE.OrthographicCamera;
   veilMat: THREE.MeshBasicMaterial;
   backdrops: Map<DesertLookId, THREE.Texture>;
+  /** Only at the `cinema` quality. */
+  cinema: Cinema | undefined;
   disposables: Disposable[];
   unwatchDpr(): void;
 }
@@ -288,6 +294,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   let shownLook: DesertLookId | undefined;
   let look: DesertLook = DESERT.dawn;
   const follower = createRoadFollower();
+  /** Resolution scale of the quality controller (used at the `cinema` quality only). */
+  let renderScale = 1;
   /** Field of view added by the script, degrees (applied to the camera only when it changes). */
   let fovDelta = 0;
   const tmp = new THREE.Object3D();
@@ -323,7 +331,12 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   const groundY = (x: number, d: number): number =>
     (terrainOf(x + bendOf(dist), dist + d) - rollOf(dist)) * look.dunes + climb * d * 0.5 - 0.06;
 
-  function build(renderer: THREE.WebGLRenderer, high: boolean, created: Disposable[]): Built {
+  function build(
+    renderer: THREE.WebGLRenderer,
+    quality: WorldQuality,
+    created: Disposable[],
+  ): Built {
+    const high = quality !== 'low';
     renderer.setPixelRatio(renderPixelRatio(width, height, high));
     renderer.setSize(width, height, false);
     renderer.autoClear = false;
@@ -527,6 +540,12 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     );
     scene.add(arch);
 
+    let cinema: Cinema | undefined;
+    if (quality === 'cinema') {
+      const samples = wantsAntialias(renderPixelRatio(width, height, true)) ? 4 : 0;
+      cinema = keep(createCinema(renderer, { scene, sun: sunDisc, reduced, samples }));
+    }
+
     const veilScene = new THREE.Scene();
     const veilMat = keep(
       new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }),
@@ -562,6 +581,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       veilCam,
       veilMat,
       backdrops: new Map(),
+      cinema,
       disposables: created,
       unwatchDpr: () => {},
     };
@@ -603,6 +623,14 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.roadMat.map = s.roadTex[look.road];
     s.seam.visible = look.road === 'slabs';
     s.veilMat.color.set(look.horizon);
+    if (s.cinema) {
+      s.cinema.setLook(id);
+      // brighter than white, so they glow
+      (s.sunDisc.material as THREE.MeshBasicMaterial).color.multiplyScalar(
+        CINEMA_LOOKS[id].sunPower,
+      );
+      s.seamMat.color.setRGB(2.4, 1.8, 1);
+    }
   }
 
   /** Puts a rock into its variant's instances (drops it when that variant is full). */
@@ -827,8 +855,12 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     direct(d);
 
     const { renderer } = s;
-    renderer.clear();
-    renderer.render(s.scene, s.cam);
+    if (s.cinema) {
+      s.cinema.render(s.scene, s.cam, { dtSec: dt, dist, speed });
+    } else {
+      renderer.clear();
+      renderer.render(s.scene, s.cam);
+    }
     if (at.veil > 0.001) {
       s.veilMat.opacity = at.veil;
       renderer.render(s.veilScene, s.veilCam);
@@ -865,25 +897,40 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
-  return {
+  const applySize = (): void => {
+    if (!s) return;
+    s.renderer.setPixelRatio(renderPixelRatio(width, height, true, undefined, renderScale));
+    s.renderer.setSize(width, height, false);
+  };
+
+  const world: WorldRenderer = {
     init(canvas: HTMLCanvasElement, quality: WorldQuality) {
       reduced = opts.reducedMotion ?? prefersReducedMotion();
       width = Math.max(1, canvas.clientWidth || canvas.width);
       height = Math.max(1, canvas.clientHeight || canvas.height);
-      const high = quality === 'high';
+      const high = quality !== 'low';
+      const cinema = quality === 'cinema';
       const renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: wantsAntialias(renderPixelRatio(width, height, high)),
+        // the cinema picture is smoothed in its own target
+        antialias: !cinema && wantsAntialias(renderPixelRatio(width, height, high)),
       });
       const created: Disposable[] = [];
       try {
-        s = build(renderer, high, created);
+        s = build(renderer, quality, created);
         applyProjection();
         if (high) {
-          s.unwatchDpr = watchDevicePixelRatio(() => {
-            renderer.setPixelRatio(renderPixelRatio(width, height, true));
-            renderer.setSize(width, height, false);
-          });
+          s.unwatchDpr = watchDevicePixelRatio(applySize);
+        }
+        if (cinema) {
+          // high and low keep their fixed resolution, as before
+          world.setRenderScale = (scale) => {
+            renderScale = scale;
+            applySize();
+          };
+          world.prepare = async () => {
+            if (s?.cinema) await s.cinema.prepare(s.scene, s.cam);
+          };
         }
       } catch (err) {
         s = undefined;
@@ -900,7 +947,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       width = Math.max(1, Math.round(w));
       height = Math.max(1, Math.round(h));
       if (!s) return;
-      s.renderer.setSize(width, height, false);
+      if (s.cinema) applySize();
+      else s.renderer.setSize(width, height, false);
       applyProjection();
     },
 
@@ -931,4 +979,5 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       cur.renderer.forceContextLoss();
     },
   };
+  return world;
 }

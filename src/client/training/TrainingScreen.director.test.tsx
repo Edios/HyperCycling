@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flattenWorkout } from '../../domain/segments';
 import { getWorkout } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
+import { readCinemaPick, saveCinemaPick } from '../world/cinema';
 import { setFlag } from '../world/flags';
 import type { FrameInput } from '../world/world';
 import {
@@ -20,10 +21,11 @@ vi.mock('../data/repositories', () => ({
       settings: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
     }),
 }));
-const canvas = vi.hoisted(() => ({ input: undefined as unknown }));
+const canvas = vi.hoisted(() => ({ input: undefined as unknown, props: {} as unknown }));
 vi.mock('../world/WorldCanvas', () => ({
   WorldCanvas: (props: { getFrameInput(): unknown }) => {
     canvas.input = props.getFrameInput;
+    canvas.props = props;
     return <canvas data-testid="world-canvas" />;
   },
 }));
@@ -100,5 +102,28 @@ describe('director script in a ride', () => {
     setFlag('pustynia', true);
     await ride('neon-grid-30', 'class-neon-grid-30');
     expect(frameInput()).not.toHaveProperty('director');
+  });
+});
+
+describe('Cinematic picture in a ride', () => {
+  const props = () => canvas.props as { cinema?: string; quality: string; onCinemaLost(): void };
+
+  it('Desert on a device that was measured as fast enough; a slow ride ends it for good', async () => {
+    saveCinemaPick({ cinema: true, gpu: 'A' });
+    await ride('pustynia-30', 'class-pustynia-30');
+    expect(props()).toMatchObject({ cinema: 'auto', quality: 'high' });
+    act(() => props().onCinemaLost());
+    expect(props().cinema).toBeUndefined();
+    expect(screen.getByText('Lowered quality for smoothness')).toBeInTheDocument();
+    expect(readCinemaPick()).toEqual({ cinema: false, gpu: 'A' });
+  });
+
+  it('Desert on a device not measured yet, and Neon Grid on any device, are as before', async () => {
+    await ride('pustynia-30', 'class-pustynia-30');
+    expect(props().cinema).toBeUndefined();
+    cleanup();
+    saveCinemaPick({ cinema: true, gpu: 'A' });
+    await ride('neon-grid-30', 'class-neon-grid-30');
+    expect(props().cinema).toBeUndefined();
   });
 });

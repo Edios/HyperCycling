@@ -5,7 +5,9 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { newId } from '../../domain/ids';
 import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
 import {
+  EXPERIENCE_QUALITIES,
   resolveResistanceMode,
+  type ExperienceQuality,
   type RideMemories,
   type SessionConfig,
   type Settings,
@@ -31,6 +33,8 @@ import { useMusicSource } from '../music/music-source';
 import { ipOriginHost } from '../music/origin';
 import { deadRecordings, type ResultMap } from '../music/preflight';
 import { useSpotifyConnected } from '../music/spotify/useSpotify';
+import { cinemaUndecided, experienceQualityOf } from '../world/cinema';
+import { useCinemaPick } from '../world/useCinemaPick';
 import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
@@ -204,6 +208,11 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   );
   const [world, setWorld] = useState<WorldSettingId>(init.world);
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
+  // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
+  // (Start included) stops that at once.
+  const hasCinema = experience?.worldTheme.theme === 'desert' && background === 'hyperride';
+  const autoQuality = hasCinema && cinemaUndecided(settings);
+  const cinemaPick = useCinemaPick(autoQuality);
   // Another bike (the wizard, a trainer connecting) has its own memory: show that one, unless the
   // rider already changed something on this screen.
   const [touched, setTouched] = useState(false);
@@ -415,6 +424,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   const start = (replace = false): void => {
     if (youtubeInvalid) return;
+    cinemaPick.stop(); // the ride never waits for the measurement
     primeSound();
     const config = buildConfig(
       {
@@ -662,6 +672,23 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     </Group>
   );
 
+  const quality = experienceQualityOf(settings);
+  const pickQuality = (next: ExperienceQuality): void => {
+    if (next === 'auto') cinemaPick.again();
+    updateSettings({ experienceQuality: next }).catch((err) =>
+      console.warn('Saving the Experience quality failed', err),
+    );
+  };
+  const qualityStatus = !autoQuality
+    ? undefined
+    : t(
+        cinemaPick.cinema === undefined
+          ? 'experience.quality.measuring'
+          : cinemaPick.cinema
+            ? 'experience.quality.autoCinema'
+            : 'experience.quality.autoLight',
+      );
+
   const layoutOpts = layoutOptions(background, experience !== undefined);
   // An Experience keeps to what matters: a layout and Lite. The riders appear on their own once
   // someone is picked, and the world and its scenes are fixed by the scenario.
@@ -689,6 +716,25 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           onChange={(on) => byHand(setBackground)(on ? 'basic' : 'hyperride')}
         />
       </SettingRow>
+      {hasCinema && (
+        <SettingRow
+          topic={t('experience.quality.label')}
+          help={t('experience.quality.help')}
+          testId="setup-experience-quality"
+          {...(qualityStatus ? { status: qualityStatus } : {})}
+        >
+          <span>{t('experience.quality.label')}</span>
+          <Segmented
+            label={t('experience.quality.label')}
+            value={quality}
+            options={EXPERIENCE_QUALITIES.map((q) => ({
+              value: q,
+              label: t(`experience.quality.${q}`),
+            }))}
+            onChange={pickQuality}
+          />
+        </SettingRow>
+      )}
     </Group>
   );
 

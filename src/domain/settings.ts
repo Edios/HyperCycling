@@ -11,6 +11,10 @@ export const DEFAULT_WORLD_SETTING: WorldSettingId = 'neon-tunnel';
 export const RESISTANCE_MODES = ['knob', 'knobPower', 'smart'] as const;
 export type ResistanceMode = (typeof RESISTANCE_MODES)[number];
 
+/** Picture of an Experience: measured on this device, always Cinematic, or always Light. */
+export const EXPERIENCE_QUALITIES = ['auto', 'cinema', 'light'] as const;
+export type ExperienceQuality = (typeof EXPERIENCE_QUALITIES)[number];
+
 export interface Equipment {
   showsWatts: boolean;
   showsCadence: boolean;
@@ -73,6 +77,8 @@ export interface Settings {
   /** Stored key names (hyperride*) are kept for saved data; the feature is called World. */
   hyperrideQuality: 'high' | 'low' | 'auto';
   hyperrideWorld: WorldSettingId;
+  /** Absent = auto. Only Experiences whose world has a Cinematic level use it (the Desert). */
+  experienceQuality?: ExperienceQuality;
   /**
    * Absent in settings stored before stepped effort existed: those riders keep smooth ramps
    * (resolveResistanceMode gives 'smart'); fresh profiles start with 'knob'.
@@ -183,6 +189,7 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
   effectsIntensity: z.number().min(0).max(1),
   hyperrideQuality: z.enum(['high', 'low', 'auto']),
   hyperrideWorld: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
+  experienceQuality: z.enum(EXPERIENCE_QUALITIES).optional().catch(undefined),
   resistanceMode: z.enum(RESISTANCE_MODES).optional().catch(undefined),
   bikeSetupDone: z.boolean().optional(),
   diagnostics: z.boolean().optional(),
