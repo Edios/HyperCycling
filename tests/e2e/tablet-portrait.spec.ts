@@ -90,6 +90,11 @@ for (const [width, height, minRing] of [
         range.selectNodeContents(document.querySelector(q)!);
         return range.getBoundingClientRect();
       };
+      // A new effort rolls the number in from 38 % of the ring away (EffortRing), and the knob
+      // command this test waits for comes with a new effort: measure the number where it lands.
+      // Finished and read in one go, so no later roll can start in between.
+      const ringBox = document.querySelector('[data-testid="effort-ring-box"]')!;
+      for (const animation of ringBox.getAnimations({ subtree: true })) animation.finish();
       const numeral = text('[data-testid="effort-value-number"]');
       const word = text('[data-testid="effort-ring-word"]');
       // The display numeral's line box is taller than its digits: allow its descender.

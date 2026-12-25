@@ -91,7 +91,7 @@ test('from Plan: Escape pauses; "End and see summary" saves it as ended early; D
   expect(errors).toEqual([]);
 });
 
-test('from Experience: Escape pauses, "Leave without saving" returns to Experience with no summary', async ({
+test('from an Experience link: Escape pauses, "Leave without saving" returns to its poster', async ({
   page,
 }) => {
   // The World background renders on the CPU in CI; under parallel workers this ride alone can take
@@ -100,12 +100,18 @@ test('from Experience: Escape pauses, "Leave without saving" returns to Experien
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.clock.install();
+  // An older tab of this browser tab; the ride must not go back there.
+  await page.goto('./#/plan');
+  await expect(page.getByTestId('app-frame')).toBeVisible();
   // A link to a scenario only opens it: nothing starts.
   await page.goto('./#/experiences?e=neon-grid-45');
-  const selected = page.getByTestId('experience-selected');
-  await expect(selected).toHaveAttribute('data-experience', 'neon-grid-45');
+  await expect(page.getByTestId('experience-poster')).toHaveAttribute(
+    'data-experience',
+    'neon-grid-45',
+  );
   await expect(training(page)).toHaveCount(0);
-  await selected.getByTestId('experience-start').click();
+  await page.getByTestId('experience-enter').click();
+  await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await rideFromSetup(page, { world: true });
@@ -119,9 +125,12 @@ test('from Experience: Escape pauses, "Leave without saving" returns to Experien
 
   const again = await escapeToPause(page);
   await again.getByRole('button', { name: 'Leave without saving' }).click();
-  await expect(page).toHaveURL(/#\/experiences(\?e=neon-grid-45)?$/);
+  await expect(page).toHaveURL(/#\/experiences\/neon-grid-45$/);
   await expect(page.getByTestId('summary-screen')).toHaveCount(0);
   await expect(training(page)).toHaveCount(0);
+  // Nothing of the ride is behind "Doors".
+  await page.getByTestId('experience-back').click();
+  await expect(page.getByTestId('experience-picker')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

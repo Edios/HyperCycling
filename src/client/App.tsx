@@ -5,6 +5,8 @@ import { GlobalDiagnostics } from './diagnostics/GlobalDiagnostics';
 import { CrashScreen } from './crash/CrashScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { ExperiencePicker } from './experience/ExperiencePicker';
+import { ExperienceStage } from './experience/ExperienceStage';
+import { RideCurtain } from './experience/RideCurtain';
 import { HowItWorks } from './guide/HowItWorks';
 import { WhatsNew } from './guide/WhatsNew';
 import { Home } from './home/Home';
@@ -61,6 +63,7 @@ function Root() {
       <ResumePrompt />
       <KnobPrompt />
       <Outlet />
+      <RideCurtain />
       <GlobalDiagnostics />
       <UpdateNotice />
       <TestModeBadge />
@@ -158,6 +161,8 @@ function screens(): RouteObject[] {
         },
       ],
     },
+    // The way into an Experience: full screen, like the ride it leads to.
+    { path: '/experiences/:id', element: <ExperienceStage /> },
     { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
     {
       path: '/dev/world',

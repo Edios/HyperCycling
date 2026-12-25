@@ -928,10 +928,11 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
             renderScale = scale;
             applySize();
           };
-          world.prepare = async () => {
-            if (s?.cinema) await s.cinema.prepare(s.scene, s.cam);
-          };
         }
+        world.prepare = async () => {
+          if (s?.cinema) await s.cinema.prepare(s.scene, s.cam);
+          else if (s) await renderer.compileAsync(s.scene, s.cam);
+        };
       } catch (err) {
         s = undefined;
         for (const d of created) d.dispose();

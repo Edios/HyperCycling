@@ -1,5 +1,5 @@
 import { resolveResistanceMode } from '../../domain/settings';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PLAN_SETTINGS, type Plan, type PlanProgress } from '../../domain/plan';
 import { FTP_TESTS, ftpTestKindOf, type FtpTestKind } from '../../domain/ftp-test';
@@ -37,6 +37,7 @@ import {
   setupPath,
   withFtp,
 } from './model';
+import { BackupReminder } from './BackupReminder';
 import { saveSessionLog, syncPlanEntry } from './persist';
 import { RideCard } from './RideCard';
 import { RhythmCard } from './RhythmCard';
@@ -114,9 +115,13 @@ function Summary({ result }: { result: LastResult }) {
   // adds or removes the plan entry, and the buttons only navigate. Both calls are idempotent.
   // A result restored after a reload was logged and counted the first time: show it, write nothing.
   const restored = result.restored === true;
+  const saveRide = useCallback(
+    () => (restored ? Promise.resolve() : saveSessionLog(result)),
+    [result, restored],
+  );
   useEffect(() => {
-    if (!restored) void saveSessionLog(result);
-  }, [result, restored]);
+    void saveRide();
+  }, [saveRide]);
   useEffect(() => {
     if (target && !restored) void syncPlanEntry(result, target, counted);
   }, [result, target, counted, restored]);
@@ -280,6 +285,8 @@ function Summary({ result }: { result: LastResult }) {
             {t('summary.done', { where: t(`summary.backTab.${back.tab}`) })}
           </Button>
         </div>
+
+        <BackupReminder saved={saveRide} />
       </div>
     </main>
   );
