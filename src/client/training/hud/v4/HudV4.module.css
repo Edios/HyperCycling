@@ -993,6 +993,7 @@
 
 .rdNext {
   flex: none;
+  margin: 0 -0.12em;
   color: var(--v4-sub);
   font: 600 min(var(--f-rider), calc(var(--v4-row) * var(--name-k))) / 1 var(--font-body);
 }
@@ -1328,6 +1329,10 @@
     --ring-max: calc(var(--v4-q) * 202);
     --ring-gap: calc(var(--v4-q) * 26);
     grid-template-columns: minmax(0, 270fr) minmax(0, 480fr) minmax(0, 374fr);
+  }
+
+  .root[data-grid]:is([data-layout='classic'], [data-layout='column']) .riders {
+    column-gap: calc(var(--v4-q) * 22);
   }
 }
 

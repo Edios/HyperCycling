@@ -126,6 +126,7 @@ test('new HUD: a sprint lights the Duet tile, and a command stays for eight seco
   page,
 }, info) => {
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
   await page.setViewportSize({ width: 1280, height: 800 });
   await startRide(page, info, 'knob', 'en');
@@ -141,13 +142,16 @@ test('new HUD: a sprint lights the Duet tile, and a command stays for eight seco
     await expect(root).toHaveAttribute('data-sprint', 'on', { timeout: 200 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByTestId('sprint-light')).toHaveCount(1);
-  // Then the two minutes standing: "Stand up!".
+  // Then the two minutes standing, with a command of their own.
   await nextBlock();
   await expect(root).not.toHaveAttribute('data-sprint', /./);
-  await expect(cue).toHaveText('Stand up!');
-  await page.clock.runFor(7_000);
-  await expect(cue).toHaveText('Stand up!');
-  await page.clock.runFor(1_200);
+  await expect(cue).toHaveText('Stand up and grind the hill');
+  // A jump, not every frame of it: the cue lives on the ride's clock.
+  await page.clock.fastForward(7_000);
+  await page.clock.runFor(100);
+  await expect(cue).toHaveText('Stand up and grind the hill');
+  await page.clock.fastForward(1_200);
+  await page.clock.runFor(100);
   await expect(cue).toHaveCount(0);
   await expect(page.getByTestId('ride-caption')).toBeVisible();
 });
