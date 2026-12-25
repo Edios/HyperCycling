@@ -102,10 +102,13 @@ test('from Experience: Escape pauses, "Leave without saving" returns to Experien
   await page.clock.install();
   // A link to a scenario only opens it: nothing starts.
   await page.goto('./#/experiences?e=neon-grid-45');
-  const selected = page.getByTestId('experience-selected');
-  await expect(selected).toHaveAttribute('data-experience', 'neon-grid-45');
+  await expect(page.getByTestId('experience-poster')).toHaveAttribute(
+    'data-experience',
+    'neon-grid-45',
+  );
   await expect(training(page)).toHaveCount(0);
-  await selected.getByTestId('experience-start').click();
+  await page.getByTestId('experience-enter').click();
+  await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await rideFromSetup(page, { world: true });
@@ -119,7 +122,7 @@ test('from Experience: Escape pauses, "Leave without saving" returns to Experien
 
   const again = await escapeToPause(page);
   await again.getByRole('button', { name: 'Leave without saving' }).click();
-  await expect(page).toHaveURL(/#\/experiences(\?e=neon-grid-45)?$/);
+  await expect(page).toHaveURL(/#\/experiences$/);
   await expect(page.getByTestId('summary-screen')).toHaveCount(0);
   await expect(training(page)).toHaveCount(0);
   expect(errors).toEqual([]);

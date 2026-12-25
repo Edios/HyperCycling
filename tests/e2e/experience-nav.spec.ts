@@ -1,83 +1,122 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
 
+// The way into an Experience (redesign v3): a door on the tab, the full-screen poster, the chapters
+// and "Ride". CI has no graphics card, so the pictures here are the stills. The browser is muted.
+
 const SHOTS = process.env.SHOTS_DIR;
+const training = (page: Page) => page.getByTestId('training-screen');
+const noSidewaysScroll = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+/** Every control and line of text of the full-screen step is on the screen. */
+async function allOnScreen(page: Page, size: { width: number; height: number }): Promise<void> {
+  const boxes = await page
+    .getByTestId('experience-stage')
+    .locator('h1, p, button, a, li')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent, x: r.left, y: r.top, right: r.right, bottom: r.bottom };
+      }),
+    );
+  for (const b of boxes) {
+    expect.soft(b.x, b.text!).toBeGreaterThanOrEqual(0);
+    expect.soft(b.y, b.text!).toBeGreaterThanOrEqual(0);
+    expect.soft(b.right, b.text!).toBeLessThanOrEqual(size.width);
+    expect.soft(b.bottom, b.text!).toBeLessThanOrEqual(size.height);
+  }
+}
 
 for (const [name, size] of [
   ['desktop', { width: 1280, height: 720 }],
   ['phone', { width: 390, height: 844 }],
+  ['small-phone', { width: 360, height: 640 }],
+  ['phone-landscape', { width: 844, height: 390 }],
 ] as const) {
-  test(`Experience tab (${name}): featured ride, grid with chips, folded scenario, Start`, async ({
-    page,
-  }, info) => {
+  test(`Experience (${name}): door, poster, chapters, ride`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.setViewportSize(size);
-    await seedSettings(page, info, null);
+    await seedSettings(page, info, null, { bikeSetupDone: true });
     await page.goto('./#/plan');
     const link = page.getByTestId('nav-experience');
     await expect(link).not.toHaveAttribute('aria-current', 'page');
-    const box = await link.boundingBox();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
     await link.click();
-    await expect(page.getByTestId('experience-picker')).toBeVisible();
     await expect(link).toHaveAttribute('aria-current', 'page');
 
-    // The promoted ride on top.
-    const featured = page.getByTestId('experience-featured');
-    await expect(featured).toContainText('Neon Grid 45');
-    await expect(page.getByTestId('experience-featured-facts')).toHaveText(
-      'effort up to 9/10 · 11 songs · 45 min',
-    );
+    // The corridor: one door that opens, three in the making. The page itself never scrolls sideways.
+    const doors = page.getByTestId('experience-card');
+    await expect(doors).toHaveCount(4);
+    await expect(page.locator('[data-testid="experience-card"][data-soon]')).toHaveCount(3);
+    expect(await noSidewaysScroll(page)).toBe(true);
+    const door = page.locator('[data-experience="neon-grid"]');
+    await expect(door).toContainText('30 or 45 min, effort up to 9/10');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-${name}.png` });
 
-    // The grid: rides, then the coming-soon ones dimmed.
-    const grid = page.getByTestId('experience-grid');
-    await expect(grid.getByTestId('experience-card')).toHaveCount(6);
-    const soon = grid.locator('[data-soon]');
-    await expect(soon).toHaveCount(3);
-    expect(Number(await soon.first().evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(
-      1,
-    );
-    const chips = page.getByRole('group', { name: 'Filter the scenarios' });
-    await chips.getByRole('button', { name: 'Up to 30 min' }).click();
-    await expect(grid.getByTestId('experience-card')).toHaveCount(2);
-    await chips.getByRole('button', { name: 'All' }).click();
-    await expect(grid.getByTestId('experience-card')).toHaveCount(6);
-
-    // Pick Neon Grid 30: the details stay folded until opened, the header says what is inside.
-    await grid.locator('[data-experience="neon-grid-30"]').click();
-    await expect(grid.locator('[data-experience="neon-grid-30"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    const details = page.getByTestId('experience-details');
-    await expect(details).not.toHaveAttribute('open', '');
-    await expect(details.locator('summary')).toContainText('Inside: chapters, songs, effort');
-    const scenario = page.getByTestId('experience-scenario');
-    await expect(scenario).toBeHidden();
-    await details.locator('summary').click();
-    await expect(scenario).toBeVisible();
-    await expect(scenario.locator('li')).toHaveCount(7);
-    await expect(scenario.locator('li').first()).toContainText(/\d+:\d\d/);
-    await expect(scenario.locator('li').first()).toContainText(/\d\/10/);
-    await expect(scenario.getByTestId('scenario-cue').first()).not.toHaveText(/^@/);
-    const sbox = await scenario.boundingBox();
-    expect(sbox!.x + sbox!.width).toBeLessThanOrEqual(size.width);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-${name}.png`, fullPage: true });
-
-    // A coming-soon scenario has no Start.
-    await grid.locator('[data-experience="storm"]').click();
+    // A world in the making: a note, nothing to enter, and the way back.
+    await page.locator('[data-experience="storm"]').click();
     await expect(page.getByTestId('experience-soon-note')).toBeVisible();
-    await expect(page.getByTestId('experience-start')).toHaveCount(0);
+    await expect(page.getByTestId('experience-enter')).toHaveCount(0);
+    await allOnScreen(page, size);
+    await page.getByTestId('experience-back').click();
 
-    // Start keeps the existing flow: Setup for the chosen ride.
-    await grid.locator('[data-experience="neon-grid-30"]').click();
-    await page.getByTestId('experience-start').click();
-    await expect(page).toHaveURL(/#\/setup\/class-neon-grid-30\?exp=neon-grid-30/);
+    // The poster.
+    await door.click();
+    await expect(page.getByTestId('experience-poster')).toBeVisible();
+    await expect(page.getByTestId('experience-facts')).toContainText('5 chapters, 7 songs');
+    await allOnScreen(page, size);
+    await page.getByTestId('experience-enter').click();
+
+    // The chapters, with the songs as part of the script.
+    await expect(page.getByTestId('experience-chapter')).toContainText('Grid Wake');
+    await page.getByRole('button', { name: /^Chapter 3: / }).click();
+    await expect(page.getByTestId('experience-chapter')).toContainText('Summit Scan');
+    await expect(page.getByTestId('experience-chapter-songs').locator('li')).toHaveCount(2);
+    await page.waitForTimeout(700); // the text slides in
+    await allOnScreen(page, size);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-chapters-${name}.png` });
+
+    // Back is one step at a time.
+    await page.goBack();
+    await expect(page.getByTestId('experience-poster')).toBeVisible();
+    await page.getByTestId('experience-enter').click();
+
+    // "Ride" goes straight to the countdown; nothing stays over it.
+    await page.getByTestId('experience-ride').click();
+    await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
+    await expect(page.getByTestId('ride-curtain')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
+
+test('Experience: the keyboard alone leads from the door to the chapters and back', async ({
+  page,
+}, info) => {
+  await seedSettings(page, info, null);
+  await page.goto('./#/experiences');
+  await page.locator('[data-experience="neon-grid"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('experience-enter')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('experience-ride')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('experience-chapter')).toContainText('Light Lanes');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('experience-poster')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('experience-picker')).toBeVisible();
+});
+
+test('Experience: a system that asks for less motion gets still pictures only', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedSettings(page, info, null);
+  await page.goto('./#/experiences/neon-grid-30?step=chapters');
+  await expect(page.getByTestId('experience-stage')).toHaveAttribute('data-calm', 'true');
+  await expect(page.getByTestId('experience-still').last()).toBeVisible();
+  await expect(page.getByTestId('experience-clip')).toHaveCount(0);
+  await expect(page.getByTestId('experience-motion')).toHaveCount(0);
+});
