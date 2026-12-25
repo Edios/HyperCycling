@@ -218,7 +218,13 @@ export function hudFindings(
       if (svg.closest('[data-testid="effort-ring"], [data-testid="cadence-ring"]')) continue;
       // The ghost line's drawing spans its whole block; what counts is the line drawn so far.
       const line = v4 ? svg.querySelector('polyline') : null;
-      const r = (line ?? svg).getBoundingClientRect();
+      let r = (line ?? svg).getBoundingClientRect();
+      // An axis that follows the ride scrolls the past out on purpose: the line counts from its edge.
+      const axis = line?.closest('[data-testid="timeline"]')?.getBoundingClientRect();
+      if (axis) {
+        const left = Math.max(r.left, axis.left);
+        r = new DOMRect(left, r.top, Math.min(r.right, axis.right) - left, r.height);
+      }
       if (r.width < 1 || r.height < 1) continue;
       items.push({ el: svg, name: `${nameOf(svg.parentElement!)}:icon`, ink: r });
     }

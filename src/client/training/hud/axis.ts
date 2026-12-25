@@ -9,6 +9,19 @@ export type AxisMode = 'fixed' | 'follow';
 export const AXIS_FOLLOW_SPAN_SEC = 240;
 export const AXIS_FOLLOW_BACK_SEC = 60;
 
+/** How much of the ride a following axis shows. */
+export interface AxisSpan {
+  /** Seconds behind the rider. */
+  back: number;
+  /** All of it, in seconds. */
+  span: number;
+}
+
+const FOLLOW: AxisSpan = { back: AXIS_FOLLOW_BACK_SEC, span: AXIS_FOLLOW_SPAN_SEC };
+
+/** The short axis inside Pasek na dole: hardly anything behind, the next three minutes ahead. */
+export const AXIS_SHORT: AxisSpan = { back: 8, span: 188 };
+
 /** The default for a screen: a phone (portrait or landscape) follows, a PC shows the whole ride. */
 export function defaultAxisMode(phone: boolean): AxisMode {
   return phone ? 'follow' : 'fixed';
@@ -19,12 +32,13 @@ export function axisWindow(
   mode: AxisMode,
   elapsedSec: number,
   totalSec: number,
+  follow: AxisSpan = FOLLOW,
 ): { x0: number; span: number } {
   const total = Number.isFinite(totalSec) && totalSec > 0 ? totalSec : 0;
-  if (mode === 'fixed' || total <= AXIS_FOLLOW_SPAN_SEC) return { x0: 0, span: total };
+  if (mode === 'fixed' || total <= follow.span) return { x0: 0, span: total };
   const t = Number.isFinite(elapsedSec) ? elapsedSec : 0;
-  const x0 = Math.min(Math.max(t - AXIS_FOLLOW_BACK_SEC, 0), total - AXIS_FOLLOW_SPAN_SEC);
-  return { x0, span: AXIS_FOLLOW_SPAN_SEC };
+  const x0 = Math.min(Math.max(t - follow.back, 0), total - follow.span);
+  return { x0, span: follow.span };
 }
 
 /** The ghost line's top: a little above level 10, so a sprint shows over the tallest bar. */

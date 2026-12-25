@@ -4,7 +4,7 @@ import type { Segment } from '../../../domain/segments';
 import { useT } from '../../i18n';
 import { formatClock } from '../format';
 import { slopePolygons, stairPolygons } from '../../ui/ProfileChart';
-import { axisWindow, ghostPolylines, type AxisMode, type GhostPoint } from './axis';
+import { axisWindow, ghostPolylines, type AxisMode, type AxisSpan, type GhostPoint } from './axis';
 import hud from './hud.module.css';
 import styles from './Timeline.module.css';
 
@@ -22,6 +22,8 @@ export interface TimelineProps {
    * ahead (R9). A ride shorter than that window is always shown whole.
    */
   mode?: AxisMode;
+  /** How much a following axis shows; one minute back and three ahead by default. */
+  followSpan?: AxisSpan;
   /** Actual power over the ride so far, on the bars' 0-10 scale: the ghost line (R9). */
   ghost?: readonly GhostPoint[];
   /** false = only the bars: the layout writes the caption itself. */
@@ -92,6 +94,7 @@ export function Timeline({
   title,
   mini = false,
   mode = 'fixed',
+  followSpan,
   ghost,
   onToggleMode,
   caption = true,
@@ -102,7 +105,7 @@ export function Timeline({
   const total = segments.reduce((sum, s) => sum + s.durationSec, 0);
   const safeElapsed = Number.isFinite(elapsedSec) ? elapsedSec : 0;
   const clamped = Math.min(Math.max(safeElapsed, 0), total);
-  const { x0, span } = axisWindow(mode, clamped, total);
+  const { x0, span } = axisWindow(mode, clamped, total, followSpan);
   const follow = span > 0 && span < total;
   // The bars are separated by gaps and share only the width left after them, so the playhead
   // follows the same layout (the gaps before its bar plus its share of the rest). A plain

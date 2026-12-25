@@ -230,8 +230,14 @@ export const pl: Messages = {
     duet: {
       /** The new HUD (flag `tabliczka`). */
       timeLeft: 'Do końca bloku',
+      toEnd: 'Do końca',
+      next: 'Dalej',
+      target: 'Cel',
+      /** How much of the ride the short axis shows. */
+      minutes: '{n} min',
       powerW: 'Moc W',
       targetW: 'Cel, waty',
+      targetShort: 'Cel, W',
       groupW: 'Waty w tym bloku',
       /** The live value is under (up) or over (down) its target. */
       up: '▲ do {value}',

@@ -193,7 +193,7 @@
   }
 
   /* Ten names need every pixel: the list of watts says what it is by itself. */
-  .root[data-crowd] .group .label {
+  .board[data-crowd] .group .label {
     display: none;
   }
 
@@ -229,13 +229,13 @@
     --slot: calc(var(--f-cap) * 1.25);
   }
 
-  .slot:has(:global([data-testid='controls'][data-hidden='false'])) .controls,
-  .slot:not(:has(:global([data-testid='controls'][data-hidden='false']))) .coach {
+  :where(.board) .slot:has(:global([data-testid='controls'][data-hidden='false'])) .controls,
+  :where(.board) .slot:not(:has(:global([data-testid='controls'][data-hidden='false']))) .coach {
     bottom: calc((var(--axis) + var(--gap-y)) * -1);
   }
 
-  .slot:has(:global([data-testid='controls'][data-hidden='false'])) ~ .axis,
-  .slot:has(:global([data-testid='coach-overlay'])) ~ .axis {
+  :where(.board) .slot:has(:global([data-testid='controls'][data-hidden='false'])) ~ .axis,
+  :where(.board) .slot:has(:global([data-testid='coach-overlay'])) ~ .axis {
     visibility: hidden;
   }
 }
@@ -380,7 +380,7 @@
 }
 
 @container hud (max-height: 500px) and (orientation: landscape) {
-  .root[data-full] .riders {
+  .root[data-full]:not([data-layout='bottom'], [data-layout='focus']) .riders {
     --cols: 2 !important;
     --rows: var(--half-rows) !important;
 
@@ -468,8 +468,7 @@
   color: var(--v4-sub);
 }
 
-.label[data-warn],
-.inside[data-warn] {
+.label[data-warn] {
   color: var(--v4-warn);
 }
 
@@ -576,7 +575,13 @@
 }
 
 .num[data-long] {
-  font-size: calc(var(--v4-ring) * 0.37);
+  /* A small dial keeps the same few pixels between its ring and three digits. */
+  font-size: min(calc(var(--v4-ring) * 0.37), calc(var(--v4-ring) * 0.5 - 11.1px));
+}
+
+/* Leaning in Kokpit, the ring is a little narrower than it is tall. */
+.wing .num[data-long] {
+  font-size: min(calc(var(--v4-ring) * 0.355), calc(var(--v4-ring) * 0.5 - 11.1px));
 }
 
 .num[data-off] {
@@ -586,26 +591,6 @@
 .effort .num {
   color: var(--zone-text);
   text-shadow: 0 0 calc(var(--v4-ring) * 0.055) var(--v4-light);
-}
-
-/* The name inside the dial (P1), in the ring's open bottom. */
-.inside {
-  position: absolute;
-  inset: auto 0 5%;
-  display: flex;
-  justify-content: center;
-  font: 600 calc(var(--v4-ring) * 0.095) / 1 var(--font-body);
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--v4-sub);
-}
-
-.cadence + .inside {
-  bottom: 19%;
-}
-
-.inside svg {
-  display: none;
 }
 
 /* Cadence (owner, variant B): a dark face, the zone's colour round it, no glow. */
@@ -929,7 +914,7 @@
 }
 
 @container hud (max-height: 500px) and (orientation: landscape) {
-  .root[data-crowd] .riders {
+  .board[data-crowd] .riders {
     --v4-row: min(var(--row-max), calc(100cqh / var(--rows)));
   }
 }
@@ -1124,14 +1109,16 @@
 
 /* Both at once: they share the strip and the axis under it for those seconds, each in a row of its
    own. The tiles never move or shrink for it. */
-.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+:where(.board)
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
     :global([data-testid='coach-overlay'])
   )
   .coach {
   bottom: calc((var(--axis) + var(--gap-y) - var(--ctl) - 4px) * -1);
 }
 
-.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+:where(.board)
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
     :global([data-testid='coach-overlay'])
   )
   .controls {
@@ -1139,7 +1126,8 @@
   bottom: calc((var(--axis) + var(--gap-y)) * -1);
 }
 
-.slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+:where(.board)
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
     :global([data-testid='coach-overlay'])
   )
   ~ .axis {
@@ -1148,7 +1136,8 @@
 
 /* Too low even for two rows: side by side. */
 @container hud (max-height: 330px) and (orientation: landscape) {
-  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+  :where(.board)
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
       :global([data-testid='coach-overlay'])
     )
     .coach {
@@ -1156,7 +1145,8 @@
     bottom: calc((var(--axis) + var(--gap-y)) * -1);
   }
 
-  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+  :where(.board)
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
       :global([data-testid='coach-overlay'])
     )
     .controls {
@@ -1208,6 +1198,1479 @@
 
 .timeline [data-state='current'] [data-fill] {
   background: color-mix(in srgb, var(--c) 68%, transparent);
+}
+
+/* ---------------------------------------------------------------- a tablet on its side */
+@container hud (min-height: 501px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .root .lay {
+    --v4-q: min(calc(100cqw / 1180), calc(100cqh / 820));
+    --pad: calc(var(--v4-q) * 12);
+    --line: max(1px, calc(var(--v4-q) * 1.6));
+    --cut: calc(var(--v4-q) * 12);
+    --time-gap: calc(var(--v4-q) * 9);
+    --bar: calc(var(--v4-q) * 8);
+    --rail: calc(var(--v4-q) * 12);
+    --f-cap: max(14px, calc(var(--v4-q) * 22));
+    --f-cue: calc(var(--v4-q) * 42);
+    --btn: max(48px, calc(var(--v4-q) * 60));
+    --gap-y: calc(var(--v4-q) * 12);
+    --f-erg: max(14px, calc(var(--v4-q) * 20));
+    --next-gap: calc(var(--v4-q) * 16);
+    --f-label: max(14px, calc(var(--v4-q) * 17));
+    --f-dial: max(14px, calc(var(--v4-q) * 20));
+    --f-name: max(14px, calc(var(--v4-q) * 32));
+    --f-goal: calc(var(--v4-q) * 40);
+    --f-clock: calc(var(--v4-q) * 140);
+    --f-watts: calc(var(--v4-q) * 84);
+    --f-heart: calc(var(--v4-q) * 46);
+    --f-pos: calc(var(--v4-q) * 34);
+    --pos-icon: calc(var(--v4-q) * 72);
+    --ring-max: calc(var(--v4-q) * 300);
+    --ring-gap: calc(var(--v4-q) * 80);
+    --under: calc(var(--f-dial) + calc(var(--v4-q) * 66));
+    --foot: calc(var(--v4-q) * 90);
+    --f-big: calc(var(--v4-q) * 76);
+    --f-next: calc(var(--v4-q) * 36);
+    --next-icon: calc(var(--v4-q) * 66);
+    --f-fact: calc(var(--v4-q) * 26);
+    --row-max: calc(var(--v4-q) * 84);
+    --f-rider: calc(var(--v4-q) * 26);
+    --f-rider-w: calc(var(--v4-q) * 58);
+    --slot: calc(var(--v4-q) * 72);
+    --axis: calc(var(--v4-q) * 112);
+    inset: max(11px, calc(var(--v4-q) * 16)) calc(var(--v4-q) * 16) calc(var(--v4-q) * 16);
+    gap: var(--gap-y) calc(var(--v4-q) * 12);
+    grid-template-columns: minmax(0, 350fr) minmax(0, 786fr);
+    grid-template-rows: minmax(0, 290fr) minmax(0, 280fr) auto var(--axis);
+  }
+
+  .root[data-players='true'] .lay {
+    --f-clock: calc(var(--v4-q) * 108);
+    --ring-max: calc(var(--v4-q) * 224);
+    --ring-gap: calc(var(--v4-q) * 40);
+    --f-big: calc(var(--v4-q) * 64);
+    --f-next: calc(var(--v4-q) * 28);
+    --next-icon: calc(var(--v4-q) * 52);
+    --f-fact: calc(var(--v4-q) * 22);
+    grid-template-columns: minmax(0, 270fr) minmax(0, 570fr) minmax(0, 284fr);
+  }
+
+  .root[data-crowd] .lay {
+    --row-max: calc(var(--v4-q) * 62);
+    --f-rider: calc(var(--v4-q) * 26);
+    --f-rider-w: calc(var(--v4-q) * 50);
+  }
+}
+
+/* ================================================================ layouts round a free middle
+   Kokpit, Kolumna, Focus and Pasek: the tiles stand at the edges, the scene keeps the rest. The
+   cue and the woken controls have a place of their own over the scene, one above the other, so
+   nothing moves or shrinks for them. */
+.free .lay {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--gap-y);
+}
+
+.free .slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: center;
+  align-items: end;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.free .coach,
+.free .controls {
+  position: relative;
+  inset: auto;
+}
+
+.free .coach,
+.free .slotMain {
+  grid-area: 1 / 1;
+}
+
+.free
+  .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+    :global([data-testid='coach-overlay'])
+  )
+  .slotMain {
+  grid-row: 2;
+}
+
+.free .coach > :global([data-testid='coach-overlay']) {
+  height: auto;
+  min-height: var(--slot);
+}
+
+.free .controls {
+  flex-wrap: wrap;
+}
+
+.free .controls > * {
+  pointer-events: auto;
+}
+
+.free .controls > :global([data-testid='controls'][data-hidden='true']) {
+  pointer-events: none;
+}
+
+.free .controls > :global([data-testid='controls']) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.floor {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--v4-q) * 20);
+  min-width: 0;
+}
+
+.floor .caption {
+  transition: none;
+}
+
+.floor .chip {
+  max-width: 34%;
+}
+
+.free .caption {
+  position: static;
+  flex: 1;
+  min-width: 0;
+}
+
+.free .axis {
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- Kokpit */
+.root[data-layout='cockpit'] .lay {
+  --f-label: max(14px, calc(var(--v4-q) * 28));
+  --f-dial: max(14px, calc(var(--v4-q) * 28));
+  --f-name: max(14px, calc(var(--v4-q) * 36));
+  --f-goal: calc(var(--v4-q) * 52);
+  --f-clock: calc(var(--v4-q) * 176);
+  --f-watts: calc(var(--v4-q) * 104);
+  --f-heart: calc(var(--v4-q) * 60);
+  --f-pos: calc(var(--v4-q) * 42);
+  --pos-icon: calc(var(--v4-q) * 70);
+  --ring-max: calc(var(--v4-q) * 212);
+  --ring-gap: calc(var(--v4-q) * 24);
+  --under: calc(var(--f-dial) + calc(var(--v4-q) * 90));
+  --foot: calc(var(--v4-q) * 76);
+  --rail: calc(var(--v4-q) * 16);
+  --f-big: calc(var(--v4-q) * 92);
+  --f-next: calc(var(--v4-q) * 46);
+  --next-icon: calc(var(--v4-q) * 84);
+  --f-fact: calc(var(--v4-q) * 38);
+  --row-max: calc(var(--v4-q) * 62);
+  --f-rider: calc(var(--v4-q) * 34);
+  --f-rider-w: calc(var(--v4-q) * 54);
+  --riders-h: calc(var(--v4-q) * 340);
+  --slot: calc(var(--v4-q) * 116);
+  --f-cap: max(14px, calc(var(--v4-q) * 32));
+  --f-cue: calc(var(--v4-q) * 56);
+  --btn: max(48px, calc(var(--v4-q) * 72));
+  --wing: calc(var(--v4-q) * 500);
+  --duo-h: calc(var(--v4-q) * 460);
+  --time-h: calc(var(--v4-q) * 290);
+  --next-h: calc(var(--v4-q) * 300);
+  --wing-gap: calc(var(--v4-q) * 16);
+}
+
+.root[data-layout='cockpit'][data-watts] .lay {
+  --duo-h: calc(var(--v4-q) * 590);
+}
+
+/* The whole wing leans in one plane, as the owner asked (12 degrees). */
+.wing {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--wing);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wing-gap);
+  pointer-events: none;
+  transform: perspective(calc(var(--v4-q) * 1350)) rotateY(12deg);
+  transform-origin: 0 50%;
+}
+
+.wing[data-side='right'] {
+  inset: 0 0 0 auto;
+  transform: perspective(calc(var(--v4-q) * 1350)) rotateY(-12deg);
+  transform-origin: 100% 50%;
+}
+
+.wing .duo {
+  flex: 0 0 var(--duo-h);
+}
+
+.wing .time {
+  flex: 0 0 var(--time-h);
+}
+
+.wing .next {
+  flex: 0 0 var(--next-h);
+}
+
+.wing[data-part='riders'] {
+  padding-top: calc(var(--duo-h) + var(--wing-gap));
+}
+
+.wing .group {
+  flex: 0 1
+    calc(
+      var(--f-label) + var(--pad) * 2 + calc(var(--v4-q) * 14) + var(--row-max) * var(--rider-rows)
+    );
+  max-height: var(--riders-h);
+}
+
+.root[data-layout='cockpit'] .slot {
+  margin-bottom: calc(var(--v4-q) * 20);
+}
+
+/* A group's list reaches down beside the cue; a rider alone leaves the width to the controls. */
+.root[data-layout='cockpit'][data-players='true'] .slot {
+  width: calc(100% - (var(--wing) + calc(var(--v4-q) * 36)) * 2);
+}
+
+.root[data-layout='cockpit'] .coach {
+  justify-self: center;
+  width: min(100%, calc(var(--v4-q) * 800));
+}
+
+/* ---------------------------------------------------------------- Kolumna */
+.root[data-layout='column'] .lay {
+  --f-label: max(14px, calc(var(--v4-q) * 26));
+  --f-dial: max(14px, calc(var(--v4-q) * 28));
+  --f-name: max(14px, calc(var(--v4-q) * 38));
+  --f-goal: calc(var(--v4-q) * 52);
+  --f-clock: calc(var(--v4-q) * 150);
+  --f-watts: calc(var(--v4-q) * 112);
+  --f-heart: calc(var(--v4-q) * 64);
+  --f-pos: calc(var(--v4-q) * 48);
+  --pos-icon: calc(var(--v4-q) * 92);
+  --ring-max: calc(var(--v4-q) * 232);
+  --ring-gap: calc(var(--v4-q) * 36);
+  --under: calc(var(--f-dial) + calc(var(--v4-q) * 90));
+  --foot: calc(var(--v4-q) * 100);
+  --rail: calc(var(--v4-q) * 16);
+  --f-big: calc(var(--v4-q) * 80);
+  --f-next: calc(var(--v4-q) * 44);
+  --next-icon: calc(var(--v4-q) * 72);
+  --f-fact: calc(var(--v4-q) * 36);
+  --row-max: calc(var(--v4-q) * 62);
+  --f-rider: calc(var(--v4-q) * 34);
+  --f-rider-w: calc(var(--v4-q) * 54);
+  --slot: calc(var(--v4-q) * 104);
+  --f-cap: max(14px, calc(var(--v4-q) * 32));
+  --axis: calc(var(--v4-q) * 130);
+  --stack: calc(var(--v4-q) * 560);
+  --stack-gap: calc(var(--v4-q) * 32);
+  --riders-w: calc(var(--v4-q) * 400);
+  --time-h: calc(var(--v4-q) * 222);
+  --duo-h: calc(var(--v4-q) * 480);
+  --next-h: calc(var(--v4-q) * 250);
+  padding-left: calc(var(--stack) + var(--stack-gap));
+}
+
+.root[data-layout='column'][data-watts] .lay {
+  --duo-h: calc(var(--v4-q) * 560);
+}
+
+/* One board made of sections on the left (owner, H03); the riders on the right (P2). */
+.stack {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--stack);
+  display: flex;
+  flex-direction: column;
+}
+
+.stack .tile {
+  --cut: 0px;
+
+  clip-path: none;
+}
+
+.stack .tile:not(:first-child, .duo) {
+  border-top-width: 0;
+}
+
+.stack .time {
+  flex: 0 0 var(--time-h);
+}
+
+.stack .duo {
+  flex: 0 0 var(--duo-h);
+}
+
+.stack .next {
+  flex: 0 1 var(--next-h);
+}
+
+.root[data-layout='column'] .group {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--riders-w);
+  height: calc(
+    var(--f-label) + var(--pad) * 2 + calc(var(--v4-q) * 14) + var(--row-max) * var(--count)
+  );
+  max-height: calc(100% - var(--axis) - var(--slot) - var(--f-cap) * 1.2 - calc(var(--v4-q) * 56));
+}
+
+/* The cue and the controls stay clear of the riders. */
+.root[data-layout='column'][data-players='true'] .slot {
+  align-self: flex-start;
+  width: calc(100% - var(--riders-w) - var(--gap-y));
+}
+
+/* Five readings in one row on a trainer: the red heart says it without the words. */
+[data-goals] .heartWord {
+  display: none;
+}
+
+/* The clock counts the last seconds down; "in 5 s" here would push the watts out. */
+.free .foot:has(.heart, .wattBox) .posSec {
+  display: none;
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .ring {
+  grid-area: 2 / 1;
+}
+
+/* ---------------------------------------------------------------- strips: cells side by side */
+.cells {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.cell {
+  flex: 1 1 0;
+  min-width: 0;
+  container: cell / size;
+  --used-label: var(--f-label);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--v4-q) * 6);
+}
+
+.cell .dial {
+  --v4-ring: min(
+    var(--ring-max),
+    calc(100cqh - var(--f-dial) - calc(var(--v4-q) * 8) - var(--under, 0px)),
+    calc(100cqw - calc(var(--v4-q) * 6))
+  );
+}
+
+.cell .clock {
+  font-size: min(
+    var(--f-clock),
+    calc(100cqw / (var(--len) * 0.5)),
+    calc((100cqh - var(--f-label) - calc(var(--v4-q) * 6)) / 0.84)
+  );
+}
+
+.cell .wattNum {
+  font-size: min(var(--f-watts), calc(100cqw / 1.62));
+}
+
+.heartNum {
+  font: 800 italic min(var(--f-heart), calc(100cqw / 1.62)) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.nextLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--line-gap);
+  font: 600 var(--f-line) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lineBig {
+  font: 800 italic var(--f-line-big) / 0.84 var(--font-display);
+  padding-right: 0.05em;
+}
+
+.nextLine .rider {
+  width: var(--line-icon);
+  height: var(--line-icon);
+}
+
+/* ---------------------------------------------------------------- Focus */
+.root[data-layout='focus'] .lay {
+  --f-label: max(14px, calc(var(--v4-q) * 26));
+  --f-dial: max(14px, calc(var(--v4-q) * 26));
+  --f-goal: calc(var(--v4-q) * 58);
+  --f-hold: calc(var(--v4-q) * 40);
+  --f-read: calc(var(--v4-q) * 112);
+  --f-clock: calc(var(--v4-q) * 118);
+  --f-watts: calc(var(--v4-q) * 104);
+  --f-heart: calc(var(--v4-q) * 60);
+  --f-pos: calc(var(--v4-q) * 44);
+  --pos-icon: calc(var(--v4-q) * 84);
+  --ring-max: calc(var(--v4-q) * 184);
+  --rail: calc(var(--v4-q) * 16);
+  --tab-h: calc(var(--v4-q) * 46);
+  --f-tab: max(14px, calc(var(--v4-q) * 32));
+  --f-line: max(14px, calc(var(--v4-q) * 36));
+  --f-line-big: calc(var(--v4-q) * 52);
+  --line-icon: calc(var(--v4-q) * 50);
+  --line-gap: calc(var(--v4-q) * 26);
+  --row-max: calc(var(--v4-q) * 72);
+  --rider-w: calc(var(--v4-q) * 310);
+  --f-rider: calc(var(--v4-q) * 34);
+  --f-rider-w: calc(var(--v4-q) * 54);
+  --slot: calc(var(--v4-q) * 104);
+  --axis: calc(var(--v4-q) * 90);
+  --strip-w: calc(var(--v4-q) * 1340);
+  --plate-w: calc(var(--v4-q) * 500);
+  --plate-h: calc(var(--v4-q) * 226);
+  --ear-h: calc(var(--v4-q) * 160);
+  --next-h: calc(var(--v4-q) * 60);
+  --under: 0px;
+  inset: max(11px, calc(var(--v4-q) * 12)) calc(var(--v4-q) * 24) calc(var(--v4-q) * 24);
+  justify-content: flex-start;
+}
+
+.root[data-layout='focus'][data-watts] .lay {
+  --plate-w: calc(var(--v4-q) * 760);
+}
+
+.root[data-layout='focus'][data-trainer] .lay {
+  --plate-w: calc(var(--v4-q) * 760);
+  --plate-h: var(--ear-h);
+}
+
+.tab {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: calc(var(--v4-q) * 460);
+  height: var(--tab-h);
+  margin-bottom: calc(var(--gap-y) * -1);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--zone) 14%, #1b2540);
+  font: 600 var(--f-tab) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip {
+  flex: none;
+  align-self: center;
+  width: var(--strip-w);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--plate-w) minmax(0, 1fr);
+  grid-template-rows: var(--plate-h) var(--rail) var(--next-h);
+  align-items: end;
+}
+
+.strip .tile {
+  --cut: 0px;
+
+  clip-path: none;
+  grid-area: 1 / 1;
+  height: var(--ear-h);
+  padding-block: calc(var(--v4-q) * 6);
+}
+
+.strip .duo {
+  --pad: calc(var(--v4-q) * 10);
+
+  grid-column: 2;
+  height: 100%;
+  border-top-width: var(--line);
+}
+
+.strip .time {
+  grid-column: 3;
+}
+
+.strip .time .clock {
+  font-size: min(
+    var(--f-clock),
+    calc(100cqw / (var(--len) * 0.5)),
+    calc((100cqh - var(--f-label) - var(--time-gap)) / 0.84)
+  );
+}
+
+.hold .in {
+  align-items: center;
+}
+
+.strip .in > .cells {
+  height: 100%;
+}
+
+.stripRail {
+  grid-area: 2 / 1 / auto / -1;
+  align-self: stretch;
+  background: rgb(9 14 26 / 0.72);
+}
+
+.stripNext {
+  display: grid;
+  place-content: center;
+  height: var(--next-h);
+  background: color-mix(in srgb, var(--zone) 9%, #141d33);
+  clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
+}
+
+.strip .stripNext {
+  grid-area: 3 / 1 / auto / -1;
+  justify-self: center;
+  width: 88%;
+}
+
+.holdRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--v4-q) * 12);
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--v4-q) * 6);
+  font: 600 var(--f-hold) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.holdBig {
+  font: 800 italic var(--f-goal) / 0.84 var(--font-display);
+}
+
+.strip .posSec {
+  display: none;
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--v4-q) * 6);
+  width: 100%;
+}
+
+.readNum {
+  position: relative;
+  font: 800 italic min(var(--f-read), calc(100cqw / 1.9)) / 0.84 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.readNum[data-off] {
+  color: var(--v4-warn);
+}
+
+.readNum[data-off]::after {
+  content: '';
+  position: absolute;
+  left: calc(100% + 0.06em);
+  top: 50%;
+  width: 0.24em;
+  height: 0.24em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.readNum[data-off='high']::after {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.reading .bar,
+.zoneLight {
+  flex: none;
+  width: 72%;
+}
+
+.zoneLight {
+  height: max(5px, calc(var(--v4-q) * 8));
+  background: var(--v4-outline);
+}
+
+.zoneLight[data-zone='in'] {
+  background: #35d07f;
+}
+
+.zoneLight[data-zone='off'] {
+  background: var(--v4-warn);
+}
+
+.root[data-layout='focus'] .floor {
+  margin-top: auto;
+}
+
+/* The tab says the time ridden; the song is all that is left for the line above the axis. */
+.root[data-layout='focus']:not([data-upright]) .caption {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Pasek na dole */
+.root[data-layout='bottom'] .lay {
+  --f-label: max(14px, calc(var(--v4-q) * 26));
+  --f-dial: max(14px, calc(var(--v4-q) * 26));
+  --f-name: max(14px, calc(var(--v4-q) * 36));
+  --f-goal: calc(var(--v4-q) * 52);
+  --f-clock: calc(var(--v4-q) * 134);
+  --f-watts: calc(var(--v4-q) * 104);
+  --f-heart: calc(var(--v4-q) * 60);
+  --pos-icon: calc(var(--v4-q) * 92);
+  --ring-max: calc(var(--v4-q) * 184);
+  --rail: calc(var(--v4-q) * 14);
+  --f-line: max(14px, calc(var(--v4-q) * 36));
+  --f-line-big: calc(var(--v4-q) * 64);
+  --line-icon: calc(var(--v4-q) * 56);
+  --line-gap: calc(var(--v4-q) * 12);
+  --f-foot: max(14px, calc(var(--v4-q) * 24));
+  --level-fs: max(14px, calc(var(--v4-q) * 24));
+  --row-max: calc(var(--v4-q) * 72);
+  --rider-w: calc(var(--v4-q) * 310);
+  --f-rider: calc(var(--v4-q) * 34);
+  --f-rider-w: calc(var(--v4-q) * 54);
+  --slot: calc(var(--v4-q) * 104);
+  --bar-h: calc(var(--v4-q) * 246);
+  --ahead-w: calc(var(--v4-q) * 500);
+  --slot-w: calc(var(--v4-q) * 1240);
+  --under: 0px;
+  inset: max(11px, calc(var(--v4-q) * 16)) calc(var(--v4-q) * 16) calc(var(--v4-q) * 16);
+}
+
+.root[data-layout='bottom'] .duo {
+  flex: 0 0 var(--bar-h);
+  padding-top: calc(var(--rail) + calc(var(--v4-q) * 10));
+  padding-bottom: calc(var(--v4-q) * 8);
+  border-top-width: var(--line);
+}
+
+/* The block's progress is the top edge of the tile. */
+.root[data-layout='bottom'] .duo .rail {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.root[data-layout='bottom'] [data-cell='time'] {
+  flex-grow: 1.3;
+}
+
+.root[data-layout='bottom'] [data-goals] [data-cell='dial'] {
+  flex-grow: 1.6;
+}
+
+.root[data-layout='bottom'] :is([data-cell='heart'], [data-cell='position']) {
+  flex-grow: 0.65;
+}
+
+.cell[data-cell='position'] .position .rider,
+.cell[data-cell='position'] .position {
+  width: var(--pos-icon);
+  padding: 0;
+}
+
+.cell .alert {
+  --room: 96cqw;
+}
+
+/* A trainer's targets stand beside the dials: the row is wide, not tall. */
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .dial {
+  --v4-ring: min(var(--ring-max), calc(100cqh - var(--f-dial) - calc(var(--v4-q) * 8)), 54cqw);
+  --side: calc(100cqw - var(--v4-ring) - calc(var(--v4-q) * 14));
+
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--v4-ring) auto;
+  align-items: center;
+  justify-content: center;
+  column-gap: calc(var(--v4-q) * 10);
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .dial > .label {
+  grid-area: 1 / 1;
+  justify-self: center;
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .dial > .label[data-warn] {
+  grid-column: 1 / -1;
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] :is(.goalBox, .under) {
+  grid-area: 2 / 2;
+  width: auto;
+  max-width: var(--side);
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .goal {
+  font-size: min(var(--f-goal), calc(var(--side) / (var(--len) * 0.44)));
+}
+
+.root[data-layout='bottom']:not([data-upright]) [data-goals] .under {
+  font-size: min(var(--f-goal), calc(var(--side) / 5.6));
+}
+
+.ahead {
+  flex: none;
+  width: var(--ahead-w);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--v4-q) * 4);
+  margin-left: calc(var(--v4-q) * 12);
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.ahead .nextLine {
+  justify-content: space-between;
+  padding-inline: calc(var(--v4-q) * 8);
+}
+
+.ahead .axis {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  background: none;
+}
+
+.ahead .timeline,
+.ahead .timeline > div {
+  height: 100%;
+}
+
+.aheadFoot {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: calc(var(--v4-q) * 8);
+  font: 600 var(--f-foot) / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--v4-sub);
+}
+
+.aheadFoot strong {
+  font-weight: inherit;
+}
+
+.root[data-layout='bottom'] .slot {
+  width: min(100%, var(--slot-w));
+}
+
+.root[data-layout='bottom'] .slot > .chip {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+.root[data-layout='bottom']
+  .slot:has(:global([data-testid='controls'][data-hidden='false']))
+  > .chip,
+.root[data-layout='bottom'] .slot:has(:global([data-testid='coach-overlay'])) > .chip {
+  visibility: hidden;
+}
+
+/* The riders in a row of their own, over Pasek and under Focus. */
+:is(.root[data-layout='bottom'], .root[data-layout='focus']) .group {
+  align-self: center;
+  flex: 0 1 calc(var(--row-max) * var(--rider-rows) + calc(var(--v4-q) * 22));
+  width: min(100%, calc(var(--rider-w) * var(--cols) + calc(var(--v4-q) * 40)));
+  padding-block: calc(var(--v4-q) * 8);
+}
+
+.root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright]) .group .label {
+  display: none;
+}
+
+.root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright]) .riders {
+  --v4-row: min(var(--row-max), calc(100cqh / var(--rows)));
+}
+
+.root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright])
+  .riders
+  li:nth-child(-n + 6) {
+  border-top-color: transparent;
+}
+
+/* Focus is about the rider: the group's list is there, but quiet (owner, P3). */
+.root[data-layout='focus'] .group {
+  opacity: 0.72;
+}
+
+/* ---------------------------------------------------------------- the free layouts, tablet */
+@container hud (min-height: 501px) and (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  .root[data-layout='cockpit'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 17));
+    --f-dial: max(14px, calc(var(--v4-q) * 17));
+    --f-name: max(14px, calc(var(--v4-q) * 24));
+    --f-goal: calc(var(--v4-q) * 34);
+    --f-clock: calc(var(--v4-q) * 118);
+    --f-watts: calc(var(--v4-q) * 70);
+    --f-heart: calc(var(--v4-q) * 40);
+    --f-pos: calc(var(--v4-q) * 28);
+    --pos-icon: calc(var(--v4-q) * 58);
+    --ring-max: calc(var(--v4-q) * 140);
+    --ring-gap: calc(var(--v4-q) * 20);
+    --under: calc(var(--f-dial) + calc(var(--v4-q) * 60));
+    --foot: calc(var(--v4-q) * 62);
+    --rail: calc(var(--v4-q) * 12);
+    --f-big: calc(var(--v4-q) * 62);
+    --f-next: calc(var(--v4-q) * 30);
+    --next-icon: calc(var(--v4-q) * 56);
+    --f-fact: calc(var(--v4-q) * 25);
+    --row-max: calc(var(--v4-q) * 42);
+    --f-rider: calc(var(--v4-q) * 22);
+    --f-rider-w: calc(var(--v4-q) * 34);
+    --riders-h: calc(var(--v4-q) * 250);
+    --slot: calc(var(--v4-q) * 80);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --f-cue: calc(var(--v4-q) * 34);
+    --btn: max(48px, calc(var(--v4-q) * 60));
+    --wing: calc(var(--v4-q) * 330);
+    --duo-h: calc(var(--v4-q) * 320);
+    --time-h: calc(var(--v4-q) * 200);
+    --next-h: calc(var(--v4-q) * 210);
+    --wing-gap: calc(var(--v4-q) * 12);
+  }
+
+  .root[data-layout='cockpit'][data-watts] .lay {
+    --duo-h: calc(var(--v4-q) * 412);
+  }
+
+  .root[data-layout='column'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 17));
+    --f-dial: max(14px, calc(var(--v4-q) * 18));
+    --f-name: max(14px, calc(var(--v4-q) * 24));
+    --f-goal: calc(var(--v4-q) * 36);
+    --f-clock: calc(var(--v4-q) * 112);
+    --f-watts: calc(var(--v4-q) * 76);
+    --f-heart: calc(var(--v4-q) * 44);
+    --f-pos: calc(var(--v4-q) * 32);
+    --pos-icon: calc(var(--v4-q) * 64);
+    --ring-max: calc(var(--v4-q) * 158);
+    --ring-gap: calc(var(--v4-q) * 26);
+    --under: calc(var(--f-dial) + calc(var(--v4-q) * 62));
+    --foot: calc(var(--v4-q) * 70);
+    --rail: calc(var(--v4-q) * 12);
+    --f-big: calc(var(--v4-q) * 54);
+    --f-next: calc(var(--v4-q) * 30);
+    --next-icon: calc(var(--v4-q) * 50);
+    --f-fact: calc(var(--v4-q) * 24);
+    --row-max: calc(var(--v4-q) * 46);
+    --f-rider: calc(var(--v4-q) * 22);
+    --f-rider-w: calc(var(--v4-q) * 35);
+    --slot: calc(var(--v4-q) * 76);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --axis: calc(var(--v4-q) * 104);
+    --btn: max(48px, calc(var(--v4-q) * 50));
+    --stack: calc(var(--v4-q) * 370);
+    --stack-gap: calc(var(--v4-q) * 16);
+    --riders-w: calc(var(--v4-q) * 250);
+    --time-h: calc(var(--v4-q) * 170);
+    --duo-h: calc(var(--v4-q) * 350);
+    --next-h: calc(var(--v4-q) * 190);
+  }
+
+  .root[data-layout='column'][data-watts] .lay {
+    --duo-h: calc(var(--v4-q) * 424);
+  }
+
+  .root[data-layout='focus'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 16));
+    --f-dial: max(14px, calc(var(--v4-q) * 16));
+    --f-goal: calc(var(--v4-q) * 38);
+    --f-hold: calc(var(--v4-q) * 25);
+    --f-read: calc(var(--v4-q) * 72);
+    --f-clock: calc(var(--v4-q) * 76);
+    --f-watts: calc(var(--v4-q) * 66);
+    --f-heart: calc(var(--v4-q) * 38);
+    --f-pos: calc(var(--v4-q) * 28);
+    --pos-icon: calc(var(--v4-q) * 54);
+    --ring-max: calc(var(--v4-q) * 106);
+    --rail: calc(var(--v4-q) * 12);
+    --tab-h: calc(var(--v4-q) * 30);
+    --f-tab: max(14px, calc(var(--v4-q) * 20));
+    --f-line: calc(var(--v4-q) * 24);
+    --f-line-big: calc(var(--v4-q) * 36);
+    --line-icon: calc(var(--v4-q) * 36);
+    --line-gap: calc(var(--v4-q) * 18);
+    --row-max: calc(var(--v4-q) * 46);
+    --rider-w: calc(var(--v4-q) * 208);
+    --f-rider: calc(var(--v4-q) * 24);
+    --f-rider-w: calc(var(--v4-q) * 36);
+    --slot: calc(var(--v4-q) * 76);
+    --axis: calc(var(--v4-q) * 70);
+    --strip-w: calc(var(--v4-q) * 860);
+    --plate-w: calc(var(--v4-q) * 300);
+    --plate-h: calc(var(--v4-q) * 142);
+    --ear-h: calc(var(--v4-q) * 106);
+    --next-h: calc(var(--v4-q) * 46);
+    inset: max(11px, calc(var(--v4-q) * 8)) calc(var(--v4-q) * 16) calc(var(--v4-q) * 16);
+  }
+
+  .root[data-layout='focus']:is([data-watts], [data-trainer]) .lay {
+    --plate-w: calc(var(--v4-q) * 460);
+  }
+
+  .tab {
+    width: calc(var(--v4-q) * 300);
+  }
+
+  .root[data-layout='bottom'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 15));
+    --f-dial: max(14px, calc(var(--v4-q) * 15));
+    --f-name: max(14px, calc(var(--v4-q) * 22));
+    --f-goal: calc(var(--v4-q) * 32);
+    --f-clock: calc(var(--v4-q) * 82);
+    --f-watts: calc(var(--v4-q) * 62);
+    --f-heart: calc(var(--v4-q) * 36);
+    --pos-icon: calc(var(--v4-q) * 58);
+    --ring-max: calc(var(--v4-q) * 106);
+    --rail: calc(var(--v4-q) * 10);
+    --f-line: max(14px, calc(var(--v4-q) * 22));
+    --f-line-big: calc(var(--v4-q) * 38);
+    --line-icon: calc(var(--v4-q) * 36);
+    --line-gap: calc(var(--v4-q) * 8);
+    --f-foot: max(14px, calc(var(--v4-q) * 15));
+    --level-fs: max(14px, calc(var(--v4-q) * 15));
+    --row-max: calc(var(--v4-q) * 46);
+    --rider-w: calc(var(--v4-q) * 208);
+    --f-rider: calc(var(--v4-q) * 22);
+    --f-rider-w: calc(var(--v4-q) * 34);
+    --slot: calc(var(--v4-q) * 72);
+    --bar-h: calc(var(--v4-q) * 150);
+    --ahead-w: calc(var(--v4-q) * 300);
+    --slot-w: calc(var(--v4-q) * 1000);
+    inset: max(11px, calc(var(--v4-q) * 12)) calc(var(--v4-q) * 12) calc(var(--v4-q) * 12);
+  }
+}
+
+/* ---------------------------------------------------------------- the free layouts, phone */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-layout='cockpit'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 14));
+    --f-dial: max(14px, calc(var(--v4-q) * 14));
+    --f-name: max(14px, calc(var(--v4-q) * 20));
+    --f-goal: max(14px, calc(var(--v4-q) * 20));
+    --f-clock: calc(var(--v4-q) * 76);
+    --f-watts: calc(var(--v4-q) * 49);
+    --f-heart: calc(var(--v4-q) * 33);
+    --f-pos: max(14px, calc(var(--v4-q) * 20));
+    --pos-icon: calc(var(--v4-q) * 36);
+    --ring-max: calc(var(--v4-q) * 114);
+    --ring-gap: calc(var(--v4-q) * 12);
+    --under: calc(var(--f-dial) + var(--f-name) + calc(var(--v4-q) * 18));
+    --foot: calc(var(--v4-q) * 38);
+    --rail: calc(var(--v4-q) * 8);
+    --f-big: calc(var(--v4-q) * 49);
+    --f-next: max(14px, calc(var(--v4-q) * 22));
+    --next-icon: calc(var(--v4-q) * 40);
+    --f-fact: max(14px, calc(var(--v4-q) * 20));
+    --row-max: calc(var(--v4-q) * 35);
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+    --slot: calc(var(--v4-q) * 64);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --f-cue: calc(var(--v4-q) * 24);
+    --axis: calc(var(--v4-q) * 64);
+    --wing: calc(var(--v4-q) * 262);
+    --duo-h: calc(var(--v4-q) * 224);
+    --time-h: calc(var(--v4-q) * 112);
+    --next-h: calc(var(--v4-q) * 130);
+    --wing-gap: calc(var(--v4-q) * 8);
+  }
+
+  .root[data-layout='cockpit'][data-watts] .lay {
+    --duo-h: calc(var(--v4-q) * 266);
+  }
+
+  /* No height under the Duet: the riders stand between the wings, flat. */
+  .wing[data-part='riders'] {
+    left: calc(var(--v4-q) * 270);
+    width: calc(var(--v4-q) * 288);
+    padding-top: 0;
+    transform: none;
+  }
+
+  .root:is([data-layout='cockpit'], [data-layout='column']) .group .label {
+    display: none;
+  }
+
+  .wing .group {
+    flex-basis: calc(var(--row-max) * var(--rider-rows) + calc(var(--v4-q) * 20));
+    max-height: calc(var(--v4-q) * 194);
+  }
+
+  .root[data-layout='cockpit'] .slot {
+    margin-bottom: 0;
+  }
+
+  .root[data-layout='cockpit'] .slot,
+  .root[data-layout='cockpit'][data-players='true'] .slot {
+    width: calc(var(--v4-q) * 288);
+  }
+
+  .root[data-layout='column'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 14));
+    --f-dial: max(14px, calc(var(--v4-q) * 14));
+    --f-name: max(14px, calc(var(--v4-q) * 20));
+    --f-goal: max(14px, calc(var(--v4-q) * 20));
+    --f-clock: calc(var(--v4-q) * 68);
+    --f-watts: calc(var(--v4-q) * 46);
+    --f-heart: calc(var(--v4-q) * 33);
+    --f-pos: max(14px, calc(var(--v4-q) * 20));
+    --pos-icon: calc(var(--v4-q) * 34);
+    --ring-max: calc(var(--v4-q) * 114);
+    --ring-gap: calc(var(--v4-q) * 36);
+    --under: calc(var(--f-dial) + var(--f-name) + calc(var(--v4-q) * 12));
+    --foot: calc(var(--v4-q) * 36);
+    --rail: calc(var(--v4-q) * 7);
+    --f-big: calc(var(--v4-q) * 33);
+    --f-next: max(14px, calc(var(--v4-q) * 21));
+    --next-icon: calc(var(--v4-q) * 30);
+    --f-fact: max(14px, calc(var(--v4-q) * 20));
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+    --slot: calc(var(--v4-q) * 56);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --f-cue: calc(var(--v4-q) * 28);
+    --axis: calc(var(--v4-q) * 62);
+    --stack: calc(var(--v4-q) * 300);
+    --stack-gap: calc(var(--v4-q) * 16);
+    --time-h: calc(var(--v4-q) * 72);
+    --duo-h: calc(var(--v4-q) * 208);
+    --next-h: calc(var(--v4-q) * 90);
+    padding-top: 0;
+  }
+
+  .root[data-layout='column'][data-watts] .lay {
+    --duo-h: calc(var(--v4-q) * 208);
+  }
+
+  .root[data-layout='column'][data-players='true'] .lay {
+    --stack: calc(var(--v4-q) * 262);
+    --riders-w: calc(var(--v4-q) * 182);
+    --ring-gap: calc(var(--v4-q) * 14);
+    --row-max: calc(var(--v4-q) * 40);
+  }
+
+  .root[data-layout='column'] .group {
+    height: calc(var(--row-max) * var(--count) + calc(var(--v4-q) * 20));
+    max-height: calc(100% - var(--axis) - var(--f-cap) * 1.2 - calc(var(--v4-q) * 20));
+  }
+
+  .root:is([data-layout='cockpit'], [data-layout='column']) .riders {
+    --v4-row: min(var(--row-max), calc(100cqh / var(--rows)));
+  }
+
+  .stack .time .label:not([data-warn]) {
+    display: none;
+  }
+
+  .stack .time .in {
+    --used-label: 0px;
+  }
+
+  .root[data-paused] .stack .time .in {
+    --used-label: var(--f-label);
+  }
+
+  .stack .tile {
+    padding-block: calc(var(--v4-q) * 4);
+  }
+
+  .stack .next .in {
+    gap: calc(var(--v4-q) * 4);
+  }
+
+  .root[data-layout='focus'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 14));
+    --f-dial: max(14px, calc(var(--v4-q) * 14));
+    --f-goal: calc(var(--v4-q) * 33);
+    --f-hold: max(14px, calc(var(--v4-q) * 20));
+    --f-read: calc(var(--v4-q) * 64);
+    --f-clock: calc(var(--v4-q) * 62);
+    --f-watts: calc(var(--v4-q) * 50);
+    --f-heart: calc(var(--v4-q) * 33);
+    --f-pos: max(14px, calc(var(--v4-q) * 22));
+    --pos-icon: calc(var(--v4-q) * 44);
+    --ring-max: calc(var(--v4-q) * 114);
+    --rail: calc(var(--v4-q) * 9);
+    --f-line: max(14px, calc(var(--v4-q) * 20));
+    --f-line-big: calc(var(--v4-q) * 33);
+    --line-icon: calc(var(--v4-q) * 28);
+    --line-gap: calc(var(--v4-q) * 14);
+    --row-max: calc(var(--v4-q) * 35);
+    --rider-w: calc(var(--v4-q) * 158);
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+    --slot: calc(var(--v4-q) * 50);
+    --f-cap: max(14px, calc(var(--v4-q) * 20));
+    --f-cue: calc(var(--v4-q) * 28);
+    --axis: calc(var(--v4-q) * 42);
+    --strip-w: 100%;
+    --plate-w: calc(var(--v4-q) * 250);
+    --plate-h: calc(var(--v4-q) * 142);
+    --ear-h: calc(var(--v4-q) * 92);
+    --next-h: calc(var(--v4-q) * 38);
+    inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
+  }
+
+  .root[data-layout='focus']:is([data-watts], [data-trainer]) .lay {
+    --plate-w: calc(var(--v4-q) * 372);
+  }
+
+  .tab {
+    display: none;
+  }
+
+  .root[data-layout='focus']:not([data-upright]) .caption {
+    display: flex;
+  }
+
+  .root[data-layout='bottom'] .lay {
+    --f-label: max(14px, calc(var(--v4-q) * 14));
+    --f-dial: max(14px, calc(var(--v4-q) * 14));
+    --f-goal: max(14px, calc(var(--v4-q) * 20));
+    --f-name: max(14px, calc(var(--v4-q) * 18));
+    --f-clock: calc(var(--v4-q) * 52);
+    --f-watts: calc(var(--v4-q) * 49);
+    --f-heart: calc(var(--v4-q) * 33);
+    --pos-icon: calc(var(--v4-q) * 40);
+    --ring-max: calc(var(--v4-q) * 110);
+    --rail: calc(var(--v4-q) * 8);
+    --f-line: max(14px, calc(var(--v4-q) * 20));
+    --f-line-big: calc(var(--v4-q) * 33);
+    --line-icon: calc(var(--v4-q) * 28);
+    --line-gap: calc(var(--v4-q) * 6);
+    --f-foot: max(14px, calc(var(--v4-q) * 14));
+    --level-fs: max(14px, calc(var(--v4-q) * 14));
+    --row-max: calc(var(--v4-q) * 35);
+    --rider-w: calc(var(--v4-q) * 158);
+    --f-rider: max(14px, calc(var(--v4-q) * 20));
+    --f-rider-w: calc(var(--v4-q) * 33);
+    --slot: calc(var(--v4-q) * 50);
+    --f-cue: calc(var(--v4-q) * 28);
+    --bar-h: calc(var(--v4-q) * 150);
+    --ahead-w: calc(var(--v4-q) * 206);
+    --slot-w: 100%;
+    inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
+  }
+
+  .root[data-layout='bottom']:not([data-upright]) .ahead :is(.label, .lineRpm),
+  .root[data-layout='bottom'][data-trainer]:not([data-upright]) [data-cell='position'] {
+    display: none;
+  }
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  /* Three things under each other in the Duet: the ring gives way, not the words. */
+  .root[data-layout='cockpit'][data-trainer] .lay {
+    --duo-h: calc(var(--v4-q) * 244);
+    --under: calc(var(--f-dial) + var(--f-name) + calc(var(--v4-q) * 32));
+  }
+
+  .root[data-layout='column']:is([data-watts], [data-trainer]) .lay {
+    --time-h: calc(var(--v4-q) * 66);
+    --f-clock: calc(var(--v4-q) * 62);
+    --duo-h: calc(var(--v4-q) * 218);
+    --next-h: calc(var(--v4-q) * 86);
+    --f-watts: calc(var(--v4-q) * 42);
+    --under: calc(var(--f-dial) + var(--f-name) + calc(var(--v4-q) * 20));
+  }
+
+  .root[data-layout='column'][data-trainer] .lay {
+    --under: calc(var(--f-dial) + var(--f-name) + calc(var(--v4-q) * 34));
+  }
+
+  /* The dials take whatever height the phone has to give. */
+  .stack .duo {
+    flex: 1 1 var(--duo-h);
+    min-height: 0;
+  }
+
+  .stack .wattBox {
+    gap: calc(var(--v4-q) * 3);
+  }
+
+  /* Two columns of names need the width. */
+  .root[data-layout='column'][data-full] .lay {
+    --riders-w: calc(var(--v4-q) * 330);
+  }
+
+  /* Under the strip there is room for the riders, or for the cue and the controls. */
+  .root[data-layout='focus']:not([data-upright])
+    .controls:has(:global([data-testid='controls'][data-hidden='true'])) {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  .root[data-layout='focus']:not([data-upright])
+    .group:has(
+      ~ .slot
+        :is(
+          :global([data-testid='controls'][data-hidden='false']),
+          :global([data-testid='coach-overlay'])
+        )
+    ) {
+    display: none;
+  }
+
+  .root[data-layout='cockpit'] .slotMain {
+    position: static;
+  }
+
+  /* Side by side: there is no height for two rows. */
+  .root[data-layout='focus']
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    ) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .root[data-layout='focus']
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    )
+    .slotMain {
+    grid-area: 1 / 2;
+  }
+}
+
+/* A phone has no width between the wings for the controls: while they are awake they
+   take the place of the caption and the axis. */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-layout='cockpit'] .slot {
+    position: static;
+  }
+
+  .root[data-layout='cockpit'] .controls {
+    position: absolute;
+    inset: auto 0 0;
+    align-content: flex-end;
+    gap: 2px 8px;
+    min-height: calc(var(--axis) + var(--gap-y) + var(--f-cap) * 1.1);
+  }
+
+  .root[data-layout='cockpit']
+    .slot:has(:global([data-testid='controls'][data-hidden='false']))
+    ~ * {
+    visibility: hidden;
+  }
+}
+
+/* Browser bars on a phone held sideways. */
+@container hud (max-height: 330px) and (orientation: landscape) {
+  /* The words under the dials make room for the numbers; a trainer's target stays. */
+  .root:is([data-layout='cockpit'], [data-layout='column']) .under,
+  .root[data-layout='column'] .goalBox .bar {
+    display: none;
+  }
+
+  .root[data-layout='cockpit']:not([data-trainer]) .lay,
+  .root[data-layout='column'] .lay,
+  .root[data-layout='column'][data-watts] .lay {
+    --under: calc(var(--f-dial) + calc(var(--v4-q) * 8));
+  }
+
+  .root[data-layout='column'][data-trainer] .lay {
+    --under: calc(var(--f-dial) + var(--f-goal) + calc(var(--v4-q) * 16));
+  }
+
+  .root:is([data-layout='focus'], [data-layout='bottom']) .lay {
+    --v4-q: min(calc(100cqw / 844), calc(100cqh / 304));
+  }
+
+  /* No height for the riders and the axis: who rides at how many watts wins in a group. */
+  .root[data-layout='focus'][data-players='true']:not([data-upright]) :is(.floor, .axis) {
+    display: none;
+  }
+
+  .root[data-layout='focus'] .slot:has(:global([data-testid='controls'][data-hidden='false'])) ~ *,
+  .root[data-layout='focus'] .slot:has(:global([data-testid='coach-overlay'])) ~ * {
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------- Focus and Pasek upright */
+.root[data-upright]:is([data-layout='focus'], [data-layout='bottom']) .lay {
+  --v4-q: min(calc(100cqw / 390), calc(100cqh / 844));
+  --pad: calc(var(--v4-q) * 8);
+  --cut: calc(var(--v4-q) * 9);
+  --line: 1px;
+  --f-label: max(14px, calc(var(--v4-q) * 14));
+  --f-dial: max(14px, calc(var(--v4-q) * 14));
+  --f-name: max(14px, calc(var(--v4-q) * 20));
+  --f-goal: max(14px, calc(var(--v4-q) * 20));
+  --time-gap: calc(var(--v4-q) * 5);
+  --bar: calc(var(--v4-q) * 8);
+  --f-clock: calc(var(--v4-q) * 60);
+  --f-watts: calc(var(--v4-q) * 50);
+  --f-heart: max(40px, calc(var(--v4-q) * 40));
+  --f-pos: max(14px, calc(var(--v4-q) * 20));
+  --pos-icon: calc(var(--v4-q) * 44);
+  --ring-max: calc(var(--v4-q) * 114);
+  --under: calc(var(--f-name) + calc(var(--v4-q) * 20));
+  --rail: calc(var(--v4-q) * 9);
+  --f-line: max(14px, calc(var(--v4-q) * 20));
+  --f-line-big: calc(var(--v4-q) * 33);
+  --line-icon: calc(var(--v4-q) * 28);
+  --line-gap: calc(var(--v4-q) * 9);
+  --row-max: calc(var(--v4-q) * 40);
+  --rider-k: 0.95;
+  --name-k: 0.62;
+  --f-rider: max(14px, calc(var(--v4-q) * 22));
+  --f-rider-w: calc(var(--v4-q) * 35);
+  --slot: max(50px, calc(var(--v4-q) * 84));
+  --f-cap: max(14px, calc(var(--v4-q) * 20));
+  --f-cue: calc(var(--v4-q) * 27);
+  --axis: calc(var(--v4-q) * 62);
+  --btn: 48px;
+  --gap-y: calc(var(--v4-q) * 8);
+  --f-erg: 16px;
+  --level-fs: max(14px, calc(var(--v4-q) * 16));
+  --panel-h: calc(var(--v4-q) * 200);
+  --panel-foot: 0px;
+  --next-h: calc(var(--v4-q) * 46);
+  inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
+}
+
+.root[data-upright][data-layout='focus'] .lay {
+  --axis: calc(var(--v4-q) * 76);
+}
+
+.root[data-upright]:is([data-layout='focus'], [data-layout='bottom']):is(
+    [data-watts],
+    [data-trainer]
+  )
+  .lay {
+  --panel-h: calc(var(--v4-q) * 238);
+  --panel-foot: calc(var(--v4-q) * 44);
+}
+
+.root[data-upright].free .duo {
+  flex: 0 0 calc(var(--panel-h) + var(--rail));
+  padding-block: calc(var(--rail) + calc(var(--v4-q) * 4)) calc(var(--v4-q) * 4);
+  border-top-width: var(--line);
+}
+
+.root[data-upright].free .duo .rail {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+/* Focus hangs from the top: its progress is the bottom edge. */
+.root[data-upright][data-layout='focus'] .duo {
+  padding-block: calc(var(--v4-q) * 4) calc(var(--rail) + calc(var(--v4-q) * 4));
+}
+
+.root[data-upright][data-layout='focus'] .duo .rail {
+  inset: auto 0 0;
+}
+
+.root[data-upright].free .cell[data-cell] {
+  flex: 1 1 0;
+}
+
+.root[data-upright].free .cell[data-cell='time'] {
+  flex-grow: 1.15;
+  gap: calc(var(--v4-q) * 5);
+}
+
+.root[data-upright].free .cell .clock {
+  font-size: min(
+    var(--f-clock),
+    calc(100cqw / (var(--len) * 0.5)),
+    calc((100cqh - var(--f-label) - var(--pos-icon) - calc(var(--v4-q) * 12)) / 0.84)
+  );
+}
+
+.panelFoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--v4-q) * 20);
+  height: var(--panel-foot);
+}
+
+.panelFoot .wattBox {
+  flex-direction: row;
+  gap: calc(var(--v4-q) * 14);
+}
+
+.root[data-upright].free .stripNext {
+  flex: none;
+}
+
+.root[data-upright][data-layout='focus'] .stripNext {
+  align-self: center;
+  width: calc(var(--v4-q) * 354);
+  margin-top: calc(var(--gap-y) * -1);
+}
+
+.root[data-upright][data-layout='bottom'] .stripNext {
+  clip-path: none;
+  border: var(--line) solid var(--v4-edge);
+  background: var(--v4-tile);
+}
+
+.root[data-upright]:is([data-watts], [data-trainer]) .stripNext .lineName {
+  display: none;
+}
+
+.root[data-upright].free .slot {
+  flex: none;
+  min-height: var(--slot);
+  align-content: end;
+}
+
+.root[data-upright].free .group {
+  position: relative;
+  align-self: stretch;
+  width: auto;
+  height: auto;
+  max-height: none;
+  flex: 0 1
+    calc(
+      var(--f-label) + var(--pad) * 2 + calc(var(--v4-q) * 12) + var(--row-max) * var(--rider-rows)
+    );
+}
+
+.root[data-upright].free .caption {
+  justify-content: space-between;
+}
+
+.axisRow {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--v4-q) * 12);
+  font: 600 var(--f-cap) / 1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.axisRow .axis {
+  flex: 1;
+}
+
+.root[data-material='glass'] .axisRow {
+  text-shadow:
+    0 0 4px #000,
+    0 1px 3px #000;
 }
 
 @media (prefers-reduced-motion: reduce) {
