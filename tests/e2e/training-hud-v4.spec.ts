@@ -132,15 +132,18 @@ test('new HUD: a sprint lights the Duet tile, and a command stays for eight seco
   await startRide(page, info, 'knob', 'en');
   const root = page.locator('[data-hud="v4"]');
   const cue = page.getByTestId('coach-overlay');
+  const left = page.getByTestId('ride-caption');
+  // Until the skip is on screen: a second key pressed too early would jump over the sprint.
   const nextBlock = async (): Promise<void> => {
+    const before = await left.innerText();
     await page.keyboard.press('ArrowRight');
     await page.clock.runFor(100);
+    await expect(left).not.toHaveText(before);
   };
   // On to the 30 s sprint: the only block that glows.
-  await expect(async () => {
-    if ((await root.getAttribute('data-sprint')) !== 'on') await nextBlock();
-    await expect(root).toHaveAttribute('data-sprint', 'on', { timeout: 200 });
-  }).toPass({ timeout: 20_000 });
+  for (let i = 0; i < 7 && (await root.getAttribute('data-sprint')) !== 'on'; i += 1)
+    await nextBlock();
+  await expect(root).toHaveAttribute('data-sprint', 'on');
   await expect(page.getByTestId('sprint-light')).toHaveCount(1);
   // Then the two minutes standing, with a command of their own.
   await nextBlock();
@@ -153,5 +156,5 @@ test('new HUD: a sprint lights the Duet tile, and a command stays for eight seco
   await page.clock.fastForward(1_200);
   await page.clock.runFor(100);
   await expect(cue).toHaveCount(0);
-  await expect(page.getByTestId('ride-caption')).toBeVisible();
+  await expect(left).toBeVisible();
 });
