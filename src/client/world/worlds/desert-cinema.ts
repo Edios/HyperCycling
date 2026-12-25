@@ -53,8 +53,9 @@ export const CINEMA_LOOKS: Readonly<Record<DesertLookId, CinemaLook>> = {
   oasis: look({ haze: 0.026, hazeColor: '#bfe0c0', rays: 0.4, dust: 0.25, shadow: '#1d5a5a' }),
   canyon: look({ haze: 0.034, hazeColor: '#e39a6c', sunColor: '#ffc890', rays: 0.65, dust: 0.7 }),
   storm: look({
-    haze: 0.06,
-    hazeFalloff: 0.12,
+    // the storm brings its own dust (desert-storm)
+    haze: 0.02,
+    hazeFalloff: 0.3,
     hazeColor: '#a8743f',
     sunColor: '#d8a060',
     rays: 0.25,
@@ -143,6 +144,8 @@ export interface Cinema {
   setLook(id: DesertLookId): void;
   /** Draws the scene with everything the Cinematic level adds, onto the canvas. */
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, f: CinemaFrame): void;
+  /** Starts building the shaders of something that joins the scene later in the ride. */
+  compile(object: THREE.Object3D, scene: THREE.Scene, cam: THREE.PerspectiveCamera): void;
   /** Gets every shader ready without blocking the page. */
   prepare(scene: THREE.Scene, cam: THREE.PerspectiveCamera): Promise<void>;
   dispose(): void;
@@ -582,6 +585,13 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
       F.uDist!.value = f.dist;
       draw(finish, null);
       renderer.autoClear = autoClear;
+    },
+
+    compile(object, scene, cam) {
+      // for the HDR target the world is drawn into, not for the canvas
+      renderer.setRenderTarget(main);
+      renderer.compile(object, cam, scene);
+      renderer.setRenderTarget(null);
     },
 
     async prepare(scene, cam) {
