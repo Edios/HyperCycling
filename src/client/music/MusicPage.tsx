@@ -193,7 +193,7 @@ export function MusicPage() {
           <SearchMock />
           <MyMusic onFirstSong={() => change({ firstOwnSong: true })} />
         </div>
-        <div className={styles.aside}>
+        <div className={styles.aside} data-testid="music-side">
           <section className={styles.card} aria-labelledby="music-taste" data-testid="music-taste">
             <h2 id="music-taste" className={styles.eyebrow}>
               {t('musicTab.taste')}
