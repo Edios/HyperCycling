@@ -100,7 +100,7 @@ const BIKE_LABEL: Record<BikeKind, MessageKey> = {
 
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'basic', labelKey: 'setup.backgroundBasic' },
-  { value: 'hyperride', labelKey: 'setup.backgroundWorld' },
+  { value: 'world', labelKey: 'setup.backgroundWorld' },
   { value: 'youtube', labelKey: 'setup.backgroundYoutube' },
 ];
 
@@ -190,7 +190,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
     return {
-      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'hyperride' : 'basic'),
+      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'world' : 'basic'),
       selected: initialSelection(players, last?.playerIds),
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
@@ -216,7 +216,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
   // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
   // (Start included) stops that at once.
-  const hasCinema = experience?.worldTheme.theme === 'desert' && background === 'hyperride';
+  const hasCinema = experience?.worldTheme.theme === 'desert' && background === 'world';
   const autoQuality = hasCinema && cinemaUndecided(settings);
   const cinemaPick = useCinemaPick(autoQuality);
   // Another bike (the wizard, a trainer connecting) has its own memory: show that one, unless the
@@ -467,8 +467,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         coach,
         bike: bikeKind,
         ...(experience ? { setupExperienceId: experience.id } : {}),
-        ...(background === 'hyperride' ? { world } : {}),
-        ...(experience && background === 'hyperride' && world === 'scenes'
+        ...(background === 'world' ? { world } : {}),
+        ...(experience && background === 'world' && world === 'scenes'
           ? { experienceId: experience.id }
           : {}),
       },
@@ -751,7 +751,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         <Toggle
           label={t('experience.lite')}
           checked={background === 'basic'}
-          onChange={(on) => byHand(setBackground)(on ? 'basic' : 'hyperride')}
+          onChange={(on) => byHand(setBackground)(on ? 'basic' : 'world')}
         />
       </SettingRow>
       {hasCinema && (
@@ -836,7 +836,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           })}
         </div>
       </div>
-      {!experience && background === 'hyperride' && (
+      {!experience && background === 'world' && (
         <div>
           <h4 className={styles.label}>{t('setup.world')}</h4>
           <Segmented

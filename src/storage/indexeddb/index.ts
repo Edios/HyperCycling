@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { APP_ID } from '../../domain/export-bundle';
+import { DB_NAME } from '../../domain/legacy';
 import type { PlanProgress } from '../../domain/plan';
 import type { Player } from '../../domain/player';
 import type { RideRecord } from '../../domain/ride';
@@ -10,6 +11,7 @@ import type { SongFeedbackRecord } from '../../domain/song-feedback';
 import type { OwnTrackRecord } from '../../domain/soundtrack-own';
 import type { SoundtrackPlanRecord } from '../../domain/soundtrack-store';
 import type { Workout } from '../../domain/workout';
+import { upgradeOnRead } from '../upgrade';
 import { byId, schemas, validate, validateBundle } from '../validation';
 
 /**
@@ -90,7 +92,7 @@ function singleton<T extends Settings | ActiveSession>(
 }
 
 export async function createIndexedDbRepositories(
-  dbName = 'spinning-tutor',
+  dbName = DB_NAME,
 ): Promise<Repositories & { close(): void }> {
   const db = await openDB<TutorDb>(dbName, DB_VERSION, {
     blocking(_current, _blocked, event) {
@@ -110,7 +112,7 @@ export async function createIndexedDbRepositories(
     },
   });
 
-  return {
+  return upgradeOnRead({
     close: () => db.close(),
     workouts: collection(db, 'workouts', (v) => validate('workout', schemas.workouts, v)),
     players: collection(db, 'players', (v) => validate('player', schemas.players, v)),
@@ -214,5 +216,5 @@ export async function createIndexedDbRepositories(
         throw err;
       }
     },
-  };
+  });
 }

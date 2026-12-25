@@ -109,24 +109,24 @@ describe('sessionConfigSchema', () => {
   });
 });
 
-describe('settingsSchema hyperrideWorld', () => {
+describe('settingsSchema worldScene', () => {
   const withoutWorld: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  delete withoutWorld.hyperrideWorld;
+  delete withoutWorld.worldScene;
   it('defaults to the neon tunnel when the field is missing', () => {
     const r = settingsSchema.safeParse(withoutWorld);
-    expect(r.success && r.data.hyperrideWorld).toBe('neon-tunnel');
+    expect(r.success && r.data.worldScene).toBe('neon-tunnel');
   });
   it('falls back to the neon tunnel for an unknown world id', () => {
-    const r = settingsSchema.safeParse({ ...withoutWorld, hyperrideWorld: 'mars' });
-    expect(r.success && r.data.hyperrideWorld).toBe('neon-tunnel');
+    const r = settingsSchema.safeParse({ ...withoutWorld, worldScene: 'mars' });
+    expect(r.success && r.data.worldScene).toBe('neon-tunnel');
   });
   it('keeps a known world id', () => {
-    const r = settingsSchema.safeParse({ ...withoutWorld, hyperrideWorld: 'road' });
-    expect(r.success && r.data.hyperrideWorld).toBe('road');
+    const r = settingsSchema.safeParse({ ...withoutWorld, worldScene: 'road' });
+    expect(r.success && r.data.worldScene).toBe('road');
   });
   it('keeps the scenes world', () => {
-    const r = settingsSchema.safeParse({ ...withoutWorld, hyperrideWorld: 'scenes' });
-    expect(r.success && r.data.hyperrideWorld).toBe('scenes');
+    const r = settingsSchema.safeParse({ ...withoutWorld, worldScene: 'scenes' });
+    expect(r.success && r.data.worldScene).toBe('scenes');
   });
 });
 
@@ -142,12 +142,12 @@ describe('settingsSchema diagnostics and automatic quality', () => {
     );
   });
   it('accepts the automatic quality value; the default stays high', () => {
-    expect(DEFAULT_SETTINGS.hyperrideQuality).toBe('high');
-    const r = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, hyperrideQuality: 'auto' });
-    expect(r.success && r.data.hyperrideQuality).toBe('auto');
-    expect(
-      settingsSchema.safeParse({ ...DEFAULT_SETTINGS, hyperrideQuality: 'ultra' }).success,
-    ).toBe(false);
+    expect(DEFAULT_SETTINGS.worldQuality).toBe('high');
+    const r = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, worldQuality: 'auto' });
+    expect(r.success && r.data.worldQuality).toBe('auto');
+    expect(settingsSchema.safeParse({ ...DEFAULT_SETTINGS, worldQuality: 'ultra' }).success).toBe(
+      false,
+    );
   });
 });
 

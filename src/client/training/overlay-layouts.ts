@@ -39,7 +39,7 @@ export function supportsRiders(kind: LayoutKind): boolean {
 export function defaultLayout(background: Background, experience = false): LayoutKind {
   if (experience) return 'cockpit';
   if (background === 'youtube') return 'column';
-  if (background === 'hyperride') return 'cockpit';
+  if (background === 'world') return 'cockpit';
   return 'classic';
 }
 

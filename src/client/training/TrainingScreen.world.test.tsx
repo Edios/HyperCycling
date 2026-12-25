@@ -58,7 +58,7 @@ const players: Player[] = [
 ];
 
 function load(hud: SessionConfig['hud'], withPlayers = false): void {
-  const config: SessionConfig = { background: 'hyperride', hud, playerIds: [], music: false };
+  const config: SessionConfig = { background: 'world', hud, playerIds: [], music: false };
   useSessionStore.getState().load({
     workout,
     segments: flattenWorkout(workout),
@@ -134,7 +134,7 @@ describe('overlay layouts', () => {
   });
 
   it('passes the quality setting and no view offset', async () => {
-    stored = { ...DEFAULT_SETTINGS, hyperrideQuality: 'low' };
+    stored = { ...DEFAULT_SETTINGS, worldQuality: 'low' };
     load('column');
     await renderScreen();
     expect(lastCanvas().quality).toBe('low');
@@ -142,7 +142,7 @@ describe('overlay layouts', () => {
   });
 
   it('passes the registered world and lets the quick settings pick another one live', async () => {
-    stored = { ...DEFAULT_SETTINGS, hyperrideWorld: 'road' };
+    stored = { ...DEFAULT_SETTINGS, worldScene: 'road' };
     load('immersive');
     await renderScreen();
     expect(lastCanvas().world).toBe('road');
@@ -267,11 +267,11 @@ describe('overlay layouts', () => {
 
 describe('overlay layout rules', () => {
   it('maps stored huds and cycles through every layout', () => {
-    expect(layoutKindOf('solo', 'hyperride')).toBe('cockpit');
-    expect(layoutKindOf('cockpit', 'hyperride')).toBe('cockpit');
-    expect(nextLayout('column', 'hyperride')).toBe('focus');
-    expect(nextLayout('focus', 'hyperride')).toBe('classic');
-    expect(nextLayout('classic', 'hyperride')).toBe('cockpit');
+    expect(layoutKindOf('solo', 'world')).toBe('cockpit');
+    expect(layoutKindOf('cockpit', 'world')).toBe('cockpit');
+    expect(nextLayout('column', 'world')).toBe('focus');
+    expect(nextLayout('focus', 'world')).toBe('classic');
+    expect(nextLayout('classic', 'world')).toBe('cockpit');
   });
 });
 
@@ -284,7 +284,7 @@ describe('diagnostics and automatic quality', () => {
   });
 
   it('publishes the scene with the effective quality when diagnostics is on', async () => {
-    stored = { ...DEFAULT_SETTINGS, diagnostics: true, hyperrideQuality: 'low' };
+    stored = { ...DEFAULT_SETTINGS, diagnostics: true, worldQuality: 'low' };
     load('immersive');
     const { unmount } = await renderScreen();
     expect(readDiagScene()).toEqual({ scene: 'World / neon-tunnel', quality: 'low' });
@@ -293,7 +293,7 @@ describe('diagnostics and automatic quality', () => {
   });
 
   it('passes automatic quality through and toasts once when it lowers', async () => {
-    stored = { ...DEFAULT_SETTINGS, diagnostics: true, hyperrideQuality: 'auto' };
+    stored = { ...DEFAULT_SETTINGS, diagnostics: true, worldQuality: 'auto' };
     load('immersive');
     await renderScreen();
     expect(lastCanvas().quality).toBe('auto');

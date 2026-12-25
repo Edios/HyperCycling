@@ -18,7 +18,7 @@ async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> 
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
-  await expect(training(page)).toHaveAttribute('data-background', world ? 'hyperride' : 'basic');
+  await expect(training(page)).toHaveAttribute('data-background', world ? 'world' : 'basic');
   if (world) await page.clock.fastForward(10_200);
   else await page.clock.runFor(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');

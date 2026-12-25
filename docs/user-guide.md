@@ -5,7 +5,7 @@ HyperCycling runs indoor-bike workouts on a screen in front of your bike: the ef
 Two ways to run it, same app:
 
 - **Browser**: https://hypercycling.app/. Data lives in the browser (IndexedDB); use Settings, Data to export it. You can install it as an app; once loaded, rides work offline.
-- **Local**: `npm start` opens `http://127.0.0.1:5175`. Data lives in `data/spinning-tutor.db`, with a backup before each import.
+- **Local**: `npm start` opens `http://127.0.0.1:5175`. Data lives in `data/hypercycling.db`, with a backup before each import.
 
 It works on a computer, a TV, a tablet and a phone (upright or sideways).
 

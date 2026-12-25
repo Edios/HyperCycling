@@ -37,6 +37,12 @@ describe('last result persistence', () => {
     expect(loadStoredResult()).toBeUndefined();
   });
 
+  it('reads a result an older build stored under the old key and background id', () => {
+    const old = { ...result, config: { ...result.config, background: 'hyperride' } };
+    sessionStorage.setItem('spinning-tutor.lastResult', JSON.stringify(old));
+    expect(loadStoredResult()?.config.background).toBe('world');
+  });
+
   it('a stored result can be dropped directly', () => {
     useLastResult.getState().set(result);
     clearStoredResult();

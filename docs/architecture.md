@@ -20,7 +20,7 @@ tests/e2e/     Playwright specs
 |         | Local                                                                                                                        | Web (hypercycling.app)                                          |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Build   | `npm run build` (`VITE_STORAGE=http`)                                                                                        | `npm run build:pages` (`VITE_STORAGE=indexeddb`, `VITE_BASE=/`) |
-| Storage | Fastify on `127.0.0.1:5175` + SQLite file `data/spinning-tutor.db`                                                           | IndexedDB in the browser                                        |
+| Storage | Fastify on `127.0.0.1:5175` + SQLite file `data/hypercycling.db`                                                             | IndexedDB in the browser                                        |
 | Backups | `data/backups/` before an import (newest 10)                                                                                 | none (use Settings, Data, Export)                               |
 | Router  | hash router, both builds (Pages has no SPA fallback); the live site is served from the root `/` of https://hypercycling.app/ | same                                                            |
 

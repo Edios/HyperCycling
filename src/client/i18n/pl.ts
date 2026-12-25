@@ -1242,7 +1242,7 @@ export const pl: Messages = {
       introRare: 'Raz w tygodniu',
       introNever: 'Nigdy',
       introHint: 'Raz w tygodniu: przy pierwszej wizycie, potem najwyżej co 7 dni.',
-      hyperrideWorld: 'Scena świata',
+      worldScene: 'Scena świata',
       quality: 'Jakość świata',
       qualityHigh: 'Wysoka',
       qualityLow: 'Niska',

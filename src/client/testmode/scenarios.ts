@@ -124,7 +124,7 @@ export const SCENARIOS: readonly Scenario[] = [
     screen: 'pc',
     devices: ['hr'],
     settings: KNOB,
-    session: solo({ background: 'hyperride', hud: 'cockpit', music: true }),
+    session: solo({ background: 'world', hud: 'cockpit', music: true }),
     music: 'none',
   },
   {

@@ -30,7 +30,7 @@ export type Hud = SessionConfig['hud'];
 export const RECENT_YOUTUBE_MAX = 10;
 
 /** Backgrounds the player can pick. */
-export const ENABLED_BACKGROUNDS: readonly Background[] = ['basic', 'hyperride', 'youtube'];
+export const ENABLED_BACKGROUNDS: readonly Background[] = ['basic', 'world', 'youtube'];
 
 /** The link first, then the older ones without a repeat, at most ten. */
 export function addRecentYoutubeUrl(recent: readonly string[], url: string): string[] {
@@ -173,7 +173,7 @@ export interface InitialSetup {
  */
 export function initialSetup(
   last: SessionConfig | undefined,
-  defaults: { hyperrideWorld: WorldSettingId },
+  defaults: { worldScene: WorldSettingId },
   experience: boolean,
   firstBackground: Background = 'basic',
 ): InitialSetup {
@@ -182,11 +182,8 @@ export function initialSetup(
     // Solo / Players are Basic's tiles of a Plan or Freestyle ride: not a choice made for this.
     const own = last !== undefined && last.hud !== 'solo' && last.hud !== 'players';
     return {
-      background: 'hyperride',
-      hud:
-        own && hud !== undefined && layoutChoices('hyperride', true).includes(hud)
-          ? hud
-          : undefined,
+      background: 'world',
+      hud: own && hud !== undefined && layoutChoices('world', true).includes(hud) ? hud : undefined,
       showRiders: true,
       music: true,
       world: 'scenes',
@@ -198,7 +195,7 @@ export function initialSetup(
     showRiders: last?.showRiders ?? (last !== undefined && last.hud !== 'solo'),
     // On unless the rider switched it off: it only plays when the workout has music.
     music: last?.music ?? true,
-    world: defaults.hyperrideWorld,
+    world: defaults.worldScene,
   };
 }
 
@@ -208,15 +205,15 @@ export function initialSetup(
  * a remembered YouTube ride without its link opens on Basic, so Start is never blocked by memory.
  */
 export function openingSetup(
-  settings: Pick<Settings, 'rideMemory' | 'lastSession' | 'hyperrideWorld'>,
+  settings: Pick<Settings, 'rideMemory' | 'lastSession' | 'worldScene'>,
   bike: BikeKind,
   experience: boolean,
   firstBackground?: Background,
 ): InitialSetup {
   const memory = settings.rideMemory?.[bike];
   const last = rememberedRide(settings, bike);
-  const world = memory?.world ?? settings.hyperrideWorld;
-  const init = initialSetup(last, { hyperrideWorld: world }, experience, firstBackground);
+  const world = memory?.world ?? settings.worldScene;
+  const init = initialSetup(last, { worldScene: world }, experience, firstBackground);
   if (!memory || experience) return init;
   const background =
     init.background === 'youtube' && !parseYoutubeUrl(memory.youtubeUrl ?? '')

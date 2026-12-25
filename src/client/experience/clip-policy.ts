@@ -170,7 +170,7 @@ export function useClipPolicy(): ClipPolicy {
     battery: battery === 'asking' ? undefined : battery,
     cores: nav.hardwareConcurrency,
     memoryGb: nav.deviceMemory,
-    lowQuality: settings.hyperrideQuality === 'low',
+    lowQuality: settings.worldQuality === 'low',
     slowBefore,
   });
   const toggle = useCallback(() => setCalm(!readCalm()), []);

@@ -32,7 +32,7 @@ vi.mock('../data/repositories', () => ({
       },
       exportAll: () =>
         Promise.resolve({
-          app: 'spinning-tutor',
+          app: 'hypercycling',
           schemaVersion: 1,
           exportedAt: '2026-10-31T10:00:00.000Z',
           workouts: [],
@@ -229,9 +229,9 @@ describe('Training', () => {
     await waitFor(() => expect(db.settings?.coach).toBe(false));
     const tr = await section('training');
     fireEvent.click(within(tr).getByRole('radio', { name: 'Low' }));
-    await waitFor(() => expect(db.settings?.hyperrideQuality).toBe('low'));
+    await waitFor(() => expect(db.settings?.worldQuality).toBe('low'));
     fireEvent.click(within(tr).getByRole('radio', { name: 'Automatic' }));
-    await waitFor(() => expect(db.settings?.hyperrideQuality).toBe('auto'));
+    await waitFor(() => expect(db.settings?.worldQuality).toBe('auto'));
   });
 
   it('saves the World world', async () => {
@@ -239,7 +239,7 @@ describe('Training', () => {
     const tr = await section('training');
     expect(within(tr).getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
     fireEvent.click(within(tr).getByRole('radio', { name: 'Road' }));
-    await waitFor(() => expect(db.settings?.hyperrideWorld).toBe('road'));
+    await waitFor(() => expect(db.settings?.worldScene).toBe('road'));
   });
 
   it('saves the effects intensity as 0..1', async () => {
@@ -254,7 +254,7 @@ describe('Training', () => {
     renderScreen();
     const tr = await section('training');
     fireEvent.click(within(tr).getByRole('radio', { name: 'World' }));
-    await waitFor(() => expect(db.settings?.lastSession?.background).toBe('hyperride'));
+    await waitFor(() => expect(db.settings?.lastSession?.background).toBe('world'));
     expect(db.settings?.lastSession?.hud).toBe('cockpit');
     expect(db.settings?.lastSession?.playerIds).toEqual([]);
     fireEvent.click(within(tr).getByRole('radio', { name: 'Column' }));
@@ -389,7 +389,7 @@ describe('Data', () => {
   });
 
   const validBundle = JSON.stringify({
-    app: 'spinning-tutor',
+    app: 'hypercycling',
     schemaVersion: 1,
     exportedAt: '2026-10-31T10:00:00.000Z',
     workouts: [],
@@ -455,7 +455,7 @@ describe('Data', () => {
     try {
       const reload = vi.fn();
       const bundle: ExportBundle = {
-        app: 'spinning-tutor',
+        app: 'hypercycling',
         schemaVersion: 1,
         exportedAt: '2026-10-31T10:00:00.000Z',
         workouts: [],

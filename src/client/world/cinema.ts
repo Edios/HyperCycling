@@ -50,14 +50,14 @@ export function rejectCinema(): void {
   saveCinemaPick({ cinema: false, gpu: readCinemaPick()?.gpu ?? '' });
 }
 
-type QualitySettings = Pick<Settings, 'experienceQuality' | 'hyperrideQuality'>;
+type QualitySettings = Pick<Settings, 'experienceQuality' | 'worldQuality'>;
 
 export const experienceQualityOf = (s: QualitySettings): ExperienceQuality =>
   s.experienceQuality ?? 'auto';
 
 /** Auto has something to decide; a rider who set the World quality to Low already did. */
 export const cinemaUndecided = (s: QualitySettings): boolean =>
-  experienceQualityOf(s) === 'auto' && s.hyperrideQuality !== 'low';
+  experienceQualityOf(s) === 'auto' && s.worldQuality !== 'low';
 
 /** How the ride that starts now is drawn; undefined = Light. */
 export function cinemaMode(s: QualitySettings): CinemaMode | undefined {

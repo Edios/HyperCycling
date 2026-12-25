@@ -326,7 +326,7 @@ describe('SetupScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
-      background: 'hyperride',
+      background: 'world',
       hud: 'column',
       playerIds: ['p1'],
     });
@@ -611,7 +611,7 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
-      background: 'hyperride',
+      background: 'world',
       hud: 'column',
       playerIds: ['p1'],
     });
@@ -637,7 +637,7 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
-      background: 'hyperride',
+      background: 'world',
       hud: 'cockpit',
       music: true,
     });
