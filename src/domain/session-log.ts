@@ -32,7 +32,9 @@ export interface SessionLog {
   workoutId: string;
   startedAt: string;
   endedAt: string;
+  /** Time really ridden. Records from before 25.12.2026 may count skipped blocks as well. */
   riddenSec: number;
+  /** The ride reached its end with most of it really ridden (see `suggestCountTowardPlan`). */
   completed: boolean;
   playerIds: string[];
   config: SessionConfig;
@@ -67,6 +69,7 @@ export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
   snapshot: z.object({
     segmentIndex: z.number().int().min(0),
     workoutElapsedSec: z.number().min(0),
+    riddenSec: z.number().min(0).optional(),
     status: z.enum(['paused', 'running']),
   }),
   options: z

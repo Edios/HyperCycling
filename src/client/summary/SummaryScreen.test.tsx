@@ -218,6 +218,30 @@ describe('SummaryScreen', () => {
     });
   });
 
+  describe('skipped blocks', () => {
+    it('a plan session skipped through in seconds is logged as such and not ticked off', async () => {
+      const total = totalOf(progresWorkout);
+      useLastResult
+        .getState()
+        .set(result({ plan: planRef, riddenSec: 19, reachedSec: total, completed: false }));
+      renderSummary();
+      expect(await screen.findByTestId('summary-ridden')).toHaveTextContent('0:19');
+      expect(screen.getByTestId('count-short')).toBeInTheDocument();
+      noToggle();
+      await waitFor(() => expect(db.logs).toHaveLength(1));
+      expect(db.logs[0]).toMatchObject({ riddenSec: 19, completed: false });
+      expect(db.progressPuts).toHaveLength(0);
+    });
+
+    it('a counted ride keeps its ridden time in the plan entry', async () => {
+      const riddenSec = totalOf(progresWorkout) * 0.9;
+      useLastResult.getState().set(result({ plan: planRef, riddenSec }));
+      renderSummary();
+      await waitFor(() => expect(db.progressPuts).toHaveLength(1));
+      expect(db.progressPuts[0]!.entries.at(-1)).toMatchObject({ status: 'done', riddenSec });
+    });
+  });
+
   describe('count toward plan', () => {
     it('plan session at 100 % defaults on and shows plan, week and slot', async () => {
       useLastResult.getState().set(result({ plan: planRef }));

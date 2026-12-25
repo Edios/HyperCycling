@@ -123,6 +123,7 @@ import { isCadenceCoach, RHYTHM_BAND_RPM } from '../../domain/cadence-coach';
 import { buildRideRecord, loadRideBlocks } from './ride-recorder';
 import type { RideEventKind } from '../../domain/ride';
 import { newId } from '../../domain/ids';
+import { suggestCountTowardPlan } from '../../domain/plan';
 import { hrTargetFor } from '../../domain/hr-zones';
 import styles from './TrainingScreen.module.css';
 
@@ -638,11 +639,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, [coachOn, cuePlan, state.status, state.workoutElapsedSec]);
 
   const leave = useCallback(
-    (completed: boolean) => {
+    (reachedEnd: boolean) => {
       const s = useSessionStore.getState();
       const rt = s.runtime;
       if (!rt || ended.current) return;
       const total = rt.segments.reduce((sum, seg) => sum + seg.durationSec, 0);
+      const reachedSec = reachedEnd ? total : Math.min(s.state.workoutElapsedSec, total);
+      const riddenSec = s.state.riddenSec ?? reachedSec;
       const exec = executionSummary(execution);
       const logId = newId();
       const started = startedAt.current ?? new Date().toISOString();
@@ -658,8 +661,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ride.finish();
       useLastResult.getState().set({
         workout: rt.workout,
-        riddenSec: completed ? total : Math.min(s.state.workoutElapsedSec, total),
-        completed,
+        riddenSec,
+        reachedSec,
+        // Skipping through to the end is not a completed ride.
+        completed: reachedEnd && suggestCountTowardPlan(riddenSec, total),
         config: rt.config,
         players: rt.players,
         startedAt: started,

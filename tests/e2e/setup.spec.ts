@@ -121,6 +121,30 @@ test('Ride opens setup; Start rides it; reload mid-session offers Resume at the 
   expect(errors).toEqual([]);
 });
 
+test('a plan session skipped to its end is not ticked off and logs only the time ridden', async ({
+  page,
+}, info) => {
+  await page.clock.install();
+  await seedSettings(page, info, 'build-form');
+  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await startFromSetup(page);
+  await startCountdown(page);
+  await page.clock.runFor(3200);
+  const training = page.getByTestId('training-screen');
+  await expect(training).toHaveAttribute('data-status', 'running');
+  const summary = page.getByTestId('summary-screen');
+  for (let i = 0; i < 80 && !(await summary.isVisible()); i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.clock.runFor(100);
+  }
+  await expect(summary).toBeVisible();
+  await expect(page.getByTestId('summary-status')).toHaveText('Ended early');
+  await expect(page.getByTestId('summary-ridden')).toHaveText(/^0:\d\d$/);
+  await expect(page.getByTestId('count-short')).toBeVisible();
+  await page.getByRole('button', { name: 'Done · back to Plan' }).click();
+  await expect(page.getByTestId('week-1-progres')).toHaveAttribute('data-status', 'open');
+});
+
 test('Discard on the resume prompt forgets the session', async ({ page }, info) => {
   await page.clock.install();
   await seedSettings(page, info, 'build-form');

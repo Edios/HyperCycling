@@ -1353,6 +1353,16 @@ export const pl: Messages = {
         'Sterowanie odtwarzaniem wymaga Spotify Premium i otwartej aplikacji Spotify na urządzeniu. Muzyka nigdy nie zatrzymuje treningu.',
     },
   },
+  crash: {
+    title: 'Coś poszło nie tak',
+    body: 'Ten ekran nie wczytał się poprawnie. Odśwież stronę. Twoje jazdy i ustawienia są bezpieczne na tym urządzeniu.',
+    bodyRide:
+      'Jazda jest wstrzymana i zapisana. Odśwież stronę i wybierz „Wznów”, żeby jechać dalej od tego samego miejsca.',
+    reload: 'Odśwież',
+    reloadRide: 'Odśwież i wróć do jazdy',
+    start: 'Przejdź na Start',
+    details: 'Szczegóły techniczne',
+  },
   notice: {
     home: 'Wróć na stronę główną',
     notFoundTitle: 'Nie ma takiej strony',

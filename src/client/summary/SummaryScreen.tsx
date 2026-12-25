@@ -136,10 +136,12 @@ function Summary({ result }: { result: LastResult }) {
     navigate(to);
   };
 
+  // Where the ride ended on the workout's axis (skipping moves it, unlike the time ridden).
+  const reachedSec = result.reachedSec ?? result.riddenSec;
   const experience = result.experienceId ? getExperience(result.experienceId) : undefined;
   const chapters = useMemo(
-    () => (experience ? reachedChapters(experience, result.workout, result.riddenSec) : undefined),
-    [experience, result.workout, result.riddenSec],
+    () => (experience ? reachedChapters(experience, result.workout, reachedSec) : undefined),
+    [experience, result.workout, reachedSec],
   );
   const name = experience
     ? experienceText(experience, lang).title
@@ -204,7 +206,7 @@ function Summary({ result }: { result: LastResult }) {
           {t('summary.ridden')}
         </p>
         <div className={styles.chart}>
-          <ProfileChart segments={segments} height="5.625rem" pastSec={result.riddenSec} thick />
+          <ProfileChart segments={segments} height="5.625rem" pastSec={reachedSec} thick />
         </div>
         {result.execution && (
           <p className={styles.timeLabel} data-testid="summary-execution">
