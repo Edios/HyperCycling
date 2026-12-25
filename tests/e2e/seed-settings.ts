@@ -14,6 +14,8 @@ export async function seedSettings(
 ): Promise<void> {
   const settings = {
     ...DEFAULT_SETTINGS,
+    // A rider who has been here: Start does not ask for the bike (see first-visit.spec.ts).
+    bikeSetupDone: true,
     ...(activePlanId ? { activePlanId } : {}),
     ...extra,
   };

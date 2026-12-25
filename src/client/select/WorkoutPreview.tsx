@@ -87,7 +87,7 @@ export function WorkoutPreview({
         )}
       </div>
       <div className={styles.big}>
-        <ProfileChart segments={segments} height="100%" thick />
+        <ProfileChart segments={segments} height="100%" solid />
       </div>
       <div className={styles.axis} aria-hidden="true">
         <span>0</span>

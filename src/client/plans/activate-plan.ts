@@ -22,7 +22,7 @@ export interface ActivatePlanArgs {
  * Writes the FTP and HRmax of the isMe player (re-read from storage so there is never a second one).
  * Returns a function that puts the previous state back.
  */
-async function saveMe(
+export async function saveMe(
   values: { ftp?: number; hrMax?: number },
   meName: string,
 ): Promise<() => Promise<void>> {
