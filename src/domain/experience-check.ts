@@ -1,5 +1,5 @@
 import { matchBpm } from './bpm-match';
-import { DESERT_LOOKS, DESERT, type DesertLookId } from './desert-world';
+import { DESERT_LOOKS, type DesertLookId } from './desert-world';
 import { compileDirector, directorScriptSchema, MAX_ROLL_DEG, newShot, shotAt } from './director';
 import { doseWarnings } from './dose-rules';
 import { experienceProblems, experienceSchema, resolveChapters } from './experience';
@@ -107,11 +107,10 @@ export function checkRide(files: RideFiles): RideReport {
       errors.push(`${scene.id}: unknown look ${scene.look}`);
       continue;
     }
-    // drawn only where the scenery has them: elsewhere the rider would see nothing
-    const { scenery } = DESERT[scene.look];
+    // drawn only in one section each: elsewhere the rider would see nothing
     for (const a of scene.announce ?? []) {
       const needs = a.as === 'gate' ? 'canyon' : 'dunes';
-      if (scenery !== needs)
+      if (scene.look !== needs)
         errors.push(`${scene.id}: "${a.as}" is drawn only in the ${needs} look, not ${scene.look}`);
     }
     const slot = workout.songs?.[scene.slot];
