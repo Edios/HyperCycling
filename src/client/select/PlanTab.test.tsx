@@ -23,7 +23,13 @@ vi.mock('../data/repositories', () => ({
   getRepositories: () =>
     Promise.resolve({
       workouts: { list: () => Promise.resolve([]) },
-      settings: { get: () => Promise.resolve(db.settings), put: () => Promise.resolve() },
+      settings: {
+        get: () => Promise.resolve(db.settings),
+        put: (v: Settings) => {
+          db.settings = v;
+          return Promise.resolve();
+        },
+      },
       planProgress: {
         get: (id: string) => Promise.resolve(db.progress.find((p) => p.planId === id)),
       },
@@ -379,5 +385,33 @@ describe('PlanTab week calendar', () => {
     expect(within(card).getByText(/Week 1 of/)).toBeInTheDocument();
     expect(within(card).getByTestId('week-missed')).toHaveTextContent(/1 · you can still ride/);
     expect(within(card).getByRole('img', { name: 'This week: 0 of 2 rides' })).toBeInTheDocument();
+  });
+
+  it('Leave plan does nothing until it is confirmed', async () => {
+    db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
+    db.progress = [progressFor([entry(1, 'progres')])];
+    renderTab();
+    const open = await screen.findByRole('button', { name: 'Leave plan' });
+
+    fireEvent.click(open);
+    expect(db.settings.activePlanId).toBe(plan.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Stay on the plan' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(open);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(db.settings.activePlanId).toBe(plan.id);
+  });
+
+  it('confirmed Leave plan drops the active plan and keeps its history', async () => {
+    db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
+    const progress = progressFor([entry(1, 'progres')]);
+    db.progress = [progress];
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave plan' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave plan' }));
+    expect(await screen.findByTestId('plan-empty')).toBeInTheDocument();
+    expect(db.settings.activePlanId).toBeUndefined();
+    expect(db.progress).toEqual([progress]);
   });
 });

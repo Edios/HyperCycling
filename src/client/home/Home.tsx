@@ -15,12 +15,16 @@ import { useSettings } from '../data/useSettings';
 import { groupSeries } from '../experience/model';
 import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
-import { minutesOf } from '../select/model';
+import { difficultyOf, minutesOf } from '../select/model';
 import { clearRideNow, requestRideNow } from '../training/ride-again';
 import { primeSound } from '../training/sound';
 import { useActivePlan } from '../select/useActivePlan';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { EffortRing } from '../brand/EffortRing';
+import { BikeSwitch } from './BikeSwitch';
+import { FirstVisit } from './FirstVisit';
+import { useNewRider } from './new-rider';
 import { Icon } from '../ui/Icon';
 import { ProfileChart } from '../ui/ProfileChart';
 import { CoachMarks } from '../tour/CoachMarks';
@@ -41,10 +45,18 @@ import styles from './Home.module.css';
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? 'dev';
 
 const MODES = [
-  { id: 'plan', to: '/plan', color: 'var(--plan)', label: 'nav.plan', body: 'home.modePlan' },
+  {
+    id: 'plan',
+    to: '/plan',
+    icon: 'plan',
+    color: 'var(--plan)',
+    label: 'nav.plan',
+    body: 'home.modePlan',
+  },
   {
     id: 'free',
     to: '/freestyle',
+    icon: 'freestyle',
     color: 'var(--free)',
     label: 'nav.trainings',
     body: 'home.modeFree',
@@ -52,6 +64,7 @@ const MODES = [
   {
     id: 'experience',
     to: '/experiences',
+    icon: 'experience',
     color: 'var(--exp)',
     label: 'nav.experience',
     body: 'home.modeExperience',
@@ -122,6 +135,17 @@ function capitalize(s: string): string {
  * the three ways to ride, what is new in Experience and the month so far.
  */
 export function Home() {
+  const newRider = useNewRider();
+  const [welcomed, setWelcomed] = useState(false);
+  // "Show me around" asked for the tour of Start: show Start, not the question.
+  const [params] = useSearchParams();
+  const [touring] = useState(() => params.get(APP_TOUR_PARAM) === APP_TOUR_VALUE);
+  if (!touring && newRider === undefined) return <div className={styles.home} aria-busy="true" />;
+  if (!touring && newRider && !welcomed) return <FirstVisit onDone={() => setWelcomed(true)} />;
+  return <Start />;
+}
+
+function Start() {
   const t = useT();
   const [lang] = useLang();
   const active = useActivePlan();
@@ -150,7 +174,10 @@ export function Home() {
   return (
     <div className={styles.home} data-testid="home">
       <section className={styles.hello} data-testid="home-hello">
-        <p className={styles.eyebrow}>{capitalize(dateLine)}</p>
+        <div className={styles.helloTop}>
+          <p className={styles.eyebrow}>{capitalize(dateLine)}</p>
+          <BikeSwitch />
+        </div>
         <h1>{t(`home.greet.${dayPart(now)}`)}</h1>
         {active.state === 'ready' && today && (
           <WeekLine plan={active.plan} progress={active.progress} today={today} />
@@ -178,6 +205,7 @@ export function Home() {
                   style={{ '--mc': m.color } as CSSProperties}
                   data-tile={m.id}
                 >
+                  <Icon name={m.icon} size="1.75rem" />
                   <b>{t(m.label)}</b>
                   <span>{t(m.body)}</span>
                 </Link>
@@ -324,17 +352,28 @@ function TodayCard({
 
   return (
     <Card hero className={styles.today} data-testid="home-today" data-state={today.kind}>
-      <span className={styles.tag}>
-        {t('home.todayPlan', { week: today.week, weeks: plan.weeks.length })}
-      </span>
-      <h2>{workout ? localizedText(workout, lang).name : '…'}</h2>
+      <div className={styles.cardHead}>
+        <div>
+          <span className={styles.tag}>
+            {t('home.todayPlan', { week: today.week, weeks: plan.weeks.length })}
+          </span>
+          <h2>{workout ? localizedText(workout, lang).name : '…'}</h2>
+        </div>
+        {workout && (
+          <EffortRing
+            effort={difficultyOf(segments)}
+            size={60}
+            label={t('free.difficulty', { n: difficultyOf(segments) })}
+          />
+        )}
+      </div>
       {workout && (
         <>
           <p className={styles.lead}>
             {minutesOf(workout)} {t('common.min')} · {localizedText(workout, lang).description}
           </p>
           <div className={styles.chart}>
-            <ProfileChart segments={segments} height="3rem" />
+            <ProfileChart segments={segments} height="4rem" solid />
           </div>
         </>
       )}

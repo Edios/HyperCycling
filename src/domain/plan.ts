@@ -50,6 +50,8 @@ export interface ProgressEntry {
   at: string;
   /** 1-based pass through a looping plan; absent means 1. */
   cycle?: number;
+  /** Time really ridden; absent in older entries, which count as the whole session. */
+  riddenSec?: number;
 }
 
 export interface PlanProgress {
@@ -105,6 +107,7 @@ const progressEntrySchema = z.object({
   status: z.enum(['done', 'skipped']),
   at: z.iso.datetime({ offset: true }),
   cycle: z.number().int().min(1).optional(),
+  riddenSec: z.number().min(0).optional(),
 });
 
 export const planProgressSchema: z.ZodType<PlanProgress> = z.object({
@@ -284,7 +287,11 @@ export function weeklyLoad(plan: Plan, getWorkout: (id: string) => Workout): num
   });
 }
 
-/** At least 80 % of the workout ridden. */
+/**
+ * At least 80 % of the workout's time really ridden (skipped blocks do not count): a missed
+ * cool-down or one skipped block still is the session, skipping through it is not. Also what
+ * makes a ride that reached its end a completed one.
+ */
 export function suggestCountTowardPlan(riddenSec: number, totalSec: number): boolean {
   return totalSec > 0 && riddenSec * 5 >= totalSec * 4;
 }

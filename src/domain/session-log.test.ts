@@ -52,6 +52,12 @@ describe('schemas', () => {
   it('rejects negative riddenSec', () => {
     expect(sessionLogSchema.safeParse({ ...log, riddenSec: -1 }).success).toBe(false);
   });
+  it('keeps the ridden time of an active session; an older record without it still reads', () => {
+    const old = active('2026-01-01T00:00:00Z');
+    expect(activeSessionSchema.parse(old)).toEqual(old);
+    const a = { ...old, snapshot: { ...old.snapshot, riddenSec: 12 } };
+    expect(activeSessionSchema.parse(a)).toEqual(a);
+  });
   it('accepts an active session with plan and rejects bad slot', () => {
     const a = {
       ...active('2026-01-01T00:00:00Z'),

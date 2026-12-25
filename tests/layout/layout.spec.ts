@@ -70,7 +70,13 @@ const SCENARIOS: Scenario[] = [
     id: 'home',
     tags: ['phone', 'wide'],
     run: async (page, check) => {
-      await open(page, './#/', '[data-testid="home"]');
+      await open(page, './#/', '[data-testid="first-visit"], [data-testid="home"]');
+      // A fresh profile is asked for its bike first; a remembered one opens on Start.
+      if (await page.getByTestId('first-visit').count()) {
+        await check('first-visit', PAGE);
+        await page.getByTestId('first-bike-knob').click();
+        await expect(page.getByTestId('home')).toBeVisible();
+      }
       await check('home', PAGE);
     },
   },

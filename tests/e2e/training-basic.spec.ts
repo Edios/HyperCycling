@@ -53,11 +53,11 @@ test('solo: countdown, running, block change, pause, skip, finish, summary', asy
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('timeline')).toContainText('block 4 of');
 
-  // A long jump ends the workout and lands on the summary placeholder.
+  // A long jump ends the workout. Two blocks were skipped: over a fifth of it was not ridden.
   await page.clock.fastForward(3_600_000);
   await expect(page.getByTestId('summary-screen')).toBeVisible();
   await expect(page.getByTestId('summary-name')).toHaveText('Demo mix');
-  await expect(page.getByTestId('summary-status')).toHaveText('Completed');
+  await expect(page.getByTestId('summary-status')).toHaveText('Ended early');
 
   // A Freestyle ride goes back to the Freestyle list, not to the plan.
   await page.getByRole('button', { name: 'Done · back to Workouts' }).click();

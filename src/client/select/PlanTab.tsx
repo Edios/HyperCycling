@@ -18,6 +18,7 @@ import { useLang, useT } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ProfileChart } from '../ui/ProfileChart';
+import { LeavePlan } from './LeavePlan';
 import { effectiveSession, swapAlternativeId } from '../plans/effective-session';
 import { minutesOf } from './model';
 import { SwapModal } from './SwapModal';
@@ -182,6 +183,10 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
       week,
       status: (slot) => st[slot],
       serve,
+      ridden: (slot) =>
+        progress.entries.find(
+          (e) => (e.cycle ?? 1) === next.cycle && e.week === week && e.slot === slot,
+        )?.riddenSec,
       now,
       startedAt: new Date(progress.startedAt),
     });
@@ -421,6 +426,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
               );
             })}
           </ol>
+          <LeavePlan name={planText.name} />
         </Card>
       </div>
 
