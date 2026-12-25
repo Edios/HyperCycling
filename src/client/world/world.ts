@@ -5,6 +5,8 @@ import type { MusicClock } from '../../domain/music-clock';
 import type { FxChapter } from '../../domain/scene-kit';
 import type { RoadLayers } from '../../domain/living-road';
 import type { EngineState } from '../../domain/session-engine';
+import type { DirectorPlan } from '../../domain/director';
+import type { DirectorFrame } from './director-player';
 
 export type WorldQuality = 'high' | 'low';
 
@@ -41,6 +43,11 @@ export interface FrameInput {
   road?: RoadLayers | undefined;
   /** SK4 PostFX layers (sceneKit flag, or the /dev preview); absent = the picture as before. */
   postFx?: PostFxLayers | undefined;
+  /**
+   * The director script of the Experience, laid out on this ride (preview only). Only the Desert
+   * world follows it. Absent = the ride as before.
+   */
+  director?: DirectorPlan | undefined;
 }
 
 /** Everything a world needs for one frame. Targets are smoothed by the world itself. */
@@ -71,6 +78,8 @@ export interface WorldFrame {
   road?: RoadLayers | undefined;
   /** SK4 PostFX layers (see FrameInput.postFx). */
   postFx?: PostFxLayers | undefined;
+  /** What the director script asks for now (see FrameInput.director). */
+  director?: DirectorFrame | undefined;
 }
 
 /**

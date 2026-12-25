@@ -8,6 +8,7 @@ import {
   type DesertLookId,
   type DesertRoad,
 } from '../../../domain/desert-world';
+import { createRoadFollower, type DirectorFrame } from '../director-player';
 import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
 import { prefersReducedMotion } from './motion';
 import { renderPixelRatio, watchDevicePixelRatio, wantsAntialias } from './pixel-ratio';
@@ -20,6 +21,9 @@ import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
  * that grow and pass close by, a packed sand track with chevrons (more for a harder effort).
  * Canyon: layered red rock walls, a rock arch, stone slabs with a glowing seam. No shadow maps
  * (cost on phones); rocks are a few noise shapes, instanced with their own size, turn and tint.
+ *
+ * With a director script (preview) the sections, the speed and the camera come from it, and an effort
+ * is seen before it starts: the rock arch stands exactly where it begins, or the chevrons change there.
  */
 
 const CAM_HEIGHT = 3.6;
@@ -283,6 +287,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   let climb = 0;
   let shownLook: DesertLookId | undefined;
   let look: DesertLook = DESERT.dawn;
+  const follower = createRoadFollower();
+  /** Field of view added by the script, degrees (applied to the camera only when it changes). */
+  let fovDelta = 0;
   const tmp = new THREE.Object3D();
   const tint = new THREE.Color();
   const sandColor = new THREE.Color();
@@ -564,7 +571,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     if (!s) return;
     const { cam } = s;
     cam.aspect = width / height;
-    cam.fov = baseVerticalFov(width / height) * (62 / BASE_VFOV_DEG);
+    cam.fov = baseVerticalFov(width / height) * (62 / BASE_VFOV_DEG) + fovDelta;
     // the camera looks level, so the horizon is the frustum centre; shift the view to place it
     cam.setViewOffset(width, height, width * viewOffsetX, height * (0.5 - HORIZON), width, height);
   }
@@ -723,13 +730,15 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.pyramids.count = n;
   }
 
-  function placeChevrons(effort: number): void {
+  /** `next`: from this place on the road the marks show another effort (one that is announced). */
+  function placeChevrons(effort: number, next?: { from: number; effort: number }): void {
     if (!s) return;
-    const perGroup = chevronsFor(effort);
     let n = 0;
     const first = Math.floor((dist - 6) / CHEVRON_EVERY);
-    const last = Math.floor((dist + 90) / CHEVRON_EVERY);
+    const last = Math.floor((dist + (next ? VIEW : 90)) / CHEVRON_EVERY);
     for (let k = first; k <= last; k++) {
+      const ahead = next !== undefined && k * CHEVRON_EVERY >= next.from;
+      const perGroup = chevronsFor(ahead ? next.effort : effort);
       for (let c = 0; c < perGroup; c++) {
         const w = k * CHEVRON_EVERY + c * 1.5;
         const d = w - dist;
@@ -764,12 +773,16 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   function update(frame: WorldFrame): void {
     if (!s) return;
     const dt = frame.dtSec;
-    speed += (frame.speedTarget - speed) * Math.min(1, dt * 1.5);
+    const d = frame.director;
+    if (d) speed = follower.step(d, dt, speed, dist);
+    else speed += (frame.speedTarget - speed) * Math.min(1, dt * 1.5);
     if (!reduced) {
       dist += speed * dt;
       climb += (frame.slopeTarget * 0.45 - climb) * Math.min(1, dt);
     }
-    const at = desertAt(frame.theme?.chapters ?? NO_CHAPTERS, frame.workoutSec, now);
+    const at = d
+      ? desertAt(d.scenes, d.timeSec, now)
+      : desertAt(frame.theme?.chapters ?? NO_CHAPTERS, frame.workoutSec, now);
     if (at.look !== shownLook) applyLook(at.look);
 
     slideLand();
@@ -786,7 +799,11 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     if (scenery === 'dunes') {
       scatter(23, 13, 34, 1, 2.6, true, 200);
       placePyramids();
-      placeChevrons(Math.round(frame.effortGlow * 10));
+      const a = d?.announce;
+      placeChevrons(
+        Math.round(frame.effortGlow * 10),
+        a?.kind === 'road' && !reduced ? { from: announcedAt(d!), effort: a.effort } : undefined,
+      );
     } else {
       s.pyramids.count = 0;
       s.chevrons.count = 0;
@@ -798,13 +815,16 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     flush(s.chevrons, s.chevrons.count);
 
     // one arch over the road at a time, the next one far ahead
-    s.arch.visible = scenery === 'canyon';
+    // (with a script it is the gate of an effort: only there, and only when one is announced)
+    const gate = d && !reduced;
+    s.arch.visible = scenery === 'canyon' && (!gate || d.announce?.kind === 'gate');
     if (s.arch.visible) {
-      const w = Math.ceil((dist - 14) / ARCH_EVERY) * ARCH_EVERY;
+      const w = gate ? announcedAt(d) : Math.ceil((dist - 14) / ARCH_EVERY) * ARCH_EVERY;
       s.arch.position.set(bendAt(w), roadY(w - dist) - 0.4, -(w - dist));
     }
     s.cam.position.set(bendAt(dist), roadY(0) + CAM_HEIGHT, CAM_BACK);
     s.cam.lookAt(bendAt(dist + 16), s.cam.position.y + climb * 8, -16);
+    direct(d);
 
     const { renderer } = s;
     renderer.clear();
@@ -813,6 +833,30 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       s.veilMat.opacity = at.veil;
       renderer.render(s.veilScene, s.veilCam);
     }
+  }
+
+  /** Place on the road where the camera is when the announced effort starts. */
+  function announcedAt(d: DirectorFrame): number {
+    return follower.placeOf(d.announceDistance) - CAM_BACK;
+  }
+
+  /** Puts the script's shot on top of the usual camera; reduced motion keeps the usual one. */
+  function direct(d: DirectorFrame | undefined): void {
+    if (!s) return;
+    const shot = reduced ? undefined : d?.shot;
+    const fov = shot?.fov ?? 0;
+    if (Math.abs(fov - fovDelta) > 0.01) {
+      fovDelta = fov;
+      applyProjection();
+    }
+    if (!shot) return;
+    const { cam } = s;
+    const y = cam.position.y + climb * 8;
+    cam.position.x += shot.side;
+    cam.position.y += shot.height;
+    // the camera moves to the side without turning: a steady horizon is easier on the stomach
+    cam.lookAt(bendAt(dist + 16) + shot.side, y + shot.height + shot.lookUp, -16);
+    cam.rotateZ((-shot.roll * Math.PI) / 180);
   }
 
   function flush(mesh: THREE.InstancedMesh, count: number): void {
