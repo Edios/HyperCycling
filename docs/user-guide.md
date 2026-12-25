@@ -50,7 +50,7 @@ The FTP test guide is in **Me**, below your FTP, weight and max heart rate. FTP 
 
 ## Experience
 
-An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. Open the **Experience** tab, pick the featured ride or one from the grid, read what is inside (chapters, songs, effort and coach cues) and press **Start**: the ride setup opens with the World background.
+An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. The **Experience** tab shows a door for each world. Open one, choose the length (**The whole script** lists every song, effort and coach cue) and press **Enter**: the chapters pass by with their songs. **Ride** starts the countdown, or opens the ride setup if something is still missing; **Ride settings** always opens the setup. The pictures move on devices that draw them with ease; **Motion** turns that off, and so do reduced motion, data saver and a low battery.
 
 Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neon Grid 30**. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. The music comes from YouTube or Spotify: **Check the music** before the ride shows which songs can play, and you can pick your own for a slot. The summary lists the chapters you rode and **Ride again** reopens the same Experience.
 

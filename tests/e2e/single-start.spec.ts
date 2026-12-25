@@ -122,9 +122,8 @@ test('Cancel returns to the Experience setup also on the Lite background', async
   page,
 }, info) => {
   await seedSettings(page, info, null, { bikeSetupDone: true });
-  await page.goto('./#/experiences');
-  await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
-  await page.getByTestId('experience-start').click();
+  await page.goto('./#/experiences/neon-grid-45?step=chapters');
+  await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toBeVisible();
   const url = page.url();
   expect(url).toContain('exp=neon-grid-45');
