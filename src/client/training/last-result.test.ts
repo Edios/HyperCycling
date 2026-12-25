@@ -37,6 +37,12 @@ describe('last result persistence', () => {
     expect(loadStoredResult()).toBeUndefined();
   });
 
+  it('reads the World background under the name the next version stores', () => {
+    const config = { ...result.config, background: 'world' };
+    sessionStorage.setItem('hypercycling.lastResult', JSON.stringify({ ...result, config }));
+    expect(loadStoredResult()?.config.background).toBe('hyperride');
+  });
+
   it('a stored result can be dropped directly', () => {
     useLastResult.getState().set(result);
     clearStoredResult();
