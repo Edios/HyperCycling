@@ -34,7 +34,7 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Workouts](images/guide/freestyle.jpg)
 
-**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**.
+**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again.
 
 ![Profile](images/guide/profile.jpg)
 

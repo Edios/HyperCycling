@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Player } from '../../domain/player';
 import type { SessionLog } from '../../domain/session-log';
@@ -14,12 +14,13 @@ import { Card } from '../ui/Card';
 import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { formatDuration, monthSummary, parseMyData, recentRides, wattsPerKg } from './model';
+import { RideDetails } from './RideDetails';
 import styles from './ProfileScreen.module.css';
 
 const HISTORY_LIMIT = 10;
 
 /** Other players and the ride logs, read once when the screen opens. */
-function useProfileData(): { players: Player[]; logs: SessionLog[] } {
+function useProfileData() {
   const [data, setData] = useState<{ players: Player[]; logs: SessionLog[] }>({
     players: [],
     logs: [],
@@ -39,7 +40,9 @@ function useProfileData(): { players: Player[]; logs: SessionLog[] } {
       live = false;
     };
   }, []);
-  return data;
+  const forget = (id: string): void =>
+    setData((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id) }));
+  return { ...data, forget };
 }
 
 /** Route /profile: who you are. FTP, weight and max heart rate, your rides and your group. */
@@ -47,7 +50,7 @@ export function ProfileScreen() {
   const t = useT();
   const mePlayer = useMePlayer();
   const { me } = mePlayer;
-  const { players, logs } = useProfileData();
+  const { players, logs, forget } = useProfileData();
 
   return (
     <div data-testid="profile-screen">
@@ -68,7 +71,7 @@ export function ProfileScreen() {
           </div>
           <div className={styles.col}>
             <Month logs={logs} />
-            <History logs={logs} />
+            <History logs={logs} players={players} onDeleted={forget} />
             <People players={players} me={me} />
           </div>
         </div>
@@ -210,8 +213,18 @@ function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
   );
 }
 
-function History({ logs }: { logs: readonly SessionLog[] }) {
+interface HistoryProps {
+  logs: readonly SessionLog[];
+  players: readonly Player[];
+  onDeleted: (id: string) => void;
+}
+
+function History({ logs, players, onDeleted }: HistoryProps) {
   const t = useT();
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<SessionLog | undefined>();
+  const [deleted, setDeleted] = useState(false);
+  const title = useRef<HTMLSpanElement>(null);
   const [lang] = useLang();
   const { workouts } = useLibrary();
   const names = useMemo(
@@ -222,28 +235,64 @@ function History({ logs }: { logs: readonly SessionLog[] }) {
     () => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }),
     [lang],
   );
-  const rides = recentRides(logs, HISTORY_LIMIT);
+  const rides = recentRides(logs, all ? logs.length : HISTORY_LIMIT);
+  const nameOf = (r: SessionLog): string => names.get(r.workoutId) ?? t('profile.unknownWorkout');
   return (
     <Card className={styles.card} data-testid="profile-history">
-      <span className={styles.eyebrow}>{t('profile.history')}</span>
+      <span className={styles.eyebrow} ref={title} tabIndex={-1}>
+        {t('profile.history')}
+      </span>
       {rides.length === 0 ? (
         <p className={styles.lead}>{t('profile.historyEmpty')}</p>
       ) : (
         <ul className={styles.list}>
           {rides.map((r) => (
-            <li key={r.id} className={styles.row}>
-              <span className={styles.rowMain}>
-                {names.get(r.workoutId) ?? t('profile.unknownWorkout')}
-              </span>
-              <span className={styles.rowSide}>
-                {t('profile.historyRow', {
-                  date: date.format(new Date(r.endedAt)),
-                  minutes: Math.round(r.riddenSec / 60),
-                })}
-              </span>
+            <li key={r.id}>
+              <button
+                type="button"
+                className={`${styles.row} ${styles.ride}`}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setDeleted(false);
+                  setOpen(r);
+                }}
+              >
+                <span className={styles.rowMain}>{nameOf(r)}</span>
+                <span className={styles.rowSide}>
+                  {t('profile.historyRow', {
+                    date: date.format(new Date(r.endedAt)),
+                    minutes: Math.round(r.riddenSec / 60),
+                  })}{' '}
+                  <span aria-hidden="true">›</span>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {!all && logs.length > HISTORY_LIMIT && (
+        <Button variant="text" onClick={() => setAll(true)}>
+          {t('profile.historyAll', { n: logs.length })}
+        </Button>
+      )}
+      <span role="status" className={styles.note}>
+        {deleted && t('profile.ride.deleted')}
+      </span>
+      {open && (
+        <RideDetails
+          key={open.id}
+          ride={open}
+          name={nameOf(open)}
+          players={players}
+          onClose={() => setOpen(undefined)}
+          onDeleted={(id) => {
+            setOpen(undefined);
+            setDeleted(true);
+            onDeleted(id);
+            // The row that had the focus is gone.
+            title.current?.focus();
+          }}
+        />
       )}
     </Card>
   );
