@@ -1,0 +1,67 @@
+.scenario {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+.slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 3.25rem 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  font-size: 1rem;
+}
+.slot + .slot {
+  border-top: 1px solid var(--line);
+}
+.slotNum {
+  color: var(--mut);
+  font-size: 0.875rem;
+}
+.slotSub {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--mut);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.slotMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.slotTitle {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slotSub {
+  overflow: hidden;
+}
+/* The song in its own box, so a long title ends in a visible ellipsis. */
+.slotSong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slotTime {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.slotCue {
+  color: var(--mut);
+  font-size: 0.8125rem;
+  font-style: italic;
+  white-space: normal;
+}
+.slotEffort {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}

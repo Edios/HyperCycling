@@ -1111,21 +1111,25 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
             renderScale = scale;
             applySize();
           };
-          world.prepare = async () => {
-            if (!s?.cinema) return;
-            // the benchmark judges the full picture: everything stands from its first frame on
-            age = 0;
-            grown = 1;
-            while (!s.arch) canyonPiece();
-            pyramidsOf();
-            for (const id of ['dunes', 'canyon'] as const) {
-              backdropOf(id);
-              roadTexOf(DESERT[id].road);
-              landmarksOf(id);
-            }
-            await s.cinema.prepare(s.scene, s.cam);
-          };
         }
+        world.prepare = async () => {
+          if (!s) return;
+          if (!s.cinema) {
+            await renderer.compileAsync(s.scene, s.cam);
+            return;
+          }
+          // the benchmark judges the full picture: everything stands from its first frame on
+          age = 0;
+          grown = 1;
+          while (!s.arch) canyonPiece();
+          pyramidsOf();
+          for (const id of ['dunes', 'canyon'] as const) {
+            backdropOf(id);
+            roadTexOf(DESERT[id].road);
+            landmarksOf(id);
+          }
+          await s.cinema.prepare(s.scene, s.cam);
+        };
       } catch (err) {
         s = undefined;
         for (const d of created) d.dispose();

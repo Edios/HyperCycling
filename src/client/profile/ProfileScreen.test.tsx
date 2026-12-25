@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../../domain/player';
+import { DEFAULT_PLAN_SETTINGS, type PlanProgress } from '../../domain/plan';
 import type { SessionLog } from '../../domain/session-log';
 import type { Settings } from '../../domain/settings';
 
@@ -9,6 +10,9 @@ const db = vi.hoisted(() => ({
   settings: undefined as Settings | undefined,
   players: [] as Player[],
   logs: [] as SessionLog[],
+  progress: [] as PlanProgress[],
+  recordings: [] as string[],
+  failRemove: false,
 }));
 
 vi.mock('../data/repositories', () => ({
@@ -29,7 +33,29 @@ vi.mock('../data/repositories', () => ({
           return Promise.resolve();
         },
       },
-      sessionLogs: { list: () => Promise.resolve(db.logs) },
+      sessionLogs: {
+        list: () => Promise.resolve(db.logs),
+        remove: (id: string) => {
+          if (db.failRemove) return Promise.reject(new Error('disk'));
+          db.logs = db.logs.filter((l) => l.id !== id);
+          return Promise.resolve();
+        },
+      },
+      rides: {
+        get: () => Promise.resolve(undefined),
+        remove: (id: string) => {
+          db.recordings = db.recordings.filter((r) => r !== id);
+          return Promise.resolve();
+        },
+      },
+      planProgress: {
+        list: () => Promise.resolve(db.progress),
+        get: (id: string) => Promise.resolve(db.progress.find((p) => p.id === id)),
+        put: (p: PlanProgress) => {
+          db.progress = db.progress.map((x) => (x.id === p.id ? p : x));
+          return Promise.resolve();
+        },
+      },
     }),
 }));
 
@@ -65,6 +91,9 @@ beforeEach(() => {
   db.settings = undefined;
   db.players = [];
   db.logs = [];
+  db.progress = [];
+  db.recordings = [];
+  db.failRemove = false;
   resetSettingsForTests();
   setLang('en');
 });
@@ -235,6 +264,89 @@ describe('Profile: devices, history, month and people', () => {
       expect.stringContaining(w.name),
     ]);
     expect(rows[0]).toHaveTextContent('72 min');
+  });
+
+  const w = builtinWorkouts[0]!;
+  const twoRides = (): void => {
+    db.logs = [
+      log('a', '2026-11-03T18:00:00.000Z', 2700, w.id),
+      log('b', '2026-11-10T18:00:00.000Z', 1200, 'gone'),
+    ];
+    db.recordings = ['a', 'b'];
+  };
+  const openRide = async (name: RegExp) => {
+    const card = await screen.findByTestId('profile-history');
+    fireEvent.click(await within(card).findByRole('button', { name }));
+    return screen.findByRole('dialog');
+  };
+
+  it('opens a ride and deletes it only after the confirmation, with its plan entry', async () => {
+    twoRides();
+    db.progress = [
+      {
+        id: 'plan',
+        planId: 'plan',
+        startedAt: '2026-11-01T00:00:00.000Z',
+        settings: DEFAULT_PLAN_SETTINGS,
+        entries: [
+          {
+            week: 1,
+            slot: 'progres',
+            workoutId: w.id,
+            status: 'done',
+            at: '2026-11-03T18:00:00.200Z',
+            logId: 'a',
+          },
+        ],
+      },
+    ];
+    renderScreen();
+    const details = await openRide(new RegExp(w.name));
+    expect(details).toHaveTextContent('45 min · Completed');
+    expect(await within(details).findByText('counts toward your plan')).toBeInTheDocument();
+    fireEvent.click(within(details).getByRole('button', { name: 'Delete ride' }));
+
+    // The safe choice has the focus, and it leads back without deleting.
+    const keep = screen.getByRole('button', { name: 'Keep the ride' });
+    expect(keep).toHaveFocus();
+    expect(screen.getByRole('dialog')).toHaveTextContent('will be open again');
+    fireEvent.click(keep);
+    expect(db.logs).toHaveLength(2);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete ride' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ride' }));
+    expect(await screen.findByText('Ride deleted.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(db.logs.map((l) => l.id)).toEqual(['b']);
+    expect(db.recordings).toEqual(['b']);
+    expect(db.progress[0]?.entries).toEqual([]);
+    expect(within(screen.getByTestId('profile-history')).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('keeps the ride listed and says so when deleting fails', async () => {
+    twoRides();
+    db.failRemove = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    renderScreen();
+    const details = await openRide(/Deleted workout/);
+    const button = within(details).getByRole('button', { name: 'Delete ride' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ride' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the whole ride');
+    expect(db.logs).toHaveLength(2);
+  });
+
+  it('shows ten rides first and all of them on request', async () => {
+    db.logs = Array.from({ length: 12 }, (_, i) =>
+      log(`r${i}`, `2026-11-${String(i + 1).padStart(2, '0')}T18:00:00.000Z`, 1200, w.id),
+    );
+    renderScreen();
+    const card = await screen.findByTestId('profile-history');
+    const more = await within(card).findByRole('button', { name: 'Show all rides (12)' });
+    expect(within(card).getAllByRole('listitem')).toHaveLength(10);
+    fireEvent.click(more);
+    expect(within(card).getAllByRole('listitem')).toHaveLength(12);
   });
 
   it('says so when there are no rides yet', async () => {

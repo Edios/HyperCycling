@@ -30,11 +30,11 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Plan tab](images/guide/plan.jpg)
 
-**Workouts** is the library of single workouts, with filters (Easy start, up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Cadence coach, Mine) and search. With no filter the list is grouped. Tap a workout for its preview and **Ride**; **+ New workout** and **Import file** are here too.
+**Workouts** is the library of single workouts, with filters (Easy start, up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Cadence coach, Mine) and search. With no filter the list is grouped. Tap a workout for its preview and **Ride**; **Create workout** and **Import file** are here too.
 
 ![Workouts](images/guide/freestyle.jpg)
 
-**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**.
+**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again.
 
 ![Profile](images/guide/profile.jpg)
 
@@ -50,7 +50,7 @@ The FTP test guide is in **Me**, below your FTP, weight and max heart rate. FTP 
 
 ## Experience
 
-An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. Open the **Experience** tab, pick the featured ride or one from the grid, read what is inside (chapters, songs, effort and coach cues) and press **Start**: the ride setup opens with the World background.
+An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. The **Experience** tab shows a door for each world. Open one, choose the length (**The whole script** lists every song, effort and coach cue) and press **Enter**: the chapters pass by with their songs. **Ride** starts the countdown, or opens the ride setup if something is still missing; **Ride settings** always opens the setup. The pictures move on devices that draw them with ease; **Motion** turns that off, and so do reduced motion, data saver and a low battery.
 
 Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neon Grid 30**. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. The music comes from YouTube or Spotify: **Check the music** before the ride shows which songs can play, and you can pick your own for a slot. The summary lists the chapters you rode and **Ride again** reopens the same Experience.
 
@@ -130,13 +130,15 @@ Your FTP, weight and max heart rate are under **Me**.
 
 **Export data** downloads one JSON file with workouts, players, plans, history and settings (Spotify tokens excluded). **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. The local build backs up the database to `data/backups/` first (10 newest kept).
 
+In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more. The file does not include the recordings of power, cadence and heart rate.
+
 ### Clear all data
 
 **Settings → Data → Clear all data** removes everything the app has stored on this device and starts over: rides and ride recordings, the plan and its progress, your workouts, songs and ratings, players, FTP, settings and music sign-ins. It asks twice and offers an export first. The local build also backs the database up to `data/backups/` first. In test mode only the demo profile is cleared.
 
 ## Editor and importing
 
-**+ New workout** in Workouts opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
+**Create workout** in Workouts opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
 
 ![Editor](images/guide/editor.jpg)
 

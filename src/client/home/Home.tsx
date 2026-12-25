@@ -67,7 +67,7 @@ const MODES = [
     icon: 'experience',
     color: 'var(--exp)',
     label: 'nav.experience',
-    body: 'home.modeExperience',
+    body: 'experience.tagline',
   },
 ] as const;
 
