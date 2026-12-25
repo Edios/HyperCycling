@@ -82,7 +82,20 @@ describe('the changelog', () => {
       ['2026-11-20', 1],
     ]);
     expect(latestPr(built)).toBe(6);
-    expect(renderMarkdown(built, 'https://x')).toContain('- New: F ([#6](https://x/pull/6))');
+    expect(renderMarkdown(built, 'https://x')).toContain('- New: F. ([#6](https://x/pull/6))');
+  });
+
+  it('ends every entry with a full stop, adding one where the title has none', () => {
+    const at = '2026-11-20T10:00:00Z';
+    const built = buildChangelog(
+      [
+        { number: 2, title: 'feat: a thing', mergedAt: at },
+        { number: 1, title: 'fix: why stop?', mergedAt: at },
+      ],
+      '1.0.0',
+    );
+    expect(built.entries.map((e) => e.title)).toEqual(['A thing.', 'Why stop?']);
+    for (const e of (log as Changelog).entries) expect(e.title, `#${e.pr}`).toMatch(/[.!?…]$/);
   });
 
   it('ships a CHANGELOG.md that matches the JSON (run npm run changelog)', () => {

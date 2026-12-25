@@ -30,7 +30,7 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Plan tab](images/guide/plan.jpg)
 
-**Workouts** is the library of single workouts, with filters (Easy start, up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Cadence coach, Mine) and search. With no filter the list is grouped. Tap a workout for its preview and **Ride**; **+ New workout** and **Import file** are here too.
+**Workouts** is the library of single workouts, with filters (Easy start, up to 30 min, HIIT, Zone 2, Climbs, Tests, Music, Cadence coach, Mine) and search. With no filter the list is grouped. Tap a workout for its preview and **Ride**; **Create workout** and **Import file** are here too.
 
 ![Workouts](images/guide/freestyle.jpg)
 
@@ -136,7 +136,7 @@ Your FTP, weight and max heart rate are under **Me**.
 
 ## Editor and importing
 
-**+ New workout** in Workouts opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
+**Create workout** in Workouts opens the editor. Built-in workouts are read-only: **Duplicate to edit**.
 
 ![Editor](images/guide/editor.jpg)
 
