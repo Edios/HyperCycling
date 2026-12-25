@@ -430,6 +430,12 @@ export const pl: Messages = {
     youtubeNeeded: 'Podaj link do filmu z YouTube w ustawieniach zaawansowanych.',
     trainerOff: 'Trenażer niepołączony: aplikacja nie ustawi oporu.',
     trainerConnect: 'Połącz',
+    stopBike: 'Podaj, na jakim rowerze jedziesz, żeby jazda do niego pasowała.',
+    stopRider: 'Nikt nie jest wybrany: bez FTP osoby nie będzie docelowych watów.',
+    stopRiderFix: 'Wybierz osobę',
+    stopBrowser:
+      'Ta przeglądarka nie ma Bluetooth: aplikacja nie połączy się z trenażerem i nie ustawi oporu.',
+    stopBrowserFix: 'Co zrobić',
     fix: 'Uzupełnij',
     startBar: 'Start jazdy',
   },
