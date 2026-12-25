@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -82,13 +83,16 @@ function useBack(fallback: string): () => void {
   }, [navigate, behind, fallback]);
 }
 
-/** Keys of the screen, unless a dialog is open over it. */
+/**
+ * Keys of the screen, unless a dialog is open over it. Bound before the screen paints (layout
+ * effects): a plain effect may run after, and a key pressed in between was lost.
+ */
 function useKeys(onKey: (key: string) => void): void {
   const latest = useRef(onKey);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = onKey;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const handle = (ev: KeyboardEvent): void => {
       if (document.querySelector('[role="dialog"]')) return;
       latest.current(ev.key);
