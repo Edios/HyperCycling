@@ -324,6 +324,8 @@ export function WorldCanvas(props: WorldCanvasProps) {
       ref={canvasRef}
       className={styles.canvas}
       data-testid="world-canvas"
+      // the picture actually asked for: shows a fall back from Cinematic (the e2e test reads it)
+      data-quality={quality}
       aria-hidden="true"
     />
   );
