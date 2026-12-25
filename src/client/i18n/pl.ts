@@ -395,7 +395,7 @@ export const pl: Messages = {
     sourceHelp:
       'Muzyka gra z YouTube i nie wymaga logowania. Spotify możesz połączyć w Ustawieniach, żeby użyć własnego konta jako źródła albo zapasu.',
     layoutHelp:
-      'Jak liczby i wykres są rozłożone na ekranie jazdy. Kokpit i Minimal nie mają miejsca na panel graczy.',
+      'Jak liczby i wykres są rozłożone na ekranie jazdy. Focus nie ma miejsca na panel graczy.',
     coachCuesHelp:
       'Podpowiedzi na ekranie przed zmianą, na przykład „Dodaj opór”. Wyłącz, jeśli prowadzi żywy instruktor.',
     group: {
@@ -1958,7 +1958,7 @@ export const pl: Messages = {
     modesTitle: 'Trzy sposoby jazdy',
     plan: {
       title: 'Plan',
-      body: 'Odpowiadasz na kilka pytań i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu.',
+      body: 'Odpowiadasz na kilka pytań i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu. Możesz go w każdej chwili opuścić.',
     },
     free: {
       title: 'Treningi',
@@ -1979,15 +1979,15 @@ export const pl: Messages = {
     },
     music: {
       title: 'Muzyka',
-      body: 'Twój gust i Twoje piosenki na ekranie Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. Muzyki nie dołączamy.',
+      body: 'Twój gust i Twoje piosenki na ekranie Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. W czasie jazdy stuknij tytuł utworu, żeby otworzyć go na YouTube. Muzyki nie dołączamy.',
     },
     bike: {
       title: 'Rowery i urządzenia',
-      body: 'Pokrętło, rower z miernikiem mocy albo trenażer smart: wybierz swój, a aplikacja pokaże to, co do niego pasuje. Wysiłek to skala 1–10, waty tylko gdy Twój rower je zna. Trenażer (ERG) i pas tętna na Bluetooth też działają, ale nie są potrzebne.',
+      body: 'Pokrętło, rower z miernikiem mocy albo trenażer smart: najpierw wybierasz swój (zmienisz go u góry Startu), a aplikacja pokazuje to, co do niego pasuje. Wysiłek to skala 1–10, waty tylko gdy Twój rower je zna. Trenażer (ERG) i pas tętna na Bluetooth też działają, ale nie są potrzebne.',
     },
     local: {
       title: 'Dane zostają u Ciebie',
-      body: 'Wszystko zostaje w przeglądarce. Bez konta, bez analityki; tętno i FTP nigdzie stąd nie wychodzą.',
+      body: 'Wszystko zostaje w przeglądarce. Bez konta, bez analityki; tętno i FTP nigdzie stąd nie wychodzą. W Ustawieniach, w sekcji Dane, możesz je wyeksportować albo wyczyścić.',
     },
     open: {
       title: 'Otwarty projekt (AGPL-3.0)',
@@ -2010,7 +2010,7 @@ export const pl: Messages = {
     ride: {
       before: {
         title: 'Przed jazdą',
-        body: 'Kto jedzie, Twój rower i urządzenia, muzyka i układ ekranu. Na dole Start. Telefon i trenażer smart to jazda solo.',
+        body: 'Kto jedzie, Twój rower i urządzenia, muzyka i układ ekranu. Na dole Start, potem odliczanie, które można pominąć lub anulować (grupa najpierw ma poczekalnię). Telefon i trenażer smart to jazda solo.',
       },
       during: {
         title: 'W trakcie',
