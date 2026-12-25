@@ -125,6 +125,8 @@ Your FTP, weight and max heart rate are in your **Profile**.
 
 **Export data** downloads one JSON file with workouts, players, plans, history and settings (Spotify tokens excluded). **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. The local build backs up the database to `data/backups/` first (10 newest kept).
 
+In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more. The file does not include the recordings of power, cadence and heart rate.
+
 ## Editor and importing
 
 **+ New workout** in Freestyle opens the editor. Built-in workouts are read-only: **Duplicate to edit**.

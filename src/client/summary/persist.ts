@@ -8,11 +8,12 @@ import {
   type ProgressEntry,
 } from '../../domain/plan';
 import type { SessionLog } from '../../domain/session-log';
+import { askForLastingStorage } from '../data/keep-data';
 import { getRepositories } from '../data/repositories';
 import type { LastResult } from '../training/last-result';
 import { entryCycle, type CountTarget } from './model';
 
-const logged = new WeakSet<LastResult>();
+const logged = new WeakMap<LastResult, Promise<void>>();
 
 export function buildSessionLog(result: LastResult, endedAt: string): SessionLog {
   return {
@@ -27,16 +28,27 @@ export function buildSessionLog(result: LastResult, endedAt: string): SessionLog
   };
 }
 
-/** Stores the session log, at most once per result (StrictMode and remounts call this again). */
-export async function saveSessionLog(result: LastResult): Promise<void> {
-  if (logged.has(result)) return;
-  logged.add(result);
+/**
+ * Stores the session log, at most once per result (StrictMode and remounts call this again and get
+ * the same promise).
+ */
+export function saveSessionLog(result: LastResult): Promise<void> {
+  let saving = logged.get(result);
+  if (!saving) {
+    saving = writeSessionLog(result);
+    logged.set(result, saving);
+  }
+  return saving;
+}
+
+async function writeSessionLog(result: LastResult): Promise<void> {
   try {
     const repos = await getRepositories();
     const log = buildSessionLog(result, new Date().toISOString());
     await repos.sessionLogs.put(log);
     // The ride stays on this device only (health data): never in the backup export.
     if (result.ride) await repos.rides.put({ ...result.ride, id: log.id, sessionLogId: log.id });
+    void askForLastingStorage();
   } catch (err) {
     console.warn('Saving the session log failed', err);
   }

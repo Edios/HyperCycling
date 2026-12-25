@@ -299,6 +299,14 @@ export const pl: Messages = {
       saved: 'Zapisano: kolejna jazda tego treningu zagra tę kolejność ponownie.',
       failed: 'Nie udało się zapisać kolejności utworów na tym urządzeniu.',
     },
+    backup: {
+      title: 'Zapisać kopię danych?',
+      body: 'Twoje treningi, historia, plany i ustawienia są tylko w tej przeglądarce. Jazdy od ostatniej kopii: {n}. Plik nie zawiera zapisów mocy i tętna z jazd.',
+      ios: 'Safari może usunąć dane strony nieotwieranej przez tydzień. Zainstalowana aplikacja ma własne dane, więc najpierw zapisz kopię, a potem zaimportuj ją w aplikacji.',
+      save: 'Zapisz kopię',
+      later: 'Nie teraz',
+      done: 'Kopia jest w pobranych plikach. Wczytasz ją w Ustawieniach, w sekcji Dane.',
+    },
     title: 'Podsumowanie treningu',
     completed: 'Ukończony',
     ended: 'Przerwany',
@@ -1246,6 +1254,7 @@ export const pl: Messages = {
       exportBody:
         'Pobierz wszystkie treningi, graczy, plany, historię, ustawienia, układy ekranu i bibliotekę utworów jako jeden plik. Tokeny logowania do muzyki są pomijane.',
       exportButton: 'Eksportuj dane',
+      lastExport: 'Ostatni eksport: {date}',
       exportFailed: 'Nie udało się wyeksportować danych.',
       importTitle: 'Import',
       importBody:
@@ -1269,6 +1278,9 @@ export const pl: Messages = {
       locationServer: 'Plik bazy: {path}',
       locationBrowser:
         'Pamięć przeglądarki (IndexedDB). Dane zostają w tej przeglądarce na tym urządzeniu.',
+      lastingYes: 'Przeglądarka zgodziła się nie usuwać ich sama, gdy zabraknie miejsca.',
+      lastingNo:
+        'Przeglądarka może je usunąć, gdy zabraknie miejsca albo po dłuższej przerwie. Co jakiś czas eksportuj dane.',
       locationUnknown: 'Lokalna baza danych (lokalizacja niedostępna).',
       youtubeTitle: 'Ostatnie linki YouTube',
       youtubeCount: 'Zapisanych: {n}',
