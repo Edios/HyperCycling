@@ -46,7 +46,7 @@ const MODES = [
     id: 'free',
     to: '/freestyle',
     color: 'var(--free)',
-    label: 'nav.freestyle',
+    label: 'nav.trainings',
     body: 'home.modeFree',
   },
   {

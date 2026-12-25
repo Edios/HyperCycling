@@ -106,11 +106,11 @@ test('editor: Alt+arrow reorders and Ctrl+S saves while typing', async ({ page }
 test('editor: leaving with unsaved changes asks first', async ({ page }) => {
   await page.goto('./#/editor/new');
   await page.getByTestId('palette-steady').click();
-  await page.getByRole('link', { name: '‹ Freestyle' }).click();
+  await page.getByRole('link', { name: '‹ Workouts' }).click();
   await expect(page.getByRole('dialog')).toContainText('unsaved changes');
   await page.getByRole('button', { name: 'Stay' }).click();
   await expect(page.getByTestId('editor-screen')).toBeVisible();
-  await page.getByRole('link', { name: '‹ Freestyle' }).click();
+  await page.getByRole('link', { name: '‹ Workouts' }).click();
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page).toHaveURL(/#\/freestyle/);
 });

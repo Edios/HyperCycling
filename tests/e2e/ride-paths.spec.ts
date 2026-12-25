@@ -59,7 +59,7 @@ test('from Freestyle: Done returns to Freestyle with "done today"; Ride again co
   await expect(page.getByTestId('summary-screen')).toBeVisible();
 
   // Escape on the summary is Done: back to Freestyle, where the workout shows "done today".
-  await expect(page.getByRole('button', { name: 'Done · back to Freestyle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done · back to Workouts' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/#\/freestyle(\?w=demo-mixed)?$/);
   await page.goto('./#/freestyle?w=demo-mixed');

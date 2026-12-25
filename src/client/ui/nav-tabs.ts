@@ -1,10 +1,14 @@
 import type { MessageKey } from '../i18n';
 import type { IconName } from './Icon';
 
-export type TabId = 'home' | 'plan' | 'free' | 'exp' | 'music' | 'editor';
+/** The five main tabs: the phone's bottom bar and the PC sidebar. */
+export type TabId = 'home' | 'free' | 'exp' | 'plan' | 'me';
+/** The two extra entries of the PC sidebar; on a phone they live inside a main tab. */
+export type ExtraId = 'music' | 'editor';
+export type SectionId = TabId | ExtraId;
 
-export interface Tab {
-  id: TabId;
+export interface Tab<Id extends SectionId = TabId> {
+  id: Id;
   /** Where the tab leads. */
   to: string;
   labelKey: MessageKey;
@@ -16,7 +20,7 @@ export interface Tab {
   testId: string;
 }
 
-/** The six main tabs, in menu order: the phone's bottom bar and the PC sidebar. */
+/** The main tabs, in menu order. */
 export const TABS: readonly Tab[] = [
   {
     id: 'home',
@@ -28,18 +32,9 @@ export const TABS: readonly Tab[] = [
     testId: 'nav-home',
   },
   {
-    id: 'plan',
-    to: '/plan',
-    labelKey: 'nav.plan',
-    icon: 'plan',
-    color: 'var(--plan)',
-    match: ['/plan', '/plans'],
-    testId: 'nav-plan',
-  },
-  {
     id: 'free',
     to: '/freestyle',
-    labelKey: 'nav.freestyle',
+    labelKey: 'nav.trainings',
     icon: 'freestyle',
     color: 'var(--free)',
     match: ['/freestyle'],
@@ -55,6 +50,28 @@ export const TABS: readonly Tab[] = [
     testId: 'nav-experience',
   },
   {
+    id: 'plan',
+    to: '/plan',
+    labelKey: 'nav.plan',
+    icon: 'plan',
+    color: 'var(--plan)',
+    match: ['/plan', '/plans'],
+    testId: 'nav-plan',
+  },
+  {
+    id: 'me',
+    to: '/profile',
+    labelKey: 'nav.me',
+    icon: 'profile',
+    color: 'var(--acc)',
+    match: ['/profile', '/settings', '/players', '/how-it-works', '/whats-new', '/test'],
+    testId: 'nav-profile',
+  },
+];
+
+/** Music and Editor: listed under the tabs on a PC or tablet screen. */
+export const EXTRA_TABS: readonly (Tab<ExtraId> & { parent: TabId })[] = [
+  {
     id: 'music',
     to: '/music',
     labelKey: 'nav.music',
@@ -62,6 +79,7 @@ export const TABS: readonly Tab[] = [
     color: 'var(--acc)',
     match: ['/music'],
     testId: 'nav-music',
+    parent: 'me',
   },
   {
     id: 'editor',
@@ -71,17 +89,30 @@ export const TABS: readonly Tab[] = [
     color: 'var(--acc)',
     match: ['/editor'],
     testId: 'nav-editor',
+    parent: 'free',
   },
 ];
 
-/**
- * The tab a path belongs to. Screens outside the tabs (settings, players, setup, summary, help)
- * light no tab.
- */
-export function activeTab(pathname: string): TabId | undefined {
+/** The screens wide and tall enough for the PC sidebar with its extra entries. */
+export const EXTRAS_QUERY = '(min-width: 761px) and (min-height: 600px)';
+
+const owns = (pathname: string, match: readonly string[]): boolean =>
+  match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+
+/** The section a path belongs to; Music and Editor count as their own. */
+export function sectionOf(pathname: string): SectionId | undefined {
   if (pathname === '/' || pathname === '') return 'home';
-  return TABS.find((tab) => tab.match.some((m) => pathname === m || pathname.startsWith(`${m}/`)))
-    ?.id;
+  return [...TABS, ...EXTRA_TABS].find((tab) => owns(pathname, tab.match))?.id;
+}
+
+/**
+ * The entry to light for a path. Without the sidebar extras (a phone) Music belongs to Me and the
+ * editor to Workouts. The ride setup and the summary light nothing.
+ */
+export function activeTab(pathname: string, extras = false): SectionId | undefined {
+  const section = sectionOf(pathname);
+  if (extras) return section;
+  return EXTRA_TABS.find((tab) => tab.id === section)?.parent ?? section;
 }
 
 /**

@@ -86,7 +86,7 @@ describe('FreestyleTab', () => {
     await screen.findAllByTestId('workout-card');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     const groups = groupLibrary(builtinWorkouts);
-    expect(groups.map((g) => g.id)).toEqual(['recommended', 'short', 'hiit', 'rest']);
+    expect(groups.map((g) => g.id)).toEqual(['recommended', 'hiit', 'short', 'rest']);
     const onScreen = groups.reduce((n, g) => n + Math.min(GROUP_LIMIT, g.workouts.length), 0);
     expect(cards()).toHaveLength(onScreen);
     const rest = screen.getByTestId('group-rest');
@@ -123,9 +123,9 @@ describe('FreestyleTab', () => {
     expect(row).toHaveTextContent(/\d+ min$/);
   });
 
-  it('shows the visible Freestyle heading', async () => {
+  it('shows the visible Workouts heading', async () => {
     renderTab();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Freestyle' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Workouts' })).toBeInTheDocument();
   });
 
   it('filters by chip and restores on All', async () => {
@@ -193,10 +193,10 @@ describe('FreestyleTab', () => {
     const last = cards()[GROUP_LIMIT - 1] as HTMLElement;
     fireEvent.click(last);
     fireEvent.keyDown(first, { key: 'ArrowDown' });
-    const next = within(screen.getByTestId('group-short')).getAllByTestId('workout-card')[0];
+    const next = within(screen.getByTestId('group-hiit')).getAllByTestId('workout-card')[0];
     expect(next).toHaveAttribute('aria-selected', 'true');
     expect(document.activeElement).toBe(
-      within(screen.getByTestId('group-short')).getByRole('listbox'),
+      within(screen.getByTestId('group-hiit')).getByRole('listbox'),
     );
   });
 
@@ -296,7 +296,7 @@ describe('FreestyleTab', () => {
     void _drop;
     mine.list = [{ ...base, id: 'user-1', name: 'My Tuesday', source: { kind: 'user' } }];
     renderTab();
-    await screen.findByText('My Tuesday');
+    await screen.findAllByText('My Tuesday');
     fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toHaveTextContent('My Tuesday');
@@ -316,8 +316,8 @@ describe('FreestyleTab edit button (H3)', () => {
     mine.list = [own];
     try {
       renderTab();
-      await screen.findByText('Mine');
-      expect(screen.queryByRole('link', { name: /^Edit: / })).toBeNull();
+      // "Mine" is the first group, so the own workout is already previewed.
+      await screen.findAllByText('Mine');
       fireEvent.click(
         cards().find(
           (c) => c.textContent?.includes('Mine') && c.querySelector('[data-testid=mine-badge]'),

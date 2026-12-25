@@ -8,15 +8,8 @@ function lookup(dict: object, key: string): unknown {
 }
 
 describe('app tour (R14)', () => {
-  it('walks from today’s ride to Settings in six steps', () => {
-    expect(APP_TOUR_STEPS.map((s) => s.id)).toEqual([
-      'today',
-      'modes',
-      'tabs',
-      'help',
-      'profile',
-      'settings',
-    ]);
+  it('walks from today’s ride to the Me tab in four steps', () => {
+    expect(APP_TOUR_STEPS.map((s) => s.id)).toEqual(['today', 'modes', 'tabs', 'me']);
     expect(APP_TOUR_KEY).toBe('tour.app.v1');
   });
 

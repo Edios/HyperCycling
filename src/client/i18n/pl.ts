@@ -38,9 +38,9 @@ export const pl: Messages = {
     },
   },
   nav: {
-    profile: 'Profil',
+    me: 'Ja',
     plan: 'Plan',
-    freestyle: 'Freestyle',
+    trainings: 'Treningi',
     experience: 'Experience',
     world: 'World',
     coach: 'Coach',
@@ -293,7 +293,7 @@ export const pl: Messages = {
     backTab: {
       home: 'wróć na Start',
       plan: 'wróć do Planu',
-      free: 'wróć do Freestyle',
+      free: 'wróć do Treningów',
       exp: 'wróć do Experience',
       music: 'wróć do Muzyki',
       editor: 'wróć do Edytora',
@@ -459,7 +459,7 @@ export const pl: Messages = {
       beforeStart: 'przed startem planu',
       skipped: 'pominięte',
       restBody:
-        'Regeneracja też jest treningiem. Jeśli masz ochotę, wybierz lekką jazdę we Freestyle.',
+        'Regeneracja też jest treningiem. Jeśli masz ochotę, wybierz lekką jazdę w Treningach.',
       freeTitle: 'Wolna jazda',
       freeBody: 'Dodatkowa jazda do wyboru. Nie blokuje planu.',
       view: 'Zobacz',
@@ -668,7 +668,7 @@ export const pl: Messages = {
       title: 'Znasz swoje FTP?',
       sub: 'FTP to moc, którą utrzymasz przez godzinę. Od niej zależy, jak mocno jedziesz.',
       yes: 'Tak, znam',
-      yesHint: 'Podstawiliśmy wartość z Twojego profilu.',
+      yesHint: 'Podstawiliśmy wartość z Twoich danych.',
       input: 'FTP w watach',
       unit: 'W',
       error: 'Wpisz liczbę całkowitą od 50 do 600.',
@@ -1020,8 +1020,16 @@ export const pl: Messages = {
     spotifyOpenSettings: 'Otwórz Ustawienia',
   },
   profile: {
-    title: 'Profil',
-    lead: 'Kim jesteś. Jak działa aplikacja: w Ustawieniach.',
+    title: 'Ja',
+    lead: 'Twoje dane, jazdy, sprzęt i ustawienia aplikacji.',
+    places: 'Więcej',
+    rows: {
+      devices: { title: 'Rower i urządzenia', body: 'Rower, trenażer, pas tętna i test trenażera' },
+      music: { title: 'Muzyka', body: 'Twój gust i własne utwory' },
+      settings: { title: 'Ustawienia', body: 'Dźwięk, ekran jazdy, język i Twoje dane' },
+      help: { title: 'Jak to działa', body: 'Pomoc i oprowadzenie po aplikacji' },
+      news: { title: 'Co nowego', body: 'Ostatnie zmiany w aplikacji' },
+    },
     myData: 'Moje dane · używane do stref i watów',
     ftp: 'FTP (W)',
     weight: 'Waga (kg)',
@@ -1034,8 +1042,6 @@ export const pl: Messages = {
     onlyHere: 'To jedyne miejsce, gdzie się je zmienia.',
     noMe: 'Nikt nie jest jeszcze oznaczony jako Ty. Dodaj się wśród graczy i zaznacz „To ja”.',
     noMeLink: 'Gracze',
-    devicesTitle: 'Rower i urządzenia',
-    devicesBody: 'Rower, trenażer, pas tętna i test trenażera · w Ustawieniach',
     history: 'Historia jazd',
     historyEmpty: 'Jeszcze żadnej jazdy. Twoje jazdy pojawią się tutaj.',
     historyRow: '{date} · {minutes} min',
@@ -1058,8 +1064,8 @@ export const pl: Messages = {
       data: 'Dane',
       about: 'O aplikacji',
     },
-    profileHintBefore: 'Jak działa aplikacja. Twoje FTP, waga i tętno max są w',
-    profileHintLink: 'Profilu',
+    profileHintBefore: 'Jak działa aplikacja. Twoje FTP, waga i tętno max są w zakładce',
+    profileHintLink: 'Ja',
     profileHintAfter: '.',
     sound: {
       title: 'Dźwięki i coach',
@@ -1547,7 +1553,7 @@ export const pl: Messages = {
     see: 'Zobacz',
     monthRides: 'Jazdy: {count} · {time}',
     monthNone: 'W tym miesiącu jeszcze bez jazd',
-    history: 'Historia w Profilu',
+    history: 'Historia w zakładce Ja',
     bpmCredit: 'Dane o tempie utworów:',
     bpmSource: 'GetSongBPM',
     bpmSourceDeezer: 'Deezer',
@@ -1559,7 +1565,7 @@ export const pl: Messages = {
   },
   welcome: {
     title: 'Witaj w HyperCycling',
-    lead: 'Zacznij od planu: ułóż własny albo wybierz gotowy. Pojedyncze jazdy są we Freestyle i Experience.',
+    lead: 'Zacznij od planu: ułóż własny albo wybierz gotowy. Pojedyncze jazdy są w Treningach i Experience.',
     buildBody: 'Odpowiedz na kilka pytań i dostaniesz plan z kalendarzem.',
     browse: 'Wybierz plan',
     browseBody: 'Przejrzyj gotowe plany i zacznij ten, który Ci pasuje.',
@@ -1796,7 +1802,7 @@ export const pl: Messages = {
       ownSongs: {
         title: 'Moje piosenki',
         body: 'Profil demo ma 12 własnych piosenek, a muzyka dobiera głównie z nich.',
-        c1: 'Własne piosenki są w bibliotece (zakładka Muzyka)',
+        c1: 'Własne piosenki są w bibliotece (ekran Muzyka)',
         c2: 'Na liście utworów jazdy są własne piosenki',
         c3: 'Własna piosenka gra od właściwego miejsca',
       },
@@ -1859,7 +1865,7 @@ export const pl: Messages = {
       body: 'Odpowiadasz na kilka pytań i dostajesz plan, który rośnie razem z Tobą: krok po kroku do celu.',
     },
     free: {
-      title: 'Freestyle',
+      title: 'Treningi',
       body: 'Wybierasz jeden z ponad stu gotowych treningów i jedziesz od razu.',
     },
     experience: {
@@ -1877,7 +1883,7 @@ export const pl: Messages = {
     },
     music: {
       title: 'Muzyka',
-      body: 'Twój gust i Twoje piosenki w zakładce Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. Muzyki nie dołączamy.',
+      body: 'Twój gust i Twoje piosenki na ekranie Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. Muzyki nie dołączamy.',
     },
     bike: {
       title: 'Rowery i urządzenia',
@@ -1893,17 +1899,16 @@ export const pl: Messages = {
       link: 'Zobacz kod na GitHubie',
     },
     tabsTitle: 'Jak się poruszać',
-    tabsLead: 'Sześć zakładek: na komputerze z boku, na telefonie na dole ekranu.',
+    tabsLead: 'Pięć zakładek: na komputerze z boku, na telefonie na dole ekranu.',
     tabs: {
       home: 'Dzisiejsza jazda z planu, trzy sposoby jazdy i Twój miesiąc.',
-      plan: 'Twój tydzień jak kalendarz: stuknij dzień, a zobaczysz jego jazdę.',
-      free: 'Ponad sto gotowych treningów z filtrami, wyszukiwarką i podglądem.',
+      free: 'Ponad sto gotowych treningów z filtrami, wyszukiwarką i podglądem. Tu też tworzysz własne.',
       exp: 'Jazdy z muzyką i światem; polecana na górze, reszta w siatce.',
-      music: 'Twój gust i Twoje piosenki, z których dobieramy muzykę do jazd.',
-      editor: 'Ułóż własny trening z bloków albo zaimportuj plik.',
+      plan: 'Twój tydzień jak kalendarz: stuknij dzień, a zobaczysz jego jazdę.',
+      me: 'FTP, waga i tętno, historia jazd, osoby, rower i urządzenia, muzyka, ustawienia i pomoc.',
     },
     topBar:
-      'W górnym pasku: Jak to działa, Twój Profil (FTP, waga, tętno, historia jazd) i Ustawienia (rower, urządzenia, dźwięk, ekran jazdy, dane).',
+      'Na komputerze z boku są też Muzyka i Edytor. W telefonie Muzykę otworzysz w Ja, a edytor w Treningach. Logo u góry wraca na Start.',
     tourButton: 'Pokaż mi aplikację',
     rideTitle: 'Jazda w trzech krokach',
     ride: {
@@ -2019,23 +2024,15 @@ export const pl: Messages = {
         },
         modes: {
           title: 'Trzy sposoby jazdy',
-          body: 'Plan prowadzi krok po kroku do celu, Freestyle to jeden trening od razu, Experience to jazda z muzyką i światem.',
+          body: 'Plan prowadzi krok po kroku do celu, Treningi to jedna jazda od razu, Experience to jazda z muzyką i światem.',
         },
         tabs: {
-          title: 'Sześć zakładek',
-          body: 'Start, Plan, Freestyle, Experience, Muzyka i Edytor. Na telefonie są na dole ekranu.',
+          title: 'Pięć zakładek',
+          body: 'Start, Treningi, Experience, Plan i Ja. W telefonie są na dole ekranu.',
         },
-        help: {
-          title: 'Jak to działa',
-          body: 'Do czego jest aplikacja, co jest w środku i ta wycieczka jeszcze raz.',
-        },
-        profile: {
-          title: 'Twój profil',
-          body: 'Twoje FTP, waga i tętno maksymalne, historia jazd i osoby, z którymi jeździsz.',
-        },
-        settings: {
-          title: 'Ustawienia',
-          body: 'Twój rower i urządzenia Bluetooth, dźwięk i muzyka, ekran jazdy i Twoje dane.',
+        me: {
+          title: 'Ja',
+          body: 'Twoje dane i historia jazd, rower i urządzenia, muzyka, ustawienia i Jak to działa.',
         },
       },
     },
@@ -2067,7 +2064,7 @@ export const pl: Messages = {
         },
         save: {
           title: 'Zapisz',
-          body: 'Naciśnij Zapisz albo Ctrl+S, potem jedź z listy Freestyle → Moje. Przycisk ? przywróci ten samouczek.',
+          body: 'Naciśnij Zapisz albo Ctrl+S, potem jedź z listy Treningi → Moje. Przycisk ? przywróci ten samouczek.',
         },
       },
     },
@@ -2123,7 +2120,7 @@ export const pl: Messages = {
         double: 'Pasuje 4× (4 BPM = 1 obr./min)',
       },
     },
-    back: '‹ Freestyle',
+    back: '‹ Treningi',
     description: 'Opis',
     descriptionPlaceholder: 'Krótki opis',
     tags: 'Tagi',

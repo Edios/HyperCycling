@@ -5,6 +5,7 @@ import type { SessionLog } from '../../domain/session-log';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
 import { useLibrary } from '../data/useLibrary';
+import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
 import { FtpTestGuide } from '../settings/FtpTestGuide';
 import { useMePlayer } from '../settings/useMePlayer';
@@ -63,31 +64,48 @@ export function ProfileScreen() {
         <div className={styles.split}>
           <div className={styles.col}>
             <MyData mePlayer={mePlayer} />
-            <Link
-              to="/settings?section=devices"
-              className={styles.devices}
-              data-testid="profile-devices"
-            >
-              <span className={styles.devicesIcon} aria-hidden="true">
-                <Icon name="trainer" size={28} />
-              </span>
-              <span className={styles.devicesText}>
-                <b>{t('profile.devicesTitle')}</b>
-                <span>{t('profile.devicesBody')}</span>
-              </span>
-              <span aria-hidden="true" className={styles.arrow}>
-                ›
-              </span>
-            </Link>
-            <History logs={logs} />
+            <Places />
           </div>
           <div className={styles.col}>
             <Month logs={logs} />
+            <History logs={logs} />
             <People players={players} me={me} />
           </div>
         </div>
       </main>
     </div>
+  );
+}
+
+/** Everything else that is about the rider or the app: one row each. */
+const PLACES = [
+  { id: 'devices', to: '/settings?section=devices', icon: 'trainer', testId: 'profile-devices' },
+  { id: 'music', to: '/music', icon: 'music', testId: 'me-music' },
+  { id: 'settings', to: '/settings?section=sound', icon: 'settings', testId: 'nav-settings' },
+  { id: 'help', to: '/how-it-works', icon: 'help', testId: 'nav-how-it-works' },
+  { id: 'news', to: '/whats-new', icon: 'bolt', testId: 'me-whats-new' },
+] as const;
+
+function Places() {
+  const t = useT();
+  return (
+    <nav className={styles.places} aria-label={t('profile.places')}>
+      {PLACES.map((p) => (
+        <Link key={p.id} to={p.to} className={styles.place} data-testid={p.testId}>
+          <span className={styles.placeIcon} aria-hidden="true">
+            <Icon name={p.icon} size={26} />
+          </span>
+          <span className={styles.placeText}>
+            <b>{t(`profile.rows.${p.id}.title`)}</b>
+            <span>{t(`profile.rows.${p.id}.body`)}</span>
+          </span>
+          {p.id === 'news' && <NewDot />}
+          <span aria-hidden="true" className={styles.arrow}>
+            ›
+          </span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
