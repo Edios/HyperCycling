@@ -4,7 +4,7 @@ HyperCycling keeps your data on your device. This page says what stays there and
 
 ## What stays on your device
 
-Workouts, plans, history, settings, FTP, max heart rate and zones, and any API keys you enter are stored only in your browser (IndexedDB, and localStorage for small items), or, in the local build, in a file on your computer. You can export or delete it in Settings, Data.
+Workouts, plans, history, settings, FTP, max heart rate and zones, and any API keys you enter are stored only in your browser (IndexedDB, and localStorage for small items), or, in the local build, in a file on your computer. You can export it in Settings, Data, and remove all of it there with **Clear all data**.
 
 - No accounts and no sign-in to HyperCycling.
 - No analytics, advertising or tracking scripts.
@@ -21,6 +21,8 @@ Workouts, plans, history, settings, FTP, max heart rate and zones, and any API k
 | GetSongBPM | You add your own API key and use the song finder                                         | The artist and title you typed or imported, your key, and your IP address. The app links back to [GetSongBPM](https://getsongbpm.com) as their terms require.                                                                                                                  |
 
 The song library (title, artist, Spotify track id and tempo of the songs you import) lives only on this device. Tagging runs only after you press the button, one song at a time, within each service's hourly limits, and stops when a service refuses. No audio is stored or sent.
+
+Tapping the title of the playing song during a ride opens YouTube in a new tab; for a Spotify track that is a search, so YouTube receives the artist and title.
 
 Each service has its own privacy policy. Nothing is sent to them until you connect or use the matching feature.
 

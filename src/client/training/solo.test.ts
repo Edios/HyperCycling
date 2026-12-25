@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { soloReason, soloRiders } from './solo';
+import { phoneRidesAlone, soloReason, soloRiders } from './solo';
 
 describe('solo rides (review v3)', () => {
   it('a phone or a smart trainer is solo, a laptop or TV without a trainer is not', () => {
@@ -7,6 +7,11 @@ describe('solo rides (review v3)', () => {
     expect(soloReason(true, true)).toBe('phone');
     expect(soloReason(false, true)).toBe('trainer');
     expect(soloReason(false, false)).toBeNull();
+  });
+
+  it('a phone may ride a group only with the new HUD', () => {
+    expect(phoneRidesAlone(false)).toBe(true);
+    expect(phoneRidesAlone(true)).toBe(false);
   });
 
   it('a solo ride keeps the first rider picked', () => {

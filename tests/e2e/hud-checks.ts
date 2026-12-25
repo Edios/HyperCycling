@@ -17,10 +17,15 @@ export interface Thresholds {
   numbers: number;
   /** Smallest font of every other text, px. */
   captions: number;
+  /** The heart rate, when it may be smaller than the main numbers. */
+  heart?: number;
+  /** Three digits in a dial, when they may be smaller than two. */
+  threeDigits?: number;
 }
 
 export interface Finding {
-  check: 'ring' | 'overlap' | 'offscreen' | 'clipped' | 'font' | 'button' | 'missing';
+  check:
+    'ring' | 'overlap' | 'offscreen' | 'clipped' | 'font' | 'button' | 'missing' | 'tile' | 'duet';
   /** Stable name of the element (test id and CSS class), never its text. */
   el: string;
   /** How bad, in px: larger is worse, except for `font` and `button` (the measured size). */
@@ -43,8 +48,9 @@ export function hudFindings(
   return page.evaluate(({ worst, min }) => {
     const TOL = 1;
     const RING_GAP = 4;
-    const hud = document.querySelector<HTMLElement>('[data-hud="v3"]');
+    const hud = document.querySelector<HTMLElement>('[data-hud="v3"], [data-hud="v4"]');
     if (!hud) return [{ check: 'missing' as const, el: 'hud', value: 0 }];
+    const v4 = hud.dataset.hud === 'v4';
     const undo: (() => void)[] = [];
 
     /* ---- 1 · worst-case content ---- */
@@ -88,11 +94,16 @@ export function hudFindings(
     set('[data-testid="rpm-value-number"]', empty ? '—' : '188');
     set('[data-testid="live-hr"]', empty ? '—' : '220');
     set('[data-testid="live-power"]', empty ? '—' : '999');
-    set('[data-testid="players-list"] li b', empty ? '— W' : '999 W');
+    set('[data-testid="players-list"] li b', v4 ? (empty ? '—' : '999') : empty ? '— W' : '999 W');
+    set('[data-testid="solo-target"]', '999');
     clock(empty ? '0:00' : '188:88');
     if (worst !== 'empty') {
       set('[data-testid="resistance-command"]', worst.command);
-      set('[data-testid="timeline"] b', worst.title);
+      set('[data-testid="timeline"] b, [data-testid="ride-caption"] b', worst.title);
+      digits('[data-testid="ride-caption"] :not(b)', '88');
+      digits('[data-testid="next-main"]', '999');
+      digits('[data-testid="next-watts"]', '999');
+      digits('[data-testid="power-target"], [data-testid="cadence-target"]', '999');
       set('[data-testid="next-rpm"]', '188');
       set('[data-testid="next-duration"]', '188:88');
       digits('[data-testid="block-counter"]', '88');
@@ -100,6 +111,13 @@ export function hudFindings(
       digits('[data-testid="erg-target"]', '999');
       digits('[data-testid="power-axis"]', '999');
       digits('[data-testid="rpm-value"] [class*="_rbl_"]', '188');
+    }
+
+    // What the new HUD derives from the text at render time follows the text written here.
+    for (const el of hud.querySelectorAll<HTMLElement>('[data-duet] b')) {
+      const was = el.hasAttribute('data-long');
+      el.toggleAttribute('data-long', (el.textContent ?? '').length > 2);
+      undo.push(() => el.toggleAttribute('data-long', was));
     }
 
     /* ---- 2 · what is on screen ---- */
@@ -159,6 +177,9 @@ export function hudFindings(
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const items: Item[] = [];
+    /** Text that may end with an ellipsis: only what is left of it is on screen. */
+    const ellipsized = (el: Element): boolean =>
+      el.matches('[class*="_rdName_"], [data-testid="timeline"] b, [data-testid="ride-caption"] b');
     const NUMBERS = [
       'trainer-power',
       'effort-value-number',
@@ -176,9 +197,18 @@ export function hudFindings(
       const boxes = inkOf(node, el);
       if (boxes.length === 0) continue;
       const name = nameOf(el);
-      for (const ink of boxes) items.push({ el, name, ink });
+      for (const ink of boxes) {
+        if (v4 && ellipsized(el)) {
+          const own = el.getBoundingClientRect();
+          ink.left = Math.max(ink.left, own.left);
+          ink.right = Math.min(ink.right, own.right);
+        }
+        items.push({ el, name, ink });
+      }
       const size = parseFloat(getComputedStyle(el).fontSize);
-      const floor = el.closest(NUMBERS) && /\d|—/.test(node.data) ? min.numbers : min.captions;
+      let floor = el.closest(NUMBERS) && /\d|—/.test(node.data) ? min.numbers : min.captions;
+      if (min.heart && el.closest('[data-testid="live-hr"]')) floor = min.heart;
+      if (min.threeDigits && el.matches('[data-long]')) floor = min.threeDigits;
       // The unit beside a number is a caption even inside the number's element.
       if (size < floor - 0.5) add('font', name, size);
     }
@@ -186,7 +216,9 @@ export function hudFindings(
       if (svg.closest('button, [data-testid="controls"]') || !shown(svg)) continue;
       // The rings' own drawings are the frame the numbers are checked against.
       if (svg.closest('[data-testid="effort-ring"], [data-testid="cadence-ring"]')) continue;
-      const r = svg.getBoundingClientRect();
+      // The ghost line's drawing spans its whole block; what counts is the line drawn so far.
+      const line = v4 ? svg.querySelector('polyline') : null;
+      const r = (line ?? svg).getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       items.push({ el: svg, name: `${nameOf(svg.parentElement!)}:icon`, ink: r });
     }
@@ -203,7 +235,9 @@ export function hudFindings(
       // The inner circle, read from the drawing: the point of the arc nearest to the centre.
       let inner = 50;
       for (const shape of svg.querySelectorAll<SVGGeometryElement>('path, circle')) {
-        const half = parseFloat(getComputedStyle(shape).strokeWidth) / 2 || 0;
+        // A trainer's needle points at the centre: its width is across, not towards the number.
+        const radial = shape.closest('[data-needle]') !== null;
+        const half = radial ? 0 : parseFloat(getComputedStyle(shape).strokeWidth) / 2 || 0;
         const length = shape.getTotalLength();
         for (let i = 0; i <= 80; i += 1) {
           const p = shape.getPointAtLength((length * i) / 80);
@@ -237,7 +271,7 @@ export function hudFindings(
       const off = Math.max(-ink.left, -ink.top, ink.right - vw, ink.bottom - vh);
       if (off > TOL) add('offscreen', name, off);
       // Names and titles may end with an ellipsis; nothing else may be cut.
-      const ellipsis = el.matches('[class*="_rdName_"], [data-testid="timeline"] b');
+      const ellipsis = ellipsized(el);
       const seen = { left: ink.left, top: ink.top, right: ink.right, bottom: ink.bottom };
       let cut = 0;
       for (let e: Element | null = el; e && e !== hud.parentElement; e = e.parentElement) {
@@ -264,6 +298,33 @@ export function hudFindings(
         const y = Math.min(a.ink.bottom, b.ink.bottom) - Math.max(a.ink.top, b.ink.top);
         if (x > TOL && y > TOL) add('overlap', [a.name, b.name].sort().join(' + '), Math.min(x, y));
       }
+    }
+
+    /* ---- 4b · the new HUD: every text inside its own tile, both dials in one tile ---- */
+    if (v4) {
+      for (const { el, name, ink } of items) {
+        const tile = el.closest('[data-tile]');
+        if (!tile) continue;
+        const r = tile.getBoundingClientRect();
+        const out = Math.max(
+          r.left - ink.left,
+          r.top - ink.top,
+          ink.right - r.right,
+          ink.bottom - r.bottom,
+        );
+        if (out > 0.5) add('tile', name, out);
+      }
+      const effort = hud.querySelectorAll('[data-duet="effort"]');
+      const cadence = hud.querySelectorAll('[data-duet="cadence"]');
+      const tile = effort[0]?.closest('[data-tile]');
+      if (
+        effort.length !== 1 ||
+        cadence.length !== 1 ||
+        !tile ||
+        cadence[0]!.closest('[data-tile]') !== tile ||
+        !shown(cadence[0]!)
+      )
+        add('duet', 'effort + cadence', effort.length * 10 + cadence.length);
     }
 
     /* ---- 5 · controls: a touch size, not over the data ---- */

@@ -3,11 +3,368 @@
   "version": "2.0.0",
   "entries": [
     {
+      "pr": 268,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "ride",
+      "title": "Skipped blocks no longer count as ridden time, and a friendly screen appears if something breaks."
+    },
+    {
+      "pr": 267,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "app",
+      "title": "Tap a song title to open it on YouTube; leave a plan; clear all data in Settings."
+    },
+    {
+      "pr": 266,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "start",
+      "title": "Pick your bike on the first visit; Start and Workouts have a new look."
+    },
+    {
+      "pr": 261,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "ride",
+      "title": "One Start, with a countdown that can be skipped or cancelled"
+    },
+    {
+      "pr": 260,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "nav",
+      "title": "Five tabs: Start, Workouts, Experience, Plan and Me"
+    },
+    {
+      "pr": 259,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "pwa",
+      "title": "Refresh works after another tab updated the app."
+    },
+    {
+      "pr": 257,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "setup",
+      "title": "The app remembers your last ride's choices for each bike."
+    },
+    {
+      "pr": 256,
+      "date": "2026-12-24",
+      "type": "fix",
+      "scope": "devices",
+      "title": "The trainer stays connected after a long pause, with a Reconnect button if it is lost"
+    },
+    {
+      "pr": 255,
+      "date": "2026-12-24",
+      "type": "feat",
+      "scope": "pwa",
+      "title": "The app updates itself when you are on Start or a workout list and nothing is in progress."
+    },
+    {
+      "pr": 248,
+      "date": "2026-12-12",
+      "type": "fix",
+      "scope": "hud",
+      "title": "A tablet held upright gets the upright ride screen."
+    },
+    {
+      "pr": 247,
+      "date": "2026-12-12",
+      "type": "fix",
+      "scope": "hud",
+      "title": "Nothing is cut off in the Focus layout on a phone held sideways."
+    },
+    {
+      "pr": 246,
+      "date": "2026-12-12",
+      "type": "feat",
+      "scope": "hud",
+      "title": "Cadence workouts show your rhythm live."
+    },
+    {
+      "pr": 244,
+      "date": "2026-12-12",
+      "type": "fix",
+      "scope": "hud",
+      "title": "The control bar no longer covers the coach cue in the Classic layout."
+    },
+    {
+      "pr": 243,
+      "date": "2026-12-12",
+      "type": "fix",
+      "scope": "hud",
+      "title": "The effort ring is readable on a phone held sideways."
+    },
+    {
+      "pr": 241,
+      "date": "2026-12-12",
+      "type": "feat",
+      "scope": "freestyle",
+      "title": "Cadence workouts are judged by rhythm, with a rhythm card in the summary."
+    },
+    {
+      "pr": 239,
+      "date": "2026-12-12",
+      "type": "feat",
+      "scope": "hud",
+      "title": "The bottom bar layout is clearer: effort and time biggest, then cadence and heart rate."
+    },
+    {
+      "pr": 228,
+      "date": "2026-12-12",
+      "type": "feat",
+      "scope": "hud",
+      "title": "The Column layout holds all the ride data on one side."
+    },
+    {
+      "pr": 236,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "hud",
+      "title": "A new experimental layout: the ride data in one bar at the bottom."
+    },
+    {
+      "pr": 234,
+      "date": "2026-12-11",
+      "type": "fix",
+      "scope": "hud",
+      "title": "The heart rate target reads \"target Z2\" and stays off a shared screen."
+    },
+    {
+      "pr": 232,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "hud",
+      "title": "The switch for the ride chart is now a quiet icon in the control bar."
+    },
+    {
+      "pr": 231,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "hud",
+      "title": "The knob command also shows in the Focus layout."
+    },
+    {
+      "pr": 230,
+      "date": "2026-12-11",
+      "type": "fix",
+      "scope": "plan",
+      "title": "The Plan tab fits a narrow phone in Polish."
+    },
+    {
+      "pr": 227,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "guide",
+      "title": "A rewritten How it works page with a short tour of Start."
+    },
+    {
+      "pr": 224,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "home",
+      "title": "The Plan is described as leading you step by step to your goal."
+    },
+    {
+      "pr": 222,
+      "date": "2026-12-11",
+      "type": "fix",
+      "scope": "shell",
+      "title": "No tab bar on Before the ride on a phone."
+    },
+    {
+      "pr": 221,
+      "date": "2026-12-11",
+      "type": "feat",
+      "scope": "test",
+      "title": "A test mode with a demo profile to try every way of riding."
+    },
+    {
+      "pr": 215,
+      "date": "2026-11-30",
+      "type": "fix",
+      "scope": "hud",
+      "title": "No riders panel when no bike shows watts."
+    },
+    {
+      "pr": 214,
+      "date": "2026-11-30",
+      "type": "feat",
+      "scope": "hud",
+      "title": "On a bike with a resistance knob a big command says what to do with it."
+    },
+    {
+      "pr": 213,
+      "date": "2026-11-30",
+      "type": "feat",
+      "scope": "hud",
+      "title": "Focus is a layout again: one big tile for the whole room."
+    },
+    {
+      "pr": 212,
+      "date": "2026-11-30",
+      "type": "feat",
+      "scope": "hud",
+      "title": "A cadence ring that pulses once per pedal turn."
+    },
+    {
+      "pr": 211,
+      "date": "2026-11-30",
+      "type": "feat",
+      "scope": "bike",
+      "title": "Choose your bike first; the app then shows only what fits it."
+    },
+    {
+      "pr": 210,
+      "date": "2026-11-30",
+      "type": "fix",
+      "scope": "hud",
+      "title": "A phone and a smart trainer ride solo, with bigger numbers on a phone."
+    },
+    {
+      "pr": 209,
+      "date": "2026-11-30",
+      "type": "feat",
+      "scope": "music",
+      "title": "Simpler music settings, with groups of songs linked to the ride chart."
+    },
+    {
+      "pr": 208,
+      "date": "2026-11-30",
+      "type": "fix",
+      "scope": "hud",
+      "title": "The next section and the icons on the ride screen are easier to read."
+    },
+    {
+      "pr": 206,
+      "date": "2026-11-29",
+      "type": "fix",
+      "scope": "hud",
+      "title": "Next block readable on a phone, RPM unit on cadence"
+    },
+    {
+      "pr": 203,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "setup",
+      "title": "The ride setup and the remaining buttons got the new look."
+    },
+    {
+      "pr": 200,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "hud",
+      "title": "On a phone the ride chart follows you, with a line of your actual power."
+    },
+    {
+      "pr": 199,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "hud",
+      "title": "A new ride screen: Classic, Cockpit and Column layouts, and one for a phone held upright."
+    },
+    {
+      "pr": 198,
+      "date": "2026-11-29",
+      "type": "fix",
+      "scope": "freestyle",
+      "title": "Preview pane scrolls so Ride is reachable in phone landscape"
+    },
+    {
+      "pr": 197,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "ride",
+      "title": "After a ride, Done takes you back where you started and Ride again starts it once more."
+    },
+    {
+      "pr": 196,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "redesign",
+      "title": "Workouts, Music and the Editor got the new look."
+    },
+    {
+      "pr": 195,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "profile",
+      "title": "Your details and ride history moved to a Profile, separate from Settings."
+    },
+    {
+      "pr": 194,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "experience",
+      "title": "A new Experience tab with a featured ride and a grid of the others."
+    },
+    {
+      "pr": 193,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "plan",
+      "title": "The plan shows your week as a calendar, with day details and week progress."
+    },
+    {
+      "pr": 192,
+      "date": "2026-11-29",
+      "type": "feat",
+      "scope": "home",
+      "title": "A new Start tab with today's ride; after a short break the app reopens where you left it."
+    },
+    {
+      "pr": 191,
+      "date": "2026-11-28",
+      "type": "feat",
+      "scope": "nav",
+      "title": "A new layout with tabs: at the bottom on a phone, at the side on a computer."
+    },
+    {
+      "pr": 190,
+      "date": "2026-11-28",
+      "type": "feat",
+      "scope": "theme",
+      "title": "New colours and one set of icons."
+    },
+    {
+      "pr": 187,
+      "date": "2026-11-28",
+      "type": "fix",
+      "scope": "pwa",
+      "title": "The installed app picks up new versions reliably."
+    },
+    {
+      "pr": 186,
+      "date": "2026-11-28",
+      "type": "fix",
+      "scope": "soundtrack",
+      "title": "Calm songs are matched at their slow pulse."
+    },
+    {
+      "pr": 185,
+      "date": "2026-11-28",
+      "type": "feat",
+      "scope": "devices",
+      "title": "Test the trainer in a minute"
+    },
+    {
       "pr": 184,
       "date": "2026-11-28",
       "type": "feat",
       "scope": "pwa",
       "title": "Install as an app, offline rides, a quiet \"new version\" line"
+    },
+    {
+      "pr": 182,
+      "date": "2026-11-28",
+      "type": "feat",
+      "scope": "guide",
+      "title": "\"What's new\" page with the changelog, version in the footer, a quiet new-items dot"
     },
     {
       "pr": 181,
@@ -22,13 +379,6 @@
       "type": "feat",
       "scope": "freestyle",
       "title": "Each kind says what it does; \"Easy start\" filter"
-    },
-    {
-      "pr": 179,
-      "date": "2026-11-28",
-      "type": "feat",
-      "scope": "ride-import",
-      "title": "Ride files (FIT) are read right in your browser."
     },
     {
       "pr": 178,

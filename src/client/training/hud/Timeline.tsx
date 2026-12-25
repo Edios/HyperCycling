@@ -24,6 +24,10 @@ export interface TimelineProps {
   mode?: AxisMode;
   /** Actual power over the ride so far, on the bars' 0-10 scale: the ghost line (R9). */
   ghost?: readonly GhostPoint[];
+  /** false = only the bars: the layout writes the caption itself. */
+  caption?: boolean;
+  /** The effort level over each bar that is wide enough (following the ride only). */
+  levels?: boolean;
   /** Shows the mode in the caption as a switch. */
   onToggleMode?: () => void;
   className?: string;
@@ -53,6 +57,33 @@ function ghostPieces(points: readonly GhostPoint[], start: number, duration: num
   return ghostPolylines(points.slice(from, to + 1), MAX_EFFORT);
 }
 
+/** Seconds of a bar that must be on screen for its level to fit over it. */
+const LEVEL_MIN_SEC = 14;
+
+/** The block's effort level, over the middle of what is still to ride of its bar on screen. */
+function BarLevel({
+  segment,
+  x0,
+  span,
+  elapsedSec,
+}: {
+  segment: Segment;
+  x0: number;
+  span: number;
+  elapsedSec: number;
+}) {
+  // Behind the playhead is the ghost line's place.
+  const from = Math.max(segment.startSec, x0, elapsedSec);
+  const to = Math.min(segment.startSec + segment.durationSec, x0 + span);
+  if (to - from < LEVEL_MIN_SEC) return null;
+  const mid = ((from + to) / 2 - segment.startSec) / segment.durationSec;
+  return (
+    <span className={styles.level} style={{ left: `${mid * 100}%` }} aria-hidden="true">
+      {segment.effortStart}
+    </span>
+  );
+}
+
 /** Group P, the floor: workout name, block n of m, elapsed and remaining, and the whole timeline. */
 export function Timeline({
   segments,
@@ -63,6 +94,8 @@ export function Timeline({
   mode = 'fixed',
   ghost,
   onToggleMode,
+  caption = true,
+  levels = false,
   className,
 }: TimelineProps) {
   const t = useT();
@@ -104,45 +137,47 @@ export function Timeline({
       data-window={follow ? `${Math.round(x0)}-${Math.round(x0 + span)}` : undefined}
       className={`${hud.sec} ${styles.root}${className ? ` ${className}` : ''}`}
     >
-      <div className={`${styles.meta} ${styles.wrap}`}>
-        {!mini && title ? <b className={styles.title}>{title}</b> : <span />}
-        <span className={styles.facts}>
-          {blockText !== undefined && (
-            <>
-              <span data-testid="block-counter">{blockText}</span>
-              {sep}
-            </>
-          )}
-          {!mini && (
-            <>
-              <span>
-                {t('training.elapsedOf', {
-                  elapsed: formatClock(Math.floor(clamped)),
-                  total: formatClock(total),
-                })}
-              </span>
-              {sep}
-            </>
-          )}
-          <span>{t('training.remaining', { time: formatClock(total - clamped) })}</span>
-          {onToggleMode && (
-            <button
-              type="button"
-              className={styles.mode}
-              data-testid="axis-mode"
-              data-mode={mode}
-              title={t('training.axis.toggle')}
-              aria-label={`${t('training.axis.toggle')}: ${modeLabel}`}
-              // No focus on click: Space must keep pausing the ride, not press this again.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={onToggleMode}
-            >
-              {modeLabel}
-            </button>
-          )}
-        </span>
-      </div>
-      <div className={styles.track}>
+      {caption && (
+        <div className={`${styles.meta} ${styles.wrap}`}>
+          {!mini && title ? <b className={styles.title}>{title}</b> : <span />}
+          <span className={styles.facts}>
+            {blockText !== undefined && (
+              <>
+                <span data-testid="block-counter">{blockText}</span>
+                {sep}
+              </>
+            )}
+            {!mini && (
+              <>
+                <span>
+                  {t('training.elapsedOf', {
+                    elapsed: formatClock(Math.floor(clamped)),
+                    total: formatClock(total),
+                  })}
+                </span>
+                {sep}
+              </>
+            )}
+            <span>{t('training.remaining', { time: formatClock(total - clamped) })}</span>
+            {onToggleMode && (
+              <button
+                type="button"
+                className={styles.mode}
+                data-testid="axis-mode"
+                data-mode={mode}
+                title={t('training.axis.toggle')}
+                aria-label={`${t('training.axis.toggle')}: ${modeLabel}`}
+                // No focus on click: Space must keep pausing the ride, not press this again.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onToggleMode}
+              >
+                {modeLabel}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      <div className={styles.track} data-levels={(levels && follow) || undefined}>
         <div className={styles.viewport}>
           <div className={styles.bars} style={stripStyle} data-testid="timeline-bars">
             {segments.map((s) => {
@@ -173,6 +208,9 @@ export function Timeline({
                 >
                   <b data-fill className={styles.fill} style={{ clipPath: poly.fill }} />
                   <b className={styles.edge} style={{ clipPath: poly.edge }} />
+                  {levels && follow && (
+                    <BarLevel segment={s} x0={x0} span={span} elapsedSec={clamped} />
+                  )}
                 </div>
               );
             })}

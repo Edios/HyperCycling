@@ -226,6 +226,20 @@ export const en = {
       group: 'Group · block target',
       effortOf: '{effort}/10',
     },
+    duet: {
+      /** The new HUD (flag `tabliczka`). */
+      timeLeft: 'Block time left',
+      powerW: 'Power W',
+      targetW: 'Target, watts',
+      groupW: 'Watts in this block',
+      /** The live value is under (up) or over (down) its target. */
+      up: '▲ to {value}',
+      down: '▼ to {value}',
+      /** The call in the last seconds before a seated / standing change. */
+      stand: 'Stand up',
+      sit: 'Sit down',
+      inSec: 'in {n} s',
+    },
     live: {
       power: 'Power',
       heartRate: 'Heart rate',
@@ -375,7 +389,7 @@ export const en = {
     sourceHelp:
       'The music plays from YouTube and needs no sign-in. Connect Spotify in Settings to use your own account as the source or as a backup.',
     layoutHelp:
-      'How the numbers and the chart are laid out on the ride screen. Cockpit and Minimal have no room for the riders panel.',
+      'How the numbers and the chart are laid out on the ride screen. Focus has no room for the riders panel.',
     coachCuesHelp:
       'On-screen prompts before a change, such as “Add resistance”. Turn off if a live instructor leads.',
     group: {
@@ -1938,7 +1952,7 @@ export const en = {
     modesTitle: 'Three ways to ride',
     plan: {
       title: 'Plan',
-      body: 'Answer a few questions and get a plan that grows with you, step by step to your goal.',
+      body: 'Answer a few questions and get a plan that grows with you, step by step to your goal. You can leave it at any time.',
     },
     free: {
       title: 'Workouts',
@@ -1959,15 +1973,15 @@ export const en = {
     },
     music: {
       title: 'Music',
-      body: 'Your taste and your own songs on the Music screen; the app matches songs to each ride by tempo, from YouTube or Spotify. No music is bundled.',
+      body: 'Your taste and your own songs on the Music screen; the app matches songs to each ride by tempo, from YouTube or Spotify. During a ride, tap the song title to open it on YouTube. No music is bundled.',
     },
     bike: {
       title: 'Bikes and devices',
-      body: 'A knob, a bike with a power meter or a smart trainer: choose yours and the app shows what fits it. Effort is 1–10, watts only if your bike knows them. Bluetooth smart trainers (ERG) and heart rate straps work too, and are never required.',
+      body: 'A knob, a bike with a power meter or a smart trainer: you choose yours first (change it at the top of Start) and the app shows what fits it. Effort is 1–10, watts only if your bike knows them. Bluetooth smart trainers (ERG) and heart rate straps work too, and are never required.',
     },
     local: {
       title: 'Data stays with you',
-      body: 'Everything stays in your browser. No account, no analytics; your heart rate and FTP never leave it.',
+      body: 'Everything stays in your browser. No account, no analytics; your heart rate and FTP never leave it. In Settings, under Data, you can export it or clear it all.',
     },
     open: {
       title: 'Open source (AGPL-3.0)',
@@ -1990,7 +2004,7 @@ export const en = {
     ride: {
       before: {
         title: 'Before the ride',
-        body: 'Who is riding, your bike and devices, music and the screen layout. Start sits at the bottom. A phone and a smart trainer ride solo.',
+        body: 'Who is riding, your bike and devices, music and the screen layout. Start sits at the bottom; a countdown follows, which you can skip or cancel (a group first gets a waiting room). A phone and a smart trainer ride solo.',
       },
       during: {
         title: 'During',

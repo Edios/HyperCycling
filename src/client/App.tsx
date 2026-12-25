@@ -45,6 +45,7 @@ const ScenariosPage = lazy(() =>
 /** Developer previews (/dev, /dev/world, /dev/cue): on every build, by address only, loaded when opened. */
 const DevIndex = lazy(() => import('./screens/DevIndex').then((m) => ({ default: m.DevIndex })));
 const DevWorld = lazy(() => import('./screens/DevWorld').then((m) => ({ default: m.DevWorld })));
+const DevHud = lazy(() => import('./screens/DevHud').then((m) => ({ default: m.DevHud })));
 const CueStudio = lazy(() => import('./screens/CueStudio').then((m) => ({ default: m.CueStudio })));
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
@@ -187,6 +188,15 @@ function screens(): RouteObject[] {
       element: (
         <Suspense fallback={null}>
           <DevIndex withRides={DEV_ROUTE} />
+        </Suspense>
+      ),
+    },
+    // The new ride HUD on sample data (flag `tabliczka` not needed).
+    {
+      path: '/dev/hud',
+      element: (
+        <Suspense fallback={null}>
+          <DevHud />
         </Suspense>
       ),
     },

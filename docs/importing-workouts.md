@@ -1,6 +1,6 @@
 # Importing workouts
 
-HyperCycling imports `.zwo`, `.erg` and `.mrc` files. Open **Freestyle**, press **Import file**, drop or choose a file (at most 2 MB). The app shows what it understood and any notes, then opens the workout in the editor where you can fix it and save it under **Mine**.
+HyperCycling imports `.zwo`, `.erg` and `.mrc` files. Open **Workouts**, press **Import file**, drop or choose a file (at most 2 MB). The app shows what it understood and any notes, then opens the workout in the editor where you can fix it and save it under **Mine**.
 
 ## What a .zwo file is
 

@@ -1,4 +1,5 @@
 import {
+  createElement,
   useCallback,
   useContext,
   useEffect,
@@ -81,6 +82,8 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
+import { useHudV4 } from './hud/v4/useHudV4';
+import { isV4Layout, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
@@ -93,7 +96,7 @@ import {
 } from './hud/v3/custom-layout';
 import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
 import { bindTrainingKeys, type TrainingKeyActions } from './keyboard';
-import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
+import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason } from './solo';
 import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -809,9 +812,20 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     else void document.documentElement.requestFullscreen().catch(() => undefined);
   }, []);
 
-  // A phone or a smart trainer is a solo ride (review v3): never a group panel there. A phone in
-  // portrait draws its one layout whatever was picked (Focus too), riders included.
-  const solo = soloReason(phone, trainerHud !== undefined);
+  // A background that fell back to Basic always shows the plain tiles, as before.
+  const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
+  // Focus is chosen for a room and reads well upright too: it stays.
+  const hudLayout = hudLayoutFor(
+    renderKind,
+    portraitPhone || (tabletPortrait && renderKind !== 'focus'),
+  );
+  // The new HUD (flag) draws the layouts it has; the rest is still HUD v3.
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const HudV4 = useHudV4(newHud);
+  const v4Layout = HudV4 && !ownSlot && isV4Layout(hudLayout) ? hudLayout : null;
+  // A phone or a smart trainer is a solo ride (review v3): never a group panel there, except in the
+  // new HUD's phone layouts. A phone in portrait draws its one layout whatever was picked.
+  const solo = soloReason(phone && phoneRidesAlone(v4Layout !== null), trainerHud !== undefined);
   // Without watts on the bikes the riders panel would show bare names with nothing to read
   // (the effort target is the same for everyone and already in the ring): no panel (audit A2).
   const playersOn =
@@ -1083,8 +1097,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const coach = (
     <CoachOverlay cue={cue.cue} cueKey={cue.key} color={view.color} reducedMotion={reducedMotion} />
   );
-  // A background that fell back to Basic always shows the plain tiles, as before.
-  const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
   const tiled = renderKind === 'classic';
   const layoutProps = {
     view,
@@ -1121,22 +1133,35 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           : {})}
       />
     ) : null;
+  const backdrop: Backdrop | undefined =
+    youtube !== null
+      ? 'youtube'
+      : world
+        ? isDesert
+          ? 'desert'
+          : resolveWorld(worldId)
+        : undefined;
+  const hudProps = {
+    ...layoutProps,
+    withPlayers: playersOn,
+    chip: nowPlayingLabel,
+    axisMode,
+    ghost,
+    ...(runtime.config.music ? { cadenceSong } : {}),
+  };
   const hudLayer = (
-    <div className={styles.layout} data-hud-layer="v3">
-      <HudV3
-        {...layoutProps}
-        // Focus is chosen for a room and reads well upright too: it stays.
-        layout={hudLayoutFor(
-          renderKind,
-          portraitPhone || (tabletPortrait && renderKind !== 'focus'),
-        )}
-        withPlayers={playersOn}
-        chip={nowPlayingLabel}
-        axisMode={axisMode}
-        ghost={ghost}
-        {...(ownSlot ? { custom: ownSlot.items } : {})}
-        {...(runtime.config.music ? { cadenceSong } : {})}
-      />
+    <div className={styles.layout} data-hud-layer={v4Layout ? 'v4' : 'v3'}>
+      {HudV4 && v4Layout ? (
+        createElement(HudV4, {
+          ...hudProps,
+          layout: v4Layout,
+          paused: status === 'paused',
+          ...(backdrop ? { backdrop } : {}),
+          ...(riderFtp !== undefined ? { riderFtp } : {}),
+        })
+      ) : (
+        <HudV3 {...hudProps} layout={hudLayout} {...(ownSlot ? { custom: ownSlot.items } : {})} />
+      )}
     </div>
   );
 
@@ -1145,7 +1170,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ref={rootRef}
       data-testid="training-screen"
       data-hud-version="v3"
-      data-theme={wantsOverlay || !tiled ? 'dark' : settings.basicTheme}
+      data-theme={wantsOverlay || !tiled || v4Layout ? 'dark' : settings.basicTheme}
       data-status={status}
       data-background={world ? 'hyperride' : youtube !== null ? 'youtube' : 'basic'}
       data-material={overlay ? 'glass' : 'solid'}
@@ -1356,7 +1381,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         </div>
       )}
       {status === 'paused' && !hiddenPaused && !confirmEnd && (
-        <div role="status" className={styles.paused}>
+        // The new HUD says it in its time tile: here only for a screen reader.
+        <div role="status" className={v4Layout ? 'sr-only' : styles.paused}>
           {t('training.paused')}
           {/* The quick settings carry the same hint: show it in one place only. */}
           {!quickOpen && <small className={styles.pausedHint}>{t('training.shortcutHint')}</small>}
