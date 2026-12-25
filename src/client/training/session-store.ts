@@ -159,6 +159,18 @@ function getAutosave(): Autosave {
   return autosave;
 }
 
+/**
+ * Before the page is reloaded after a crash: pauses the ride in progress and stores it, resolving
+ * once everything queued is written. Without a ride it only waits for the queue.
+ */
+export function keepActiveSession(): Promise<void> {
+  const s = useSessionStore.getState();
+  if (s.state.status === 'running')
+    s.pause(); // saves too
+  else if (engine?.canResume()) getAutosave().onEvent(s);
+  return chain;
+}
+
 // ---- event bus ---------------------------------------------------------------------------------
 
 type Listener = (e: EngineEvent, s: EngineState) => void;

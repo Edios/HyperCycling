@@ -100,9 +100,9 @@ Press **Space** (or **Start**): 3-second countdown, then the workout. The screen
 
 The control bar hides after a few idle seconds. It repeats the keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**.
 
-**Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**.
+**Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**. If a screen breaks during a ride, the ride is paused and saved, and **Refresh and resume the ride** brings it back the same way.
 
-The **summary** shows the time ridden, how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP.
+The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself.
 
 ![Summary](images/guide/summary.jpg)
 

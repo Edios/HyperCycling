@@ -376,7 +376,12 @@ describe('session engine', () => {
     t.at(3000 + 25_000);
     t.engine.tick();
     const snap = t.engine.snapshot();
-    expect(snap).toEqual({ segmentIndex: 1, workoutElapsedSec: 25, status: 'running' });
+    expect(snap).toEqual({
+      segmentIndex: 1,
+      workoutElapsedSec: 25,
+      riddenSec: 25,
+      status: 'running',
+    });
 
     t.advance(120_000);
     const restored = restoreSessionEngine(
@@ -544,5 +549,79 @@ describe('session engine', () => {
       t.engine.next();
       expect(t.engine.canResume()).toBe(false);
     });
+  });
+});
+
+describe('ridden time (skipped blocks are not ridden)', () => {
+  it('a ride without skips has ridden exactly its whole length, pauses left out', () => {
+    const t = setup([10, 10]);
+    t.startRunning();
+    t.advance(4000.4);
+    t.engine.pause();
+    t.advance(60_000);
+    t.engine.resume();
+    t.advance(60_000);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'finished', riddenSec: 20 });
+  });
+
+  it('next() moves the position, not the ridden time', () => {
+    const t = setup([600, 600, 60]);
+    t.startRunning();
+    t.advance(5000);
+    t.engine.next();
+    expect(t.engine.getState()).toMatchObject({ workoutElapsedSec: 600, riddenSec: 5 });
+    t.advance(7000);
+    expect(t.engine.getState()).toMatchObject({ workoutElapsedSec: 607, riddenSec: 12 });
+    t.engine.next();
+    t.engine.next(); // out of the last block: finished
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({
+      status: 'finished',
+      workoutElapsedSec: 1260,
+      riddenSec: 12,
+    });
+  });
+
+  it('skipping while paused adds nothing', () => {
+    const t = setup([600, 600]);
+    t.startRunning();
+    t.advance(5000);
+    t.engine.pause();
+    t.advance(9000);
+    t.engine.next();
+    expect(t.engine.getState().riddenSec).toBe(5);
+    t.engine.resume();
+    t.advance(2000);
+    expect(t.engine.getState().riddenSec).toBe(7);
+  });
+
+  it('going back keeps what was ridden and counts the repeated block', () => {
+    const t = setup([20, 20]);
+    t.startRunning();
+    t.advance(10_000);
+    t.engine.prev();
+    expect(t.engine.getState()).toMatchObject({ workoutElapsedSec: 0, riddenSec: 10 });
+    t.advance(60_000);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ workoutElapsedSec: 40, riddenSec: 50 });
+  });
+
+  it('survives a snapshot; one without ridden time counts its position, as before', () => {
+    const t = setup([600, 600]);
+    t.startRunning();
+    t.advance(5000);
+    t.engine.next();
+    t.advance(1000);
+    const snap = t.engine.snapshot();
+    expect(snap).toMatchObject({ workoutElapsedSec: 601, riddenSec: 6 });
+    const restored = restoreSessionEngine(makeSegments([600, 600]), () => 0, snap);
+    expect(restored.getState().riddenSec).toBe(6);
+    const old = restoreSessionEngine(makeSegments([600, 600]), () => 0, {
+      segmentIndex: 1,
+      workoutElapsedSec: 601,
+      status: 'paused',
+    });
+    expect(old.getState().riddenSec).toBe(601);
   });
 });

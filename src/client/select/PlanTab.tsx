@@ -182,6 +182,10 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
       week,
       status: (slot) => st[slot],
       serve,
+      ridden: (slot) =>
+        progress.entries.find(
+          (e) => (e.cycle ?? 1) === next.cycle && e.week === week && e.slot === slot,
+        )?.riddenSec,
       now,
       startedAt: new Date(progress.startedAt),
     });
