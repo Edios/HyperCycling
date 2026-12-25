@@ -32,6 +32,18 @@
   filter: none;
 }
 
+.solid {
+  gap: 1px;
+}
+
+.solid .bar {
+  filter: none;
+}
+
+.solid .bar .fill {
+  background: var(--c);
+}
+
 [data-theme='light'] .fill {
   background: linear-gradient(to top, transparent, color-mix(in srgb, var(--c) 30%, transparent));
 }

@@ -491,7 +491,7 @@
   display: inline-flex;
 }
 
-[data-fit] {
+:where(.root) [data-fit] {
   white-space: nowrap;
   font-size: min(var(--fs), calc(var(--room) / (var(--len) * 0.47)));
 }

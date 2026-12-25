@@ -2,6 +2,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  lazy,
+  Suspense,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -81,7 +83,6 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
-import { HudV4 } from './hud/v4/HudV4';
 import { isV4Layout, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
@@ -125,8 +126,12 @@ import { isCadenceCoach, RHYTHM_BAND_RPM } from '../../domain/cadence-coach';
 import { buildRideRecord, loadRideBlocks } from './ride-recorder';
 import type { RideEventKind } from '../../domain/ride';
 import { newId } from '../../domain/ids';
+import { suggestCountTowardPlan } from '../../domain/plan';
 import { hrTargetFor } from '../../domain/hr-zones';
 import styles from './TrainingScreen.module.css';
+
+/** The new HUD (flag `tabliczka`) loads only when a ride shows it. */
+const HudV4 = lazy(() => import('./hud/v4/HudV4').then((m) => ({ default: m.HudV4 })));
 
 const CONTROLS_HIDE_MS = 3000;
 /** Music warnings carry instructions (open Spotify...), so they stay longer than other toasts. */
@@ -640,11 +645,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, [coachOn, cuePlan, state.status, state.workoutElapsedSec]);
 
   const leave = useCallback(
-    (completed: boolean) => {
+    (reachedEnd: boolean) => {
       const s = useSessionStore.getState();
       const rt = s.runtime;
       if (!rt || ended.current) return;
       const total = rt.segments.reduce((sum, seg) => sum + seg.durationSec, 0);
+      const reachedSec = reachedEnd ? total : Math.min(s.state.workoutElapsedSec, total);
+      const riddenSec = s.state.riddenSec ?? reachedSec;
       const exec = executionSummary(execution);
       const logId = newId();
       const started = startedAt.current ?? new Date().toISOString();
@@ -660,8 +667,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ride.finish();
       useLastResult.getState().set({
         workout: rt.workout,
-        riddenSec: completed ? total : Math.min(s.state.workoutElapsedSec, total),
-        completed,
+        riddenSec,
+        reachedSec,
+        // Skipping through to the end is not a completed ride.
+        completed: reachedEnd && suggestCountTowardPlan(riddenSec, total),
         config: rt.config,
         players: rt.players,
         startedAt: started,
@@ -1145,13 +1154,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const hudLayer = (
     <div className={styles.layout} data-hud-layer={v4Layout ? 'v4' : 'v3'}>
       {v4Layout ? (
-        <HudV4
-          {...hudProps}
-          layout={v4Layout}
-          paused={status === 'paused'}
-          {...(backdrop ? { backdrop } : {})}
-          {...(riderFtp !== undefined ? { riderFtp } : {})}
-        />
+        <Suspense fallback={null}>
+          <HudV4
+            {...hudProps}
+            layout={v4Layout}
+            paused={status === 'paused'}
+            {...(backdrop ? { backdrop } : {})}
+            {...(riderFtp !== undefined ? { riderFtp } : {})}
+          />
+        </Suspense>
       ) : (
         <HudV3 {...hudProps} layout={hudLayout} {...(ownSlot ? { custom: ownSlot.items } : {})} />
       )}

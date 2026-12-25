@@ -39,8 +39,8 @@
 
 .ring {
   display: flex;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 
 .head {
@@ -129,7 +129,7 @@
 .durNum {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   color: var(--fg);
 }
 
@@ -156,7 +156,7 @@
   }
 
   .durNum {
-    font-size: 1.375rem;
+    font-size: 1.5rem;
   }
 
   .badge {

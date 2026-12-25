@@ -51,7 +51,7 @@ export const WorkoutRow = memo(function WorkoutRow({
       onClick={() => onSelect(workout.id)}
     >
       <span className={styles.ring}>
-        <EffortRing effort={difficulty} size={40} label={t('free.difficulty', { n: difficulty })} />
+        <EffortRing effort={difficulty} size={44} label={t('free.difficulty', { n: difficulty })} />
       </span>
       <div className={styles.head}>
         <span className={styles.name}>
@@ -71,7 +71,7 @@ export const WorkoutRow = memo(function WorkoutRow({
           <span className={styles.effect}> · {t(tagEffectKey(primaryTag(workout)))}</span>
         </span>
         <div className={styles.strip} data-testid="workout-strip">
-          <ProfileChart segments={segments} height="1rem" />
+          <ProfileChart segments={segments} height="1rem" solid />
         </div>
       </div>
       <span className={styles.dur}>

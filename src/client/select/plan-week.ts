@@ -18,6 +18,8 @@ export interface WeekDay {
   free?: boolean;
   /** A ride day before the plan was started: shown as a rest day, never missed or counted. */
   beforeStart?: true;
+  /** Time really ridden in a done slot; absent in older entries (the whole session counts). */
+  riddenSec?: number;
   /** The slot was skipped on purpose: closed, so it cannot be made up and is not counted missed. */
   skipped?: true;
 }
@@ -31,6 +33,8 @@ export interface WeekInput {
   status: (slot: PlanSlot) => 'open' | 'done' | 'skipped';
   /** Workout served by a slot in that week, or undefined when the week has none. */
   serve: (slot: PlanSlot) => string | undefined;
+  /** Time really ridden for a done slot, when its entry knows it. */
+  ridden?: (slot: PlanSlot) => number | undefined;
   now: Date;
   /** When the plan was started; ride days before that day are not missed. */
   startedAt?: Date;
@@ -84,7 +88,14 @@ export function shownWeek(
 }
 
 /** The seven days of the current calendar week with the plan laid over them. */
-export function buildWeek({ rideDays, status, serve, now, startedAt }: WeekInput): WeekDay[] {
+export function buildWeek({
+  rideDays,
+  status,
+  serve,
+  ridden,
+  now,
+  startedAt,
+}: WeekInput): WeekDay[] {
   const monday = mondayOf(now);
   const today = weekdayOf(now);
   // Weekday the plan started on, when that was this week (-1: an earlier week, so no limit).
@@ -114,8 +125,11 @@ export function buildWeek({ rideDays, status, serve, now, startedAt }: WeekInput
     day.slot = slot;
     day.workoutId = workoutId;
     const st = status(slot);
-    if (st === 'done') day.state = 'done';
-    else if (st === 'skipped') {
+    if (st === 'done') {
+      day.state = 'done';
+      const riddenSec = ridden?.(slot);
+      if (riddenSec !== undefined) day.riddenSec = riddenSec;
+    } else if (st === 'skipped') {
       day.state = 'missed';
       day.skipped = true;
     } else if (dayIndex === today) day.state = 'today';
@@ -137,7 +151,10 @@ export interface WeekTotals {
   missed: number;
 }
 
-/** Rides and minutes of the plan sessions in the week (the optional free ride does not count). */
+/**
+ * Rides and minutes of the plan sessions in the week (the optional free ride does not count). A
+ * done session adds the minutes really ridden, at most its own length.
+ */
 export function weekTotals(
   days: readonly WeekDay[],
   minutesOf: (id: string) => number,
@@ -150,7 +167,8 @@ export function weekTotals(
     out.minutes += min;
     if (d.state === 'done') {
       out.ridesDone++;
-      out.minutesDone += min;
+      out.minutesDone +=
+        d.riddenSec === undefined ? min : Math.min(min, Math.round(d.riddenSec / 60));
     }
     if (d.state === 'missed' && !d.skipped) out.missed++;
   }

@@ -205,6 +205,21 @@ test('Spotify: connect, pick a device, search in the editor, play with a now-pla
   await expect
     .poll(() => mock.calls.some((c) => c.includes('/v1/me/player/volume?volume_percent=100')))
     .toBe(true);
+
+  // The song title opens YouTube in a new tab (stubbed here); the ride goes on.
+  await page
+    .context()
+    .route('https://www.youtube.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    );
+  const popup = page.waitForEvent('popup');
+  await corner.getByRole('link', { name: 'Night Ride 3' }).click();
+  const tab = await popup;
+  await expect(tab).toHaveURL(
+    /youtube\.com\/results\?search_query=Test%20Artist%20Night%20Ride%203/,
+  );
+  await tab.close();
+  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running');
   expect(errors).toEqual([]);
 });
 

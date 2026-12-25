@@ -32,6 +32,7 @@ export function toActiveSession(
     snapshot: {
       segmentIndex: state.segmentIndex,
       workoutElapsedSec: state.workoutElapsedSec,
+      ...(state.riddenSec !== undefined ? { riddenSec: state.riddenSec } : {}),
       status: state.status,
     },
     savedAt: new Date().toISOString(),
