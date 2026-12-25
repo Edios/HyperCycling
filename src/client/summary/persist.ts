@@ -12,8 +12,9 @@ import { askForLastingStorage } from '../data/keep-data';
 import { getRepositories } from '../data/repositories';
 import type { LastResult } from '../training/last-result';
 import { entryCycle, type CountTarget } from './model';
+import { storeRide, unsavedRides, type UnsavedRide } from './unsaved-rides';
 
-const logged = new WeakMap<LastResult, Promise<void>>();
+const logged = new WeakMap<LastResult, Promise<boolean>>();
 
 export function buildSessionLog(result: LastResult, endedAt: string): SessionLog {
   return {
@@ -28,30 +29,38 @@ export function buildSessionLog(result: LastResult, endedAt: string): SessionLog
   };
 }
 
+/** The record of each result, made once: a retry keeps the id and the time the ride ended. */
+const records = new WeakMap<LastResult, UnsavedRide>();
+
+function recordOf(result: LastResult): UnsavedRide {
+  let record = records.get(result);
+  if (!record) {
+    // After a reload the copy kept by the failed save is the ride as it was.
+    record = unsavedRides().find((r) => r.log.id === result.logId) ?? {
+      log: buildSessionLog(result, new Date().toISOString()),
+      ...(result.ride ? { ride: result.ride } : {}),
+    };
+    records.set(result, record);
+  }
+  return record;
+}
+
 /**
- * Stores the session log, at most once per result (StrictMode and remounts call this again and get
- * the same promise).
+ * Stores the session log and the recording, at most once per result (StrictMode and remounts call
+ * this again and get the same promise). False when it failed: then the next call tries again, and
+ * a copy is kept until it works (see unsaved-rides.ts).
  */
-export function saveSessionLog(result: LastResult): Promise<void> {
+export function saveSessionLog(result: LastResult): Promise<boolean> {
   let saving = logged.get(result);
   if (!saving) {
-    saving = writeSessionLog(result);
+    saving = storeRide(recordOf(result)).then((ok) => {
+      if (ok) void askForLastingStorage();
+      else logged.delete(result);
+      return ok;
+    });
     logged.set(result, saving);
   }
   return saving;
-}
-
-async function writeSessionLog(result: LastResult): Promise<void> {
-  try {
-    const repos = await getRepositories();
-    const log = buildSessionLog(result, new Date().toISOString());
-    await repos.sessionLogs.put(log);
-    // The ride stays on this device only (health data): never in the backup export.
-    if (result.ride) await repos.rides.put({ ...result.ride, id: log.id, sessionLogId: log.id });
-    void askForLastingStorage();
-  } catch (err) {
-    console.warn('Saving the session log failed', err);
-  }
 }
 
 interface EntryState {
@@ -73,17 +82,23 @@ function sameSlot(e: ProgressEntry, week: number, slot: string, cycle: number): 
 
 /**
  * Makes the plan progress match the toggle: on records a done entry, off puts back whatever the
- * entry replaced (or removes it). Does nothing when the state already matches.
+ * entry replaced (or removes it). Does nothing when the state already matches. Resolves to whether
+ * the plan matches the toggle; after a failed write the next call tries again.
  */
-export function syncPlanEntry(result: LastResult, target: CountTarget, on: boolean): Promise<void> {
+export function syncPlanEntry(
+  result: LastResult,
+  target: CountTarget,
+  on: boolean,
+): Promise<boolean> {
   let state = entryStates.get(result);
   if (!state) {
     state = { applied: false, previous: undefined, key: undefined, queue: Promise.resolve() };
     entryStates.set(result, state);
   }
-  if (state.applied === on) return state.queue;
-  state.applied = on;
   const st = state;
+  const matches = (): boolean => st.applied === on;
+  if (matches()) return st.queue.then(matches);
+  st.applied = on;
   st.queue = st.queue.then(async () => {
     try {
       const repos = await getRepositories();
@@ -119,7 +134,9 @@ export function syncPlanEntry(result: LastResult, target: CountTarget, on: boole
       }
     } catch (err) {
       console.warn('Saving the plan progress failed', err);
+      // Not written: unless a later toggle already changed it, the state is what it was.
+      if (matches()) st.applied = !on;
     }
   });
-  return st.queue;
+  return st.queue.then(matches);
 }

@@ -304,6 +304,17 @@ export const en = {
       saved: 'Saved: the next ride of this workout plays this order again.',
       failed: 'The song order could not be saved on this device.',
     },
+    save: {
+      failed: 'This ride is not in your history yet',
+      kept: 'Saving failed. The ride is kept on this device: try again now, or the app will do it the next time it opens.',
+      keepOpen:
+        'Saving failed, and this browser has no room for a copy. Keep the app open and try again.',
+      planFailed: 'The ride is saved, but your plan was not updated',
+      retry: 'Try again',
+      done: 'Ride saved.',
+      laterDone: 'A ride that could not be saved earlier is now in your history.',
+      laterFailed: 'A ride is still not saved. The app will try again the next time it opens.',
+    },
     backup: {
       title: 'Save a copy of your data?',
       body: 'Your workouts, history, plans and settings are only in this browser. Rides since the last copy: {n}. The file does not include the recordings of power and heart rate.',

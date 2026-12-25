@@ -39,6 +39,7 @@ import {
 } from './model';
 import { BackupReminder } from './BackupReminder';
 import { saveSessionLog, syncPlanEntry } from './persist';
+import { survivesClosing, unsavedRides } from './unsaved-rides';
 import { RideCard } from './RideCard';
 import { RhythmCard } from './RhythmCard';
 import styles from './SummaryScreen.module.css';
@@ -87,8 +88,13 @@ function Summary({ result }: { result: LastResult }) {
     [planId],
   );
   const [progress, setProgress] = useState<PlanProgress | undefined>();
+  // "Try again" after a failed save: runs the writes below once more.
+  const [attempt, setAttempt] = useState(0);
+  const [planFailed, setPlanFailed] = useState(false);
+  const progressLoaded = progress !== undefined;
+  const fromPlan = result.plan !== undefined && result.restored !== true;
   useEffect(() => {
-    if (!plan) return undefined;
+    if (!plan || progressLoaded) return undefined;
     let live = true;
     void (async () => {
       try {
@@ -97,12 +103,13 @@ function Summary({ result }: { result: LastResult }) {
         if (live) setProgress(p ?? fresh(plan.id));
       } catch (err) {
         console.warn('Loading plan progress failed', err);
+        if (live && fromPlan) setPlanFailed(true);
       }
     })();
     return () => {
       live = false;
     };
-  }, [plan]);
+  }, [plan, progressLoaded, fromPlan, attempt]);
 
   const target = useMemo(
     () => (loaded ? countTarget(result, plan, progress, totalSec) : undefined),
@@ -113,18 +120,41 @@ function Summary({ result }: { result: LastResult }) {
 
   // Everything is saved as soon as the screen opens (a closed tab loses nothing); the toggle
   // adds or removes the plan entry, and the buttons only navigate. Both calls are idempotent.
-  // A result restored after a reload was logged and counted the first time: show it, write nothing.
+  // A result restored after a reload was logged and counted the first time: show it, write nothing,
+  // unless saving the ride failed then.
   const restored = result.restored === true;
+  const [unsavedBefore] = useState(() => unsavedRides().some((r) => r.log.id === result.logId));
+  const [saveState, setSaveState] = useState<'ok' | 'failed' | 'recovered'>('ok');
+  const [retrying, setRetrying] = useState(false);
   const saveRide = useCallback(
-    () => (restored ? Promise.resolve() : saveSessionLog(result)),
-    [result, restored],
+    () => (restored && !unsavedBefore ? Promise.resolve(true) : saveSessionLog(result)),
+    [result, restored, unsavedBefore],
   );
   useEffect(() => {
-    void saveRide();
-  }, [saveRide]);
+    let live = true;
+    void saveRide().then((ok) => {
+      if (!live) return;
+      setRetrying(false);
+      setSaveState((was) => (ok ? (was === 'ok' ? 'ok' : 'recovered') : 'failed'));
+    });
+    return () => {
+      live = false;
+    };
+  }, [saveRide, attempt]);
   useEffect(() => {
-    if (target && !restored) void syncPlanEntry(result, target, counted);
-  }, [result, target, counted, restored]);
+    if (!target || restored) return undefined;
+    let live = true;
+    void syncPlanEntry(result, target, counted).then((ok) => {
+      if (live) setPlanFailed(!ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, [result, target, counted, restored, attempt]);
+  const retrySave = (): void => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  };
   const tooShort = result.riddenSec < MIN_COUNT_SEC && result.plan !== undefined;
 
   // The result is cleared only once this screen has unmounted: clearing it while the route is
@@ -174,7 +204,7 @@ function Summary({ result }: { result: LastResult }) {
     requestAutostart();
     leave('/train', true);
   };
-  // Escape is "Done": the ride is already saved. Not while typing or with a dialog open.
+  // Escape is "Done": the ride is already saved, or kept to be saved later. Not while typing or with a dialog open.
   const doneRef = useRef(done);
   useEffect(() => {
     doneRef.current = done;
@@ -210,6 +240,34 @@ function Summary({ result }: { result: LastResult }) {
         <p className={styles.timeLabel} data-testid="summary-ridden-label">
           {t('summary.ridden')}
         </p>
+        {(saveState === 'failed' || planFailed) && (
+          <Card className={styles.backup} data-testid="summary-unsaved">
+            <div role="alert">
+              <p className={styles.backupTitle}>
+                {t(saveState === 'failed' ? 'summary.save.failed' : 'summary.save.planFailed')}
+              </p>
+              {saveState === 'failed' && (
+                <p className={styles.detail}>
+                  {t(
+                    result.logId !== undefined && survivesClosing(result.logId)
+                      ? 'summary.save.kept'
+                      : 'summary.save.keepOpen',
+                  )}
+                </p>
+              )}
+            </div>
+            <div className={styles.backupActions}>
+              <Button onClick={retrySave} disabled={retrying}>
+                {t('summary.save.retry')}
+              </Button>
+            </div>
+          </Card>
+        )}
+        {saveState === 'recovered' && !planFailed && (
+          <p className={styles.timeLabel} role="status">
+            {t('summary.save.done')}
+          </p>
+        )}
         <div className={styles.chart}>
           <ProfileChart segments={segments} height="5.625rem" pastSec={reachedSec} thick />
         </div>
@@ -224,7 +282,7 @@ function Summary({ result }: { result: LastResult }) {
           </p>
         )}
         {coach && <RhythmCard rhythm={rhythm} />}
-        {result.ride && <RideCard ride={result.ride} />}
+        {result.ride && <RideCard ride={result.ride} saved={saveState !== 'failed'} />}
         {result.players.length > 0 && (
           <div className={styles.chips} data-testid="summary-players">
             {result.players.map((p) => (
