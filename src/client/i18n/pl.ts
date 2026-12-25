@@ -1650,7 +1650,6 @@ export const pl: Messages = {
     modesLabel: 'Sposoby jazdy',
     modePlan: 'Krok po kroku do celu',
     modeFree: 'Wybierz trening i jedź od razu',
-    modeExperience: 'Muzyka i światło',
     newInExperience: 'Nowe w Experience',
     see: 'Zobacz',
     monthRides: 'Jazdy: {count} · {time}',

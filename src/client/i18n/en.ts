@@ -1652,7 +1652,6 @@ export const en = {
     modesLabel: 'Ways to ride',
     modePlan: 'Step by step to your goal',
     modeFree: 'Pick a workout and ride right away',
-    modeExperience: 'Music and light',
     newInExperience: 'New in Experience',
     see: 'See',
     monthRides: 'Rides: {count} · {time}',

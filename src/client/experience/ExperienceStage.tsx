@@ -22,6 +22,7 @@ import { useSettings } from '../data/useSettings';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { useDoneToday } from '../select/done-today';
 import { clearRideNow, requestRideNow } from '../training/ride-again';
+import { originStore, rememberOrigin } from '../training/ride-origin';
 import { primeSound } from '../training/sound';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -30,7 +31,7 @@ import { chapterShot, clipFeed, lookShots } from './clip-feed';
 import { useClipPolicy, type ClipPolicy } from './clip-policy';
 import { COMING_SOON } from './coming-soon';
 import { doorOf, doorPoints, soonShape, stageClip, type DoorShape } from './doors';
-import { experienceSetupUrl, experienceUrl } from './ExperiencePicker';
+import { experienceSetupUrl, experienceUrl, hasPageBehind, PAGE_BEHIND } from './ExperiencePicker';
 import { LiveClip } from './LiveClip';
 import {
   chapterCards,
@@ -71,14 +72,14 @@ export function ExperienceStage() {
   return <RideStage e={e} />;
 }
 
-/** Goes back where the rider came from; a page opened by its address goes to `fallback`. */
+/** Goes back where the rider came from; with no app page behind, goes to `fallback`. */
 function useBack(fallback: string): () => void {
   const navigate = useNavigate();
-  const { key } = useLocation();
+  const behind = hasPageBehind(useLocation().state);
   return useCallback(() => {
-    if (key === 'default') navigate(fallback, { replace: true });
-    else navigate(-1);
-  }, [navigate, key, fallback]);
+    if (behind) navigate(-1);
+    else navigate(fallback, { replace: true });
+  }, [navigate, behind, fallback]);
 }
 
 /** Keys of the screen, unless a dialog is open over it. */
@@ -160,6 +161,13 @@ function RideStage({ e }: { e: Experience }) {
   const step = params.get('step') === 'chapters' ? 'chapters' : 'poster';
   const url = experienceUrl(e.id);
   const goBack = useBack(step === 'chapters' ? url : '/experiences');
+  // Opened by its address: a ride from here comes back to this poster, not to an older tab (the
+  // stage is outside the app shell, which records the tabs).
+  const { state } = useLocation();
+  const direct = !hasPageBehind(state);
+  useEffect(() => {
+    if (direct) rememberOrigin(originStore(), url);
+  }, [direct, url]);
   const workout = workouts.find((w) => w.id === e.workoutRef.id);
   const chapters = useMemo(
     () => (workout ? chapterCards(workout, e, settings.effortTable) : []),
@@ -206,7 +214,7 @@ function RideStage({ e }: { e: Experience }) {
     }
   }, [chapters]);
 
-  const enter = (): void => void navigate(`${url}?step=chapters`);
+  const enter = (): void => void navigate(`${url}?step=chapters`, { state: PAGE_BEHIND });
   const ride = (): void => {
     if (!workout) return;
     primeSound();
@@ -280,6 +288,7 @@ function Poster({
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const songsLabel = useSongsLabel();
   const chaptersLabel = useChaptersLabel();
   const { workouts } = useLibrary();
@@ -308,7 +317,7 @@ function Poster({
             aria-pressed={v.id === e.id}
             data-variant={v.id}
             onClick={() => {
-              if (v.id !== e.id) void navigate(experienceUrl(v.id), { replace: true });
+              if (v.id !== e.id) void navigate(experienceUrl(v.id), { replace: true, state });
             }}
           >
             {v.lengthMin} {t('common.min')}

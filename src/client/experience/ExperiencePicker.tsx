@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useSearchParams,
+  useViewTransitionState,
+} from 'react-router-dom';
 import { experienceText, type Experience } from '../../domain/experience';
 import { useLibrary } from '../data/useLibrary';
 import { useSettings } from '../data/useSettings';
@@ -24,6 +30,15 @@ export function experienceSetupUrl(e: Experience): string {
 /** The full-screen poster of a ride (or of a world still in the making). */
 export const experienceUrl = (id: string): string => `/experiences/${encodeURIComponent(id)}`;
 
+/**
+ * Location state of a poster or chapters entry that has an app page behind it, so "back" may step
+ * back in history. Set on every push into the stage and kept across `replace`. The history key
+ * cannot tell: a replace changes it without adding an entry.
+ */
+export const PAGE_BEHIND = { pageBehind: true };
+export const hasPageBehind = (state: unknown): boolean =>
+  (state as Partial<typeof PAGE_BEHIND> | null)?.pageBehind === true;
+
 /** How long one fragment plays behind a door. */
 const SHOT_SEC = 6;
 /** A door must stay the chosen one this long before anything is loaded for it. */
@@ -42,6 +57,7 @@ export function ExperiencePicker() {
   const all = useMemo(() => doors(visibleExperiences(), COMING_SOON), []);
   const [live, setLive] = useState(() => all.find((d) => d.kind === 'world')?.id);
   const [params] = useSearchParams();
+  const { state } = useLocation();
   const swipe = useMediaQuery(SWIPE_QUERY);
   const row = useRef<HTMLUListElement>(null);
 
@@ -61,7 +77,7 @@ export function ExperiencePicker() {
 
   // An older link or shortcut to a scenario (`/experiences?e=<id>`) opens its poster.
   const linkedId = params.get('e');
-  if (linkedId) return <Navigate to={experienceUrl(linkedId)} replace />;
+  if (linkedId) return <Navigate to={experienceUrl(linkedId)} state={state} replace />;
 
   return (
     <div className={styles.page} data-testid="experience-picker">
@@ -153,6 +169,7 @@ function WorldDoor({
   return (
     <Link
       to={url}
+      state={PAGE_BEHIND}
       viewTransition={policy.motion}
       className={styles.door}
       style={{ '--glow': d.glow } as CSSProperties}
@@ -204,6 +221,7 @@ function SoonDoor({ d, motion }: { d: Extract<Door, { kind: 'soon' }>; motion: b
   return (
     <Link
       to={url}
+      state={PAGE_BEHIND}
       viewTransition={motion}
       className={styles.door}
       data-testid="experience-card"

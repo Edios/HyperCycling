@@ -109,6 +109,57 @@ test('Experience: the keyboard alone leads from the door to the chapters and bac
   await expect(page.getByTestId('experience-picker')).toBeVisible();
 });
 
+// A page opened by its address has no app page behind: "Doors" and Escape must still lead to the
+// doors, also after steps that replace the history entry (`?e=`, another length, back to poster).
+const POSTER = './#/experiences/neon-grid-30';
+const doorsCases: [string, (page: Page) => Promise<Page>][] = [
+  [
+    'an old ?e= link',
+    async (page) => {
+      await page.goto('./#/experiences?e=neon-grid-45');
+      return page;
+    },
+  ],
+  [
+    'an old ?e= link in a new tab',
+    async (page) => {
+      const tab = await page.context().newPage();
+      await tab.goto(new URL('./#/experiences?e=neon-grid-45', page.url()).href);
+      return tab;
+    },
+  ],
+  [
+    'a poster link, then another length',
+    async (page) => {
+      await page.goto(POSTER);
+      await page.locator('[data-variant="neon-grid-45"]').click();
+      await expect(page).toHaveURL(/neon-grid-45$/);
+      return page;
+    },
+  ],
+  [
+    'a chapters link, then back to the poster',
+    async (page) => {
+      await page.goto(`${POSTER}?step=chapters`);
+      await page.getByTestId('experience-back').click();
+      return page;
+    },
+  ],
+];
+for (const [name, open] of doorsCases) {
+  for (const way of ['Doors', 'Escape'] as const) {
+    test(`Experience: ${way} leads to the doors after ${name}`, async ({ page }, info) => {
+      await seedSettings(page, info, null);
+      const tab = await open(page);
+      await expect(tab.getByTestId('experience-poster')).toBeVisible();
+      if (way === 'Doors') await tab.getByTestId('experience-back').click();
+      else await tab.keyboard.press('Escape');
+      await expect(tab).toHaveURL(/#\/experiences$/);
+      await expect(tab.getByTestId('experience-picker')).toBeVisible();
+    });
+  }
+}
+
 test('Experience: a system that asks for less motion gets still pictures only', async ({
   page,
 }, info) => {
