@@ -181,6 +181,9 @@ export const en = {
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
       lost: 'Trainer connection lost.',
+      rideWithout: 'Ride without the trainer',
+      without: 'Riding without the trainer. It takes over again when its signal is back.',
+      withoutLost: 'Riding without the trainer. Pause the ride to reconnect it later.',
       power: 'Power',
       effortShort: '{label} (E{effort})',
       target: 'target {watts} W',
