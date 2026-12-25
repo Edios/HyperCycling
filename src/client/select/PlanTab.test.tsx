@@ -363,10 +363,17 @@ describe('PlanTab week calendar', () => {
     renderTab();
     expect(await screen.findByTestId('plan-day-0')).toHaveAttribute('data-state', 'rest');
     expect(screen.getByTestId('plan-day-3')).toHaveAttribute('data-state', 'today');
-    expect(screen.getByTestId('week-rides')).toHaveTextContent('0 of 1 rides');
+    expect(screen.getByTestId('week-rides')).toHaveTextContent('0 of 2 rides');
     expect(screen.queryByTestId('week-missed')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('plan-day-0'));
     expect(screen.getByTestId('plan-day-detail')).toHaveTextContent('before the plan started');
+  });
+
+  it('three rides a week: the summary names two sessions and a free ride', async () => {
+    db.progress = [progressFor([], plan, { ...DEFAULT_PLAN_SETTINGS, layout: 'plusFreestyle' })];
+    renderTab();
+    expect(await screen.findByText(/2 sessions \+ 1 free ride a week/)).toBeInTheDocument();
+    expect(screen.getByTestId('week-rides')).toHaveTextContent('0 of 2 rides');
   });
 
   it('a skipped slot says skipped and is not counted as missed', async () => {
