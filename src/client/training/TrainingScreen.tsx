@@ -793,6 +793,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();
     const status = s.state.status;
+    // Asked to leave before the countdown began: it must not start behind the question.
+    consumeAutostart();
+    setStarting(false);
     pausedByDialog.current = status === 'running';
     // Pausing a countdown cancels it back to idle; Resume then returns to the Start prompt.
     if (status === 'running' || status === 'countdown') s.pause();
@@ -1023,7 +1026,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   useLayoutEffect(() => {
     keyActionsRef.current = keyActions;
   });
-  useEffect(() => {
+  // Bound before the screen paints: a plain effect may run after, and a key was lost.
+  useLayoutEffect(() => {
     if (confirmEnd || helpOpen) return;
     const live = (name: keyof TrainingKeyActions) => () => keyActionsRef.current[name]?.();
     const unbind = bindTrainingKeys(window, {
@@ -1040,8 +1044,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       help: live('help'),
       escape: live('escape'),
     });
-    // The keys are bound after the screen first paints (an effect): until then a key press is
-    // lost. Marked on the page so automated rides wait for it instead of guessing.
+    // Marked on the page: automated rides wait for it (it goes while a dialog has the keys).
     document.documentElement.dataset.rideKeys = 'on';
     return () => {
       unbind();

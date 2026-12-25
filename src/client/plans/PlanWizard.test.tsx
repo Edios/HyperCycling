@@ -253,6 +253,22 @@ describe('PlanWizard recommendation', () => {
     expect(screen.getByRole('button', { name: 'Customize' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['2 days', '2× a week'],
+    ['3 days', '2 sessions + 1 free ride a week'],
+  ])('%s: the fit line and the reason say "%s", as the plan does later', async (days, rhythm) => {
+    renderWizard();
+    fireEvent.click(await screen.findByRole('radio', { name: /Build Form/ }));
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: days }));
+    expect(screen.getByTestId('wizard-fit')).toHaveTextContent(rhythm);
+    next();
+    next(); // FTP step
+    next(); // heart-rate step (skipped)
+    expect(screen.getByTestId('wizard-reason')).toHaveTextContent(rhythm);
+    expect(document.body.textContent).not.toMatch(/3×/);
+  });
+
   it('Start with no active plan activates it and goes home', async () => {
     renderWizard();
     await toFtpStep();

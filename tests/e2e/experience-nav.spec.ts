@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { escapeOnShow } from './press-on-show';
 import { seedSettings } from './seed-settings';
 
 // The way into an Experience (redesign v3): a door on the tab, the full-screen poster, the chapters
@@ -159,6 +160,15 @@ for (const [name, open] of doorsCases) {
     });
   }
 }
+
+test('Experience: Escape pressed as the poster appears is heard', async ({ page }, info) => {
+  await seedSettings(page, info, null);
+  await expect(page).toHaveURL(/#\/plan$/);
+  await escapeOnShow(page, 'experience-poster');
+  // An in-page step, so the watcher above lives to see the poster.
+  await page.evaluate(() => (location.hash = '#/experiences/neon-grid-30'));
+  await expect(page.getByTestId('experience-picker')).toBeVisible();
+});
 
 test('Experience: a system that asks for less motion gets still pictures only', async ({
   page,

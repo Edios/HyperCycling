@@ -77,7 +77,7 @@ test.describe('phone 390x844', () => {
     await expect(page.getByTestId('advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test('Start sits in a bar at the bottom of the screen, wherever the page is scrolled', async ({
+  test('Start sits in a bar on top of the tab bar, wherever the page is scrolled', async ({
     page,
   }) => {
     await closedAccordion(page);
@@ -88,11 +88,15 @@ test.describe('phone 390x844', () => {
       const box = await bar.boundingBox();
       return Math.round((box?.y ?? 0) + (box?.height ?? 0));
     };
-    // The setup is a step of a flow (audit A9): no bottom tab bar on a phone, the Start bar sits
-    // on the bottom edge and the top bar has a back arrow.
-    await expect(page.getByTestId('app-tabs')).toBeHidden();
+    // The bottom tab bar is there as on every other screen (owner, U01), Start right above it, and
+    // the top bar has a back arrow.
+    const tabs = page.getByTestId('app-tabs');
+    await expect(tabs).toBeVisible();
+    await expect(tabs.getByRole('link')).toHaveCount(5);
     await expect(page.getByTestId('app-back')).toBeVisible();
-    const bottom = page.viewportSize()!.height;
+    const tabsBox = (await tabs.boundingBox())!;
+    expect(Math.round(tabsBox.y + tabsBox.height)).toBe(page.viewportSize()!.height);
+    const bottom = Math.round(tabsBox.y);
     expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
 
     await page.getByTestId('bar-more').click();
@@ -102,6 +106,10 @@ test.describe('phone 390x844', () => {
     expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
     await expect(bar.getByRole('button', { name: 'Start' })).toBeInViewport();
     expect(await noHorizontalScroll(page)).toBe(true);
+
+    // A tab leaves the setup for its screen.
+    await page.getByTestId('nav-plan').click();
+    await expect(page).toHaveURL(/#\/plan$/);
   });
 
   test('the back arrow returns to the list the setup was opened from (audit A9)', async ({
@@ -113,10 +121,9 @@ test.describe('phone 390x844', () => {
       location.hash = '#/setup/demo-mixed';
     });
     await expect(page.getByTestId('start-bar')).toBeVisible();
-    await expect(page.getByTestId('app-tabs')).toBeHidden();
+    await expect(page.getByTestId('app-tabs')).toBeVisible();
     await page.getByTestId('app-back').click();
     await expect(page).toHaveURL(/#\/freestyle$/);
-    await expect(page.getByTestId('app-tabs')).toBeVisible();
     await expect(page.getByTestId('app-back')).toHaveCount(0);
 
     // Opened straight from a link in a new browser tab: back goes to the ride's own list.
