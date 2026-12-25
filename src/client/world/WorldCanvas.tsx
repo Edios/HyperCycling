@@ -9,6 +9,7 @@ import {
   type WebglEventKind,
 } from './webgl-log';
 import { buildWorldFrame } from './frame';
+import { createDirectorPlayer } from './director-player';
 import { createPathModel } from './path-model';
 import { createSway } from './sway';
 import type { FrameInput, WorldQuality, WorldRenderer } from './world';
@@ -212,6 +213,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
       const scaler = auto && w.setRenderScale ? createRenderScaleController() : undefined;
       const path = createPathModel({ rand: Math.random });
       const sway = createSway();
+      const director = createDirectorPlayer();
       let last = performance.now();
       let reported = false;
       const loop = (now: number): void => {
@@ -237,6 +239,15 @@ export function WorldCanvas(props: WorldCanvasProps) {
             running: input.state.status === 'running',
           });
           const frame = buildWorldFrame(input, { dtSec, speed: w.speed, path });
+          if (input.director) {
+            const { workoutElapsedSec, status } = input.state;
+            const ride = {
+              rideSec: workoutElapsedSec,
+              running: status === 'running',
+              music: input.music,
+            };
+            frame.director = director.step(input.director, ride, now);
+          }
           w.update(frame);
           const onSway = latest.current.onSway;
           if (onSway) {
