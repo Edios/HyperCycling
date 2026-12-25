@@ -1,9 +1,8 @@
 import {
+  createElement,
   useCallback,
   useContext,
   useEffect,
-  lazy,
-  Suspense,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -83,6 +82,7 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
+import { useHudV4 } from './hud/v4/useHudV4';
 import { isV4Layout, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
@@ -129,9 +129,6 @@ import { newId } from '../../domain/ids';
 import { suggestCountTowardPlan } from '../../domain/plan';
 import { hrTargetFor } from '../../domain/hr-zones';
 import styles from './TrainingScreen.module.css';
-
-/** The new HUD (flag `tabliczka`) loads only when a ride shows it. */
-const HudV4 = lazy(() => import('./hud/v4/HudV4').then((m) => ({ default: m.HudV4 })));
 
 const CONTROLS_HIDE_MS = 3000;
 /** Music warnings carry instructions (open Spotify...), so they stay longer than other toasts. */
@@ -824,7 +821,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   );
   // The new HUD (flag) draws the layouts it has; the rest is still HUD v3.
   const [newHud] = useState(() => flagEnabled('tabliczka'));
-  const v4Layout = newHud && !ownSlot && isV4Layout(hudLayout) ? hudLayout : null;
+  const HudV4 = useHudV4(newHud);
+  const v4Layout = HudV4 && !ownSlot && isV4Layout(hudLayout) ? hudLayout : null;
   // A phone or a smart trainer is a solo ride (review v3): never a group panel there, except in the
   // new HUD's phone layouts. A phone in portrait draws its one layout whatever was picked.
   const solo = soloReason(phone && phoneRidesAlone(v4Layout !== null), trainerHud !== undefined);
@@ -1153,16 +1151,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   };
   const hudLayer = (
     <div className={styles.layout} data-hud-layer={v4Layout ? 'v4' : 'v3'}>
-      {v4Layout ? (
-        <Suspense fallback={null}>
-          <HudV4
-            {...hudProps}
-            layout={v4Layout}
-            paused={status === 'paused'}
-            {...(backdrop ? { backdrop } : {})}
-            {...(riderFtp !== undefined ? { riderFtp } : {})}
-          />
-        </Suspense>
+      {HudV4 && v4Layout ? (
+        createElement(HudV4, {
+          ...hudProps,
+          layout: v4Layout,
+          paused: status === 'paused',
+          ...(backdrop ? { backdrop } : {}),
+          ...(riderFtp !== undefined ? { riderFtp } : {}),
+        })
       ) : (
         <HudV3 {...hudProps} layout={hudLayout} {...(ownSlot ? { custom: ownSlot.items } : {})} />
       )}
