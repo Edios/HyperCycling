@@ -1146,6 +1146,7 @@ export const pl: Messages = {
       trademark:
         'Kod jest na licencji GNU AGPL-3.0. Jeśli udostępniasz zmodyfikowaną wersję przez sieć, musisz udostępnić jej użytkownikom kod źródłowy. Nazwa i logo HyperCycling nie są objęte tą licencją.',
       sourceLink: 'Kod źródłowy na GitHubie',
+      noticesLink: 'Licencje bibliotek',
     },
     general: {
       title: 'Ogólne',
@@ -1500,6 +1501,11 @@ export const pl: Messages = {
     offset: 'Początek (s)',
     regionUnknown: 'region niezweryfikowany',
     item: '{name}, {time}',
+  },
+  youtubeTerms: {
+    note: 'Odtwarzanie z YouTube zapisuje ciasteczka Google. Obowiązują:',
+    terms: 'Warunki korzystania z YouTube',
+    privacy: 'Polityka prywatności Google',
   },
   experience: {
     upTo: 'wysiłek do {n}/10',

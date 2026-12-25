@@ -31,6 +31,8 @@ import { chapterShot, clipFeed, lookShots } from './clip-feed';
 import { useClipPolicy, type ClipPolicy } from './clip-policy';
 import { COMING_SOON } from './coming-soon';
 import { doorOf, doorPoints, soonShape, stageClip, type DoorShape } from './doors';
+import { useMusicSource } from '../music/music-source';
+import { YouTubeTerms } from '../youtube/YouTubeTerms';
 import { experienceSetupUrl, experienceUrl, hasPageBehind, PAGE_BEHIND } from './ExperiencePicker';
 import { LiveClip } from './LiveClip';
 import {
@@ -294,6 +296,7 @@ function Poster({
   const { workouts } = useLibrary();
   const { settings } = useSettings();
   const done = useDoneToday().has(e.workoutRef.id);
+  const musicSource = useMusicSource();
   const [listOpen, setListOpen] = useState(false);
   const enterRef = useRef<HTMLButtonElement>(null);
   useEffect(() => enterRef.current?.focus({ preventScroll: true }), []);
@@ -361,6 +364,7 @@ function Poster({
           {t('experience.wholeScript')}
         </Button>
       </div>
+      {musicSource !== 'spotify' && <YouTubeTerms />}
       {listOpen && workout && (
         <Modal title={text.title} onClose={() => setListOpen(false)}>
           <ScenarioList e={e} workout={workout} />
