@@ -8,6 +8,15 @@
   color: var(--fg);
 }
 
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 [data-theme='light'] .screen {
   background: var(--bg);
 }
@@ -318,6 +327,12 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* The home icon alone is a 44px target here too. */
+  .back:first-of-type {
+    min-width: 44px;
+    justify-content: center;
   }
 
   .center {

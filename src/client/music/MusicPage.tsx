@@ -185,7 +185,7 @@ export function MusicPage() {
     saveSoundtrackPrefs(next);
   };
   return (
-    <div className={styles.page} data-testid="music-page">
+    <main className={styles.page} data-testid="music-page">
       <h1 className={styles.title}>{t('nav.music')}</h1>
       <p className={styles.lead}>{t('musicTab.lead')}</p>
       <div className={styles.split}>
@@ -193,7 +193,7 @@ export function MusicPage() {
           <SearchMock />
           <MyMusic onFirstSong={() => change({ firstOwnSong: true })} />
         </div>
-        <aside className={styles.aside}>
+        <div className={styles.aside}>
           <section className={styles.card} aria-labelledby="music-taste" data-testid="music-taste">
             <h2 id="music-taste" className={styles.eyebrow}>
               {t('musicTab.taste')}
@@ -238,8 +238,8 @@ export function MusicPage() {
               <span aria-hidden="true">›</span>
             </Link>
           </section>
-        </aside>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

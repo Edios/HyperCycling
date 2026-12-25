@@ -140,7 +140,7 @@ export function SettingsScreen() {
         <h1 className={styles.title}>{t('settings.title')}</h1>
         <p className={styles.lead} data-testid="settings-profile-hint">
           {t('settings.profileHintBefore')}{' '}
-          <Link to="/profile" className={styles.link}>
+          <Link to="/profile" className={`${styles.link} ${styles.inText}`}>
             {t('settings.profileHintLink')}
           </Link>
           {t('settings.profileHintAfter')}

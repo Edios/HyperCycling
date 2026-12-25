@@ -126,7 +126,7 @@ function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
         <span className={styles.eyebrow}>{t('profile.myData')}</span>
         <p className={styles.lead}>
           {t('profile.noMe')}{' '}
-          <Link to="/players" className={styles.link}>
+          <Link to="/players" className={`${styles.link} ${styles.inText}`}>
             {t('profile.noMeLink')}
           </Link>
         </p>
@@ -337,7 +337,7 @@ function People({ players, me }: { players: readonly Player[]; me: Player | unde
         ))}
       </ul>
       {others.length === 0 && <p className={styles.note}>{t('profile.peopleEmpty')}</p>}
-      <Link to="/players" className={styles.link}>
+      <Link to="/players" className={`${styles.link} ${styles.alone}`}>
         {t('profile.managePeople')} ›
       </Link>
     </Card>
