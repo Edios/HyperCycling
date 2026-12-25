@@ -13,10 +13,22 @@ export interface NowPlayingProps {
   onRate?: ((tap: RateTap) => void) | undefined;
 }
 
+/** The track on YouTube: its video, or a search for a track that plays from Spotify. */
+export function youtubeLink(track: TrackRef): string | undefined {
+  if (track.provider === 'youtube') {
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(track.id)}`;
+  }
+  const query = [track.artist, track.title].filter(Boolean).join(' ');
+  return query
+    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    : undefined;
+}
+
 export function NowPlaying({ track, muted, feedback, onRate }: NowPlayingProps) {
   const t = useT();
   const provider = track.provider === 'spotify' ? 'Spotify' : 'YouTube';
   const title = track.title || t('music.unknownTrack');
+  const href = youtubeLink(track);
   return (
     <div
       className={`${hud.panel} ${styles.root}${onRate ? ` ${styles.rated}` : ''}`}
@@ -44,7 +56,20 @@ export function NowPlaying({ track, muted, feedback, onRate }: NowPlayingProps) 
         </span>
       )}
       <span className={styles.text}>
-        <span className={styles.title}>{title}</span>
+        {href ? (
+          // A new tab, so the ride and its player stay as they are.
+          <a
+            className={`${styles.title} ${styles.link}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('music.openOnYouTube')}
+          >
+            {title}
+          </a>
+        ) : (
+          <span className={styles.title}>{title}</span>
+        )}
         <span className={styles.meta}>
           {track.artist ? `${track.artist} · ` : ''}
           {provider}
