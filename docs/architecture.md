@@ -40,7 +40,8 @@ Persisted shapes are zod schemas (workouts and the export bundle carry a `schema
 
 ## Client
 
-- Screens are routes in `App.tsx` (select, setup, training, summary, players, plans, editor, settings). The `/dev` route exists only in dev builds, or in any build opened with `?dev`.
+- Screens are routes in `App.tsx` (the five tabs, music, setup, training, summary, players, plans, editor, settings). `/dev`, `/dev/world`, `/dev/hud` and `/dev/cue` are previews, reached by address only on every build; the demo ride list under `/dev` shows only in dev builds or a build opened with `?dev`. A screen that throws, or whose code does not load, shows `crash/CrashScreen` instead of the router's error page.
+- Flags (`world/flags.ts`): `musicClock`, `sceneKit`, `pustynia` and `tabliczka` are off by default, switched per device with `?<flag>=1` or `0`; `HUD_LAYOUT_EDITOR` (`training/hud/editor/flag.ts`) is a build-time switch, off.
 - Training: `useSessionLoop` runs the engine on animation frames; `session-store` holds the runtime; `autosave` writes an active session every 5 s so it can be resumed. Layouts are in `training/layouts` (Basic) and `world/` (three.js worlds, shown as World). The corner (stored id `immersive`), Column, Cockpit, Minimal (`tunnelTime`) and Focus overlays work on every background; the Focus visibility rule is the pure `training/focus-visibility.ts`. YouTube is an iframe background.
 - Music (`music/`): a `director` schedules provider calls from the workout's music cues; providers are Spotify (PKCE, Web API) and YouTube (iframe). Provider errors become one toast and never touch the engine.
 - Experience (`domain/experience.ts`, `content/experiences/`, `client/experience/`): a class-style ride is a workout plus chapters, songs with a tempo and an idea (the user pins the actual track), a resistance-step knob and scene looks. Neon Grid 45 is the first. Scenes (`world/worlds/scenes*.ts`) change only at song boundaries, never into a sprint.
