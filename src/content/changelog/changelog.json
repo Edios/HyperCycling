@@ -28,14 +28,14 @@
       "date": "2026-12-25",
       "type": "feat",
       "scope": "ride",
-      "title": "One Start, with a countdown that can be skipped or cancelled"
+      "title": "One Start, with a countdown that can be skipped or cancelled."
     },
     {
       "pr": 260,
       "date": "2026-12-25",
       "type": "feat",
       "scope": "nav",
-      "title": "Five tabs: Start, Workouts, Experience, Plan and Me"
+      "title": "Five tabs: Start, Workouts, Experience, Plan and Me."
     },
     {
       "pr": 259,
@@ -56,7 +56,7 @@
       "date": "2026-12-24",
       "type": "fix",
       "scope": "devices",
-      "title": "The trainer stays connected after a long pause, with a Reconnect button if it is lost"
+      "title": "The trainer stays connected after a long pause, with a Reconnect button if it is lost."
     },
     {
       "pr": 255,
@@ -245,7 +245,7 @@
       "date": "2026-11-29",
       "type": "fix",
       "scope": "hud",
-      "title": "Next block readable on a phone, RPM unit on cadence"
+      "title": "Next block readable on a phone, RPM unit on cadence."
     },
     {
       "pr": 203,
@@ -273,7 +273,7 @@
       "date": "2026-11-29",
       "type": "fix",
       "scope": "freestyle",
-      "title": "Preview pane scrolls so Ride is reachable in phone landscape"
+      "title": "Preview pane scrolls so Ride is reachable in phone landscape."
     },
     {
       "pr": 197,
@@ -350,35 +350,35 @@
       "date": "2026-11-28",
       "type": "feat",
       "scope": "devices",
-      "title": "Test the trainer in a minute"
+      "title": "Test the trainer in a minute."
     },
     {
       "pr": 184,
       "date": "2026-11-28",
       "type": "feat",
       "scope": "pwa",
-      "title": "Install as an app, offline rides, a quiet \"new version\" line"
+      "title": "Install as an app, offline rides, a quiet \"new version\" line."
     },
     {
       "pr": 182,
       "date": "2026-11-28",
       "type": "feat",
       "scope": "guide",
-      "title": "\"What's new\" page with the changelog, version in the footer, a quiet new-items dot"
+      "title": "\"What's new\" page with the changelog, version in the footer, a quiet new-items dot."
     },
     {
       "pr": 181,
       "date": "2026-11-28",
       "type": "fix",
       "scope": "hud",
-      "title": "One scale per ride; the % FTP waits behind a tap"
+      "title": "One scale per ride; the % FTP waits behind a tap."
     },
     {
       "pr": 180,
       "date": "2026-11-28",
       "type": "feat",
       "scope": "freestyle",
-      "title": "Each kind says what it does; \"Easy start\" filter"
+      "title": "Each kind says what it does; \"Easy start\" filter."
     },
     {
       "pr": 178,
@@ -392,42 +392,42 @@
       "date": "2026-11-28",
       "type": "fix",
       "scope": "setup",
-      "title": "One way into the ride settings, the music chip says its state"
+      "title": "One way into the ride settings, the music chip says its state."
     },
     {
       "pr": 176,
       "date": "2026-11-28",
       "type": "fix",
       "scope": "summary",
-      "title": "FIT for Strava first, the JSON file under More, back to where the ride came from"
+      "title": "FIT for Strava first, the JSON file under More, back to where the ride came from."
     },
     {
       "pr": 175,
       "date": "2026-11-28",
       "type": "fix",
       "scope": "devices",
-      "title": "On an iPhone the ride setup names Bluefy, with a link to the help"
+      "title": "On an iPhone the ride setup names Bluefy, with a link to the help."
     },
     {
       "pr": 174,
       "date": "2026-11-28",
       "type": "fix",
       "scope": "plans",
-      "title": "The plan wizard skips the FTP step for a bike without watts"
+      "title": "The plan wizard skips the FTP step for a bike without watts."
     },
     {
       "pr": 173,
       "date": "2026-11-28",
       "type": "feat",
       "scope": "experience",
-      "title": "Choreography in Neon Grid 30 (stand on the drop, sprint on the chorus, pedal on the beat)"
+      "title": "Choreography in Neon Grid 30 (stand on the drop, sprint on the chorus, pedal on the beat)."
     },
     {
       "pr": 172,
       "date": "2026-11-28",
       "type": "fix",
       "scope": "hud",
-      "title": "No riders column for a single rider on Classic; watts never clipped"
+      "title": "No riders column for a single rider on Classic; watts never clipped."
     },
     {
       "pr": 171,
@@ -476,7 +476,7 @@
       "date": "2026-11-26",
       "type": "feat",
       "scope": "soundtrack",
-      "title": "Play the last song order again or draw a new one, save it after the ride"
+      "title": "Play the last song order again or draw a new one, save it after the ride."
     },
     {
       "pr": 164,
@@ -560,7 +560,7 @@
       "date": "2026-11-26",
       "type": "feat",
       "scope": "soundtrack",
-      "title": "The rider's own songs in Match music"
+      "title": "The rider's own songs in Match music."
     },
     {
       "pr": 152,
@@ -587,28 +587,28 @@
       "date": "2026-11-25",
       "type": "feat",
       "scope": "freestyle",
-      "title": "Rotation hint from the last ride"
+      "title": "Rotation hint from the last ride."
     },
     {
       "pr": 147,
       "date": "2026-11-25",
       "type": "feat",
       "scope": "hud",
-      "title": "'Standing in X s' countdown on the position badge"
+      "title": "'Standing in X s' countdown on the position badge."
     },
     {
       "pr": 146,
       "date": "2026-11-25",
       "type": "feat",
       "scope": "content",
-      "title": "A 'why' sentence in every workout description"
+      "title": "A 'why' sentence in every workout description."
     },
     {
       "pr": 145,
       "date": "2026-11-25",
       "type": "feat",
       "scope": "plans",
-      "title": "Build Form week 8 defaults to sweet spot, FTP test as alternative"
+      "title": "Build Form week 8 defaults to sweet spot, FTP test as alternative."
     },
     {
       "pr": 143,
@@ -636,7 +636,7 @@
       "date": "2026-11-24",
       "type": "feat",
       "scope": "soundtrack",
-      "title": "Songs follow ramps and pyramids"
+      "title": "Songs follow ramps and pyramids."
     },
     {
       "pr": 139,
@@ -650,7 +650,7 @@
       "date": "2026-11-24",
       "type": "feat",
       "scope": "editor",
-      "title": "Cadence next to BPM, fit mark and cadence filter for songs"
+      "title": "Cadence next to BPM, fit mark and cadence filter for songs."
     },
     {
       "pr": 137,
@@ -685,34 +685,34 @@
       "date": "2026-11-22",
       "type": "feat",
       "scope": "content",
-      "title": "Standing sprints in Freestyle; 105 rpm standing limit for short sprints"
+      "title": "Standing sprints in Freestyle; 105 rpm standing limit for short sprints."
     },
     {
       "pr": 131,
       "date": "2026-11-22",
       "type": "feat",
       "scope": "training",
-      "title": "Pause the ride when the app leaves the screen on a phone"
+      "title": "Pause the ride when the app leaves the screen on a phone."
     },
     {
       "pr": 130,
       "date": "2026-11-22",
       "type": "fix",
       "scope": "training",
-      "title": "Timeline playhead after skip + animated seated/standing call"
+      "title": "Timeline playhead after skip + animated seated/standing call."
     },
     {
       "pr": 129,
       "date": "2026-11-22",
       "type": "fix",
-      "title": "Music player off by default on mobile; watts number always readable in the Power ring"
+      "title": "Music player off by default on mobile; watts number always readable in the Power ring."
     },
     {
       "pr": 128,
       "date": "2026-11-22",
       "type": "feat",
       "scope": "export",
-      "title": "FIT export of a recorded ride"
+      "title": "FIT export of a recorded ride."
     },
     {
       "pr": 126,
@@ -726,14 +726,14 @@
       "date": "2026-11-22",
       "type": "feat",
       "scope": "soundtrack",
-      "title": "Save the matched music plan on the device"
+      "title": "Save the matched music plan on the device."
     },
     {
       "pr": 124,
       "date": "2026-11-22",
       "type": "feat",
       "scope": "soundtrack",
-      "title": "Match music wizard and a visible music player"
+      "title": "Match music wizard and a visible music player."
     },
     {
       "pr": 123,
@@ -754,7 +754,7 @@
       "date": "2026-11-22",
       "type": "feat",
       "scope": "training",
-      "title": "Ride recording, ride card and JSON export"
+      "title": "Ride recording, ride card and JSON export."
     },
     {
       "pr": 119,
@@ -789,14 +789,14 @@
       "date": "2026-11-21",
       "type": "feat",
       "scope": "hud",
-      "title": "Range bars, execution score, device stop pauses the ride"
+      "title": "Range bars, execution score, device stop pauses the ride."
     },
     {
       "pr": 114,
       "date": "2026-11-21",
       "type": "feat",
       "scope": "devices",
-      "title": "Copy or download the Bluetooth log from Settings"
+      "title": "Copy or download the Bluetooth log from Settings."
     },
     {
       "pr": 113,
@@ -810,7 +810,7 @@
       "date": "2026-11-20",
       "type": "feat",
       "scope": "editor",
-      "title": "Simpler editor and a coach-marks tutorial"
+      "title": "Simpler editor and a coach-marks tutorial."
     },
     {
       "pr": 111,
@@ -824,7 +824,7 @@
       "date": "2026-11-20",
       "type": "feat",
       "scope": "hud",
-      "title": "Live power, cadence and heart rate from the trainer and strap"
+      "title": "Live power, cadence and heart rate from the trainer and strap."
     },
     {
       "pr": 109,
@@ -852,7 +852,7 @@
       "date": "2026-11-20",
       "type": "feat",
       "scope": "editor",
-      "title": "Music lane with real track length, start/end trim, layout fixes on phones"
+      "title": "Music lane with real track length, start/end trim, layout fixes on phones."
     },
     {
       "pr": 102,
@@ -873,7 +873,7 @@
       "date": "2026-11-19",
       "type": "feat",
       "scope": "experience",
-      "title": "Series card, lean setup, advanced settings with help rows"
+      "title": "Series card, lean setup, advanced settings with help rows."
     },
     {
       "pr": 98,
@@ -887,14 +887,14 @@
       "date": "2026-11-19",
       "type": "feat",
       "scope": "setup",
-      "title": "Ask only who is riding, advanced settings accordion, sticky Start bar"
+      "title": "Ask only who is riding, advanced settings accordion, sticky Start bar."
     },
     {
       "pr": 96,
       "date": "2026-11-19",
       "type": "fix",
       "scope": "experience",
-      "title": "Coach cue no longer overlaps the controls (phone, portrait)"
+      "title": "Coach cue no longer overlaps the controls (phone, portrait)."
     },
     {
       "pr": 95,
@@ -1048,14 +1048,14 @@
       "date": "2026-11-07",
       "type": "feat",
       "scope": "experience",
-      "title": "Neon Grid 45 end to end"
+      "title": "Neon Grid 45 end to end."
     },
     {
       "pr": 65,
       "date": "2026-11-07",
       "type": "feat",
       "scope": "music",
-      "title": "Song finder by artist and title"
+      "title": "Song finder by artist and title."
     },
     {
       "pr": 64,
@@ -1124,14 +1124,14 @@
       "date": "2026-11-07",
       "type": "feat",
       "scope": "music",
-      "title": "BPM matching"
+      "title": "BPM matching."
     },
     {
       "pr": 54,
       "date": "2026-11-07",
       "type": "feat",
       "scope": "M16",
-      "title": "Four class-format workouts"
+      "title": "Four class-format workouts."
     },
     {
       "pr": 53,
@@ -1165,7 +1165,7 @@
       "pr": 49,
       "date": "2026-11-07",
       "type": "feat",
-      "title": "Heart-rate zones"
+      "title": "Heart-rate zones."
     },
     {
       "pr": 48,
@@ -1179,28 +1179,28 @@
       "date": "2026-11-06",
       "type": "feat",
       "scope": "music",
-      "title": "Shorter gap between songs"
+      "title": "Shorter gap between songs."
     },
     {
       "pr": 46,
       "date": "2026-11-06",
       "type": "feat",
       "scope": "onboarding",
-      "title": "Welcome screen instead of 'no plan'"
+      "title": "Welcome screen instead of 'no plan'."
     },
     {
       "pr": 44,
       "date": "2026-11-06",
       "type": "feat",
       "scope": "freestyle",
-      "title": "Readable phone layout"
+      "title": "Readable phone layout."
     },
     {
       "pr": 43,
       "date": "2026-11-06",
       "type": "feat",
       "scope": "plans",
-      "title": "Optional training weekdays"
+      "title": "Optional training weekdays."
     },
     {
       "pr": 42,
@@ -1228,21 +1228,21 @@
       "date": "2026-11-01",
       "type": "fix",
       "scope": "hud",
-      "title": "Riders panel clipped on phone"
+      "title": "Riders panel clipped on phone."
     },
     {
       "pr": 34,
       "date": "2026-11-01",
       "type": "feat",
       "scope": "freestyle",
-      "title": "Light list with preview pane"
+      "title": "Light list with preview pane."
     },
     {
       "pr": 33,
       "date": "2026-11-01",
       "type": "fix",
       "scope": "hud",
-      "title": "Effort ring label overlap"
+      "title": "Effort ring label overlap."
     },
     {
       "pr": 10,
