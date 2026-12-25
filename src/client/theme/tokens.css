@@ -55,6 +55,10 @@
 
   /* Redesign v3 card: a dark gradient and one cut corner pair (top right, bottom left). */
   --card-bg: linear-gradient(160deg, #121827, #0b0f18);
+  /* The solid card of Start and Workouts, its inner frame and the dark box of a profile. */
+  --card-solid: #1a2540;
+  --card-frame: #7383a3;
+  --card-well: #05070c;
   --cut: 14px;
   --card-clip: polygon(
     0 0,
@@ -83,6 +87,9 @@
   --dim: #5d6679;
   --glass: rgb(255 255 255 / 0.78);
   --card-bg: var(--s1);
+  --card-solid: #ffffff;
+  --card-frame: #c9d1e0;
+  --card-well: #eef1f6;
 }
 
 body {

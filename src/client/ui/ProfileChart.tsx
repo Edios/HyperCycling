@@ -11,6 +11,8 @@ export interface ProfileChartProps {
   pastSec?: number;
   /** Thicker top edge, used on the large hero charts. */
   thick?: boolean;
+  /** Filled bars in the effort colours (Start and Workouts), without the glow. */
+  solid?: boolean;
 }
 
 const MAX_EFFORT = 10;
@@ -51,13 +53,19 @@ export function stairPolygons(
 }
 
 /** Contour profile of a workout: one glowing bar per segment, colored by its top effort. */
-export function ProfileChart({ segments, height, pastSec = 0, thick = false }: ProfileChartProps) {
+export function ProfileChart({
+  segments,
+  height,
+  pastSec = 0,
+  thick = false,
+  solid = false,
+}: ProfileChartProps) {
   const edgeSize = thick ? '3px' : '2px';
   return (
     <div
       data-testid="profile-chart"
       aria-hidden="true"
-      className={styles.chart}
+      className={solid ? `${styles.chart} ${styles.solid}` : styles.chart}
       style={{ height: typeof height === 'number' ? `${height}px` : height }}
     >
       {segments.map((s) => {

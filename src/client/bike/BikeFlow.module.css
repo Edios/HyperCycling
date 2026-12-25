@@ -1,0 +1,79 @@
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bikes,
+.levels {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.bike,
+.level {
+  border: 0;
+  border-radius: 1rem;
+  background: var(--s2);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bike {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.125rem 1.125rem;
+  align-items: center;
+  align-content: center;
+  min-height: 6.5rem;
+  padding: 1rem 1.25rem;
+}
+
+.bike svg {
+  grid-row: 1 / 3;
+}
+
+.bike b {
+  align-self: end;
+  font: 800 max(20px, 1.4rem) / 1.1 var(--font-display);
+}
+
+.bike small {
+  align-self: start;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  min-height: 4rem;
+  padding: 0.625rem 1rem;
+}
+
+.level b {
+  font: 600 max(18px, 1.25rem) / 1.25 var(--font-display);
+}
+
+.bike small,
+.level small,
+.note {
+  margin: 0;
+  color: var(--mut);
+  font-size: max(14px, 0.9375rem);
+  line-height: 1.35;
+}
+
+.bike[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--fg);
+}
+
+.sub {
+  margin: 0;
+  font: 600 max(20px, 1.35rem) var(--font-display);
+}
+
+.error {
+  margin: 0;
+  color: var(--z9);
+}

@@ -320,7 +320,7 @@ describe('PlanWizard recommendation', () => {
     await toAskFtp();
     expect(screen.getByRole('radio', { name: /I don.t know/ })).toBeChecked();
     expect(screen.getByTestId('wizard-bike-change')).toHaveTextContent(
-      'Spin bike with a power meter',
+      'Bike with a power meter',
     );
     next(); // heart-rate step
     next();
