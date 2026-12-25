@@ -25,6 +25,7 @@
     "check:music": "node scripts/check-experience-music.mjs",
     "music:align": "tsx scripts/music-align.ts",
     "cue:check": "tsx scripts/cue-check.ts",
+    "experience:studio": "tsx scripts/experience-studio.ts",
     "docs:screenshots": "tsx scripts/docs-screenshots.ts",
     "brand:assets": "tsx scripts/brand-assets.ts",
     "test:layout": "playwright test -c playwright.layout.config.ts",

@@ -80,7 +80,7 @@ import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
 import { useHudV4 } from './hud/v4/useHudV4';
-import { isV4Layout, type Backdrop } from './hud/v4/model';
+import { v4LayoutFor, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
@@ -276,7 +276,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
   const phone = useMediaQuery(PHONE_QUERY);
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
-  const axisMode = axisChoice ?? defaultAxisMode(phoneScreen);
+  // The new HUD's Pasek has room for a short axis only: it follows the ride on every screen.
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const autoAxis = newHud && kind === 'bottom' ? 'follow' : defaultAxisMode(phoneScreen);
+  const axisMode = axisChoice ?? autoAxis;
   // Own layouts (R15) of this screen, kept on the device: none saved, nothing changes. Picking a
   // layout of the menu or H switches the own one off for this ride.
   const [hudLayouts, setHudLayouts] = useState(loadHudLayouts);
@@ -295,9 +298,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     [hudLayouts, hudDevice, setOwnOff],
   );
   const toggleAxis = useCallback(
-    () =>
-      setAxisChoice((c) => ((c ?? defaultAxisMode(phoneScreen)) === 'follow' ? 'fixed' : 'follow')),
-    [phoneScreen],
+    () => setAxisChoice((c) => ((c ?? autoAxis) === 'follow' ? 'fixed' : 'follow')),
+    [autoAxis],
   );
   const playerShown = useMusicPlayerShown();
   const setPlayerShown = useCallback(
@@ -800,17 +802,22 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     renderKind,
     portraitPhone || (tabletPortrait && renderKind !== 'focus'),
   );
-  // The new HUD (flag) draws the layouts it has; the rest is still HUD v3.
-  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  // The new HUD (flag); until its file is there HUD v3 draws the ride.
   const HudV4 = useHudV4(newHud);
-  const v4Layout = HudV4 && !ownSlot && isV4Layout(hudLayout) ? hudLayout : null;
+  const v4Layout =
+    HudV4 && !ownSlot ? v4LayoutFor(renderKind, portraitPhone || tabletPortrait) : null;
+  // Focus of the new HUD lists the riders too.
+  const roomForRiders = useCallback(
+    (k: LayoutKind): boolean => supportsRiders(k) || (newHud && k === 'focus'),
+    [newHud],
+  );
   // A phone or a smart trainer is a solo ride (review v3): never a group panel there, except in the
   // new HUD's phone layouts. A phone in portrait draws its one layout whatever was picked.
   const solo = soloReason(phone && phoneRidesAlone(v4Layout !== null), trainerHud !== undefined);
   // Without watts on the bikes the riders panel would show bare names with nothing to read
   // (the effort target is the same for everyone and already in the ring): no panel (audit A2).
   const playersOn =
-    showPlayers && hasPlayers && (supportsRiders(kind) || portraitPhone) && !solo && showsWatts;
+    showPlayers && hasPlayers && (roomForRiders(kind) || portraitPhone) && !solo && showsWatts;
   // Classic tiles with a single rider: the effort ring already shows the target, so the riders
   // column (and its toggle) would only repeat it on a quarter of the screen.
   // HUD v3 shows the riders zone only in a group ride (two riders or more).
@@ -827,7 +834,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       return;
     }
     // Focus has no riders panel: showing them switches to Klasyczny.
-    if (!supportsRiders(kind)) {
+    if (!roomForRiders(kind)) {
       setKind('classic');
       rememberInRide(bike, {
         hud: storedHud('classic', true, plainTilesOf(background, isExperience)),
@@ -835,7 +842,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     }
     setShowPlayers(true);
     rememberInRide(bike, { showRiders: true });
-  }, [ridersAvailable, playersOn, kind, bike, background, isExperience]);
+  }, [ridersAvailable, playersOn, roomForRiders, kind, bike, background, isExperience]);
 
   const ownOn = ownSlot !== null;
   const cycleLayout = useCallback(() => {
@@ -849,11 +856,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     rememberInRide(bike, {
       hud: storedHud(
         next,
-        playersOn && supportsRiders(next),
+        playersOn && roomForRiders(next),
         plainTilesOf(background, isExperience),
       ),
     });
-  }, [background, isExperience, ownOn, setOwnOff, kind, playersOn, bike]);
+  }, [background, isExperience, ownOn, setOwnOff, kind, playersOn, roomForRiders, bike]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
@@ -942,7 +949,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setKind(next);
     const hud = storedHud(
       next,
-      playersOn && supportsRiders(next),
+      playersOn && roomForRiders(next),
       plainTilesOf(background, isExperience),
     );
     rememberInRide(bike, { hud });
@@ -1124,6 +1131,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         createElement(HudV4, {
           ...hudProps,
           layout: v4Layout,
+          upright: portraitPhone || tabletPortrait,
           paused: status === 'paused',
           ...(backdrop ? { backdrop } : {}),
           ...(riderFtp !== undefined ? { riderFtp } : {}),

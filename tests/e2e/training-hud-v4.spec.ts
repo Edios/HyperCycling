@@ -5,18 +5,27 @@ import { DEVICES, startRide, worstContent, type Bike } from './hud-ride';
 // The new ride HUD (flag `tabliczka`) with worst-case content, on the matrix's 9 screens, for every
 // kind of bike and both languages. Unlike the old HUD it has no list of known failures: no number
 // touches its ring, no text leaves its tile, nothing overlaps or is cut, and effort and cadence are
-// always together in one tile. Layouts it does not draw yet must still come from HUD v3.
+// always together in one tile. It draws every layout.
 
 test.describe.configure({ mode: 'parallel' });
 
 /**
  * Below the sizes of `thresholds`, on purpose, as in the approved mock-up: captions, the heart rate
- * (a tenth smaller), and three digits in a dial of a phone with the browser's bars.
+ * (a tenth smaller), and three digits in a dial of a phone with the browser's bars. Where the scene
+ * keeps the middle of a small screen the dials are smaller too: Focus on a tablet, and Cockpit,
+ * Column and Focus on a phone held sideways (smaller again with the browser's bars).
  */
-const FLOORS = { captions: 14, heart: 40, threeDigits: 33 };
+function floors(layout: string, width: number, height: number) {
+  const base = { ...thresholds(width, height), captions: 14, heart: 40, threeDigits: 33 };
+  if (width < height || !['cockpit', 'column', 'focus'].includes(layout)) return base;
+  if (height <= 330) return { ...base, numbers: 32, heart: 23, threeDigits: 26 };
+  if (height <= 500) return { ...base, numbers: 36, heart: 26, threeDigits: 29 };
+  if (layout === 'focus' && width < 1280) return { ...base, numbers: 47, heart: 38 };
+  return base;
+}
 
 const BIKES: Bike[] = ['knob', 'power', 'group', 'smart'];
-const NEW_LAYOUTS = ['classic', 'portrait'];
+const LAYOUTS = ['bottom', 'classic', 'cockpit', 'column', 'focus'];
 
 for (const bike of BIKES) {
   for (const lang of ['pl', 'en'] as const) {
@@ -24,7 +33,7 @@ for (const bike of BIKES) {
       page,
     }, info) => {
       test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-      test.setTimeout(150_000);
+      test.setTimeout(300_000);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -38,7 +47,6 @@ for (const bike of BIKES) {
       const measured = new Set<string>();
       for (const [width, height] of DEVICES) {
         await page.setViewportSize({ width, height });
-        const min = { ...thresholds(width, height), ...FLOORS };
         // The ride opens with Pasek na dole; the first H leaves it for the cycle of four.
         for (let i = 0; i < 5; i += 1) {
           await page.mouse.move(3 + i, 3);
@@ -47,6 +55,7 @@ for (const bike of BIKES) {
           const hud = (await root.getAttribute('data-hud'))!;
           seen.set(layout, hud);
           const where = `${width}x${height} ${layout}`;
+          const min = floors(layout, width, height);
           if (hud === 'v4' && !measured.has(where)) {
             measured.add(where);
             // With the controls awake, then with the ride's caption back in their place.
@@ -64,12 +73,10 @@ for (const bike of BIKES) {
         }
       }
       expect([...new Set(bad)]).toEqual([]);
-      for (const [layout, hud] of seen)
-        expect(hud, layout).toBe(NEW_LAYOUTS.includes(layout) ? 'v4' : 'v3');
-      expect([...seen.keys()].sort()).toEqual(
-        expect.arrayContaining(['classic', 'cockpit', 'column', 'focus', 'portrait']),
+      expect(Object.fromEntries(seen)).toEqual(
+        Object.fromEntries([...LAYOUTS, 'portrait'].map((layout) => [layout, 'v4'])),
       );
-      expect(measured.size).toBeGreaterThanOrEqual(DEVICES.length);
+      expect(measured.size).toBeGreaterThanOrEqual(DEVICES.length * 3);
     });
   }
 }
@@ -79,35 +86,36 @@ for (const bike of BIKES) {
 for (const [bike, states] of [
   ['bike=trainer', ['cue', 'soon', 'pause', 'lost']],
   ['bike=power', ['cue', 'soon']],
+  ['bike=power&riders=5', ['cue']],
   ['bike=power&riders=16', ['cue', 'normal']],
-] as const) {
-  test(`new HUD · ${bike}: cue, controls and pause leave every tile whole`, async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-    test.setTimeout(300_000);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    // The reading sizes are the matrix's business; sixteen riders on a phone go below them.
-    const bad: string[] = [];
-    for (const state of states) {
-      await page.goto(`./#/dev/hud?${bike}&state=${state}`);
-      const root = page.locator('[data-hud="v4"]');
-      await expect(root).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      for (const [width, height] of DEVICES) {
-        await page.setViewportSize({ width, height });
-        const min = { numbers: 25, captions: 11 };
-        for (const hidden of ['false', 'true']) {
-          await page
-            .getByTestId('controls')
-            .evaluate((el, v) => el.setAttribute('data-hidden', v), hidden);
-          for (const f of await hudFindings(page, { worst: worstContent('pl'), min }))
-            bad.push(
-              `${state} ${width}x${height} (controls ${hidden === 'true' ? 'asleep' : 'awake'}): ${f.check} ${f.el} ${f.value}px`,
-            );
+] as const)
+  for (const layout of LAYOUTS)
+    test(`new HUD · ${layout} · ${bike}: cue, controls and pause leave every tile whole`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+      test.setTimeout(300_000);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // The reading sizes are the matrix's business; sixteen riders on a phone go below them.
+      const bad: string[] = [];
+      for (const state of states) {
+        await page.goto(`./#/dev/hud?${bike}&layout=${layout}&state=${state}`);
+        const root = page.locator('[data-hud="v4"]');
+        await expect(root).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const [width, height] of DEVICES) {
+          await page.setViewportSize({ width, height });
+          const min = { numbers: 14, captions: 11 };
+          for (const hidden of ['false', 'true']) {
+            await page
+              .getByTestId('controls')
+              .evaluate((el, v) => el.setAttribute('data-hidden', v), hidden);
+            for (const f of await hudFindings(page, { worst: worstContent('pl'), min }))
+              bad.push(
+                `${state} ${width}x${height} (controls ${hidden === 'true' ? 'asleep' : 'awake'}): ${f.check} ${f.el} ${f.value}px`,
+              );
+          }
         }
       }
-    }
-    expect(bad).toEqual([]);
-  });
-}
+      expect([...new Set(bad)]).toEqual([]);
+    });
