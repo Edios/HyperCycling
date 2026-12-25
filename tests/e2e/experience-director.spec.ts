@@ -51,6 +51,11 @@ test('dev World plays every scene of the script, and the ride without it', async
 
 test('dev World draws the Cinematic picture, alone and beside the Light one', async ({ page }) => {
   test.setTimeout(150_000);
+  // Software GL pays for every pixel: two worlds at 1280x720 keep the page busy for seconds per
+  // frame, and on a CI runner it could not even answer within 20 s. A small window draws the same
+  // picture through the same passes.
+  await page.setViewportSize({ width: 480, height: 270 });
+  const slow = { timeout: 30_000 };
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
@@ -59,20 +64,22 @@ test('dev World draws the Cinematic picture, alone and beside the Light one', as
   await page.goto('./#/dev');
   await expect(page.getByTestId('dev-link-compare=1')).toBeVisible();
   // dunes, canyon, night: each look brings its own light
-  for (const [q, canvases] of [
-    ['t=530&quality=cinema', 1],
-    ['t=1800&quality=cinema', 1],
-    ['t=1025&compare=1', 2],
+  for (const [q, qualities] of [
+    ['t=530&quality=cinema', ['cinema']],
+    ['t=1800&quality=cinema', ['cinema']],
+    ['t=1025&compare=1', ['high', 'cinema']],
   ] as const) {
     await page.goto(`./#/dev/world?exp=pustynia-30&${q}`);
     const canvas = page.getByTestId('world-canvas');
-    await expect(canvas).toHaveCount(canvases);
-    await expect
-      .poll(() => canvas.last().evaluate((c: HTMLCanvasElement) => c.width), { timeout: 20_000 })
-      .toBeGreaterThan(300);
+    await expect(canvas).toHaveCount(qualities.length, slow);
+    for (const [i, quality] of qualities.entries()) {
+      // drawn at the size of the picture: the world started on this canvas
+      await expect(canvas.nth(i)).toHaveJSProperty('width', 480, slow);
+      await expect(canvas.nth(i)).toHaveAttribute('data-quality', quality, slow);
+    }
     await page.waitForTimeout(3000);
-    // drawn at the size of the picture, still the same canvas: nothing fell back to Light
-    await expect(canvas).toHaveCount(canvases);
+    // still Cinematic after some frames: nothing fell back to Light
+    await expect(canvas.last()).toHaveAttribute('data-quality', 'cinema', slow);
   }
   expect(errors).toEqual([]);
 });
