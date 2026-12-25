@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
+import { startFromSetup } from './start-from-setup';
 
 // Music UI end to end. Sessions autosave to the shared local database, so this runs on the pages
 // build only (its own IndexedDB per test). Nothing touches the real network: Spotify, its login
@@ -117,7 +118,7 @@ async function rideIt(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   const music = page.getByRole('switch', { name: 'Music' });
   if (!(await music.isChecked())) await music.check();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);
 }
@@ -136,7 +137,7 @@ async function rideWithRider(page: Page, name: string, world: boolean): Promise<
   await form.getByRole('button', { name: 'Add rider' }).click();
   const music = page.getByRole('switch', { name: 'Music' });
   if (!(await music.isChecked())) await music.check();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);
   await page.keyboard.press('Space');
@@ -204,6 +205,21 @@ test('Spotify: connect, pick a device, search in the editor, play with a now-pla
   await expect
     .poll(() => mock.calls.some((c) => c.includes('/v1/me/player/volume?volume_percent=100')))
     .toBe(true);
+
+  // The song title opens YouTube in a new tab (stubbed here); the ride goes on.
+  await page
+    .context()
+    .route('https://www.youtube.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    );
+  const popup = page.waitForEvent('popup');
+  await corner.getByRole('link', { name: 'Night Ride 3' }).click();
+  const tab = await popup;
+  await expect(tab).toHaveURL(
+    /youtube\.com\/results\?search_query=Test%20Artist%20Night%20Ride%203/,
+  );
+  await tab.close();
+  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running');
   expect(errors).toEqual([]);
 });
 

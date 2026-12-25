@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
@@ -7,6 +7,8 @@ const db = vi.hoisted(() => ({
   settings: undefined as Settings | undefined,
   saved: new Map<string, unknown>(),
   removed: [] as string[],
+  /** Holds the read of a saved plan back until it resolves. */
+  gate: undefined as Promise<void> | undefined,
 }));
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
@@ -21,7 +23,10 @@ vi.mock('../data/repositories', () => ({
         },
       },
       soundtrackPlans: {
-        get: (id: string) => Promise.resolve(db.saved.get(id)),
+        get: async (id: string) => {
+          await db.gate;
+          return db.saved.get(id);
+        },
         put: (r: { id: string }) => {
           db.saved.set(r.id, r);
           return Promise.resolve();
@@ -47,6 +52,7 @@ import raw from '../../content/soundtrack/catalog.json';
 import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { resetSoundtrackSessionForTests, useSoundtrackSession } from '../soundtrack/session';
+import { requestRideNow, resetRideAgainForTests } from '../training/ride-again';
 import { useSessionStore } from '../training/session-store';
 import { SetupScreen } from './SetupScreen';
 
@@ -80,6 +86,8 @@ beforeEach(() => {
   db.settings = { ...DEFAULT_SETTINGS };
   db.saved.clear();
   db.removed.length = 0;
+  db.gate = undefined;
+  resetRideAgainForTests();
   resetSettingsForTests();
   resetSoundtrackSessionForTests();
   useSessionStore.setState({ runtime: undefined });
@@ -292,5 +300,61 @@ describe('the ride setup with matched music', () => {
     );
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByTestId('setup-soundtrack')).not.toBeInTheDocument();
+  });
+});
+
+describe('"Ride" from Start', () => {
+  /** A saved plan whose read is held back, and "Ride" pressed for its workout. */
+  function rideWithSlowPlan(): () => void {
+    const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 5 });
+    db.saved.set(workout.id, planRecord(plan, new Date('2026-11-23T09:00:00.000Z')));
+    db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
+    let release = (): void => {};
+    db.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    requestRideNow(workout.id);
+    renderSetup();
+    return release;
+  }
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it('waits for the saved music plan, so the ride has its music', async () => {
+    const release = rideWithSlowPlan();
+    await screen.findByTestId('setup-soundtrack');
+    await tick();
+    expect(useSessionStore.getState().runtime).toBeUndefined();
+    release();
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('starts anyway, without songs, when the saved plan is never read', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      rideWithSlowPlan();
+      await screen.findByTestId('setup-soundtrack');
+      await act(() => vi.advanceTimersByTimeAsync(7000));
+      expect(useSessionStore.getState().runtime).toBeUndefined();
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['a press', () => fireEvent.pointerDown(document.body)],
+    ['a key', () => fireEvent.keyDown(document.body, { key: 'Tab' })],
+    ['a scroll', () => fireEvent.wheel(document.body)],
+  ])('%s while the songs load keeps the rider on setup', async (_name, act) => {
+    const release = rideWithSlowPlan();
+    const row = await screen.findByTestId('setup-soundtrack');
+    act();
+    release();
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    await tick();
+    expect(useSessionStore.getState().runtime).toBeUndefined();
+    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
   });
 });

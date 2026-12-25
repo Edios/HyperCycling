@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { PlanSlot } from './plan';
 import type { EngineSnapshot } from './session-engine';
 import {
+  RESISTANCE_MODES,
+  type ResistanceMode,
   WORLD_SETTING_IDS,
   sessionConfigSchema,
   type WorldSettingId,
@@ -19,6 +21,10 @@ export interface SessionOptions {
   world?: WorldSettingId;
   /** Built-in Experience being ridden: its theme drives the Scenes world. */
   experienceId?: string;
+  /** The Experience this ride was set up as, whatever its background: "Cancel" goes back to it. */
+  setupExperienceId?: string;
+  /** The bike type ridden: in-ride choices are remembered for it. */
+  bike?: ResistanceMode;
 }
 
 export interface SessionLog {
@@ -26,7 +32,9 @@ export interface SessionLog {
   workoutId: string;
   startedAt: string;
   endedAt: string;
+  /** Time really ridden. Records from before 25.12.2026 may count skipped blocks as well. */
   riddenSec: number;
+  /** The ride reached its end with most of it really ridden (see `suggestCountTowardPlan`). */
   completed: boolean;
   playerIds: string[];
   config: SessionConfig;
@@ -61,6 +69,7 @@ export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
   snapshot: z.object({
     segmentIndex: z.number().int().min(0),
     workoutElapsedSec: z.number().min(0),
+    riddenSec: z.number().min(0).optional(),
     status: z.enum(['paused', 'running']),
   }),
   options: z
@@ -69,6 +78,8 @@ export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
       coach: z.boolean().optional(),
       world: z.enum(WORLD_SETTING_IDS).optional(),
       experienceId: z.string().min(1).max(100).optional(),
+      setupExperienceId: z.string().min(1).max(100).optional(),
+      bike: z.enum(RESISTANCE_MODES).optional().catch(undefined),
     })
     .optional(),
   savedAt: z.iso.datetime({ offset: true }),

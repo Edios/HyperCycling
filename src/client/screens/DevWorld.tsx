@@ -21,9 +21,10 @@ import {
 import { beatPulse, musicClockAt, type MusicClock } from '../../domain/music-clock';
 import type { TrackChoreo } from '../../domain/workout';
 import { builtinCueSheets, builtinExperiences, getExperience, getWorkout } from '../data/builtin';
+import { directorPlanFor } from '../data/director';
 import { WorldCanvas } from '../world/WorldCanvas';
 import type { FrameInput, PostFxLayers, WorldTheme } from '../world/world';
-import { DEFAULT_WORLD, WORLDS, type WorldId } from '../world/worlds';
+import { CINEMA_WORLDS, DEFAULT_WORLD, WORLDS, type WorldId } from '../world/worlds';
 import { useT } from '../i18n';
 import { useDevT } from './dev-strings';
 import {
@@ -65,9 +66,11 @@ function scaledClock(rate: number): () => number {
 
 /**
  * Developer page: a World world driven by a running engine over the built-in demo-mixed workout.
- * Query: `t` start second, `rate` time multiplier, `quality` high|low, `offset` view offset (0..1),
+ * Query: `t` start second, `rate` time multiplier, `quality` high|low|cinema (Desert only),
+ * `compare=1` (Desert) Light and Cinematic in one picture with a divider to drag, `offset` view offset (0..1),
  * `world` world id (default neon-tunnel), `workout` built-in workout id (default demo-mixed),
  * `exp` built-in Experience id (its workout and theme; use with world=scenes).
+ * `director=0`: an Experience with a director script (Desert 30) without it, as every rider sees it.
  * Music clock demo: `music` = a cue sheet (index, or part of its title or artist) drives the
  * world's beat (Scenes pulse, default world=scenes, exp=neon-grid-30); `at` = song second to start
  * from (default 8 s before the first chorus or drop). "Start the click" plays a metronome on the
@@ -79,6 +82,7 @@ export function DevWorld() {
   const startSec = Math.max(0, num(params.get('t'), 0));
   const rate = Math.max(0.1, num(params.get('rate'), 1));
   const quality = params.get('quality') === 'low' ? 'low' : 'high';
+  const cinema = params.get('quality') === 'cinema' ? 'hold' : undefined;
   const offset = num(params.get('offset'), 0);
   // Everything follows the address, so a preview is a link and the panel only edits the address.
   const sheet = pickSheet(builtinCueSheets, params.get('music'));
@@ -109,6 +113,7 @@ export function DevWorld() {
         : experience || sheet
           ? 'scenes'
           : DEFAULT_WORLD;
+  const compare = params.get('compare') === '1' && CINEMA_WORLDS.includes(world);
   const atParam = params.get('at');
   const demo = useMusicDemo(sheet, atParam === null ? undefined : num(atParam, 0));
   const [unavailable, setUnavailable] = useState(false);
@@ -126,7 +131,8 @@ export function DevWorld() {
       experience && experience.worldTheme.theme !== 'abstract'
         ? { id: experience.worldTheme.theme, chapters: resolveChapters(experience, workout) }
         : undefined;
-    return { e, segments, theme, chapters: theme?.chapters ?? [] };
+    const director = experience && directorPlanFor(experience.id, workout, segments);
+    return { e, segments, theme, chapters: theme?.chapters ?? [], director };
   }, [startSec, rate, workoutId, experience]);
 
   // Scene Kit preview: the chapters' moments and transitions (on unless kit=0), plus the ones
@@ -227,6 +233,7 @@ export function DevWorld() {
     engine.e.resume();
   }, [engine]);
 
+  const directed = params.get('director') !== '0';
   const getFrameInput = useCallback((): FrameInput => {
     engine.e.tick();
     return {
@@ -237,8 +244,9 @@ export function DevWorld() {
       ...(demo.frame() ?? {}),
       ...(road ? { road } : {}),
       ...(postFx ? { postFx } : {}),
+      ...(directed && engine.director ? { director: engine.director } : {}),
     };
-  }, [engine, demo, theme, road, postFx]);
+  }, [engine, demo, theme, road, postFx, directed]);
 
   return (
     <main
@@ -249,10 +257,18 @@ export function DevWorld() {
         <p role="status" style={{ color: '#ccd', padding: '2vh' }}>
           {t('world.unavailable')}
         </p>
+      ) : compare ? (
+        <Compare
+          getFrameInput={getFrameInput}
+          world={world}
+          onUnavailable={() => setUnavailable(true)}
+        />
       ) : (
         <WorldCanvas
+          key={quality + (cinema ?? '')}
           getFrameInput={getFrameInput}
           quality={quality}
+          cinema={cinema}
           world={world}
           viewOffsetX={offset}
           onUnavailable={() => setUnavailable(true)}
@@ -295,6 +311,41 @@ export function DevWorld() {
         ) : null}
       </PreviewPanel>
     </main>
+  );
+}
+
+/** Light on the left of the divider, Cinematic on the right: the same ride at the same second. */
+function Compare(props: { getFrameInput(): FrameInput; world: WorldId; onUnavailable(): void }) {
+  const dt = useDevT();
+  const [split, setSplit] = useState(50);
+  const label = {
+    position: 'absolute',
+    bottom: 48,
+    padding: '2px 10px',
+    background: 'rgba(5,7,13,.75)',
+    color: '#dfe3ee',
+    font: '14px system-ui, sans-serif',
+  } as const;
+  return (
+    <div data-testid="dev-compare" style={{ position: 'absolute', inset: 0 }}>
+      <div style={{ position: 'absolute', inset: 0, clipPath: `inset(0 ${100 - split}% 0 0)` }}>
+        <WorldCanvas {...props} quality="high" />
+      </div>
+      <div style={{ position: 'absolute', inset: 0, clipPath: `inset(0 0 0 ${split}%)` }}>
+        <WorldCanvas {...props} quality="high" cinema="hold" />
+      </div>
+      <span style={{ ...label, right: `calc(${100 - split}% + 8px)` }}>{dt('compare.light')}</span>
+      <span style={{ ...label, left: `calc(${split}% + 8px)` }}>{dt('compare.cinema')}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={split}
+        aria-label={dt('compare.split')}
+        onChange={(e) => setSplit(Number(e.target.value))}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 12, width: '100%', margin: 0 }}
+      />
+    </div>
   );
 }
 

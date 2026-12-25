@@ -5,8 +5,11 @@ import type { MusicClock } from '../../domain/music-clock';
 import type { FxChapter } from '../../domain/scene-kit';
 import type { RoadLayers } from '../../domain/living-road';
 import type { EngineState } from '../../domain/session-engine';
+import type { DirectorPlan } from '../../domain/director';
+import type { DirectorFrame } from './director-player';
 
-export type WorldQuality = 'high' | 'low';
+/** `cinema` (Cinematic) is above `high`; only the worlds in CINEMA_WORLDS draw it. */
+export type WorldQuality = 'cinema' | 'high' | 'low';
 
 /** Read-only view of the tunnel centre line. All values are in world units along the path. */
 export interface PathModel {
@@ -41,6 +44,11 @@ export interface FrameInput {
   road?: RoadLayers | undefined;
   /** SK4 PostFX layers (sceneKit flag, or the /dev preview); absent = the picture as before. */
   postFx?: PostFxLayers | undefined;
+  /**
+   * The director script of the Experience, laid out on this ride (preview only). Only the Desert
+   * world follows it. Absent = the ride as before.
+   */
+  director?: DirectorPlan | undefined;
 }
 
 /** Everything a world needs for one frame. Targets are smoothed by the world itself. */
@@ -71,6 +79,8 @@ export interface WorldFrame {
   road?: RoadLayers | undefined;
   /** SK4 PostFX layers (see FrameInput.postFx). */
   postFx?: PostFxLayers | undefined;
+  /** What the director script asks for now (see FrameInput.director). */
+  director?: DirectorFrame | undefined;
 }
 
 /**
@@ -93,6 +103,8 @@ export interface WorldRenderer {
   resize(width: number, height: number): void;
   /** Continuous resolution scale 0.5..1 set by the quality controller (optional: worlds without it ignore it). */
   setRenderScale?(scale: number): void;
+  /** Builds the shaders without blocking the page (optional; the cinema benchmark waits for it). */
+  prepare?(): Promise<void>;
   /** Horizontal view offset as a fraction of the width (Column HUD without players: 0.11). */
   setViewOffsetX(fraction: number): void;
   /** Current (smoothed) speed in units per second. */

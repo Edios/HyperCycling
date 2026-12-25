@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 const ZWO = path.join(process.cwd(), 'src/domain/parsers/__fixtures__/normal.zwo');
 
@@ -49,7 +50,7 @@ test('editor: new workout, palette blocks, keyboard resize, save, then ride it',
   await card.click();
   await page.getByTestId('workout-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -105,11 +106,11 @@ test('editor: Alt+arrow reorders and Ctrl+S saves while typing', async ({ page }
 test('editor: leaving with unsaved changes asks first', async ({ page }) => {
   await page.goto('./#/editor/new');
   await page.getByTestId('palette-steady').click();
-  await page.getByRole('link', { name: '‹ Freestyle' }).click();
+  await page.getByRole('link', { name: '‹ Workouts' }).click();
   await expect(page.getByRole('dialog')).toContainText('unsaved changes');
   await page.getByRole('button', { name: 'Stay' }).click();
   await expect(page.getByTestId('editor-screen')).toBeVisible();
-  await page.getByRole('link', { name: '‹ Freestyle' }).click();
+  await page.getByRole('link', { name: '‹ Workouts' }).click();
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page).toHaveURL(/#\/freestyle/);
 });

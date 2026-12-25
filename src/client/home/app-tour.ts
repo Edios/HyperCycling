@@ -7,14 +7,14 @@ export const APP_TOUR_PARAM = 'tour';
 export const APP_TOUR_VALUE = 'app';
 
 export interface AppTourStep {
-  id: 'today' | 'modes' | 'tabs' | 'help' | 'profile' | 'settings';
+  id: 'today' | 'modes' | 'tabs' | 'me';
   /** Selectors tried in order; the first visible one is outlined. */
   targets: string[];
   title: MessageKey;
   body: MessageKey;
 }
 
-/** Six short steps around the app frame of redesign v3, from today's ride to Settings. */
+/** Four short steps around the app frame, from today's ride to the Me tab. */
 export const APP_TOUR_STEPS: readonly AppTourStep[] = [
   {
     id: 'today',
@@ -35,21 +35,9 @@ export const APP_TOUR_STEPS: readonly AppTourStep[] = [
     body: 'tour.app.steps.tabs.body',
   },
   {
-    id: 'help',
-    targets: ['[data-testid="nav-how-it-works"]'],
-    title: 'tour.app.steps.help.title',
-    body: 'tour.app.steps.help.body',
-  },
-  {
-    id: 'profile',
+    id: 'me',
     targets: ['[data-testid="nav-profile"]'],
-    title: 'tour.app.steps.profile.title',
-    body: 'tour.app.steps.profile.body',
-  },
-  {
-    id: 'settings',
-    targets: ['[data-testid="nav-settings"]'],
-    title: 'tour.app.steps.settings.title',
-    body: 'tour.app.steps.settings.body',
+    title: 'tour.app.steps.me.title',
+    body: 'tour.app.steps.me.body',
   },
 ];

@@ -106,7 +106,7 @@ export function withFtp(player: Player, ftp: number): Player | undefined {
   return r.success ? r.data : undefined;
 }
 
-export function setupPath(result: LastResult): string {
+export function setupPath(result: Pick<LastResult, 'workout' | 'plan' | 'experienceId'>): string {
   const base = `/setup/${encodeURIComponent(result.workout.id)}`;
   const p = result.plan;
   if (!p) {
@@ -116,15 +116,15 @@ export function setupPath(result: LastResult): string {
   return `${base}?plan=${encodeURIComponent(p.planId)}&week=${p.week}&slot=${p.slot}${cycle}`;
 }
 
-/** Chapters of an Experience the rider reached (a chapter counts once its first second was ridden). */
+/** Chapters of an Experience the rider reached (a chapter counts once the ride got to its first second). */
 export function reachedChapters(
   experience: Experience,
   workout: Workout,
-  riddenSec: number,
+  reachedSec: number,
 ): { looks: string[]; total: number } {
   const chapters = resolveChapters(experience, workout);
   return {
-    looks: chapters.filter((c) => c.startSec < riddenSec).map((c) => c.look),
+    looks: chapters.filter((c) => c.startSec < reachedSec).map((c) => c.look),
     total: chapters.length,
   };
 }

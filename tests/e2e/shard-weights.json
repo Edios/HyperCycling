@@ -81,6 +81,8 @@
   "training-basic.spec.ts|pages": 9,
   "training-hud-geometry.spec.ts|local": 0,
   "training-hud-geometry.spec.ts|pages": 294,
+  "training-hud-geometry-matrix.spec.ts|local": 0,
+  "training-hud-geometry-matrix.spec.ts|pages": 180,
   "world-hud.spec.ts|local": 0,
   "world-hud.spec.ts|pages": 101,
   "world-road.spec.ts|local": 25,

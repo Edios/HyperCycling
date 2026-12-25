@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { seedSettings } from './seed-settings';
+import { startFromSetup } from './start-from-setup';
 
 // Experience ride on phones and wide landscape screens: no text sticks out of its panel or the
 // screen, panels do not overlap each other, and the quick settings stay on screen.
@@ -16,7 +17,7 @@ const VIEWPORTS = [
 
 async function startExperience(page: Page): Promise<void> {
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   // The keydown binding can land just after the screen shows; press again until it starts.
   await expect(async () => {

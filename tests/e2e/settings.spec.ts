@@ -29,8 +29,8 @@ test('settings: language switch applies at once, on other screens and after relo
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
 
   // Another screen is in Polish too.
-  await page.getByRole('link', { name: 'Profil', exact: true }).first().click();
-  const lead = page.getByText('Kim jesteś. Jak działa aplikacja: w Ustawieniach.');
+  await page.getByRole('link', { name: 'Ja', exact: true }).first().click();
+  const lead = page.getByText('Twoje dane, jazdy, sprzęt i ustawienia aplikacji.');
   await expect(lead).toBeVisible();
 
   // And it is remembered.

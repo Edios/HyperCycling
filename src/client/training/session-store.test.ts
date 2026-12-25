@@ -5,6 +5,7 @@ import type { ActiveSession } from '../../domain/session-log';
 import type { SessionConfig } from '../../domain/settings';
 import {
   configureSessionSideEffects,
+  keepActiveSession,
   resetSessionClock,
   setSessionClock,
   subscribeSessionEvents,
@@ -224,6 +225,38 @@ describe('session store', () => {
     await flush();
     expect(saved.length).toBeGreaterThanOrEqual(2);
     expect(saved.at(-1)?.snapshot.segmentIndex).toBe(1);
+  });
+});
+
+describe('ridden time in the saved record', () => {
+  it('a skipped block is not ridden, also after the record is restored', async () => {
+    const s = useSessionStore.getState();
+    s.load(makeRuntime());
+    s.start();
+    now = 3000;
+    s.tick();
+    now = 5000;
+    s.next();
+    s.pause();
+    await flush();
+    const snapshot = saved.at(-1)?.snapshot;
+    expect(snapshot).toMatchObject({ segmentIndex: 1, riddenSec: 2 });
+    s.load(makeRuntime(), snapshot);
+    expect(useSessionStore.getState().state.riddenSec).toBe(2);
+  });
+
+  it('keepActiveSession pauses a running ride and resolves once it is stored', async () => {
+    const s = useSessionStore.getState();
+    await keepActiveSession(); // nothing loaded
+    expect(saved).toHaveLength(0);
+    s.load(makeRuntime());
+    s.start();
+    now = 3000;
+    s.tick();
+    now = 5000;
+    await keepActiveSession();
+    expect(useSessionStore.getState().state.status).toBe('paused');
+    expect(saved.at(-1)?.snapshot).toMatchObject({ status: 'paused', riddenSec: 2 });
   });
 });
 

@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { startFromSetup } from './start-from-setup';
 
 // Lighter phone layouts (UI audit N-01, N-03, N-04): the ride HUD in portrait, the fixed bars in
 // landscape and the editor header. Pages build only (rides autosave to the shared local database).
 
 async function startExperience(page: Page): Promise<void> {
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 }
 

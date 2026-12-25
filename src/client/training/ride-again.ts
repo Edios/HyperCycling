@@ -24,6 +24,26 @@ export function requestAutostart(): void {
   autostart = true;
 }
 
+/** Whether a countdown is about to start by itself (does not consume the request). */
+export function autostartRequested(): boolean {
+  return autostart;
+}
+
+/** The workout the rider pressed "Ride" for on Start: its setup starts it if nothing is missing. */
+let rideNow: string | undefined;
+
+export function requestRideNow(workoutId: string): void {
+  rideNow = workoutId;
+}
+
+export function rideNowRequested(workoutId: string): boolean {
+  return rideNow === workoutId;
+}
+
+export function clearRideNow(): void {
+  rideNow = undefined;
+}
+
 /** True once after `requestAutostart`. */
 export function consumeAutostart(): boolean {
   const v = autostart;
@@ -34,4 +54,5 @@ export function consumeAutostart(): boolean {
 export function resetRideAgainForTests(): void {
   kept = undefined;
   autostart = false;
+  rideNow = undefined;
 }

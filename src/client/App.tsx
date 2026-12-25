@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createHashRouter, Outlet, RouterProvider, type RouteObject } from 'react-router-dom';
 import { Intro } from './brand/Intro';
 import { GlobalDiagnostics } from './diagnostics/GlobalDiagnostics';
+import { CrashScreen } from './crash/CrashScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { ExperiencePicker } from './experience/ExperiencePicker';
 import { HowItWorks } from './guide/HowItWorks';
@@ -44,6 +45,7 @@ const ScenariosPage = lazy(() =>
 /** Developer previews (/dev, /dev/world, /dev/cue): on every build, by address only, loaded when opened. */
 const DevIndex = lazy(() => import('./screens/DevIndex').then((m) => ({ default: m.DevIndex })));
 const DevWorld = lazy(() => import('./screens/DevWorld').then((m) => ({ default: m.DevWorld })));
+const DevHud = lazy(() => import('./screens/DevHud').then((m) => ({ default: m.DevHud })));
 const CueStudio = lazy(() => import('./screens/CueStudio').then((m) => ({ default: m.CueStudio })));
 
 /** The demo list is for development and e2e only: dev builds, or any build opened with ?dev. */
@@ -82,115 +84,130 @@ function routes(): RouteObject[] {
   return [
     {
       element: <Root />,
+      // Two levels: a broken screen keeps Root (diagnostics, update notice); a broken Root does not.
+      errorElement: <CrashScreen />,
+      children: [{ errorElement: <CrashScreen />, children: screens() }],
+    },
+  ];
+}
+
+function screens(): RouteObject[] {
+  return [
+    {
+      // Every screen with the top bar and the six tabs. The ride and the wizards stay outside.
+      element: <AppShell />,
       children: [
+        { path: '/', element: homePage },
+        { path: '/plan', element: planPage },
         {
-          // Every screen with the top bar and the six tabs. The ride and the wizards stay outside.
-          element: <AppShell />,
-          children: [
-            { path: '/', element: homePage },
-            { path: '/plan', element: planPage },
-            {
-              path: '/freestyle',
-              element: (
-                <SelectShell>
-                  <FreestyleTab />
-                </SelectShell>
-              ),
-            },
-            {
-              path: '/experiences',
-              element: (
-                <SelectShell>
-                  <ExperiencePicker />
-                </SelectShell>
-              ),
-            },
-            { path: '/music', element: <MusicPage /> },
-            { path: '/setup/:workoutId', element: <SetupScreen /> },
-            { path: '/summary', element: <SummaryScreen /> },
-            { path: '/players', element: <PlayersScreen /> },
-            {
-              path: '/plans',
-              element: (
-                <SelectShell>
-                  <PlanGallery />
-                </SelectShell>
-              ),
-            },
-            {
-              path: '/plans/:planId',
-              element: (
-                <SelectShell>
-                  <PlanDetail />
-                </SelectShell>
-              ),
-            },
-            { path: '/editor/:workoutId', element: <EditorScreen /> },
-            { path: '/settings', element: <SettingsScreen /> },
-            { path: '/profile', element: <ProfileScreen /> },
-            { path: '/how-it-works', element: <HowItWorks /> },
-            { path: '/whats-new', element: <WhatsNew /> },
-            ...(isTestMode()
-              ? [
-                  {
-                    path: '/test',
-                    element: (
-                      <Suspense fallback={null}>
-                        <ScenariosPage />
-                      </Suspense>
-                    ),
-                  },
-                ]
-              : []),
-            {
-              path: '*',
-              element: <NoticePage titleKey="notice.notFoundTitle" bodyKey="notice.notFoundBody" />,
-            },
-          ],
-        },
-        { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
-        {
-          path: '/dev/world',
+          path: '/freestyle',
           element: (
-            <Suspense fallback={null}>
-              <DevWorld />
-            </Suspense>
+            <SelectShell>
+              <FreestyleTab />
+            </SelectShell>
           ),
         },
-        { path: '/train', element: <TrainingScreen /> },
-        // Own HUD layouts (R15) are off for now (review v3): no editor route.
-        ...(HUD_LAYOUT_EDITOR
+        {
+          path: '/experiences',
+          element: (
+            <SelectShell>
+              <ExperiencePicker />
+            </SelectShell>
+          ),
+        },
+        { path: '/music', element: <MusicPage /> },
+        { path: '/setup/:workoutId', element: <SetupScreen /> },
+        { path: '/summary', element: <SummaryScreen /> },
+        { path: '/players', element: <PlayersScreen /> },
+        {
+          path: '/plans',
+          element: (
+            <SelectShell>
+              <PlanGallery />
+            </SelectShell>
+          ),
+        },
+        {
+          path: '/plans/:planId',
+          element: (
+            <SelectShell>
+              <PlanDetail />
+            </SelectShell>
+          ),
+        },
+        { path: '/editor/:workoutId', element: <EditorScreen /> },
+        { path: '/settings', element: <SettingsScreen /> },
+        { path: '/profile', element: <ProfileScreen /> },
+        { path: '/how-it-works', element: <HowItWorks /> },
+        { path: '/whats-new', element: <WhatsNew /> },
+        ...(isTestMode()
           ? [
               {
-                path: '/hud-editor',
+                path: '/test',
                 element: (
                   <Suspense fallback={null}>
-                    <HudLayoutEditor />
+                    <ScenariosPage />
                   </Suspense>
                 ),
               },
             ]
           : []),
-        { path: '/plans/wizard', element: <PlanWizard /> },
-        // The previews on every build; the demo ride list under them only with DEV_ROUTE.
         {
-          path: '/dev',
-          element: (
-            <Suspense fallback={null}>
-              <DevIndex withRides={DEV_ROUTE} />
-            </Suspense>
-          ),
-        },
-        // Cue Studio: makes cue sheets by ear (taps only, no audio analysis), by address only.
-        {
-          path: '/dev/cue',
-          element: (
-            <Suspense fallback={null}>
-              <CueStudio />
-            </Suspense>
-          ),
+          path: '*',
+          element: <NoticePage titleKey="notice.notFoundTitle" bodyKey="notice.notFoundBody" />,
         },
       ],
+    },
+    { path: '/soundtrack/:workoutId', element: <SoundtrackWizard /> },
+    {
+      path: '/dev/world',
+      element: (
+        <Suspense fallback={null}>
+          <DevWorld />
+        </Suspense>
+      ),
+    },
+    { path: '/train', element: <TrainingScreen /> },
+    // Own HUD layouts (R15) are off for now (review v3): no editor route.
+    ...(HUD_LAYOUT_EDITOR
+      ? [
+          {
+            path: '/hud-editor',
+            element: (
+              <Suspense fallback={null}>
+                <HudLayoutEditor />
+              </Suspense>
+            ),
+          },
+        ]
+      : []),
+    { path: '/plans/wizard', element: <PlanWizard /> },
+    // The previews on every build; the demo ride list under them only with DEV_ROUTE.
+    {
+      path: '/dev',
+      element: (
+        <Suspense fallback={null}>
+          <DevIndex withRides={DEV_ROUTE} />
+        </Suspense>
+      ),
+    },
+    // The new ride HUD on sample data (flag `tabliczka` not needed).
+    {
+      path: '/dev/hud',
+      element: (
+        <Suspense fallback={null}>
+          <DevHud />
+        </Suspense>
+      ),
+    },
+    // Cue Studio: makes cue sheets by ear (taps only, no audio analysis), by address only.
+    {
+      path: '/dev/cue',
+      element: (
+        <Suspense fallback={null}>
+          <CueStudio />
+        </Suspense>
+      ),
     },
   ];
 }

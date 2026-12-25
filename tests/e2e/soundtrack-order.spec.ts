@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { matchMusicInSetup, stubYoutube } from './music-player';
+import { startFromSetup } from './start-from-setup';
 
 // The song order of the next ride (backlog "save the song order after a ride"): the ride setup of
 // a workout with saved music plays it again unless "New order" draws other songs, and after a ride
@@ -45,7 +46,7 @@ test('song order: draw a new one in the setup, save it after the ride, it plays 
     expect(await savedIds(page)).toEqual(before);
 
     // The ride itself (the songs are not what is checked here): start, ride a moment, end.
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await startFromSetup(page);
     const screen = page.getByTestId('training-screen');
     await expect(async () => {
       if ((await screen.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');

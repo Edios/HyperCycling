@@ -11,6 +11,10 @@ export const DEFAULT_WORLD_SETTING: WorldSettingId = 'neon-tunnel';
 export const RESISTANCE_MODES = ['knob', 'knobPower', 'smart'] as const;
 export type ResistanceMode = (typeof RESISTANCE_MODES)[number];
 
+/** Picture of an Experience: measured on this device, always Cinematic, or always Light. */
+export const EXPERIENCE_QUALITIES = ['auto', 'cinema', 'light'] as const;
+export type ExperienceQuality = (typeof EXPERIENCE_QUALITIES)[number];
+
 export interface Equipment {
   showsWatts: boolean;
   showsCadence: boolean;
@@ -37,6 +41,20 @@ export interface SessionConfig {
   music: boolean;
 }
 
+/**
+ * The last ride of one bike type: what the pre-ride screen opens with. Sounds, coach and world are
+ * absent until ridden with, or after the rider changed that default in Settings (the newer choice
+ * wins).
+ */
+export interface RideMemory extends SessionConfig {
+  sounds?: boolean;
+  coach?: boolean;
+  world?: WorldSettingId;
+}
+
+/** Keyed by the bike type (the same ids as the resistance modes). */
+export type RideMemories = Partial<Record<ResistanceMode, RideMemory>>;
+
 export interface SpotifySettings {
   clientId: string;
   deviceId?: string;
@@ -59,6 +77,8 @@ export interface Settings {
   /** Stored key names (hyperride*) are kept for saved data; the feature is called World. */
   hyperrideQuality: 'high' | 'low' | 'auto';
   hyperrideWorld: WorldSettingId;
+  /** Absent = auto. Only Experiences whose world has a Cinematic level use it (the Desert). */
+  experienceQuality?: ExperienceQuality;
   /**
    * Absent in settings stored before stepped effort existed: those riders keep smooth ramps
    * (resolveResistanceMode gives 'smart'); fresh profiles start with 'knob'.
@@ -71,7 +91,9 @@ export interface Settings {
   /** Show heart-rate zones; undefined = on when the "me" player has an HRmax. */
   showHrZones?: boolean;
   activePlanId?: string;
+  /** The default ride from Settings (and older saved data); a bike without a memory uses it. */
   lastSession?: SessionConfig;
+  rideMemory?: RideMemories;
   spotify?: SpotifySettings;
   /** GetSongBPM API key for the BPM lookup; a credential: never logged, left out of exports. */
   getSongBpmKey?: string;
@@ -113,7 +135,7 @@ export const equipmentSchema: z.ZodType<Equipment> = z.object({
   hideRpmTile: z.boolean(),
 });
 
-export const sessionConfigSchema: z.ZodType<SessionConfig> = z.object({
+const sessionConfigObject = z.object({
   background: z.enum(['basic', 'hyperride', 'youtube']),
   youtubeUrl: z.string().optional(),
   hud: z.enum([
@@ -130,7 +152,24 @@ export const sessionConfigSchema: z.ZodType<SessionConfig> = z.object({
   showRiders: z.boolean().optional(),
   playerIds: z.array(z.string()).max(10),
   music: z.boolean(),
-}) as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
+});
+
+export const sessionConfigSchema = sessionConfigObject as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
+
+// A damaged memory is dropped on its own, so it never takes the rest of the settings with it.
+const rideMemorySchema = sessionConfigObject
+  .extend({
+    sounds: z.boolean().optional(),
+    coach: z.boolean().optional(),
+    world: z.enum(WORLD_SETTING_IDS).optional().catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
+const rideMemoriesSchema = z
+  .object({ knob: rideMemorySchema, knobPower: rideMemorySchema, smart: rideMemorySchema })
+  .optional()
+  .catch(undefined);
 
 export const spotifySettingsSchema: z.ZodType<SpotifySettings> = z.object({
   clientId: z.string(),
@@ -150,12 +189,14 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
   effectsIntensity: z.number().min(0).max(1),
   hyperrideQuality: z.enum(['high', 'low', 'auto']),
   hyperrideWorld: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
+  experienceQuality: z.enum(EXPERIENCE_QUALITIES).optional().catch(undefined),
   resistanceMode: z.enum(RESISTANCE_MODES).optional().catch(undefined),
   bikeSetupDone: z.boolean().optional(),
   diagnostics: z.boolean().optional(),
   showHrZones: z.boolean().optional(),
   activePlanId: z.string().optional(),
   lastSession: sessionConfigSchema.optional(),
+  rideMemory: rideMemoriesSchema,
   spotify: spotifySettingsSchema.optional(),
   getSongBpmKey: z.string().optional(),
   deezerLookup: z.boolean().optional(),

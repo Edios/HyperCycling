@@ -1,0 +1,135 @@
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { seedSettings } from './seed-settings';
+
+/**
+ * Redesign V3 stage 3b: one Start. Setup's Start counts down (3 s on a phone, 10 s on a big
+ * screen) with "Start now" and "Cancel"; a group waits in the waiting room; "Ride" on the Start
+ * screen goes straight on when nothing is missing.
+ */
+const training = (page: Page) => page.getByTestId('training-screen');
+const countdown = (page: Page) => page.getByTestId('countdown');
+const start = (page: Page, name = 'Start') => page.getByRole('button', { name, exact: true });
+
+async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
+  await page.screenshot({ path: info.outputPath(`${name}.png`) });
+}
+
+async function openSetup(page: Page): Promise<void> {
+  await page.goto('./#/setup/demo-mixed');
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+}
+
+test.describe('computer', () => {
+  test.use({ viewport: { width: 1366, height: 768 } });
+
+  test('10 s countdown; Cancel returns to setup; "Start now" rides at once', async ({
+    page,
+  }, info) => {
+    await openSetup(page);
+    await start(page).click();
+    await expect(countdown(page)).toHaveText(/^(10|9)$/);
+    await shot(page, info, 'pc-countdown');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/#\/setup\/demo-mixed$/);
+
+    await start(page).click();
+    await page.getByRole('button', { name: 'Start now' }).click();
+    await expect(training(page)).toHaveAttribute('data-status', 'running');
+  });
+
+  test('a group waits in the waiting room and its Start rides at once', async ({ page }, info) => {
+    await openSetup(page);
+    for (const [name, ftp] of [
+      ['Ania', '180'],
+      ['Tomek', '260'],
+    ] as const) {
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      const form = page.getByTestId('add-player-form');
+      await form.getByLabel('Name').fill(name);
+      const power = form.getByLabel('FTP (W)', { exact: true });
+      if (await power.count()) await power.fill(ftp);
+      await form.getByRole('button', { name: 'Add rider' }).click();
+    }
+    await start(page).click();
+    await expect(page.getByTestId('lobby')).toContainText('Tomek');
+    await expect(training(page)).toHaveAttribute('data-status', 'idle');
+    await shot(page, info, 'pc-lobby');
+    await page.getByTestId('lobby').locator('..').getByRole('button', { name: 'Start' }).click();
+    await expect(training(page)).toHaveAttribute('data-status', 'running');
+  });
+});
+
+for (const [shape, viewport] of [
+  ['portrait', { width: 390, height: 844 }],
+  ['landscape', { width: 844, height: 390 }],
+] as const) {
+  test.describe(`phone ${shape}, Polish`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true, locale: 'pl-PL' });
+
+    test('3 s countdown, then the ride', async ({ page }, info) => {
+      await page.clock.install();
+      await seedSettings(page, info, null, { lang: 'pl', bikeSetupDone: true });
+      await openSetup(page);
+      await page.clock.pauseAt(Date.now() + 60_000);
+      await start(page).click();
+      await page.clock.runFor(100);
+      await expect(countdown(page)).toHaveText('3');
+      await expect(page.getByRole('button', { name: 'Ruszam od razu' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: 'Anuluj' })).toBeInViewport();
+      await shot(page, info, `phone-${shape}-countdown`);
+      await page.clock.runFor(3200);
+      await expect(training(page)).toHaveAttribute('data-status', 'running');
+    });
+  });
+}
+
+test('"Ride" on Start goes straight to the countdown; "Ride settings" opens setup', async ({
+  page,
+}, info) => {
+  await seedSettings(page, info, 'build-form', { bikeSetupDone: true });
+  await page.goto('./#/');
+  await shot(page, info, 'pc-start');
+  await page.getByTestId('home-ride-settings').click();
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(training(page)).toHaveCount(0);
+
+  await page.goto('./#/');
+  await page.getByTestId('home-ride').click();
+  await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  // Back leads to Start, and nothing starts by itself again.
+  await page.goBack();
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(training(page)).toHaveCount(0);
+});
+
+test('"Ride" with a smart trainer that is not connected stays on setup', async ({ page }, info) => {
+  await seedSettings(page, info, 'build-form', {
+    bikeSetupDone: true,
+    resistanceMode: 'smart',
+  });
+  await page.goto('./#/');
+  await page.getByTestId('home-ride').click();
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(training(page)).toHaveCount(0);
+  await start(page).click();
+  await expect(training(page)).toBeVisible();
+});
+
+test('Cancel returns to the Experience setup also on the Lite background', async ({
+  page,
+}, info) => {
+  await seedSettings(page, info, null, { bikeSetupDone: true });
+  await page.goto('./#/experiences');
+  await page.locator('[data-testid="experience-card"][data-experience="neon-grid-45"]').click();
+  await page.getByTestId('experience-start').click();
+  await expect(page.getByTestId('setup-experience')).toBeVisible();
+  const url = page.url();
+  expect(url).toContain('exp=neon-grid-45');
+  await page.getByRole('switch', { name: 'Lite (weaker device)' }).check();
+  await start(page).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(url);
+});

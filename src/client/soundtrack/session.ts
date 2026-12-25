@@ -27,6 +27,8 @@ interface SoundtrackSession {
   drawn: Record<string, true>;
   /** Workouts whose saved plan has been looked for (found or not): it is read once per visit. */
   loaded: Record<string, true>;
+  /** Workouts whose look for the saved plan has finished (`loaded` is set before the read). */
+  looked: Record<string, true>;
   /** The last save failed (storage refused): the plan still works for this visit. */
   saveFailed: boolean;
   /**
@@ -46,15 +48,24 @@ export const useSoundtrackSession = create<SoundtrackSession>((set) => ({
   saved: {},
   drawn: {},
   loaded: {},
+  looked: {},
   saveFailed: false,
   workouts: {},
   setPlan: (id, plan) =>
-    set((s) => ({ plans: { ...s.plans, [id]: plan }, loaded: { ...s.loaded, [id]: true } })),
+    set((s) => ({
+      plans: { ...s.plans, [id]: plan },
+      loaded: { ...s.loaded, [id]: true },
+      looked: { ...s.looked, [id]: true },
+    })),
   clearPlan: (id) =>
     set((s) => {
       const { [id]: _gone, ...rest } = s.plans;
       void _gone;
-      return { plans: rest, loaded: { ...s.loaded, [id]: true } };
+      return {
+        plans: rest,
+        loaded: { ...s.loaded, [id]: true },
+        looked: { ...s.looked, [id]: true },
+      };
     }),
   setWorkout: (id, workout) =>
     set((s) => {
@@ -83,6 +94,8 @@ export async function loadSavedPlan(workoutId: string): Promise<void> {
     }
   } catch (err) {
     console.warn('Loading the saved music plan failed', err);
+  } finally {
+    useSoundtrackSession.setState((s) => ({ looked: { ...s.looked, [workoutId]: true } }));
   }
 }
 
@@ -216,6 +229,7 @@ export function resetSoundtrackSessionForTests(): void {
     saved: {},
     drawn: {},
     loaded: {},
+    looked: {},
     saveFailed: false,
     workouts: {},
   });

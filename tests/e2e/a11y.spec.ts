@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideKeysReady } from './ride-keys';
+import { startFromSetup } from './start-from-setup';
 
 // M24d: axe-core on every route and on the training screen, on a desktop and on a phone (touch,
 // 390 px), with zero serious or critical violations. Pages build only (rides autosave to the shared
@@ -71,7 +73,10 @@ for (const vp of VIEWPORTS) {
         }
         await page.goto('./#/setup/demo-mixed');
         await page.getByRole('button', { name: /^(Start|Rozpocznij)$/ }).click();
-        await expect(page.getByTestId('training-screen')).toBeVisible();
+        await expect(page.getByTestId('countdown-card')).toBeVisible();
+        expect(await seriousViolations(page), 'countdown').toEqual([]);
+        await rideKeysReady(page);
+        await page.keyboard.press('Space'); // cancels the countdown: the Start prompt
         await page.waitForTimeout(600);
         expect(await seriousViolations(page), 'start overlay').toEqual([]);
         await page.keyboard.press('Space');
@@ -124,7 +129,7 @@ for (const vp of VIEWPORTS) {
       }
       // A smart trainer is ridden alone (review v3): no group switch, one rider.
       await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      await startFromSetup(page);
       const screenEl = page.getByTestId('training-screen');
       await expect(screenEl).toHaveAttribute('data-theme', 'light');
       // The key binding can land just after the screen shows: press until the ride starts.

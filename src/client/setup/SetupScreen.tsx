@@ -4,14 +4,23 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { newId } from '../../domain/ids';
 import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
-import { resolveResistanceMode, type WorldSettingId } from '../../domain/settings';
+import {
+  EXPERIENCE_QUALITIES,
+  resolveResistanceMode,
+  type ExperienceQuality,
+  type RideMemories,
+  type SessionConfig,
+  type Settings,
+  type WorldSettingId,
+} from '../../domain/settings';
 import { DEFAULT_PLAN_SETTINGS, type PlanSettings } from '../../domain/plan';
 import { playerSchema, type Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
 import { getRepositories } from '../data/repositories';
 import { localizedText } from '../data/localized';
 import { useLibrary } from '../data/useLibrary';
-import { useSettings } from '../data/useSettings';
+import { didSettingsLoadFail, useSettings } from '../data/useSettings';
+import { FACTORY_SESSION, rememberedRide } from './ride-memory';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { getExperience } from '../data/builtin';
 import { experienceText, type Experience } from '../../domain/experience';
@@ -24,6 +33,8 @@ import { useMusicSource } from '../music/music-source';
 import { ipOriginHost } from '../music/origin';
 import { deadRecordings, type ResultMap } from '../music/preflight';
 import { useSpotifyConnected } from '../music/spotify/useSpotify';
+import { cinemaUndecided, experienceQualityOf } from '../world/cinema';
+import { useCinemaPick } from '../world/useCinemaPick';
 import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
@@ -57,7 +68,7 @@ import {
   layoutLabelKey,
   layoutOptions,
   initialSelection,
-  initialSetup,
+  openingSetup,
   MAX_SESSION_PLAYERS,
   parsePlanRef,
   peakEffort,
@@ -74,9 +85,12 @@ import { BikeWizard } from '../bike/BikeWizard';
 import { AdvancedPanel, Group, readAdvancedOpen, saveAdvancedOpen } from './AdvancedPanel';
 import { StartBar } from './StartBar';
 import styles from './SetupScreen.module.css';
+import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
+import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { useMediaQuery } from '../training/useMediaQuery';
-import { PHONE_QUERY, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
+import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
+import { flagEnabled } from '../world/flags';
 
 const BIKE_LABEL: Record<BikeKind, MessageKey> = {
   knob: 'bike.shortKnob',
@@ -89,6 +103,9 @@ const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'hyperride', labelKey: 'setup.backgroundWorld' },
   { value: 'youtube', labelKey: 'setup.backgroundYoutube' },
 ];
+
+/** How long the auto ride waits for the songs before it starts without them. */
+const SONGS_WAIT_MS = 8000;
 
 /** Route /setup/:workoutId (query plan, week, slot when launched from a plan). */
 export function SetupScreen() {
@@ -160,46 +177,89 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const [lang] = useLang();
   const navigate = useNavigate();
   const { settings, updateSettings } = useSettings();
-  const last = settings.lastSession;
-
-  // What the screen opens with, from the saved last ride and the saved defaults (see initialSetup).
-  const [init] = useState(() => initialSetup(last, settings, experience !== undefined));
+  // A connected trainer IS the bike: smart, with watts. Nothing to ask about the bike then.
+  const devices = useDevicesState(useDeviceStore());
+  const trainerConnected = devices.trainer.status === 'connected';
+  const bikeKind: BikeKind = trainerConnected ? 'smart' : bikeOf(settings);
   const [players, setPlayers] = useState(initialPlayers);
+
+  // What the screen opens with: this bike's last ride, else the saved defaults (see openingSetup).
+  const openingFor = (bike: BikeKind) => {
+    const last = rememberedRide(settings, bike);
+    const memory = settings.rideMemory?.[bike];
+    return {
+      ...openingSetup(settings, bike, experience !== undefined),
+      selected: initialSelection(players, last?.playerIds),
+      beeps: memory?.sounds ?? settings.sounds,
+      coach: memory?.coach ?? settings.coach,
+      youtubeUrl: last?.youtubeUrl ?? '',
+    };
+  };
+  const [init] = useState(() => openingFor(bikeKind));
   const [background, setBackground] = useState<Background>(init.background);
-  // The Settings default layout, also with a preselected rider.
+  // The remembered layout, also with a preselected rider.
   const [chosenHud, setChosenHud] = useState<LayoutKind | undefined>(init.hud);
   const [showRiders, setShowRiders] = useState(init.showRiders);
-  const [selected, setSelected] = useState<string[]>(() =>
-    initialSelection(initialPlayers, last?.playerIds),
-  );
-  const [beeps, setBeeps] = useState(settings.sounds);
-  const [coach, setCoach] = useState(settings.coach);
+  const [selected, setSelected] = useState<string[]>(init.selected);
+  const [beeps, setBeeps] = useState(init.beeps);
+  const [coach, setCoach] = useState(init.coach);
+  // What the rider wants, which is what is remembered: a ride without songs does not switch it off.
+  const [musicWanted, setMusicWanted] = useState(init.music);
   // An Experience is built around its music, so it starts on; the rider can switch it off here.
   // Music matched in this visit switches the ride's music on.
   const [music, setMusic] = useState(
     () => init.music || useSoundtrackSession.getState().plans[workout.id] !== undefined,
   );
   const [world, setWorld] = useState<WorldSettingId>(init.world);
+  const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
+  // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
+  // (Start included) stops that at once.
+  const hasCinema = experience?.worldTheme.theme === 'desert' && background === 'hyperride';
+  const autoQuality = hasCinema && cinemaUndecided(settings);
+  const cinemaPick = useCinemaPick(autoQuality);
+  // Another bike (the wizard, a trainer connecting) has its own memory: show that one, unless the
+  // rider already changed something on this screen.
+  const [touched, setTouched] = useState(false);
+  const [shownBike, setShownBike] = useState(bikeKind);
+  if (shownBike !== bikeKind) {
+    setShownBike(bikeKind);
+    if (!touched) {
+      const next = openingFor(bikeKind);
+      setBackground(next.background);
+      setChosenHud(next.hud);
+      setShowRiders(next.showRiders);
+      setSelected(next.selected);
+      setBeeps(next.beeps);
+      setCoach(next.coach);
+      setMusicWanted(next.music);
+      setMusic(next.music || useSoundtrackSession.getState().plans[workout.id] !== undefined);
+      setWorld(next.world);
+      setYoutubeUrl(next.youtubeUrl);
+    }
+  }
+  /** A setter for a choice the rider makes by hand. */
+  const byHand =
+    <T,>(set: (value: T) => void) =>
+    (value: T): void => {
+      setTouched(true);
+      set(value);
+    };
   const [adding, setAdding] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(readAdvancedOpen);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [bikeOpen, setBikeOpen] = useState(false);
   const advancedRef = useRef<HTMLDivElement>(null);
-  // A connected trainer IS the bike: smart, with watts. Nothing to ask about the bike then.
-  const devices = useDevicesState(useDeviceStore());
-  const trainerConnected = devices.trainer.status === 'connected';
-  const bikeKind: BikeKind = trainerConnected ? 'smart' : bikeOf(settings);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
   const phone = useMediaQuery(PHONE_QUERY);
-  const solo = soloReason(phone, trainerConnected);
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const solo = soloReason(phone && phoneRidesAlone(newHud), trainerConnected);
   const riders = soloRiders(selected, solo);
   const spotifyConnected = useSpotifyConnected();
   // Songs the rider matched to their Spotify for this Experience (kept in this browser only).
   const [matched, setMatched] = useState<Choices>(() =>
     experience ? loadChoices(experience.id) : {},
   );
-  const [youtubeUrl, setYoutubeUrl] = useState(last?.youtubeUrl ?? '');
   const chosenSource = useMusicSource();
   // YouTube does not play from an IP address (127.0.0.1): with Spotify connected it goes first.
   const musicSource =
@@ -263,6 +323,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const [matching, setMatching] = useState(false);
   const [matchFailed, setMatchFailed] = useState(false);
   const turnMusic = (on: boolean): void => {
+    setTouched(true);
+    setMusicWanted(on);
     setMusic(on);
     setMatchFailed(false);
     const nothingToPlay = soundtrack.state === 'none' || soundtrack.state === 'stale';
@@ -306,6 +368,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
 
   const togglePlayer = (id: string): void => {
+    setTouched(true);
     if (solo) {
       setSelected(riders.includes(id) ? [] : [id]);
       return;
@@ -321,6 +384,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const addPlayer = async (p: Player): Promise<void> => {
     const repos = await getRepositories();
     await repos.players.put(p);
+    setTouched(true);
     setPlayers((cur) => [...cur, p]);
     setSelected((cur) =>
       solo ? [p.id] : cur.length >= MAX_SESSION_PLAYERS ? cur : [...cur, p.id],
@@ -333,11 +397,40 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const youtubeInvalid =
     background === 'youtube' && (youtubeTrimmed === '' || parseYoutubeUrl(youtubeTrimmed) === null);
 
-  const start = (): void => {
+  /** This bike's memory after this Start: the next ride opens with what this one starts with. */
+  const remembered = (config: SessionConfig): RideMemories => {
+    const previous = rememberedRide(settings, bikeKind);
+    // A solo ride (phone, trainer) keeps the group this bike rides with on a big screen, with the
+    // rider just picked first: the next solo ride opens on them.
+    const group = previous?.playerIds ?? [];
+    const first = riders[0];
+    const playerIds =
+      solo && group.length > 1 && first !== undefined && group.includes(first)
+        ? [first, ...group.filter((id) => id !== first)]
+        : riders;
+    const own = { playerIds, sounds: beeps, coach };
+    // An Experience fixes its scenes and brings its music: those are not the rider's choices.
+    const entry = experience
+      ? {
+          ...(previous ?? FACTORY_SESSION),
+          ...own,
+          ...(chosenHud !== undefined ? { hud: config.hud } : {}),
+        }
+      : {
+          ...config,
+          ...own,
+          showRiders,
+          music: musicWanted,
+          world,
+          ...(parseYoutubeUrl(youtubeTrimmed) !== null ? { youtubeUrl: youtubeTrimmed } : {}),
+        };
+    return { ...settings.rideMemory, [bikeKind]: entry };
+  };
+
+  const start = (replace = false): void => {
     if (youtubeInvalid) return;
-    // Starting without answering the bike question is the answer: it is not asked again.
-    if (!settings.bikeSetupDone)
-      void updateSettings({ bikeSetupDone: true }).catch(() => undefined);
+    cinemaPick.stop(); // the ride never waits for the measurement
+    primeSound();
     const config = buildConfig(
       {
         background,
@@ -350,26 +443,82 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       hasCues,
     );
     const runtime = buildRuntime(scaled, segments, config, pickPlayers(players, riders), plan);
-    // The choices on this screen are for this ride only (they live in the runtime); the saved
-    // defaults change in Settings. Only the list of recent links is remembered.
-    if (config.youtubeUrl) {
-      updateSettings({
-        recentYoutubeUrls: addRecentYoutubeUrl(settings.recentYoutubeUrls, config.youtubeUrl),
-      }).catch((err) => console.warn('Saving the recent links failed', err));
-    }
+    // One write with everything Start remembers: two at once can reach the server out of order and
+    // the older one would win. Never awaited: a failed write must not hold up the ride.
+    const patch: Partial<Settings> = {
+      // Starting without answering the bike question is the answer: it is not asked again.
+      ...(settings.bikeSetupDone ? {} : { bikeSetupDone: true }),
+      // Unread settings would be replaced by the defaults.
+      ...(didSettingsLoadFail() ? {} : { rideMemory: remembered(config) }),
+      ...(config.youtubeUrl
+        ? {
+            recentYoutubeUrls: addRecentYoutubeUrl(settings.recentYoutubeUrls, config.youtubeUrl),
+          }
+        : {}),
+    };
+    updateSettings(patch).catch((err) => console.warn('Saving the ride choices failed', err));
     useSessionStore.getState().load({
       ...runtime,
       options: {
         sounds: beeps,
         coach,
+        bike: bikeKind,
+        ...(experience ? { setupExperienceId: experience.id } : {}),
         ...(background === 'hyperride' ? { world } : {}),
         ...(experience && background === 'hyperride' && world === 'scenes'
           ? { experienceId: experience.id }
           : {}),
       },
     });
-    navigate('/train');
+    requestAutostart();
+    navigate('/train', { replace });
   };
+
+  // "Ride" on the Start screen: go on by itself, unless something is missing (the bike is not
+  // known, a smart trainer is not connected, nobody to show watts for, a video or a song). Then
+  // this screen stays, with the way to fix it, and Start still rides.
+  const [rideNow, setRideNow] = useState(() => rideNowRequested(workout.id));
+  const startRef = useRef(start);
+  useEffect(() => {
+    startRef.current = start;
+  });
+  const missing =
+    !settings.bikeSetupDone ||
+    (bikeKind === 'smart' && !trainerConnected) ||
+    (showsWatts && !hasPlayers) ||
+    youtubeInvalid ||
+    unplayable.length > 0;
+  useEffect(() => clearRideNow, []);
+  // Anything the rider does while the songs load means they want this screen: no auto start.
+  useEffect(() => {
+    if (!rideNow) return undefined;
+    const disarm = (): void => {
+      clearRideNow();
+      setRideNow(false);
+    };
+    const inputs = ['pointerdown', 'keydown', 'wheel', 'click', 'input'] as const;
+    for (const type of inputs) window.addEventListener(type, disarm, true);
+    return () => {
+      for (const type of inputs) window.removeEventListener(type, disarm, true);
+    };
+  }, [rideNow]);
+  const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
+  // A request that never settles (IndexedDB, the song catalog) must not hold the ride for good.
+  const [songsGaveUp, setSongsGaveUp] = useState(false);
+  useEffect(() => {
+    if (!rideNow || !loadingSongs) return undefined;
+    const id = setTimeout(() => setSongsGaveUp(true), SONGS_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [rideNow, loadingSongs]);
+  useEffect(() => {
+    if (!rideNow || (loadingSongs && !songsGaveUp)) return undefined;
+    const id = setTimeout(() => {
+      clearRideNow();
+      setRideNow(false);
+      if (!missing) startRef.current(true);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [rideNow, loadingSongs, songsGaveUp, missing]);
 
   const peak = peakEffort(segments);
   const musicOn = music && (hasCues || matching);
@@ -535,6 +684,25 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     </Group>
   );
 
+  const quality = experienceQualityOf(settings);
+  const pickQuality = (next: ExperienceQuality): void => {
+    if (next === 'auto') cinemaPick.again();
+    updateSettings({ experienceQuality: next }).catch((err) =>
+      console.warn('Saving the Experience quality failed', err),
+    );
+  };
+  const qualityStatus = !autoQuality
+    ? undefined
+    : t(
+        cinemaPick.cinema === undefined
+          ? cinemaPick.noAnswer
+            ? 'experience.quality.noAnswer'
+            : 'experience.quality.measuring'
+          : cinemaPick.cinema
+            ? 'experience.quality.autoCinema'
+            : 'experience.quality.autoLight',
+      );
+
   const layoutOpts = layoutOptions(background, experience !== undefined);
   // An Experience keeps to what matters: a layout and Lite. The riders appear on their own once
   // someone is picked, and the world and its scenes are fixed by the scenario.
@@ -546,7 +714,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           id="setup-layout-select"
           value={layout}
           data-testid="setup-layout-select"
-          onChange={(e) => setChosenHud(e.target.value as LayoutKind)}
+          onChange={(e) => byHand(setChosenHud)(e.target.value as LayoutKind)}
         >
           {layoutOpts.map((o) => (
             <option key={o.value} value={o.value}>
@@ -559,9 +727,28 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         <Toggle
           label={t('experience.lite')}
           checked={background === 'basic'}
-          onChange={(on) => setBackground(on ? 'basic' : 'hyperride')}
+          onChange={(on) => byHand(setBackground)(on ? 'basic' : 'hyperride')}
         />
       </SettingRow>
+      {hasCinema && (
+        <SettingRow
+          topic={t('experience.quality.label')}
+          help={t('experience.quality.help')}
+          testId="setup-experience-quality"
+          {...(qualityStatus ? { status: qualityStatus } : {})}
+        >
+          <span>{t('experience.quality.label')}</span>
+          <Segmented
+            label={t('experience.quality.label')}
+            value={quality}
+            options={EXPERIENCE_QUALITIES.map((q) => ({
+              value: q,
+              label: t(`experience.quality.${q}`),
+            }))}
+            onChange={pickQuality}
+          />
+        </SettingRow>
+      )}
     </Group>
   );
 
@@ -577,7 +764,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               value: o.value,
               label: t(o.labelKey),
             }))}
-            onChange={setChosenHud}
+            onChange={byHand(setChosenHud)}
           />
         </div>
         {/* A solo ride (phone, smart trainer) has no group panel to switch: the note at the riders says why. */}
@@ -586,7 +773,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             <Toggle
               label={t('setup.riders')}
               checked={ridersOk && showRiders}
-              onChange={setShowRiders}
+              onChange={byHand(setShowRiders)}
               disabled={!ridersOk}
             />
           </div>
@@ -609,7 +796,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 type="button"
                 disabled={!enabled}
                 aria-pressed={background === b.value}
-                onClick={() => setBackground(b.value)}
+                onClick={() => byHand(setBackground)(b.value)}
                 className={`${styles.tile} ${background === b.value ? styles.tileOn : ''}`}
               >
                 <span className={`${styles.thumb} ${styles[`thumb_${b.value}`] ?? ''}`}>
@@ -632,7 +819,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             label={t('setup.world')}
             value={world}
             options={WORLD_CHOICES.map((w) => ({ value: w.value, label: t(w.labelKey) }))}
-            onChange={setWorld}
+            onChange={byHand(setWorld)}
           />
         </div>
       )}
@@ -653,7 +840,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 placeholder="https://www.youtube.com/watch?v=…"
                 value={youtubeUrl}
                 aria-invalid={youtubeTrimmed !== '' && youtubeInvalid}
-                onChange={(e) => setYoutubeUrl(e.target.value)}
+                onChange={(e) => byHand(setYoutubeUrl)(e.target.value)}
               />
             )}
           </Field>
@@ -663,7 +850,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               <ul className={styles.recent} aria-label={t('setup.youtubeRecent')}>
                 {settings.recentYoutubeUrls.map((u) => (
                   <li key={u}>
-                    <button type="button" onClick={() => setYoutubeUrl(u)}>
+                    <button type="button" onClick={() => byHand(setYoutubeUrl)(u)}>
                       {u}
                     </button>
                   </li>
@@ -679,10 +866,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const coachGroup = (
     <Group title={t('setup.group.coach')}>
       <SettingRow>
-        <Toggle label={t('setup.beeps')} checked={beeps} onChange={setBeeps} />
+        <Toggle label={t('setup.beeps')} checked={beeps} onChange={byHand(setBeeps)} />
       </SettingRow>
       <SettingRow topic={t('setup.coachCues')} help={t('setup.coachCuesHelp')}>
-        <Toggle label={t('setup.coachCues')} checked={coach} onChange={setCoach} />
+        <Toggle label={t('setup.coachCues')} checked={coach} onChange={byHand(setCoach)} />
       </SettingRow>
     </Group>
   );
@@ -910,7 +1097,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               }
             : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
-        onStart={start}
+        onStart={() => start()}
       />
 
       {layoutOpen && (
@@ -924,7 +1111,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                 label: t(o.labelKey),
               }))}
               onChange={(v) => {
-                setChosenHud(v);
+                byHand(setChosenHud)(v);
                 setLayoutOpen(false);
               }}
             />

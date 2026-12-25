@@ -147,7 +147,7 @@ describe('ProfileChart', () => {
 });
 
 describe('AppBar', () => {
-  it('has the logo home, help, the profile avatar and the settings cog', () => {
+  it('has only the logo home: help, profile and settings are under the Me tab', () => {
     render(
       <MemoryRouter initialEntries={['/settings']}>
         <AppBar />
@@ -156,11 +156,7 @@ describe('AppBar', () => {
     // The logo links home; its name is the wordmark once (the mark is decorative).
     expect(screen.getByRole('link', { name: 'HyperCycling' })).toHaveAttribute('href', '/');
     expect(screen.getByTestId('logo-mark')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
-    const cog = screen.getByRole('link', { name: 'Settings' });
-    expect(cog).toHaveAttribute('href', '/settings');
-    expect(cog).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('nav-how-it-works')).toHaveAttribute('href', '/how-it-works');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });
 

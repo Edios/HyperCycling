@@ -21,9 +21,10 @@ test("What's new: a quiet dot until it is opened, from How it works, with the ve
   await expect(page.getByTestId('home-footer').getByTestId('whats-new-dot')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByTestId('nav-how-it-works').click();
-  await expect(page.getByTestId('nav-how-it-works').getByTestId('whats-new-dot')).toBeVisible();
-  await page.getByTestId('guide-whats-new').click();
+  await expect(page.getByTestId('nav-profile').getByTestId('whats-new-dot')).toBeVisible();
+  await page.getByTestId('nav-profile').click();
+  await expect(page.getByTestId('me-whats-new').getByTestId('whats-new-dot')).toBeVisible();
+  await page.getByTestId('me-whats-new').click();
 
   await expect(page).toHaveURL(/#\/whats-new/);
   await expect(page.getByRole('heading', { level: 1, name: "What's new" })).toBeVisible();

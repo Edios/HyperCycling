@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { startFromSetup } from './start-from-setup';
 
 // The keydown binding can land just after the screen shows; press again until the countdown starts.
 async function startCountdown(page: Page): Promise<void> {
@@ -38,7 +39,7 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   const music = page.getByRole('switch', { name: 'Music in this ride' });
   await expect(music).toBeChecked();
   await music.setChecked(false);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 
   // Ride: skip a block, then jump through the whole 45 minutes (World frames are not replayed)

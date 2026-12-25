@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { startFromSetup } from './start-from-setup';
 
 // Live trainer and strap values in the training HUD, on the fake navigator.bluetooth from the e2e
 // build hook. Pages build only. Set SHOTS_DIR to also save screenshots for the PR.
@@ -11,6 +12,7 @@ declare global {
       writes: { bytes: Uint8Array }[];
       pump(nowMs: number): void;
       dropLink(kind: 'trainer' | 'hr', options?: { stayAway?: boolean }): void;
+      restoreLink(kind: 'trainer' | 'hr'): void;
     };
   }
 }
@@ -49,7 +51,7 @@ async function rideWithSensors(page: Page, pickSmart = false): Promise<void> {
   await form.getByLabel('Name').fill('Mirek');
   await form.getByLabel('FTP (W)', { exact: true }).fill('250');
   await form.getByRole('button', { name: 'Add rider' }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 }
 
@@ -137,6 +139,45 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
     window.__pump = setInterval(() => fake.pump(Date.now()), 500);
   });
   await expect(screen).not.toHaveAttribute('data-status', 'paused', { timeout: 10_000 });
+});
+
+test('silent but connected trainer: auto-pause, then Resume reconnects it', async ({ page }) => {
+  await rideWithSensors(page);
+  await startRide(page);
+  await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
+    timeout: 10_000,
+  });
+  // A new link asks for control again, so Request Control writes count the links.
+  const controlRequests = () =>
+    page.evaluate(() => window.__fakeHub!.writes.filter((w) => w.bytes[0] === 0x00).length);
+  expect(await controlRequests()).toBe(1);
+  await page.evaluate(() => clearInterval(window.__pump));
+  const screen = page.getByTestId('training-screen');
+  await expect(screen).toHaveAttribute('data-status', 'paused', { timeout: 15_000 });
+  expect(await controlRequests()).toBe(1);
+  await page.keyboard.press('Space');
+  await expect.poll(controlRequests, { timeout: 12_000 }).toBe(2);
+});
+
+test('trainer lost for good: "Reconnect" on the ride screen brings it back', async ({ page }) => {
+  test.setTimeout(90_000); // the automatic attempts alone take about 30 s
+  await rideWithSensors(page);
+  await startRide(page);
+  const controls = page.getByTestId('erg-controls');
+  await expect(controls).toHaveAttribute('data-status', 'erg', { timeout: 10_000 });
+  const reconnect = page.getByRole('button', { name: 'Reconnect' });
+  await expect(reconnect).toHaveCount(0);
+
+  await page.evaluate(() => window.__fakeHub!.dropLink('trainer', { stayAway: true }));
+  await expect(page.getByText('Trainer connection lost.')).toBeVisible({ timeout: 45_000 });
+  const screen = page.getByTestId('training-screen');
+  await expect(screen).toHaveAttribute('data-status', 'paused');
+
+  await page.evaluate(() => window.__fakeHub!.restoreLink('trainer'));
+  await reconnect.click();
+  await expect(reconnect).toHaveCount(0);
+  await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 10_000 });
+  await expect(controls).toHaveAttribute('data-status', 'erg', { timeout: 10_000 });
 });
 
 test('execution score: block result after a block, live score, total on the summary', async ({

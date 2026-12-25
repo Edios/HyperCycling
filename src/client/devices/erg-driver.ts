@@ -119,6 +119,8 @@ export const FTP_MIN_W = 50;
 export const FTP_MAX_W = 600;
 /** A 0x02 status this soon after our own Stop/Pause is our own. */
 const OWN_STOP_MS = 2000;
+/** Time for the first packet after a resume, before the watchdog may act. */
+const RESUME_GRACE_MS = 5000;
 /** Repeated failures to take control wait 1, 2, 4 … up to 30 s between attempts. */
 const RETRY_MAX_MS = 30_000;
 
@@ -163,6 +165,10 @@ export function createErgDriver({
   let ownStopUntil = 0;
   let failures = 0;
   let nextAttemptMs = 0;
+  /** Start of the current running stretch (start or resume of the ride); null while not running. */
+  let ridingSinceMs: number | null = null;
+  /** Running silence before the last pause; counts only while `atMs` is still the latest packet. */
+  let carriedSilence = { atMs: 0, ms: 0 };
 
   function publish(patch: Partial<ErgSnapshot>): void {
     const next = { ...snapshot, ...patch };
@@ -306,11 +312,25 @@ export function createErgDriver({
     const m = moment();
     const t = now();
 
-    // Watchdog: connected but silent while riding.
+    // Watchdog: connected but silent while riding. Paused time is not silence (a Tacx Flux stops
+    // sending when the cranks stop), but the silent riding time adds up across pauses: auto-pause
+    // comes before the limit, so otherwise a dead data stream would never be reconnected. After a
+    // resume the trainer gets a few seconds (less than auto-pause takes) to send again.
     const latest = trainer.latest();
-    if (m?.running && latest && t - latest.atMs > watchdogMs) {
-      forceReconnect('no data');
-      return;
+    const carriedMs = latest && carriedSilence.atMs === latest.atMs ? carriedSilence.ms : 0;
+    const silentMs =
+      latest && ridingSinceMs !== null
+        ? carriedMs + Math.max(0, t - Math.max(latest.atMs, ridingSinceMs))
+        : carriedMs;
+    if (!m?.running) {
+      if (latest && ridingSinceMs !== null) carriedSilence = { atMs: latest.atMs, ms: silentMs };
+      ridingSinceMs = null;
+    } else {
+      ridingSinceMs ??= t;
+      if (silentMs > watchdogMs && t - ridingSinceMs >= RESUME_GRACE_MS) {
+        forceReconnect('no data');
+        return;
+      }
     }
 
     if (m?.finished) {

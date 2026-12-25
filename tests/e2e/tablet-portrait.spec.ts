@@ -7,6 +7,7 @@ import {
   stubYoutube,
   wakeControls,
 } from './music-player';
+import { startFromSetup } from './start-from-setup';
 
 // HUD audit: a tablet held upright (768 x 1024) gets the portrait HUD - the one a phone upright
 // has - so the numbers are read at a size that suits the screen; a laptop and a TV keep their
@@ -25,7 +26,7 @@ for (const [name, size, layout] of [
   test(`${name}: the ride draws the ${layout} HUD`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto('./#/setup/demo-mixed');
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(screenEl).toBeVisible();
     await expect(async () => {
@@ -50,7 +51,7 @@ test('tablet upright: a chosen Focus stays Focus', async ({ page }) => {
   await page.getByTestId('bar-layout').click();
   const dialog = page.getByRole('dialog', { name: 'Screen layout' });
   await dialog.getByText('Focus', { exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.locator('[data-hud="v3"]')).toHaveAttribute('data-layout', 'focus');
 });

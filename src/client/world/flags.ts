@@ -7,14 +7,16 @@
  * - `musicClock`: the world follows the beat and parts of a song with a cue sheet.
  * - `sceneKit`: an Experience's moments and chapter transitions (Scene Kit phase 1).
  * - `pustynia`: the unreleased Desert Experience (and its workouts) shows up in the lists.
+ * - `tabliczka`: the new ride HUD (`training/hud/v4`), where it has the layout; the rest stays v3.
  */
 
-export type WorldFlag = 'musicClock' | 'sceneKit' | 'pustynia';
+export type WorldFlag = 'musicClock' | 'sceneKit' | 'pustynia' | 'tabliczka';
 
 export const FLAG_KEYS: Readonly<Record<WorldFlag, string>> = {
   musicClock: 'hc.flag.musicClock',
   sceneKit: 'hc.flag.sceneKit',
   pustynia: 'hc.flag.pustynia',
+  tabliczka: 'hc.flag.tabliczka',
 };
 export const MUSIC_CLOCK_KEY = FLAG_KEYS.musicClock;
 export const SCENE_KIT_KEY = FLAG_KEYS.sceneKit;

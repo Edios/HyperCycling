@@ -464,18 +464,20 @@ describe('CoachOverlay', () => {
   });
 });
 
+const countdownProps = { color: '#fff', title: 't', detail: 'd', onNow() {}, onCancel() {} };
+
 describe('Countdown', () => {
   it('renders the number', () => {
-    render(<Countdown n={2} color="#fff" />);
+    render(<Countdown n={2} {...countdownProps} />);
     expect(screen.getByTestId('countdown')).toHaveTextContent('2');
   });
   it('renders nothing when null', () => {
-    render(<Countdown n={null} color="#fff" />);
+    render(<Countdown n={null} {...countdownProps} />);
     expect(screen.queryByTestId('countdown')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
   });
   it('hides the visual from assistive tech and announces politely', () => {
-    render(<Countdown n={3} color="#fff" />);
+    render(<Countdown n={3} {...countdownProps} />);
     expect(screen.getByTestId('countdown')).toHaveAttribute('aria-hidden', 'true');
     const live = screen.getByRole('status');
     expect(live).toHaveTextContent('3');

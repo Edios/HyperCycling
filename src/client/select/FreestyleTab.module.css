@@ -40,7 +40,7 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 2.875rem;
   line-height: 1;
 }
@@ -83,8 +83,9 @@
   height: 3rem;
   padding: 0 0.875rem;
   box-sizing: border-box;
-  border: 1px solid var(--line2);
-  background: var(--s1);
+  border: 0;
+  border-radius: 0.875rem;
+  background: var(--s2);
   color: var(--mut);
 }
 
@@ -126,6 +127,22 @@
 
 .chips > * {
   flex: 0 0 auto;
+}
+
+/* The filters as the prototype's soft pills. */
+.chips > button {
+  height: max(48px, 2.75rem);
+  border: 0;
+  border-radius: 0.875rem;
+  background: var(--s2);
+  font: 600 max(16px, 1.125rem) var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.chips > button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .layout {
@@ -195,19 +212,15 @@
   /* No bottom padding: the Ride row brings its own, so nothing scrolls past under it. */
   padding: 1.25rem 1.5rem 0;
   box-sizing: border-box;
-  border: 1px solid var(--line2);
-  border-top: 3px solid var(--free);
-  background: linear-gradient(160deg, var(--s2), var(--s1));
+  border: 3px solid var(--card-frame);
+  border-radius: 1rem;
+  background: var(--card-solid);
   display: flex;
   flex-direction: column;
 }
 
 .pane > * {
   flex: 1;
-}
-
-[data-theme='light'] .pane {
-  background: var(--s1);
 }
 
 .dim {
@@ -227,8 +240,9 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 0.625rem 1.25rem 0.25rem;
-  border-top: 3px solid var(--free);
-  background: var(--s1);
+  border-top: 3px solid var(--card-frame);
+  border-radius: 1.125rem 1.125rem 0 0;
+  background: var(--card-solid);
 }
 
 .sheet > * {

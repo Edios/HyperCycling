@@ -177,7 +177,8 @@ export function createFtmsTrainer(options: FtmsTrainerOptions): FtmsTrainer {
     }
     controlPoint = cp;
     return () => {
-      controlPoint = null;
+      // A late, abandoned attempt must not take the Control Point of a newer link.
+      if (controlPoint === cp) controlPoint = null;
       for (const remove of removers) remove();
     };
   }

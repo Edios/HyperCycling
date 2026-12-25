@@ -9,7 +9,7 @@ test('freestyle (v3): rows with an effort ring and a profile strip; preview card
   page.on('pageerror', (err) => errors.push(err.message));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('./#/freestyle');
-  await expect(page.getByRole('heading', { level: 1, name: 'Freestyle' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Workouts' })).toBeVisible();
   const row = page.getByTestId('workout-card').first();
   await expect(row).toBeVisible();
   await expect(row.getByTestId('effort-ring')).toBeVisible();

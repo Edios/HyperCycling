@@ -9,11 +9,13 @@ import {
   type DownloadFn,
   type ImportResult,
 } from '../data/import-export';
+import { editMemories } from '../setup/ride-memory';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Toast } from '../ui/Toast';
+import { ClearAllData } from './ClearAllData';
 import { useSave } from './save';
 import styles from './Settings.module.css';
 
@@ -108,6 +110,9 @@ export function DataSection({
     const ok = await save({
       recentYoutubeUrls: [],
       ...(last?.youtubeUrl !== undefined && rest ? { lastSession: rest } : {}),
+      ...(settings.rideMemory
+        ? { rideMemory: editMemories(settings.rideMemory, (r) => delete r.youtubeUrl) }
+        : {}),
     });
     setCleared(ok);
   };
@@ -200,6 +205,13 @@ export function DataSection({
           {cleared && settings.recentYoutubeUrls.length === 0 && t('settings.data.youtubeCleared')}
         </span>
       </div>
+
+      <ClearAllData
+        onExport={doExport}
+        exportFailed={exportError}
+        serverBackup={where?.kind === 'server'}
+        reload={reload}
+      />
 
       {exported && (
         <Toast message={t('settings.data.exported')} onClose={() => setExported(false)} />

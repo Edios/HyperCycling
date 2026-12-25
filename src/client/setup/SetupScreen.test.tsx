@@ -144,9 +144,11 @@ describe('SetupScreen', () => {
     // R19: the choices belong to this ride; the saved defaults are not touched.
     expect(runtime.options).toMatchObject({ sounds: false, coach: true });
     await new Promise((r) => setTimeout(r, 20));
-    // Only "the bike question is answered" is stored, nothing else.
-    expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ bikeSetupDone: true, sounds: DEFAULT_SETTINGS.sounds });
+    // The answered bike question and this bike's ride memory; the saved defaults stay.
+    const stored = saved.at(-1)!;
+    expect(stored).toMatchObject({ bikeSetupDone: true, sounds: DEFAULT_SETTINGS.sounds });
+    expect(stored.lastSession).toBeUndefined();
+    expect(Object.values(stored.rideMemory ?? {})).toHaveLength(1);
   });
 
   it('preselects the me rider, or the only rider', async () => {
@@ -305,9 +307,11 @@ describe('SetupScreen', () => {
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.options?.world).toBe('road');
     await new Promise((r) => setTimeout(r, 20));
-    // Only "the bike question is answered" is stored, nothing else.
-    expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ bikeSetupDone: true, sounds: DEFAULT_SETTINGS.sounds });
+    // The answered bike question and this bike's ride memory; the saved defaults stay.
+    const stored = saved.at(-1)!;
+    expect(stored).toMatchObject({ bikeSetupDone: true, sounds: DEFAULT_SETTINGS.sounds });
+    expect(stored.lastSession).toBeUndefined();
+    expect(Object.values(stored.rideMemory ?? {})).toHaveLength(1);
   });
 
   it('World offers every layout (Cockpit by default), with or without riders', async () => {

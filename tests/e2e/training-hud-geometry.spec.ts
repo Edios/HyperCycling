@@ -9,6 +9,7 @@ import {
   stubYoutube,
   wakeControls,
 } from './music-player';
+import { startFromSetup } from './start-from-setup';
 
 // Training screen geometry on phones and wide screens, with the now-playing chip on screen:
 // the chip is visible in every layout (portrait too), the control buttons are 1:1 circles of a
@@ -130,7 +131,7 @@ async function ride(
   const music = page.getByRole('switch', { name: 'Music' });
   if (!(await music.isChecked())) await music.check();
   if (beforeStart) await beforeStart(page);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(async () => {
     if ((await page.getByTestId('training-screen').getAttribute('data-status')) === 'idle')

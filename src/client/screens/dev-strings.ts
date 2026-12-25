@@ -6,10 +6,24 @@ import { useLang } from '../i18n';
  * load with these pages only and add nothing to the main bundle. Same {placeholders} as there.
  */
 const en = {
+  'index.hud': 'New ride screen (Duet)',
+  'index.hudHow':
+    'Effort and cadence in one tile. So far it draws Classic on a wide screen and on a phone, either way round; the other layouts stay as they are. Off by default; it only changes this device. The links show it with sample data, without a ride (add state=soon, cue, pause or lost, and riders=2 to 16).',
+  'index.hudToggle': 'New ride screen on in my rides on this device',
+  'index.hudKnob': 'Spinning bike',
+  'index.hudPower': 'Bike with a power meter',
+  'index.hudGroup': 'Group of 5',
+  'index.hudTrainer': 'Smart trainer',
   'index.desert': 'Desert Experience (being made)',
   'index.desertHow':
     'Pustynia 30 and 52 minutes: the workouts and songs are in; the desert world is still to come. Off by default; it only changes this device.',
   'index.desertToggle': 'Show Desert in Experiences and in the workout list',
+  'index.desertCompare': 'Compare Light and Cinematic side by side',
+  'index.desertCinema': 'Cinematic only',
+  'index.desertLight': 'Light only',
+  'compare.light': 'Light',
+  'compare.cinema': 'Cinematic',
+  'compare.split': 'Divider between Light and Cinematic',
   'preview.roadVariant': 'look:',
   'preview.roadVariantAuto': "the chapter's own",
   'preview.camera': 'Camera rig:',
@@ -47,7 +61,7 @@ const en = {
     'Pick an Experience and one of its chapters (looks) in the panel. Pick a song to drive the music clock: the Scenes pulse then lands on its beat. "No music clock" shows the pulse as in a ride today. "Start the click" plays a metronome and measures how far the pulse peak lands from it.',
   'index.worldMusic': 'Open it with Pjanoo and the music clock',
   'index.worldParams':
-    'Address options: exp=neon-grid-45, t=seconds into the ride, music=0..4 or a title, at=song second, world=scenes|road|neon-tunnel, quality=low, rate=2 (faster time).',
+    'Address options: exp=neon-grid-45, t=seconds into the ride, music=0..4 or a title, at=song second, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: Desert only), compare=1 (Desert: Light and Cinematic), rate=2 (faster time).',
   'index.clock': 'Music clock in rides',
   'index.clockHow':
     'Experimental: in a ride with a song that has a cue sheet (Neon Grid 30), the Scenes world breathes on the song’s beat. Off by default; it only changes this device.',
@@ -68,10 +82,24 @@ const en = {
 type DevKey = keyof typeof en;
 
 const pl: Record<DevKey, string> = {
+  'index.hud': 'Nowy ekran jazdy (Duet)',
+  'index.hudHow':
+    'Wysiłek i kadencja w jednym kafelku. Na razie rysuje układ Klasyczny na szerokim ekranie i na telefonie, w pionie i w poziomie; pozostałe układy zostają bez zmian. Domyślnie wyłączony; zmienia tylko to urządzenie. Linki pokazują go na przykładowych danych, bez jazdy (dopisz state=soon, cue, pause albo lost oraz riders=2 do 16).',
+  'index.hudToggle': 'Nowy ekran jazdy w moich jazdach na tym urządzeniu',
+  'index.hudKnob': 'Rower spinningowy',
+  'index.hudPower': 'Rower z pomiarem mocy',
+  'index.hudGroup': 'Grupa 5 osób',
+  'index.hudTrainer': 'Trenażer',
   'index.desert': 'Experience Pustynia (w budowie)',
   'index.desertHow':
     'Pustynia 30 i 52 minuty: treningi i utwory już są, pustynny świat dopiero powstanie. Domyślnie ukryta; zmienia tylko to urządzenie.',
   'index.desertToggle': 'Pokaż Pustynię w Experience i na liście treningów',
+  'index.desertCompare': 'Porównaj Lekką i Kinową obok siebie',
+  'index.desertCinema': 'Tylko Kinowa',
+  'index.desertLight': 'Tylko Lekka',
+  'compare.light': 'Lekka',
+  'compare.cinema': 'Kinowa',
+  'compare.split': 'Podział między Lekką i Kinową',
   'preview.roadVariant': 'wygląd:',
   'preview.roadVariantAuto': 'własny rozdziału',
   'preview.camera': 'Rig kamery:',
@@ -109,7 +137,7 @@ const pl: Record<DevKey, string> = {
     'Wybierz w panelu Experience i jeden z jego rozdziałów (wyglądów). Wybierz utwór, żeby sterował zegarem muzyki: puls Scenes wypada wtedy na jego beat. „Bez zegara muzyki” pokazuje puls tak jak dziś w jeździe. „Włącz klik” gra metronom i mierzy, jak daleko od niego wypada szczyt pulsu.',
   'index.worldMusic': 'Otwórz z Pjanoo i zegarem muzyki',
   'index.worldParams':
-    'Opcje w adresie: exp=neon-grid-45, t=sekunda jazdy, music=0..4 albo tytuł, at=sekunda utworu, world=scenes|road|neon-tunnel, quality=low, rate=2 (szybszy czas).',
+    'Opcje w adresie: exp=neon-grid-45, t=sekunda jazdy, music=0..4 albo tytuł, at=sekunda utworu, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: tylko Pustynia), compare=1 (Pustynia: Lekka i Kinowa), rate=2 (szybszy czas).',
   'index.clock': 'Zegar muzyki w jeździe',
   'index.clockHow':
     'Eksperyment: w jeździe z utworem, który ma arkusz cue (Neon Grid 30), świat Scenes oddycha w rytm beatu utworu. Domyślnie wyłączony; zmienia tylko to urządzenie.',

@@ -67,7 +67,7 @@ export function filterLibrary(
 export type GroupId = 'recommended' | 'short' | 'hiit' | 'mine' | 'rest';
 
 /** The order of the groups on screen (audit N-09); the rest comes last. */
-export const GROUP_IDS: readonly GroupId[] = ['recommended', 'short', 'hiit', 'mine', 'rest'];
+export const GROUP_IDS: readonly GroupId[] = ['mine', 'recommended', 'hiit', 'short', 'rest'];
 
 /** Rows a group shows before "Show more". */
 export const GROUP_LIMIT = 5;

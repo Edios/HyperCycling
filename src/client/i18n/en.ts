@@ -37,9 +37,9 @@ export const en = {
     },
   },
   nav: {
-    profile: 'Profile',
+    me: 'Me',
     plan: 'Plan',
-    freestyle: 'Freestyle',
+    trainings: 'Workouts',
     experience: 'Experience',
     world: 'World',
     coach: 'Coach',
@@ -61,9 +61,9 @@ export const en = {
     title: 'Your bike',
     kindTitle: 'What do you ride?',
     kindHint: 'You can change this later in Settings.',
-    kindKnob: 'Manual knob (no watts)',
+    kindKnob: 'Spin bike',
     kindKnobHint: 'Spin bike with a resistance knob or a numbered scale.',
-    kindKnobPower: 'Spin bike with a power meter',
+    kindKnobPower: 'Bike with a power meter',
     kindKnobPowerHint: 'Knob plus a watt display.',
     kindSmart: 'Smart trainer',
     kindSmartHint: 'Resistance follows the plan smoothly.',
@@ -144,6 +144,12 @@ export const en = {
       body: 'HyperCycling went to the background, so the ride and the music stopped where they were.',
       resume: 'Resume',
     },
+    countdown: {
+      now: 'Start now',
+      cancel: 'Cancel',
+    },
+    firstBlock: 'First block: effort {effort}, {time}',
+    lobbyBack: 'Back',
     pressToStart: 'Press Space or click Start',
     tapToStart: 'Tap Start',
     previous: 'Previous block',
@@ -174,6 +180,7 @@ export const en = {
     },
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
+      lost: 'Trainer connection lost.',
       power: 'Power',
       effortShort: '{label} (E{effort})',
       target: 'target {watts} W',
@@ -218,6 +225,20 @@ export const en = {
       zoneOf: 'zone {zone} of 5',
       group: 'Group · block target',
       effortOf: '{effort}/10',
+    },
+    duet: {
+      /** The new HUD (flag `tabliczka`). */
+      timeLeft: 'Block time left',
+      powerW: 'Power W',
+      targetW: 'Target, watts',
+      groupW: 'Watts in this block',
+      /** The live value is under (up) or over (down) its target. */
+      up: '▲ to {value}',
+      down: '▼ to {value}',
+      /** The call in the last seconds before a seated / standing change. */
+      stand: 'Stand up',
+      sit: 'Sit down',
+      inSec: 'in {n} s',
     },
     live: {
       power: 'Power',
@@ -285,7 +306,7 @@ export const en = {
     backTab: {
       home: 'back to Start',
       plan: 'back to Plan',
-      free: 'back to Freestyle',
+      free: 'back to Workouts',
       exp: 'back to Experience',
       music: 'back to Music',
       editor: 'back to Editor',
@@ -368,7 +389,7 @@ export const en = {
     sourceHelp:
       'The music plays from YouTube and needs no sign-in. Connect Spotify in Settings to use your own account as the source or as a backup.',
     layoutHelp:
-      'How the numbers and the chart are laid out on the ride screen. Cockpit and Minimal have no room for the riders panel.',
+      'How the numbers and the chart are laid out on the ride screen. Focus has no room for the riders panel.',
     coachCuesHelp:
       'On-screen prompts before a change, such as “Add resistance”. Turn off if a live instructor leads.',
     group: {
@@ -424,6 +445,13 @@ export const en = {
     ride: 'Ride',
     weeksTitle: 'Weeks',
     changePlan: 'Change plan',
+    leave: 'Leave plan',
+    leaveTitle: 'Leave this plan?',
+    leaveBody:
+      '“{name}” stops being your active plan. Your ride history and the sessions already ticked off stay, and you can start the plan again at any time.',
+    leaveYes: 'Leave plan',
+    leaveNo: 'Stay on the plan',
+    leaveFailed: 'Could not leave the plan.',
     build: 'Build my plan',
     browse: 'Browse plans',
     choose: 'Choose a plan',
@@ -451,7 +479,7 @@ export const en = {
       missed: 'missed, you can make it up',
       beforeStart: 'before the plan started',
       skipped: 'skipped',
-      restBody: 'Recovery is training too. If you feel like riding, pick a light one in Freestyle.',
+      restBody: 'Recovery is training too. If you feel like riding, pick a light one in Workouts.',
       freeTitle: 'Free ride',
       freeBody: 'An extra ride of your choice. It never holds the plan up.',
       view: 'View',
@@ -660,7 +688,7 @@ export const en = {
       title: 'Do you know your FTP?',
       sub: 'FTP is the power you can hold for an hour. It sets how hard you ride.',
       yes: 'Yes, I know it',
-      yesHint: 'Filled in from your profile.',
+      yesHint: 'Filled in from your details.',
       input: 'FTP in watts',
       unit: 'W',
       error: 'Enter a whole number from 50 to 600.',
@@ -975,6 +1003,7 @@ export const en = {
     rateDown: 'Poor fit',
     rateLove: 'Favourite',
     nowPlayingMuted: 'muted',
+    openOnYouTube: 'Open on YouTube (new tab)',
     player: {
       label: 'Music player',
       hide: 'Hide the music player',
@@ -1010,8 +1039,19 @@ export const en = {
     spotifyOpenSettings: 'Open Settings',
   },
   profile: {
-    title: 'Profile',
-    lead: 'Who you are. How the app works is in Settings.',
+    title: 'Me',
+    lead: 'Your details, rides, bike and the app’s settings.',
+    places: 'More',
+    rows: {
+      devices: {
+        title: 'Bike and devices',
+        body: 'Bike, trainer, heart rate strap and trainer test',
+      },
+      music: { title: 'Music', body: 'Your taste and your own songs' },
+      settings: { title: 'Settings', body: 'Sound, ride screen, language and your data' },
+      help: { title: 'How it works', body: 'Help and a tour of the app' },
+      news: { title: 'What’s new', body: 'The latest changes in the app' },
+    },
     myData: 'My data · used for zones and watts',
     ftp: 'FTP (W)',
     weight: 'Weight (kg)',
@@ -1024,8 +1064,6 @@ export const en = {
     onlyHere: 'This is the only place where you change them.',
     noMe: 'Nobody is marked as you yet. Add yourself among the players and tick “This is me”.',
     noMeLink: 'Players',
-    devicesTitle: 'Bike and devices',
-    devicesBody: 'Bike, trainer, heart-rate strap and the trainer test · in Settings',
     history: 'Ride history',
     historyEmpty: 'No rides yet. Your rides show up here.',
     historyRow: '{date} · {minutes} min',
@@ -1048,8 +1086,8 @@ export const en = {
       data: 'Data',
       about: 'About',
     },
-    profileHintBefore: 'How the app works. Your FTP, weight and max heart rate are in your',
-    profileHintLink: 'Profile',
+    profileHintBefore: 'How the app works. Your FTP, weight and max heart rate are under',
+    profileHintLink: 'Me',
     profileHintAfter: '.',
     sound: {
       title: 'Sounds and coach',
@@ -1208,7 +1246,7 @@ export const en = {
       title: 'Data',
       exportTitle: 'Export',
       exportBody:
-        'Download all your workouts, players, plans, history and settings as one file. Music sign-in tokens are left out.',
+        'Download all your workouts, players, plans, history, settings, screen layouts and song library as one file. Music sign-in tokens are left out.',
       exportButton: 'Export data',
       exportFailed: 'Could not export the data.',
       importTitle: 'Import',
@@ -1237,6 +1275,26 @@ export const en = {
       youtubeCount: '{n} saved',
       youtubeClear: 'Clear recent links',
       youtubeCleared: 'Recent links cleared',
+      wipeTitle: 'Clear all data',
+      wipeBody: 'Removes everything the app has stored here and starts over.',
+      wipeButton: 'Clear all data',
+      wipeAskTitle: 'Clear all data?',
+      wipeLostLead: 'You will lose:',
+      wipeLostRides: 'ride history and ride recordings (power, cadence, heart rate)',
+      wipeLostPlans: 'the active plan and all plan progress',
+      wipeLostMine: 'your workouts, songs, music plans and song ratings',
+      wipeLostProfile: 'players, FTP, settings, screen layouts and music sign-ins',
+      wipeExportHint:
+        'Export first if you may want any of it back. The export file does not include ride recordings, music sign-ins and keys, the play history or small choices such as which tips you have seen.',
+      wipeOtherTabs: 'Close other tabs with the app first, or they may save the data again.',
+      wipeServerBackup:
+        'The local server also keeps a backup copy of the database in its data folder.',
+      wipeExport: 'Export data first',
+      wipeContinue: 'Continue',
+      wipeFinalTitle: 'Delete everything now?',
+      wipeFinalBody: 'This cannot be undone.',
+      wipeYes: 'Delete everything',
+      wipeFailed: 'Could not clear all the data. The app was reloaded; try again.',
       cancel: 'Cancel',
     },
     music: {
@@ -1336,6 +1394,16 @@ export const en = {
       premiumNote:
         'Controlling playback needs Spotify Premium and the Spotify app open on a device. Music never pauses the workout.',
     },
+  },
+  crash: {
+    title: 'Something went wrong',
+    body: 'This screen did not load properly. Refresh the page. Your rides and settings are safe on this device.',
+    bodyRide:
+      'Your ride is paused and saved. Refresh the page, then tap Resume to carry on from the same place.',
+    reload: 'Refresh',
+    reloadRide: 'Refresh and resume the ride',
+    start: 'Go to Start',
+    details: 'Technical details',
   },
   notice: {
     home: 'Back to the start page',
@@ -1439,6 +1507,17 @@ export const en = {
     start: 'Start',
     lite: 'Lite (weaker device)',
     liteHint: 'Plain screen instead of the visuals, same workout and music.',
+    quality: {
+      label: 'Quality',
+      auto: 'Auto',
+      cinema: 'Cinematic',
+      light: 'Light',
+      help: 'Cinematic adds glow, layered haze, dust and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
+      noAnswer: 'Auto: could not check this device this time. The ride is Light.',
+      measuring: 'Auto: checking this device. Until then: Light.',
+      autoCinema: 'Auto: Cinematic on this device.',
+      autoLight: 'Auto: Light on this device.',
+    },
     music: {
       title: 'Songs from Spotify',
       intro: 'Match the scenario’s songs to your own Spotify account.',
@@ -1515,6 +1594,33 @@ export const en = {
     seeScenario: 'See scenario',
     empty: 'No Experience is available yet',
   },
+  start: {
+    bikeQuestion: 'What do you ride?',
+    bikeLater: 'You can always change it at the top of the screen.',
+    bikeSwitch: 'Bike: {bike}. Change',
+    short: { knob: 'Spin bike', knobPower: 'Power meter', smart: 'Trainer' },
+    desc: {
+      knob: 'You set the resistance with a knob',
+      knobPower: 'The bike’s display shows power',
+      smart: 'The app sets the resistance. On an iPhone you need the free Bluefy browser',
+    },
+    ftpTitle: 'Do you know your FTP?',
+    ftpLead: 'The power you can hold for an hour. The targets of a ride come from it.',
+    ftpField: 'My FTP (W)',
+    ftpNext: 'Next',
+    ftpUnknown: 'I don’t know my FTP',
+    ftpType: 'I’ll type a number',
+    levelTitle: 'How do you ride?',
+    level: { new: 'I’m just starting', some: 'I ride now and then', regular: 'I train regularly' },
+    levelWatts: '{w} W to start with',
+    levelLater: 'You can change it later.',
+    connectTitle: 'Connect your trainer',
+    connectLead: 'Switch the trainer on and turn the cranks. The app then sets the resistance.',
+    connectLater: 'I’ll connect later',
+    connectNext: 'Next',
+    noBluetooth:
+      'This browser cannot connect over Bluetooth. Use Chrome or Edge, or Bluefy on an iPhone.',
+  },
   home: {
     greet: {
       morning: 'Good morning',
@@ -1525,6 +1631,7 @@ export const en = {
     todayTag: 'For today',
     todayPlan: 'For today · plan, week {week} of {weeks}',
     ride: 'Ride',
+    rideSettings: 'Ride settings',
     doneToday: 'Done today',
     noPlanTitle: 'No plan yet',
     noPlanBody:
@@ -1538,7 +1645,7 @@ export const en = {
     see: 'See',
     monthRides: 'Rides: {count} · {time}',
     monthNone: 'No rides yet this month',
-    history: 'History in your profile',
+    history: 'History in the Me tab',
     bpmCredit: 'Tempo data:',
     bpmSource: 'GetSongBPM',
     bpmSourceDeezer: 'Deezer',
@@ -1550,7 +1657,7 @@ export const en = {
   },
   welcome: {
     title: 'Welcome to HyperCycling',
-    lead: 'Start a plan: build your own or pick a ready-made one. Single rides are under Freestyle and Experience.',
+    lead: 'Start a plan: build your own or pick a ready-made one. Single rides are under Workouts and Experience.',
     buildBody: 'Answer a few questions and get a plan with a calendar.',
     browse: 'Pick a plan',
     browseBody: 'Browse ready-made plans and start the one you like.',
@@ -1786,7 +1893,7 @@ export const en = {
       ownSongs: {
         title: 'My own songs',
         body: 'The demo profile has 12 songs of its own, and the music is matched mostly from them.',
-        c1: 'The own songs are in the library (Music tab)',
+        c1: 'The own songs are in the library (Music screen)',
         c2: 'The ride song list has own songs',
         c3: 'An own song starts at the right point',
       },
@@ -1814,6 +1921,7 @@ export const en = {
     updateReady: 'A new version is ready.',
     updateApply: 'Refresh',
     updateLater: 'Later',
+    updated: 'Updated.',
   },
   whatsNew: {
     eyebrow: 'Changelog',
@@ -1844,10 +1952,10 @@ export const en = {
     modesTitle: 'Three ways to ride',
     plan: {
       title: 'Plan',
-      body: 'Answer a few questions and get a plan that grows with you, step by step to your goal.',
+      body: 'Answer a few questions and get a plan that grows with you, step by step to your goal. You can leave it at any time.',
     },
     free: {
-      title: 'Freestyle',
+      title: 'Workouts',
       body: 'Pick one of over a hundred ready workouts and ride right away.',
     },
     experience: {
@@ -1865,15 +1973,15 @@ export const en = {
     },
     music: {
       title: 'Music',
-      body: 'Your taste and your own songs in the Music tab; the app matches songs to each ride by tempo, from YouTube or Spotify. No music is bundled.',
+      body: 'Your taste and your own songs on the Music screen; the app matches songs to each ride by tempo, from YouTube or Spotify. During a ride, tap the song title to open it on YouTube. No music is bundled.',
     },
     bike: {
       title: 'Bikes and devices',
-      body: 'A knob, a bike with a power meter or a smart trainer: choose yours and the app shows what fits it. Effort is 1–10, watts only if your bike knows them. Bluetooth smart trainers (ERG) and heart rate straps work too, and are never required.',
+      body: 'A knob, a bike with a power meter or a smart trainer: you choose yours first (change it at the top of Start) and the app shows what fits it. Effort is 1–10, watts only if your bike knows them. Bluetooth smart trainers (ERG) and heart rate straps work too, and are never required.',
     },
     local: {
       title: 'Data stays with you',
-      body: 'Everything stays in your browser. No account, no analytics; your heart rate and FTP never leave it.',
+      body: 'Everything stays in your browser. No account, no analytics; your heart rate and FTP never leave it. In Settings, under Data, you can export it or clear it all.',
     },
     open: {
       title: 'Open source (AGPL-3.0)',
@@ -1881,23 +1989,22 @@ export const en = {
       link: 'See the code on GitHub',
     },
     tabsTitle: 'Find your way',
-    tabsLead: 'Six tabs: at the side on a computer, at the bottom on a phone.',
+    tabsLead: 'Five tabs: at the side on a computer, at the bottom on a phone.',
     tabs: {
       home: 'Today’s ride from your plan, the three ways to ride and your month.',
-      plan: 'Your week as a calendar: tap a day to see its ride.',
-      free: 'Over a hundred ready workouts with filters, search and a preview.',
+      free: 'Over a hundred ready workouts with filters, search and a preview. Make your own here too.',
       exp: 'Rides with music and a world; the featured one on top, the rest in a grid.',
-      music: 'Your taste and your own songs, which the app picks ride music from.',
-      editor: 'Build your own workout from blocks, or import a file.',
+      plan: 'Your week as a calendar: tap a day to see its ride.',
+      me: 'FTP, weight and heart rate, ride history, people, bike and devices, music, settings and help.',
     },
     topBar:
-      'In the top bar: How it works, your Profile (FTP, weight, heart rate, ride history) and Settings (bike, devices, sound, ride screen, data).',
+      'In a window at least 761 px wide and 600 px tall the side bar also has Music and Editor. Otherwise (a phone, a low window) open Music from Me and the editor from Workouts. The logo at the top goes to Start.',
     tourButton: 'Show me around',
     rideTitle: 'A ride in three steps',
     ride: {
       before: {
         title: 'Before the ride',
-        body: 'Who is riding, your bike and devices, music and the screen layout. Start sits at the bottom. A phone and a smart trainer ride solo.',
+        body: 'Who is riding, your bike and devices, music and the screen layout. Start sits at the bottom; a countdown follows, which you can skip or cancel (a group first gets a waiting room). A phone and a smart trainer ride solo.',
       },
       during: {
         title: 'During',
@@ -2007,23 +2114,15 @@ export const en = {
         },
         modes: {
           title: 'Three ways to ride',
-          body: 'Plan leads you step by step to your goal, Freestyle is one workout right now, Experience is a ride with music and a world.',
+          body: 'Plan leads you step by step to your goal, Workouts is one ride right now, Experience is a ride with music and a world.',
         },
         tabs: {
-          title: 'The six tabs',
-          body: 'Start, Plan, Freestyle, Experience, Music and Editor. On a phone they sit at the bottom of the screen.',
+          title: 'Five tabs',
+          body: 'Start, Workouts, Experience, Plan and Me. On a phone they sit at the bottom of the screen.',
         },
-        help: {
-          title: 'How it works',
-          body: 'What the app is for, what is inside and this tour again.',
-        },
-        profile: {
-          title: 'Your profile',
-          body: 'Your FTP, weight and max heart rate, your ride history and the people you ride with.',
-        },
-        settings: {
-          title: 'Settings',
-          body: 'Your bike and Bluetooth devices, sound and music, the ride screen and your data.',
+        me: {
+          title: 'Me',
+          body: 'Your details and ride history, bike and devices, music, settings and How it works.',
         },
       },
     },
@@ -2055,7 +2154,7 @@ export const en = {
         },
         save: {
           title: 'Save',
-          body: 'Press Save or Ctrl+S, then ride it from Freestyle → Mine. The ? button brings this tutorial back.',
+          body: 'Press Save or Ctrl+S, then ride it from Workouts → Mine. The ? button brings this tutorial back.',
         },
       },
     },
@@ -2110,7 +2209,7 @@ export const en = {
         double: 'Fits 4× (4 BPM = 1 rpm)',
       },
     },
-    back: '‹ Freestyle',
+    back: '‹ Workouts',
     description: 'Description',
     descriptionPlaceholder: 'Short description',
     tags: 'Tags',

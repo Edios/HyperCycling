@@ -5,10 +5,16 @@ export type EngineStatus = 'idle' | 'countdown' | 'running' | 'paused' | 'finish
 export interface EngineState {
   status: EngineStatus;
   segmentIndex: number;
+  /** Position in the workout; skipping a block moves it. */
   workoutElapsedSec: number;
+  /**
+   * Time really ridden: running time only, so a skipped block adds nothing and a repeated one
+   * counts again. The engine always sets it; optional for states built by hand (previews).
+   */
+  riddenSec?: number;
   segmentElapsedSec: number;
   segmentRemainingSec: number;
-  /** 3,2,1 while status === 'countdown'. */
+  /** Seconds left while status === 'countdown'. */
   startCountdown?: number;
 }
 
@@ -21,11 +27,16 @@ export type EngineEvent =
 export interface EngineSnapshot {
   segmentIndex: number;
   workoutElapsedSec: number;
+  /** Time really ridden; absent in records saved before it existed (the position stands in). */
+  riddenSec?: number;
   status: 'paused' | 'running';
 }
 
 export interface SessionEngine {
-  start(): void;
+  /** Counts down (`countdownSec` overrides the default for this start), then runs. */
+  start(countdownSec?: number): void;
+  /** Ends a running countdown: the next tick starts the workout. */
+  startNow(): void;
   pause(): void;
   resume(): void;
   next(): void;
@@ -61,12 +72,14 @@ function build(
   nowMs: () => number,
   opts: SessionEngineOptions,
   initialElapsedMs: number | null,
+  initialRiddenMs = 0,
 ): SessionEngine {
   if (segments.length === 0) throw new Error('Session engine needs at least one segment');
 
   const last = segments.length - 1;
-  const countdownSec = opts.startCountdownSec ?? 3;
-  const countdownMs = countdownSec * 1000;
+  const defaultCountdownSec = opts.startCountdownSec ?? 3;
+  let countdownSec = defaultCountdownSec;
+  let countdownMs = countdownSec * 1000;
   const gapMs = (opts.gapThresholdSec ?? 2) * 1000;
   const startMsOf = segments.map((s) => Math.round(s.startSec * 1000));
   const endMsOf = segments.map((s) => Math.round((s.startSec + s.durationSec) * 1000));
@@ -75,6 +88,8 @@ function build(
   let status: EngineStatus = initialElapsedMs === null ? 'idle' : 'paused';
   /** Workout ms accumulated before `runStart`. */
   let accMs = initialElapsedMs === null ? 0 : Math.min(Math.max(initialElapsedMs, 0), totalMs);
+  /** Ridden ms before `runStart`: like `accMs`, but jumps do not touch it. */
+  let riddenAccMs = initialRiddenMs;
   /** Clock value at which the current running interval began (null unless running). */
   let runStart: number | null = null;
   let countdownStart = 0;
@@ -102,6 +117,16 @@ function build(
     return Math.min(Math.max(live, 0), totalMs);
   }
 
+  /** Ridden time: what was kept plus the current interval, which ends with the workout. */
+  function riddenMsAt(now: number): number {
+    return riddenAccMs + (elapsedMsAt(now) - accMs);
+  }
+
+  /** In whole ms, so adding up the intervals leaves no rounding dust. */
+  function riddenSecAt(now: number): number {
+    return Math.round(riddenMsAt(now)) / 1000;
+  }
+
   /** Marks segmentEnd ticks that cannot be heard any more for a given remaining time. */
   function markPassed(remainingMs: number): void {
     for (const n of COUNTDOWN_NS) if (n * 1000 >= remainingMs) endEmitted.add(n);
@@ -115,13 +140,16 @@ function build(
 
   function jumpTo(index: number): void {
     const target = Math.min(Math.max(index, 0), last);
+    const now = nowMs();
+    riddenAccMs = riddenMsAt(now);
     accMs = startMsOf[target] ?? 0;
-    if (runStart !== null) runStart = nowMs();
+    if (runStart !== null) runStart = now;
     jumped = true;
     resetEndTracking(target, accMs);
   }
 
   function finishNow(): void {
+    riddenAccMs = riddenMsAt(nowMs());
     status = 'finished';
     accMs = totalMs;
     runStart = null;
@@ -135,13 +163,19 @@ function build(
   }
 
   return {
-    start() {
+    start(seconds = defaultCountdownSec) {
       if (status !== 'idle') return;
+      countdownSec = seconds;
+      countdownMs = seconds * 1000;
       const now = nowMs();
       status = 'countdown';
       countdownStart = now;
       lastCountdownN = null;
       lastTickNow = now;
+    },
+
+    startNow() {
+      if (status === 'countdown') countdownStart = nowMs() - countdownMs;
     },
 
     pause() {
@@ -151,11 +185,13 @@ function build(
         return;
       }
       if (status !== 'running' || runStart === null) return;
-      const elapsed = elapsedMsAt(nowMs());
+      const now = nowMs();
+      const elapsed = elapsedMsAt(now);
       if (elapsed >= totalMs) {
         finishNow();
         return;
       }
+      riddenAccMs = riddenMsAt(now);
       accMs = elapsed;
       runStart = null;
       status = 'paused';
@@ -254,6 +290,7 @@ function build(
           status,
           segmentIndex: 0,
           workoutElapsedSec: 0,
+          riddenSec: 0,
           segmentElapsedSec: 0,
           segmentRemainingSec: first ? first.durationSec : 0,
         };
@@ -271,6 +308,7 @@ function build(
         status,
         segmentIndex: idx,
         workoutElapsedSec: elapsed / 1000,
+        riddenSec: riddenSecAt(now),
         segmentElapsedSec: (elapsed - segStart) / 1000,
         segmentRemainingSec: (segEnd - elapsed) / 1000,
       };
@@ -282,10 +320,12 @@ function build(
 
     snapshot() {
       const now = nowMs();
-      const elapsed = status === 'idle' || status === 'countdown' ? 0 : elapsedMsAt(now);
+      const started = status !== 'idle' && status !== 'countdown';
+      const elapsed = started ? elapsedMsAt(now) : 0;
       return {
         segmentIndex: indexAtMs(elapsed),
         workoutElapsedSec: elapsed / 1000,
+        riddenSec: started ? riddenSecAt(now) : 0,
         status: status === 'running' ? 'running' : 'paused',
       };
     },
@@ -307,6 +347,9 @@ export function restoreSessionEngine(
   snap: EngineSnapshot,
   opts: SessionEngineOptions = {},
 ): SessionEngine {
-  const sec = snap.workoutElapsedSec;
-  return build(segments, nowMs, opts, Number.isFinite(sec) && sec > 0 ? Math.round(sec * 1000) : 0);
+  const toMs = (sec: number): number =>
+    Number.isFinite(sec) && sec > 0 ? Math.round(sec * 1000) : 0;
+  const elapsedMs = toMs(snap.workoutElapsedSec);
+  const riddenMs = snap.riddenSec === undefined ? elapsedMs : toMs(snap.riddenSec);
+  return build(segments, nowMs, opts, elapsedMs, riddenMs);
 }

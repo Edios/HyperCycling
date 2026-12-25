@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SessionConfig } from '../../domain/settings';
+import { bikeOf } from '../../domain/bike';
 import { useSettings } from '../data/useSettings';
+import { useDeviceStore, useDevicesState } from '../devices/useDevices';
+import { asSessionConfig, editMemories, rememberedRide } from '../setup/ride-memory';
 import { useT, type MessageKey } from '../i18n';
 import { WORLD_CHOICES } from '../world/world-options';
 import { Segmented } from '../ui/Segmented';
@@ -26,7 +29,7 @@ const FALLBACK_SESSION: SessionConfig = {
   background: 'basic',
   hud: 'solo',
   playerIds: [],
-  music: false,
+  music: true,
 };
 
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
@@ -53,7 +56,19 @@ export function TrainingSection() {
     saveHudLayouts(next);
     setHudLayouts(next);
   };
-  const last = settings.lastSession ?? FALLBACK_SESSION;
+  // The defaults shown are what the current bike opens with; a connected trainer is the bike, as on
+  // the setup screen.
+  const devices = useDevicesState(useDeviceStore());
+  const bike = devices.trainer.status === 'connected' ? 'smart' : bikeOf(settings);
+  const last = asSessionConfig(rememberedRide(settings, bike) ?? FALLBACK_SESSION);
+  /** A default changed here is the newest choice: every bike's remembered ride takes it. */
+  const saveDefaults = (patch: Partial<SessionConfig>): void => {
+    const memories = editMemories(settings.rideMemory, (ride) => Object.assign(ride, patch));
+    void save({
+      lastSession: { ...last, ...patch },
+      ...(memories ? { rideMemory: memories } : {}),
+    });
+  };
   const hasPlayers = last.playerIds.length > 0;
   // A saved Solo means "riders panel off"; any other saved layout shows riders when there are any.
   const ridersWanted = last.showRiders ?? last.hud !== 'solo';
@@ -76,7 +91,7 @@ export function TrainingSection() {
       hasPlayers,
       ridersWanted,
     );
-    void save({ lastSession: { ...last, background, hud } });
+    saveDefaults({ background, hud });
   };
 
   return (
@@ -143,7 +158,12 @@ export function TrainingSection() {
           label={t('settings.training.hyperrideWorld')}
           value={settings.hyperrideWorld}
           options={WORLD_CHOICES.map((w) => ({ value: w.value, label: t(w.labelKey) }))}
-          onChange={(hyperrideWorld) => void save({ hyperrideWorld })}
+          onChange={(hyperrideWorld) =>
+            void save({
+              hyperrideWorld,
+              rideMemory: editMemories(settings.rideMemory, (r) => delete r.world),
+            })
+          }
         />
       </div>
 
@@ -169,12 +189,7 @@ export function TrainingSection() {
               label: t(o.labelKey),
             }))}
             onChange={(kind) =>
-              void save({
-                lastSession: {
-                  ...last,
-                  hud: effectiveHud(last.background, kind, hasPlayers, ridersWanted),
-                },
-              })
+              saveDefaults({ hud: effectiveHud(last.background, kind, hasPlayers, ridersWanted) })
             }
           />
         </div>
@@ -205,7 +220,7 @@ export function TrainingSection() {
           <Toggle
             label={t('settings.training.music')}
             checked={last.music}
-            onChange={(music) => void save({ lastSession: { ...last, music } })}
+            onChange={(music) => saveDefaults({ music })}
           />
           <span className={styles.note}>{t('settings.training.musicHint')}</span>
         </div>

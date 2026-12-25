@@ -209,6 +209,28 @@
   text-shadow: none;
 }
 
+/* Levels over the bars (new HUD, following the ride): the bars leave a line for them on top. */
+.track[data-levels] .bars,
+.track[data-levels] .ghostRow {
+  top: auto;
+  height: calc(100% - var(--level-fs, 14px) * 1.15);
+}
+
+.track[data-levels] .bars {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+.level {
+  position: absolute;
+  bottom: calc(100% + 0.12em);
+  transform: translateX(-50%);
+  font: 800 var(--level-fs, 14px) / 0.9 var(--font-display);
+  color: #fff;
+}
+
 /* Playhead. */
 .cursor {
   position: absolute;

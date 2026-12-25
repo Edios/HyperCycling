@@ -11,6 +11,7 @@ import { Link, useBlocker, useNavigate } from 'react-router-dom';
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { totalDurationSec, type Workout } from '../../domain/workout';
 import { getRepositories } from '../data/repositories';
+import { holdUnsavedWork } from '../pwa/unsaved-work';
 import { useSettings } from '../data/useSettings';
 import { localizedText } from '../data/localized';
 import { useLang, useT, type MessageKey } from '../i18n';
@@ -122,6 +123,10 @@ export function Editor({
     const timer = window.setTimeout(startTour, 600);
     return () => window.clearTimeout(timer);
   }, [tourAuto, readOnly, startTour]);
+
+  // The app's self-update must never reload over unsaved changes.
+  const unsaved = state.dirty && !readOnly;
+  useEffect(() => (unsaved ? holdUnsavedWork() : undefined), [unsaved]);
 
   // Leaving with unsaved changes: in-app navigation via the router blocker, reload/close via beforeunload.
   const blocker = useBlocker(() => dirtyRef.current);

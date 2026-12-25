@@ -1,0 +1,223 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { Player } from '../../../../domain/player';
+import type { Segment } from '../../../../domain/segments';
+import type { LiveMeasures } from '../../live-measures';
+import type { TrainingView } from '../../view';
+import type { TrainerHud } from '../ErgControls';
+import { HudV4, type HudV4Props } from './HudV4';
+import { DUET_HUD_OPTIONS } from './options';
+
+const seg = (p: Partial<Segment> & { index: number; startSec: number }): Segment => ({
+  kind: 'steady',
+  durationSec: 60,
+  ftpPctStart: 70,
+  ftpPctEnd: 70,
+  effortStart: 4,
+  effortEnd: 4,
+  blockId: `b${p.index}`,
+  rep: 1,
+  reps: 1,
+  ...p,
+});
+
+const segments = [
+  seg({ index: 0, startSec: 0, rpm: 90 }),
+  seg({ index: 1, startSec: 60, effortStart: 8, ftpPctStart: 110, rpm: 70, position: 'standing' }),
+];
+
+const view = (over: Partial<TrainingView> = {}): TrainingView => ({
+  segment: segments[0]!,
+  next: segments[1]!,
+  nextColor: '#ff8c2a',
+  index: 0,
+  total: 2,
+  effort: 4,
+  ftpPct: 70,
+  labelKey: 'endurance',
+  color: '#35d07f',
+  remainingSec: 30,
+  durationSec: 60,
+  elapsedSec: 30,
+  position: 'seated',
+  stepIndex: 0,
+  stepCount: 1,
+  nextStepInSec: null,
+  resistanceCommand: null,
+  pulse: false,
+  ...over,
+});
+
+const rider = (id: string, ftp: number): Player => ({ id, name: `Rider ${id}`, ftp });
+
+const trainer = (over: Partial<TrainerHud> = {}): TrainerHud => ({
+  watts: 140,
+  targetW: 140,
+  level: 4,
+  targetLevel: 4,
+  status: 'erg',
+  enabled: true,
+  biasPct: 0,
+  onToggle: vi.fn(),
+  onNudge: vi.fn(),
+  onRetry: vi.fn(),
+  ...over,
+});
+
+const sensors = (rpm: number | null = 88): LiveMeasures => ({
+  signal: rpm === null ? 'stale' : 'live',
+  cadence: { rpm, target: 90, judgement: null, band: { low: 85, high: 95 } },
+  hr: { bpm: rpm === null ? null : 148, zone: 3, noContact: false },
+});
+
+function renderHud(over: Partial<HudV4Props> = {}) {
+  return render(
+    <HudV4
+      layout="classic"
+      withPlayers
+      view={view()}
+      segments={segments}
+      players={[]}
+      showsWatts={false}
+      hideRpmTile={false}
+      reducedMotion
+      workoutName="HIIT 30"
+      controls={<div />}
+      coach={<div data-testid="coach-stub" />}
+      {...over}
+    />,
+  );
+}
+
+const rides: [string, Partial<HudV4Props>][] = [
+  ['spinning bike', {}],
+  ['a rider alone with watts', { showsWatts: true, players: [rider('a', 200)] }],
+  ['a group', { showsWatts: true, players: [rider('a', 200), rider('b', 300)] }],
+  ['smart trainer', { showsWatts: true, trainer: trainer(), live: sensors() }],
+];
+
+describe('HudV4: the Duet', () => {
+  for (const [name, props] of rides) {
+    for (const layout of ['classic', 'portrait'] as const) {
+      it(`${name}, ${layout}: effort and cadence are in one tile, once each`, () => {
+        const { container } = renderHud({ ...props, layout });
+        const effort = container.querySelectorAll('[data-duet="effort"]');
+        const cadence = container.querySelectorAll('[data-duet="cadence"]');
+        expect(effort).toHaveLength(1);
+        expect(cadence).toHaveLength(1);
+        expect(effort[0]!.closest('[data-tile]')).toBe(cadence[0]!.closest('[data-tile]'));
+        expect(effort[0]!.closest('[data-tile]')).toHaveAttribute('data-tile', 'duet');
+      });
+    }
+  }
+
+  it('shows a spinning bike the level and the target cadence, without a heart rate', () => {
+    renderHud({ live: { signal: 'live', hr: { bpm: 150, zone: 3, noContact: false } } });
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent(/^4$/);
+    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent(/^90$/);
+    expect(screen.queryByTestId('live-hr')).toBeNull();
+    expect(screen.queryByTestId('solo-target')).toBeNull();
+    expect(screen.getByTestId('position-badge')).toHaveTextContent('Seated');
+  });
+
+  it('gives a rider alone their target watts, a group a list of everyone’s', () => {
+    const { unmount } = renderHud({ showsWatts: true, players: [rider('a', 200)] });
+    expect(screen.getByTestId('solo-target')).toHaveTextContent('140');
+    expect(screen.getByTestId('next-watts')).toHaveTextContent('220 W');
+    expect(screen.queryByTestId('players-list')).toBeNull();
+    unmount();
+    renderHud({ showsWatts: true, players: [rider('a', 200), rider('b', 300)] });
+    const list = within(screen.getByTestId('players-list')).getAllByRole('listitem');
+    expect(list.map((li) => li.textContent)).toEqual(['Rider a140', 'Rider b210']);
+    expect(screen.queryByTestId('solo-target')).toBeNull();
+  });
+
+  it('on a trainer shows the readings against their targets and the next watts', () => {
+    renderHud({ trainer: trainer(), live: sensors(), riderFtp: 200, showsWatts: true });
+    expect(screen.getByTestId('trainer-power')).toHaveTextContent('140');
+    expect(screen.getByTestId('power-target')).toHaveTextContent('target 140');
+    expect(screen.getByTestId('cadence-target')).toHaveTextContent('target 90');
+    expect(screen.getByTestId('cadence-ring')).toHaveAttribute('data-gauge', 'true');
+    expect(screen.getByTestId('needle')).toBeInTheDocument();
+    expect(screen.getByTestId('live-hr')).toHaveTextContent('148');
+    expect(screen.getByTestId('next-main')).toHaveTextContent('220 W');
+    // Sitting is the default on a trainer: not worth a word.
+    expect(screen.queryByTestId('position-badge')).toBeNull();
+  });
+
+  it('says which way to go when off target', () => {
+    renderHud({ trainer: trainer({ watts: 100 }), live: sensors(110) });
+    expect(screen.getByTestId('power-target')).toHaveTextContent('▲ to 140');
+    expect(screen.getByTestId('cadence-target')).toHaveTextContent('▼ to 90');
+  });
+
+  it('a lost signal is dashes and a message, never an old number', () => {
+    renderHud({ trainer: trainer({ watts: null }), live: sensors(null) });
+    expect(screen.getByTestId('trainer-power')).toHaveTextContent('—');
+    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent('—');
+    expect(screen.getByTestId('live-hr')).toHaveTextContent('—');
+    expect(screen.queryByTestId('needle')).toBeNull();
+    expect(screen.getByTestId('live-signal')).toBeInTheDocument();
+  });
+
+  it('tells the rider when the trainer does not hold the target', () => {
+    renderHud({ trainer: trainer({ status: 'blocked' }), live: sensors() });
+    expect(screen.getByTestId('erg-alert')).toBeInTheDocument();
+  });
+
+  it('calls the change of position ahead of time', () => {
+    renderHud({ view: view({ upcomingPosition: 'standing', upcomingInSec: 5 }) });
+    const badge = screen.getByTestId('position-badge');
+    expect(badge).toHaveTextContent('Stand up in 5 s');
+    expect(badge.querySelector('svg')).toHaveAttribute('data-position', 'standing');
+    expect(badge).not.toHaveAttribute('data-animated');
+  });
+
+  it('keeps the dash when the block has no target cadence, and hides the dial on request', () => {
+    const free = view({ segment: seg({ index: 0, startSec: 0 }) });
+    const { unmount } = renderHud({ view: free });
+    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent('—');
+    unmount();
+    renderHud({ hideRpmTile: true });
+    expect(screen.queryByTestId('rpm-value')).toBeNull();
+  });
+
+  it('open questions flip with an option: names inside the dials, the cadence target as a bar', () => {
+    renderHud({
+      trainer: trainer(),
+      live: sensors(),
+      options: { ...DUET_HUD_OPTIONS, dialNames: 'inside', cadenceTarget: 'bar' },
+    });
+    expect(screen.getByTestId('cadence-ring')).not.toHaveAttribute('data-gauge');
+    expect(screen.getByTestId('cadence-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('cadence-ring').parentElement).toHaveTextContent('Cadence');
+  });
+});
+
+describe('HudV4: the other tiles', () => {
+  it('time: the clock, and that the ride is paused', () => {
+    const { unmount } = renderHud();
+    expect(screen.getByTestId('block-timer-value')).toHaveTextContent('0:30');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+    unmount();
+    renderHud({ paused: true });
+    expect(screen.getByTestId('block-timer')).toHaveTextContent('Paused');
+  });
+
+  it('the caption counts blocks and time; the last block says Finish', () => {
+    renderHud({ view: view({ next: undefined }) });
+    expect(screen.getByTestId('ride-caption')).toHaveTextContent('HIIT 30');
+    expect(screen.getByTestId('block-counter')).toHaveTextContent('1');
+    expect(screen.getByTestId('ride-caption')).toHaveTextContent('0:30 / 2:00');
+    expect(screen.getByTestId('next-block')).toHaveTextContent('Finish');
+  });
+
+  it('is glass over a scene, solid without one', () => {
+    const { container, unmount } = renderHud();
+    expect(container.querySelector('[data-hud="v4"]')).toHaveAttribute('data-material', 'solid');
+    unmount();
+    const { container: over } = renderHud({ backdrop: 'desert' });
+    expect(over.querySelector('[data-hud="v4"]')).toHaveAttribute('data-material', 'glass');
+    expect(over.querySelector('[data-hud="v4"]')).toHaveAttribute('data-bright', 'true');
+  });
+});

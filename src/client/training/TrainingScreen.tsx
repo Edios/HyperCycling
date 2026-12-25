@@ -1,4 +1,5 @@
 import {
+  createElement,
   useCallback,
   useContext,
   useEffect,
@@ -9,19 +10,23 @@ import {
   type CSSProperties,
 } from 'react';
 import { publishDiagScene } from '../diagnostics/scene';
+import { cinemaMode, rejectCinema } from '../world/cinema';
 import { WorldCanvas } from '../world/WorldCanvas';
 import { resolveWorld } from '../world/world-options';
 import type { FrameInput, WorldTheme } from '../world/world';
-import { musicClockEnabled, sceneKitEnabled } from '../world/flags';
+import { flagEnabled, musicClockEnabled, sceneKitEnabled } from '../world/flags';
 import { ALL_LAYERS } from '../../domain/living-road';
 import { ALL_POSTFX } from '../world/world';
 import { createSongClock } from '../world/song-clock';
 import { getExperience } from '../data/builtin';
+import { directorPlanFor } from '../data/director';
+import { directorCuePlan } from '../../domain/director';
 import { resolveChapters } from '../../domain/experience';
 import { MusicPlayerDock } from '../music/MusicPlayerDock';
 import { useMusicPlayerShown } from '../music/useMusicPlayerShown';
 import { useMediaQuery } from './useMediaQuery';
 import { useMusicDirector } from '../music/useMusicDirector';
+import { rememberInRide } from '../setup/ride-memory';
 import { Toast, ToastStack } from '../ui/Toast';
 import { getSettingsSnapshot } from '../data/useSettings';
 import { isSpotifyUsable } from '../music/spotify/shared';
@@ -77,6 +82,8 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
+import { useHudV4 } from './hud/v4/useHudV4';
+import { isV4Layout, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
@@ -89,12 +96,14 @@ import {
 } from './hud/v3/custom-layout';
 import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
 import { bindTrainingKeys, type TrainingKeyActions } from './keyboard';
-import { PHONE_QUERY, SOLO_HINT, soloReason } from './solo';
+import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason } from './solo';
 import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { useLastResult, type LastResult } from './last-result';
-import { consumeAutostart, keepForAgain } from './ride-again';
+import { autostartRequested, consumeAutostart, keepForAgain } from './ride-again';
+import { setupPath } from '../summary/model';
+import { formatClock } from './format';
 import { backTarget, originStore, readOrigin } from './ride-origin';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
 import { createSound, type Sound } from './sound';
@@ -117,6 +126,7 @@ import { isCadenceCoach, RHYTHM_BAND_RPM } from '../../domain/cadence-coach';
 import { buildRideRecord, loadRideBlocks } from './ride-recorder';
 import type { RideEventKind } from '../../domain/ride';
 import { newId } from '../../domain/ids';
+import { suggestCountTowardPlan } from '../../domain/plan';
 import { hrTargetFor } from '../../domain/hr-zones';
 import styles from './TrainingScreen.module.css';
 
@@ -196,6 +206,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Automatic quality switched to low for this session (the canvas reports it once).
   const [autoLowered, setAutoLowered] = useState(false);
   const [autoToastDismissed, setAutoToastDismissed] = useState(false);
+  // Cinematic or Light is settled when the ride opens; a slow Cinematic goes back to Light once.
+  const [cinema] = useState(() => cinemaMode(settings));
+  const [cinemaLost, setCinemaLost] = useState(false);
   const effectiveQuality =
     settings.hyperrideQuality === 'auto'
       ? autoLowered
@@ -511,6 +524,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const signalBad = trainerMode && liveSnapshot.trainer !== 'live';
   const engineStatus = state.status;
+  const trainerLost = liveSnapshot.trainer === 'lost';
   useEffect(() => {
     if (!signalBad) {
       if (autoPausedRef.current) {
@@ -592,15 +606,31 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   ]);
 
   // M2 script: announcement, closing and silence notice, driven by the workout clock (not frames).
+  // With a director script its short texts are the announcements instead; the command at the
+  // change itself ("Stand up!") stays.
+  const directorPlan = useMemo(() => {
+    const id = runtime.options?.experienceId;
+    return id && flagEnabled('pustynia')
+      ? directorPlanFor(id, runtime.workout, runtime.segments)
+      : undefined;
+  }, [runtime.options?.experienceId, runtime.workout, runtime.segments]);
   const cuePlan = useMemo(
     () =>
-      buildCuePlan(runtime.segments, {
-        numericCadence: settings.equipment.showsCadence,
-        ...(runtime.workout.silenceLastSec
-          ? { silenceLastSec: runtime.workout.silenceLastSec }
-          : {}),
-      }),
-    [runtime.segments, runtime.workout.silenceLastSec, settings.equipment.showsCadence],
+      directorPlan
+        ? directorCuePlan(directorPlan, lang)
+        : buildCuePlan(runtime.segments, {
+            numericCadence: settings.equipment.showsCadence,
+            ...(runtime.workout.silenceLastSec
+              ? { silenceLastSec: runtime.workout.silenceLastSec }
+              : {}),
+          }),
+    [
+      directorPlan,
+      lang,
+      runtime.segments,
+      runtime.workout.silenceLastSec,
+      settings.equipment.showsCadence,
+    ],
   );
   const lastPlanKey = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -612,11 +642,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, [coachOn, cuePlan, state.status, state.workoutElapsedSec]);
 
   const leave = useCallback(
-    (completed: boolean) => {
+    (reachedEnd: boolean) => {
       const s = useSessionStore.getState();
       const rt = s.runtime;
       if (!rt || ended.current) return;
       const total = rt.segments.reduce((sum, seg) => sum + seg.durationSec, 0);
+      const reachedSec = reachedEnd ? total : Math.min(s.state.workoutElapsedSec, total);
+      const riddenSec = s.state.riddenSec ?? reachedSec;
       const exec = executionSummary(execution);
       const logId = newId();
       const started = startedAt.current ?? new Date().toISOString();
@@ -632,8 +664,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ride.finish();
       useLastResult.getState().set({
         workout: rt.workout,
-        riddenSec: completed ? total : Math.min(s.state.workoutElapsedSec, total),
-        completed,
+        riddenSec,
+        reachedSec,
+        // Skipping through to the end is not a completed ride.
+        completed: reachedEnd && suggestCountTowardPlan(riddenSec, total),
         config: rt.config,
         players: rt.players,
         startedAt: started,
@@ -663,6 +697,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     );
   }, [navigate, ride]);
 
+  /** "Cancel" in the countdown, "Back" in the waiting room: to this ride's setup, nothing saved. */
+  const backToSetup = useCallback(() => {
+    const rt = useSessionStore.getState().runtime;
+    if (!rt) return;
+    ended.current = true;
+    ride.finish();
+    const experienceId = rt.options?.setupExperienceId;
+    navigate(
+      setupPath({
+        workout: rt.workout,
+        ...(rt.plan ? { plan: rt.plan } : {}),
+        ...(experienceId ? { experienceId } : {}),
+      }),
+      { replace: true },
+    );
+  }, [navigate, ride]);
+
   // Engine events: beeps, edge flash, coach cue, finish.
   useEffect(() => {
     const { segments } = runtime;
@@ -686,12 +737,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     });
   }, [runtime, sound, coachOn, settings.equipment.showsCadence, leave]);
 
+  // A group waits in the waiting room for its Start and then goes at once; a solo ride counts down.
+  const group = runtime.players.length > 1;
   const toggle = useCallback(() => {
     sound.unlock();
     const s = useSessionStore.getState();
     switch (s.state.status) {
       case 'idle':
         s.start();
+        if (group) s.startNow();
         break;
       case 'paused':
         s.resume();
@@ -703,16 +757,22 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       case 'finished':
         break;
     }
-  }, [sound]);
+  }, [sound, group]);
 
-  // "Ride again" on the summary: straight into the countdown (once; never after a reload).
+  // The single Start (setup, "Ride again"): straight into the countdown, 3 s on a phone and 10 s
+  // on a big screen (once; never after a reload). A group stays in its waiting room.
   // Deferred a tick, so a development double mount (StrictMode) cannot pause it again at once.
+  const [starting, setStarting] = useState(() => autostartRequested() && !group);
   useEffect(() => {
     const id = setTimeout(() => {
-      if (consumeAutostart() && useSessionStore.getState().state.status === 'idle') toggle();
+      setStarting(false);
+      const s = useSessionStore.getState();
+      if (!consumeAutostart() || group || s.state.status !== 'idle') return;
+      sound.unlock();
+      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10);
     }, 0);
     return () => clearTimeout(id);
-  }, [toggle]);
+  }, [sound, group]);
 
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();
@@ -752,9 +812,20 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     else void document.documentElement.requestFullscreen().catch(() => undefined);
   }, []);
 
-  // A phone or a smart trainer is a solo ride (review v3): never a group panel there. A phone in
-  // portrait draws its one layout whatever was picked (Focus too), riders included.
-  const solo = soloReason(phone, trainerHud !== undefined);
+  // A background that fell back to Basic always shows the plain tiles, as before.
+  const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
+  // Focus is chosen for a room and reads well upright too: it stays.
+  const hudLayout = hudLayoutFor(
+    renderKind,
+    portraitPhone || (tabletPortrait && renderKind !== 'focus'),
+  );
+  // The new HUD (flag) draws the layouts it has; the rest is still HUD v3.
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const HudV4 = useHudV4(newHud);
+  const v4Layout = HudV4 && !ownSlot && isV4Layout(hudLayout) ? hudLayout : null;
+  // A phone or a smart trainer is a solo ride (review v3): never a group panel there, except in the
+  // new HUD's phone layouts. A phone in portrait draws its one layout whatever was picked.
+  const solo = soloReason(phone && phoneRidesAlone(v4Layout !== null), trainerHud !== undefined);
   // Without watts on the bikes the riders panel would show bare names with nothing to read
   // (the effort target is the same for everyone and already in the ring): no panel (audit A2).
   const playersOn =
@@ -765,18 +836,26 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const soloTiles = runtime.players.length === 1;
   const ridersAvailable = hasPlayers && !soloTiles && !solo && showsWatts;
 
+  const bike = runtime.options?.bike;
+  const background = runtime.config.background;
   const togglePlayers = useCallback(() => {
     if (!ridersAvailable) return;
     if (playersOn) {
       setShowPlayers(false);
+      rememberInRide(bike, { showRiders: false });
       return;
     }
     // Focus has no riders panel: showing them switches to Klasyczny.
-    if (!supportsRiders(kind)) setKind('classic');
+    if (!supportsRiders(kind)) {
+      setKind('classic');
+      rememberInRide(bike, {
+        hud: storedHud('classic', true, plainTilesOf(background, isExperience)),
+      });
+    }
     setShowPlayers(true);
-  }, [ridersAvailable, playersOn, kind]);
+    rememberInRide(bike, { showRiders: true });
+  }, [ridersAvailable, playersOn, kind, bike, background, isExperience]);
 
-  const background = runtime.config.background;
   const ownOn = ownSlot !== null;
   const cycleLayout = useCallback(() => {
     // With an own layout on screen, H first brings back the chosen one, then cycles as before.
@@ -784,8 +863,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setOwnOff(true);
       return;
     }
-    setKind((k) => nextLayout(k, background, isExperience));
-  }, [background, isExperience, ownOn, setOwnOff]);
+    const next = nextLayout(kind, background, isExperience);
+    setKind(next);
+    rememberInRide(bike, {
+      hud: storedHud(
+        next,
+        playersOn && supportsRiders(next),
+        plainTilesOf(background, isExperience),
+      ),
+    });
+  }, [background, isExperience, ownOn, setOwnOff, kind, playersOn, bike]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
@@ -802,6 +889,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     );
     return { id: exp.worldTheme.theme, chapters };
   }, [experienceId, runtime.workout, livingRoad]);
+  const isDesert = worldTheme?.id === 'desert';
+  const cinemaNow = isDesert && !cinemaLost ? cinema : undefined;
   // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
   // cue sheet. Without the flag the clock is never read and the world runs exactly as before.
   const songClock = useMemo(
@@ -819,8 +908,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       theme: worldTheme,
       ...(clock ? { music: clock } : {}),
       ...(livingRoad ? { road: livingRoad, postFx: ALL_POSTFX } : {}),
+      ...(directorPlan ? { director: directorPlan } : {}),
     };
-  }, [runtime.segments, worldTheme, songClock, livingRoad]);
+  }, [runtime.segments, worldTheme, songClock, livingRoad, directorPlan]);
   const motionOn = !reducedMotion;
   const onSway = useCallback((x: number, y: number) => {
     const el = rootRef.current;
@@ -858,17 +948,24 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const next = defaultLayout(bg, isExperience);
     if (next !== kind) setKind(next);
     if (url) setSessionYoutubeUrl(url);
-    applyChoice(bg, storedHud(next, playersOn, plainTilesOf(bg, isExperience)), url);
+    const hud = storedHud(next, playersOn, plainTilesOf(bg, isExperience));
+    applyChoice(bg, hud, url);
+    // An Experience's "Lite" is for this ride: it always opens on its scenes.
+    if (!isExperience) {
+      rememberInRide(bike, { background: bg, hud, ...(url ? { youtubeUrl: url } : {}) });
+    }
   };
 
   const changeLayout = (next: LayoutKind): void => {
     setOwnOff(true);
     setKind(next);
-    applyChoice(
-      background,
-      storedHud(next, playersOn && supportsRiders(next), plainTilesOf(background, isExperience)),
-      background === 'youtube' ? youtubeUrl : undefined,
+    const hud = storedHud(
+      next,
+      playersOn && supportsRiders(next),
+      plainTilesOf(background, isExperience),
     );
+    rememberInRide(bike, { hud });
+    applyChoice(background, hud, background === 'youtube' ? youtubeUrl : undefined);
   };
 
   // ± the trainer's load from the keys and remotes: only while the ±5 % buttons show (ERG on).
@@ -957,10 +1054,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       scene: world
         ? `${t('setup.backgroundWorld')} / ${resolveWorld(worldId)}`
         : t(hasYoutube ? 'setup.backgroundYoutube' : 'setup.backgroundBasic'),
-      quality: world ? effectiveQuality : undefined,
+      quality: world ? (cinemaNow ? 'cinema' : effectiveQuality) : undefined,
     });
     return () => publishDiagScene(null);
-  }, [diagOn, world, worldId, hasYoutube, effectiveQuality, t]);
+  }, [diagOn, world, worldId, hasYoutube, effectiveQuality, cinemaNow, t]);
 
   if (!view) return null;
 
@@ -968,11 +1065,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const hideControls = controlsIdle && status === 'running';
   // The song thumbs come with the controls, so the HUD stays clean while riding.
   const rateOn = !hideControls && status !== 'idle';
-  const countdownN =
-    status === 'countdown' &&
-    (state.startCountdown === 3 || state.startCountdown === 2 || state.startCountdown === 1)
-      ? state.startCountdown
-      : null;
+  const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
+  const workoutName = localizedText(runtime.workout, lang).name;
+  const first = runtime.segments[0];
+  const firstBlock = first
+    ? t('training.firstBlock', {
+        effort: first.effortStart,
+        time: formatClock(first.durationSec),
+      }) + (first.rpm !== undefined ? `, ${first.rpm} RPM` : '')
+    : '';
 
   const controls = (
     <ControlsBar
@@ -996,8 +1097,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const coach = (
     <CoachOverlay cue={cue.cue} cueKey={cue.key} color={view.color} reducedMotion={reducedMotion} />
   );
-  // A background that fell back to Basic always shows the plain tiles, as before.
-  const renderKind: LayoutKind = wantsOverlay && !overlay ? 'classic' : kind;
   const tiled = renderKind === 'classic';
   const layoutProps = {
     view,
@@ -1034,22 +1133,35 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           : {})}
       />
     ) : null;
+  const backdrop: Backdrop | undefined =
+    youtube !== null
+      ? 'youtube'
+      : world
+        ? isDesert
+          ? 'desert'
+          : resolveWorld(worldId)
+        : undefined;
+  const hudProps = {
+    ...layoutProps,
+    withPlayers: playersOn,
+    chip: nowPlayingLabel,
+    axisMode,
+    ghost,
+    ...(runtime.config.music ? { cadenceSong } : {}),
+  };
   const hudLayer = (
-    <div className={styles.layout} data-hud-layer="v3">
-      <HudV3
-        {...layoutProps}
-        // Focus is chosen for a room and reads well upright too: it stays.
-        layout={hudLayoutFor(
-          renderKind,
-          portraitPhone || (tabletPortrait && renderKind !== 'focus'),
-        )}
-        withPlayers={playersOn}
-        chip={nowPlayingLabel}
-        axisMode={axisMode}
-        ghost={ghost}
-        {...(ownSlot ? { custom: ownSlot.items } : {})}
-        {...(runtime.config.music ? { cadenceSong } : {})}
-      />
+    <div className={styles.layout} data-hud-layer={v4Layout ? 'v4' : 'v3'}>
+      {HudV4 && v4Layout ? (
+        createElement(HudV4, {
+          ...hudProps,
+          layout: v4Layout,
+          paused: status === 'paused',
+          ...(backdrop ? { backdrop } : {}),
+          ...(riderFtp !== undefined ? { riderFtp } : {}),
+        })
+      ) : (
+        <HudV3 {...hudProps} layout={hudLayout} {...(ownSlot ? { custom: ownSlot.items } : {})} />
+      )}
     </div>
   );
 
@@ -1058,7 +1170,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ref={rootRef}
       data-testid="training-screen"
       data-hud-version="v3"
-      data-theme={wantsOverlay || !tiled ? 'dark' : settings.basicTheme}
+      data-theme={wantsOverlay || !tiled || v4Layout ? 'dark' : settings.basicTheme}
       data-status={status}
       data-background={world ? 'hyperride' : youtube !== null ? 'youtube' : 'basic'}
       data-material={overlay ? 'glass' : 'solid'}
@@ -1075,8 +1187,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           <WorldCanvas
             getFrameInput={getFrameInput}
             quality={settings.hyperrideQuality}
-            onAutoLowered={() => setAutoLowered(true)}
-            world={worldTheme?.id === 'desert' ? 'desert' : resolveWorld(worldId)}
+            onAutoLowered={() => {
+              setAutoLowered(true);
+              setAutoToastDismissed(false); // Cinematic may have said so before
+            }}
+            cinema={cinemaNow}
+            onCinemaLost={() => {
+              rejectCinema();
+              setCinemaLost(true);
+            }}
+            world={isDesert ? 'desert' : resolveWorld(worldId)}
             {...(motionOn ? { onSway } : {})}
             onUnavailable={() => setWorldFailed(true)}
           />
@@ -1111,7 +1231,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={dismissBlockResult}
           />
         )}
-        {autoPauseNotice && signalBad && (
+        {/* The app gave up reconnecting: retry from here, without leaving the ride. */}
+        {trainerLost && (
+          <Toast
+            message={t('training.erg.lost')}
+            durationMs={0}
+            onClose={() => undefined}
+            action={{
+              label: t('devices.reconnect'),
+              onClick: () => void deviceStore.reconnect('trainer'),
+            }}
+          />
+        )}
+        {autoPauseNotice && signalBad && !trainerLost && (
           <Toast message={t('training.erg.autoPaused')} onClose={() => setAutoPauseNotice(false)} />
         )}
         {wantsWorld && worldFailed && !unavailableDismissed && (
@@ -1138,7 +1270,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={() => setYoutubeToastDismissed(true)}
           />
         )}
-        {autoLowered && !autoToastDismissed && (
+        {(autoLowered || cinemaLost) && !autoToastDismissed && (
           <Toast
             message={t('diagnostics.autoLowered')}
             onClose={() => setAutoToastDismissed(true)}
@@ -1171,7 +1303,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       )}
       <EdgeFlash trigger={flash} color={view.color} reducedMotion={reducedMotion} />
       <div className={styles.center}>
-        <Countdown n={countdownN} color={view.color} reducedMotion={reducedMotion} />
+        <Countdown
+          n={countdownN}
+          color={view.color}
+          reducedMotion={reducedMotion}
+          title={workoutName}
+          detail={firstBlock}
+          onNow={() => useSessionStore.getState().startNow()}
+          onCancel={backToSetup}
+        />
       </div>
       {runtime.config.music && (
         <ChoreoCall
@@ -1181,9 +1321,25 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           reducedMotion={reducedMotion}
         />
       )}
-      {status === 'idle' && (
+      {status === 'idle' && !starting && (
         <div className={`${styles.promptSlot} ${styles.promptOverlay}`}>
-          <div className={styles.prompt}>
+          <div className={`${styles.prompt} ${group ? styles.lobby : ''}`}>
+            {group && (
+              <div className={styles.lobbyInfo} data-testid="lobby">
+                <strong>{workoutName}</strong>
+                <span>{firstBlock}</span>
+                <ul>
+                  {runtime.players.map((p) => (
+                    <li key={p.id}>
+                      {p.name}
+                      {showsWatts && first && Number.isFinite(p.ftp) && p.ftp > 0 && (
+                        <b>{`${ergTargetWatts({ ftp: p.ftp, ftpPct: first.ftpPctStart })} W`}</b>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <button
               type="button"
               className={styles.startButton}
@@ -1195,6 +1351,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               {t('training.start')}
             </button>
             <span>{t(isTouch() ? 'training.tapToStart' : 'training.pressToStart')}</span>
+            {group && (
+              <button type="button" className={styles.lobbyBack} onClick={backToSetup}>
+                {t('training.lobbyBack')}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1220,7 +1381,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         </div>
       )}
       {status === 'paused' && !hiddenPaused && !confirmEnd && (
-        <div role="status" className={styles.paused}>
+        // The new HUD says it in its time tile: here only for a screen reader.
+        <div role="status" className={v4Layout ? 'sr-only' : styles.paused}>
           {t('training.paused')}
           {/* The quick settings carry the same hint: show it in one place only. */}
           {!quickOpen && <small className={styles.pausedHint}>{t('training.shortcutHint')}</small>}
@@ -1247,7 +1409,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             if (on !== playersOn) togglePlayers();
           }}
           world={worldId}
-          onWorld={(w) => useSessionStore.getState().setOptions({ world: w })}
+          onWorld={(w) => {
+            useSessionStore.getState().setOptions({ world: w });
+            rememberInRide(bike, { world: w });
+          }}
           sounds={soundsOn}
           coach={coachOn}
           {...(runtime.config.music
@@ -1263,8 +1428,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             : {})}
           onBackground={changeBackground}
           onLayout={changeLayout}
-          onSounds={(on) => useSessionStore.getState().setOptions({ sounds: on })}
-          onCoach={(on) => useSessionStore.getState().setOptions({ coach: on })}
+          onSounds={(on) => {
+            useSessionStore.getState().setOptions({ sounds: on });
+            rememberInRide(bike, { sounds: on });
+          }}
+          onCoach={(on) => {
+            useSessionStore.getState().setOptions({ coach: on });
+            rememberInRide(bike, { coach: on });
+          }}
           {...(hudDevice && HUD_LAYOUT_EDITOR
             ? {
                 ownLayouts: hudLayouts[hudDevice],
