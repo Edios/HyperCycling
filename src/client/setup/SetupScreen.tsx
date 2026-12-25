@@ -178,7 +178,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const navigate = useNavigate();
   const { settings, updateSettings } = useSettings();
   // A connected trainer IS the bike: smart, with watts. Nothing to ask about the bike then.
-  const devices = useDevicesState(useDeviceStore());
+  const deviceStore = useDeviceStore();
+  const devices = useDevicesState(deviceStore);
   const trainerConnected = devices.trainer.status === 'connected';
   const bikeKind: BikeKind = trainerConnected ? 'smart' : bikeOf(settings);
   const [players, setPlayers] = useState(initialPlayers);
@@ -490,6 +491,27 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     (showsWatts && !hasPlayers) ||
     youtubeInvalid ||
     unplayable.length > 0;
+  // A smart trainer that is not connected sets no resistance: said above Start, which still rides.
+  // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does).
+  const trainerLink = devices.trainer.status;
+  const trainerNotice =
+    bikeKind === 'smart' && !trainerConnected && devices.supported
+      ? {
+          text: t('setup.trainerOff'),
+          // While it connects by itself there is nothing to press.
+          ...(trainerLink === 'none' || trainerLink === 'disconnected'
+            ? {
+                action: {
+                  label: t('setup.trainerConnect'),
+                  onClick: () =>
+                    void (devices.trainer.reason === 'lost'
+                      ? deviceStore.reconnect('trainer')
+                      : deviceStore.connect('trainer')),
+                },
+              }
+            : {}),
+        }
+      : undefined;
   useEffect(() => clearRideNow, []);
   // Anything the rider does while the songs load means they want this screen: no auto start.
   useEffect(() => {
@@ -1085,19 +1107,19 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           ? {
               notice: {
                 text: t('setup.youtubeNeeded'),
-                action: t('setup.fix'),
-                onAction: () => showAdvanced('setup-youtube'),
+                action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-youtube') },
               },
             }
           : unplayable.length > 0
             ? {
                 notice: {
                   text: t('setup.musicBlocked'),
-                  action: t('setup.fix'),
-                  onAction: () => showAdvanced('setup-music'),
+                  action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
                 },
               }
-            : {})}
+            : trainerNotice
+              ? { notice: trainerNotice }
+              : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
         onStart={() => start()}
       />
