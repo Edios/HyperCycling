@@ -579,6 +579,11 @@
   font-size: min(calc(var(--v4-ring) * 0.37), calc(var(--v4-ring) * 0.47 - 8.4px));
 }
 
+/* Leaning in Kokpit, the ring is a little narrower than it is tall. */
+.wing .num[data-long] {
+  font-size: min(calc(var(--v4-ring) * 0.355), calc(var(--v4-ring) * 0.47 - 8.4px));
+}
+
 .num[data-off] {
   color: var(--v4-warn);
 }
