@@ -1225,6 +1225,16 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     update,
 
+    async prepare() {
+      if (!s) return;
+      const { renderer, bgScene, scene, overlayScene, flatCam, cam } = s;
+      await Promise.all([
+        renderer.compileAsync(bgScene, flatCam),
+        renderer.compileAsync(scene, cam),
+        renderer.compileAsync(overlayScene, flatCam),
+      ]);
+    },
+
     resize(w: number, h: number) {
       const nw = Math.max(1, Math.round(w));
       const nh = Math.max(1, Math.round(h));

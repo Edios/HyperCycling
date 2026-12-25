@@ -19,14 +19,14 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 ## Three ways to ride
 
 - **Plan.** Answer a few questions (length, difficulty, sessions per week) and get a plan that grows with you, step by step to your goal. The Plan tab shows the week as a calendar; Start shows today's ride.
-- **Freestyle.** Pick one of 116 ready workouts, filter or search them, and ride right away.
+- **Workouts.** Pick one of over a hundred ready workouts, filter or search them, and ride right away.
 - **Experience.** A class-style ride with music, chapters, move calls and a world that lights up with the effort. Three Neon Grid rides are included (30 and 45 minutes, plus a lighter 45).
 
-|                                                                                                 |                                                                                                  |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Plan tab](docs/images/readme/plan.jpg)<br>Plan: the week, today's ride and its details        | ![Freestyle library](docs/images/readme/freestyle.jpg)<br>Freestyle: 116 workouts with a preview |
-| ![Ride screen](docs/images/readme/training.jpg)<br>Ride: smart trainer in ERG, one rider        | ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45                |
-| ![Ride on a phone](docs/images/readme/training-phone.jpg)<br>On a phone: one rider, big numbers | ![Music tab](docs/images/readme/music.jpg)<br>Music: your taste and your own songs               |
+|                                                                                                 |                                                                                              |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Plan tab](docs/images/readme/plan.jpg)<br>Plan: the week, today's ride and its details        | ![Workout library](docs/images/readme/freestyle.jpg)<br>Workouts: the library with a preview |
+| ![Ride screen](docs/images/readme/training.jpg)<br>Ride: smart trainer in ERG, one rider        | ![Experience ride](docs/images/readme/experience.jpg)<br>Experience: Neon Grid 45            |
+| ![Ride on a phone](docs/images/readme/training-phone.jpg)<br>On a phone: one rider, big numbers | ![Music screen](docs/images/readme/music.jpg)<br>Music: your taste and your own songs        |
 
 ## Who it is for
 
@@ -36,20 +36,20 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 
 ## Features
 
-- **Six tabs.** Start, Plan, Freestyle, Experience, Music and Editor; your Profile (FTP, weight, max heart rate, ride history) and Settings sit in the top bar. On a phone the tabs are a bottom bar, on a computer a sidebar.
+- **Five tabs.** Start, Workouts, Experience, Plan and Me (your profile, settings and help). On a phone they are a bottom bar, on a computer a sidebar that also lists Music and Editor.
 - **Effort 1-10, not watts.** Ride by a simple scale; add your FTP only if you want target watts. Watts appear only for bikes that measure them.
-- **Your bike first.** Choose a manual knob, a spin bike with a power meter or a smart trainer, and the app shows only what fits it. On a knob bike a big command says what to do with the knob: add resistance, ease off or hold.
+- **Your bike first.** On your first visit you choose a manual knob, a spin bike with a power meter or a smart trainer, and the app shows only what fits it. On a knob bike a big command says what to do with the knob: add resistance, ease off or hold.
 - **Bluetooth devices (optional).** Smart trainers (FTMS) in ERG mode, where the app sets the watts for you, and heart rate straps, in Chrome or Edge on a computer and Chrome on Android (Bluefy on an iPhone). A one-minute trainer test checks the connection.
-- **Ride screen.** Layouts Classic, Cockpit, Column and Focus (one big tile for a room on a TV); effort ring, cadence ring that pulses with your pedalling, heart rate, the next section and a chart of the blocks. A phone and a smart trainer ride solo; a laptop or TV can show a group.
+- **Ride screen.** Layouts Classic, Cockpit, Column and Focus (one big tile for a room on a TV); a countdown you can skip or cancel, effort ring, cadence ring that pulses with your pedalling, heart rate, the next section and a chart of the blocks. A phone and a smart trainer ride solo; a laptop or TV can show a group.
 - **Coach cues.** On-screen commands before each change: add resistance, stand up, sit down.
-- **Music.** The Music tab keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled), on YouTube or Spotify. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
+- **Music.** The Music screen keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled), on YouTube or Spotify. Tap the song title during a ride to open it on YouTube. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
 - **After the ride.** A summary with your power, cadence and heart rate, a FIT file for Strava, Garmin Connect or intervals.icu, and the ride in your history.
 - **Editor.** Build a workout from blocks, or import `.zwo`, `.erg` and `.mrc` files (see [Importing workouts](docs/importing-workouts.md)).
 - **Heart-rate zones.** With your max heart rate the app shows a bpm band next to each effort, and your live zone with a strap.
 - **Installable and offline.** Install it as an app from the browser; once loaded, rides work without a connection.
 - **Test mode.** Settings → About → Test mode switches one device to a separate demo profile with a simulated trainer and heart rate strap, a ride clock ten times faster and a checklist of scenarios (room solo, group on a TV, smart trainer, Experience, YouTube, music): every way of riding checked in an hour, your own data untouched.
 - **Lite mode.** A plain screen with the same workout and music, for a weak device.
-- **Local data, no backend.** Everything stays in your browser (IndexedDB) or, in the local build, in a file on your computer. No account, no analytics. See [Privacy](docs/privacy.md).
+- **Local data, no backend.** Everything stays in your browser (IndexedDB) or, in the local build, in a file on your computer. No account, no analytics; Settings, Data exports or clears it all. See [Privacy](docs/privacy.md).
 - **PL and EN.** The interface is available in Polish and English.
 
 ## Run it
@@ -108,7 +108,7 @@ The full list of rules is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - The code is licensed under the [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). You may use, study, modify and share it. If you run a modified version for others over a network (for example as a web service), you must offer those users the source code of your version under the same licence. Third-party licences are listed in [docs/licensing.md](docs/licensing.md). The name and logo "HyperCycling" are not covered by the licence; please do not use them for a derived product.
 - HyperCycling does not distribute music. Tracks are played by YouTube or Spotify under their own terms, in an embedded player or through your own Spotify account. For use with a group (a studio, a class) check the licensing that applies to you.
-- YouTube music plays through an embedded YouTube player that the app keeps off-screen. Please check that this fits YouTube's terms for how you use it. If a video cannot be embedded, the app falls back to the Basic background and the workout goes on.
+- YouTube music plays through an embedded YouTube player, shown by default on a computer and hidden off-screen by default on a phone or tablet (you can change it). Please check that this fits YouTube's terms for how you use it. If a video cannot be embedded, the app falls back to the Basic background and the workout goes on.
 - Tempo lookups send the artist and title you typed to Deezer or GetSongBPM, only when you use them. See [Privacy](docs/privacy.md).
 
 ## Status

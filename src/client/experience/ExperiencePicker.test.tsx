@@ -1,11 +1,20 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinWorkouts } from '../data/builtin';
+import { clearRideNow, rideNowRequested } from '../training/ride-again';
+import { resetClipPolicyForTests } from './clip-policy';
 import { ExperiencePicker } from './ExperiencePicker';
+import { ExperienceStage } from './ExperienceStage';
+import { dropCurtain } from './ride-curtain';
+import { RideCurtain } from './RideCurtain';
 
 vi.mock('../data/useLibrary', () => ({
   useLibrary: () => ({ workouts: builtinWorkouts, loaded: true }),
+}));
+vi.mock('../training/sound', async (original) => ({
+  ...(await original<object>()),
+  primeSound: vi.fn(),
 }));
 
 function Where() {
@@ -13,138 +22,216 @@ function Where() {
   return <div data-testid="where">{loc.pathname + loc.search}</div>;
 }
 
-function renderPicker() {
-  return render(
-    <MemoryRouter initialEntries={['/experiences']}>
-      <Routes>
-        <Route path="/experiences" element={<ExperiencePicker />} />
-        <Route path="*" element={<Where />} />
-      </Routes>
-    </MemoryRouter>,
+function open(...entries: string[]) {
+  const router = createMemoryRouter(
+    [
+      { path: '/experiences', element: <ExperiencePicker /> },
+      { path: '/experiences/:id', element: <ExperienceStage /> },
+      {
+        path: '*',
+        element: (
+          <>
+            <Where />
+            <RideCurtain />
+          </>
+        ),
+      },
+    ],
+    { initialEntries: entries.length > 0 ? entries : ['/experiences'] },
   );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
-const tiles = (): HTMLElement[] => screen.queryAllByTestId('experience-card');
-const ids = (): (string | null)[] => tiles().map((c) => c.getAttribute('data-experience'));
-const tile = (id: string): HTMLElement =>
-  tiles().find((c) => c.getAttribute('data-experience') === id)!;
+const door = (id: string): HTMLElement =>
+  screen.getAllByTestId('experience-card').find((c) => c.dataset.experience === id)!;
+const chapter = (): HTMLElement => screen.getByTestId('experience-chapter');
+
+afterEach(() => {
+  act(() => {
+    resetClipPolicyForTests();
+    dropCurtain();
+  });
+  clearRideNow();
+});
 
 describe('ExperiencePicker', () => {
-  it('promotes one ride on top with its series, effort, songs, length and Start', () => {
-    renderPicker();
-    const hero = screen.getByTestId('experience-featured');
-    expect(hero.getAttribute('data-experience')).toBe('neon-grid-45');
-    expect(hero).toHaveTextContent('Neon Grid · series');
-    expect(screen.getByTestId('experience-featured-facts')).toHaveTextContent(
-      'effort up to 9/10 · 11 songs · 45 min',
-    );
-    fireEvent.click(within(hero).getByTestId('experience-featured-start'));
-    expect(screen.getByTestId('where')).toHaveTextContent(
-      '/setup/class-neon-grid-45?exp=neon-grid-45',
-    );
-  });
-
-  it('shows every scenario in the grid, the coming-soon ones dimmed after the rides', () => {
-    renderPicker();
-    expect(ids()).toEqual([
-      'neon-grid-30',
-      'neon-grid-45-light',
-      'neon-grid-45',
+  it('has one door per world, then the coming ones', () => {
+    open();
+    expect(screen.getAllByTestId('experience-card').map((c) => c.dataset.experience)).toEqual([
+      'neon-grid',
       'dawn',
       'storm',
       'city',
     ]);
-    expect(screen.getByText('All scenarios · 6')).toBeInTheDocument();
-    expect(tile('storm')).toHaveAttribute('data-soon', 'true');
-    expect(tile('storm')).toHaveTextContent('coming soon · 35 min · effort up to 8/10');
-    expect(tile('neon-grid-30')).not.toHaveAttribute('data-soon');
-    expect(tile('neon-grid-30')).toHaveTextContent('30 min · effort up to 9/10');
+    expect(door('neon-grid')).toHaveTextContent('Neon Grid30 or 45 min, effort up to 9/10');
+    expect(door('storm')).toHaveAttribute('data-soon', 'true');
+    expect(screen.getByText('Experience the immersion')).toBeInTheDocument();
+    expect(door('storm')).toHaveTextContent('Storm');
+    expect(door('storm')).toHaveTextContent('coming soon');
   });
 
-  it('filters with chips: world, up to 30 min, lighter, coming soon', () => {
-    renderPicker();
-    const chips = within(screen.getByRole('group', { name: 'Filter the scenarios' }));
-    expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'All',
-      'Neon Grid',
-      'Up to 30 min',
-      'Lighter',
-      'Coming soon',
-    ]);
-    fireEvent.click(chips.getByRole('button', { name: 'Neon Grid' }));
-    expect(ids()).toEqual(['neon-grid-30', 'neon-grid-45-light', 'neon-grid-45']);
-    fireEvent.click(chips.getByRole('button', { name: 'Up to 30 min' }));
-    expect(ids()).toEqual(['neon-grid-30', 'city']);
-    fireEvent.click(chips.getByRole('button', { name: 'Lighter' }));
-    expect(ids()).toEqual(['neon-grid-30', 'neon-grid-45-light']);
-    fireEvent.click(chips.getByRole('button', { name: 'Coming soon' }));
-    expect(ids()).toEqual(['dawn', 'storm', 'city']);
-    expect(chips.getByRole('button', { name: 'Coming soon' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    fireEvent.click(chips.getByRole('button', { name: 'All' }));
-    expect(tiles()).toHaveLength(6);
+  it('a door opens the full-screen poster of its world', async () => {
+    const router = open();
+    fireEvent.click(door('neon-grid'));
+    expect(await screen.findByTestId('experience-poster')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/experiences/neon-grid-30');
   });
 
-  it('the selected scenario opens on the featured ride, its details folded with a telling header', () => {
-    renderPicker();
-    expect(tile('neon-grid-45')).toHaveAttribute('aria-pressed', 'true');
-    const selected = screen.getByTestId('experience-selected');
-    expect(selected).toHaveTextContent('Selected: Neon Grid 45');
-    const details = screen.getByTestId('experience-details') as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    expect(screen.getByTestId('experience-scenario-summary')).toHaveTextContent(
-      '45 min · 11 songs · peak 9',
-    );
-    expect(details.querySelector('summary')).toHaveTextContent(
-      'Inside: chapters, songs, effort and coach cues',
+  it('an older link to a scenario opens its poster', async () => {
+    open('/experiences?e=neon-grid-45');
+    expect((await screen.findByTestId('experience-poster')).dataset.experience).toBe(
+      'neon-grid-45',
     );
   });
+});
 
-  it('the scenario lists chapter, song, coach cue, effort and m:ss per song', () => {
-    renderPicker();
-    const rows = screen.getByTestId('experience-scenario').children;
-    expect(rows.length).toBe(11);
-    expect(rows[0]).toHaveTextContent('5:00');
+describe('ExperienceStage: poster', () => {
+  it('says what the ride is and lets the rider choose its length', async () => {
+    open('/experiences/neon-grid-30');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neon Grid');
+    expect(screen.getByTestId('experience-facts')).toHaveTextContent(
+      '5 chapters, 7 songs, effort up to 9/10. The music is part of the script.',
+    );
+    const lengths = screen.getByRole('group', { name: 'Length and variant' });
+    expect(within(lengths).getAllByRole('button')).toHaveLength(3);
+    fireEvent.click(lengths.querySelector('[data-variant="neon-grid-45"]')!);
+    expect(await screen.findByText(/7 chapters, 11 songs/)).toBeInTheDocument();
+    expect(lengths.querySelector('[aria-pressed="true"]')).toHaveTextContent('45 min');
+  });
+
+  it('the whole script lists chapter, song, coach cue, effort and time of every song', () => {
+    open('/experiences/neon-grid-45');
+    fireEvent.click(screen.getByTestId('experience-details'));
+    const rows = Array.from(
+      within(screen.getByRole('dialog')).getByTestId('experience-scenario').children,
+    );
+    expect(rows).toHaveLength(11);
     expect(rows[0]).toHaveTextContent(/\d(–\d+)?\/10/);
     expect(within(rows[0] as HTMLElement).getByTestId('scenario-cue').textContent).not.toMatch(
       /^@/,
     );
-    let sec = 0;
-    for (const r of Array.from(rows)) {
-      const [m, s] = (
-        /(\d+):(\d\d)$/.exec(r.querySelector('[data-testid="scenario-time"]')?.textContent ?? '') ??
-        []
-      )
-        .slice(1)
+    const total = rows.reduce((sum, r) => {
+      const [m, s] = within(r as HTMLElement)
+        .getByTestId('scenario-time')
+        .textContent!.split(':')
         .map(Number);
-      sec += (m ?? 0) * 60 + (s ?? 0);
-    }
-    expect(sec).toBe(45 * 60);
+      return sum + m! * 60 + s!;
+    }, 0);
+    expect(total).toBe(45 * 60);
+    // Escape closes the list, not the poster under it
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('experience-poster')).toBeInTheDocument();
   });
 
-  it('picking a tile selects it; Start opens Setup for that ride', () => {
-    renderPicker();
-    fireEvent.click(tile('neon-grid-30'));
-    expect(tile('neon-grid-30')).toHaveAttribute('aria-pressed', 'true');
-    expect(tile('neon-grid-45')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('experience-scenario-summary')).toHaveTextContent('30 min · 7 songs');
-    fireEvent.click(screen.getByTestId('experience-start'));
-    expect(screen.getByTestId('where')).toHaveTextContent(
+  it('a world in the making has a note and nothing to enter', () => {
+    open('/experiences/dawn');
+    expect(screen.getByTestId('experience-soon-note')).toHaveTextContent('in the making');
+    expect(screen.queryByTestId('experience-enter')).toBeNull();
+  });
+
+  it('an unknown ride and a hidden world lead back to the doors', () => {
+    open('/experiences/nothing');
+    expect(screen.getByTestId('experience-picker')).toBeInTheDocument();
+  });
+
+  it('a world behind a flag stays hidden at its address too', () => {
+    open('/experiences/pustynia-30');
+    expect(screen.getByTestId('experience-picker')).toBeInTheDocument();
+  });
+
+  it('back and Escape return to the doors', async () => {
+    const router = open('/experiences/neon-grid-30');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(await screen.findByTestId('experience-picker')).toBeInTheDocument();
+    await act(() => router.navigate('/experiences/neon-grid-30'));
+    fireEvent.click(screen.getByTestId('experience-back'));
+    expect(await screen.findByTestId('experience-picker')).toBeInTheDocument();
+  });
+});
+
+describe('ExperienceStage: chapters', () => {
+  const chapters = async () => {
+    const router = open('/experiences', '/experiences/neon-grid-30');
+    fireEvent.click(screen.getByTestId('experience-enter'));
+    await screen.findByTestId('experience-chapters');
+    return router;
+  };
+
+  it('"Enter" shows the first chapter with its song; the profile and the arrows turn them', async () => {
+    await chapters();
+    expect(chapter()).toHaveTextContent('Kavinsky – Nightcall');
+    expect(chapter()).toHaveTextContent('5:00, effort 3–4');
+    fireEvent.click(screen.getByRole('button', { name: /^Chapter 3: / }));
+    expect(chapter()).toHaveTextContent('Summit Scan');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(chapter()).toHaveTextContent('Overdrive');
+    expect(screen.getByRole('button', { name: /^Chapter 4: / })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(chapter()).toHaveTextContent('Summit Scan');
+  });
+
+  it('back returns to the poster of the same ride', async () => {
+    await chapters();
+    fireEvent.click(screen.getByTestId('experience-back'));
+    expect((await screen.findByTestId('experience-poster')).dataset.experience).toBe(
+      'neon-grid-30',
+    );
+  });
+
+  it('"Ride" asks for the ride at once and goes the usual way, under a picture that lets go', async () => {
+    await chapters();
+    fireEvent.click(screen.getByTestId('experience-ride'));
+    expect(rideNowRequested('class-neon-grid-30')).toBe(true);
+    expect(await screen.findByTestId('where')).toHaveTextContent(
       '/setup/class-neon-grid-30?exp=neon-grid-30',
     );
+    expect(screen.getByTestId('ride-curtain')).toHaveAttribute('data-leaving', 'false');
+    // the setup decided to stay
+    clearRideNow();
+    await vi.waitFor(() => expect(screen.queryByTestId('ride-curtain')).toBeNull(), 2000);
   });
 
-  it('a coming-soon scenario has no Start, only a note', () => {
-    renderPicker();
-    fireEvent.click(tile('dawn'));
-    expect(screen.getByTestId('experience-selected')).toHaveTextContent(
-      'Selected: Dawn over the Valley 40',
-    );
-    expect(screen.getByTestId('experience-soon-note')).toHaveTextContent(
-      'This scenario is in the making.',
-    );
-    expect(screen.queryByTestId('experience-start')).toBeNull();
+  it('"Ride settings" only opens the setup', async () => {
+    await chapters();
+    fireEvent.click(screen.getByTestId('experience-settings'));
+    expect(await screen.findByTestId('where')).toHaveTextContent('exp=neon-grid-30');
+    expect(rideNowRequested('class-neon-grid-30')).toBe(false);
+    expect(screen.queryByTestId('ride-curtain')).toBeNull();
+  });
+});
+
+describe('ExperienceStage: time', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('chapters turn by themselves until the rider touches them, and stop at the last', () => {
+    open('/experiences/neon-grid-30?step=chapters');
+    act(() => vi.advanceTimersByTime(4600));
+    expect(chapter()).toHaveTextContent('Light Lanes');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(chapter()).toHaveTextContent('Summit Scan');
+  });
+
+  it('with motion switched off nothing turns by itself', () => {
+    open('/experiences/neon-grid-30?step=chapters');
+    fireEvent.click(screen.getByTestId('experience-motion'));
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(chapter()).toHaveTextContent('Kavinsky – Nightcall');
+  });
+
+  it('the picture over the ride goes away even if nothing ever opens', () => {
+    open('/experiences/neon-grid-30?step=chapters');
+    fireEvent.click(screen.getByTestId('experience-ride'));
+    act(() => vi.advanceTimersByTime(0));
+    expect(screen.getByTestId('ride-curtain')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1200));
+    act(() => vi.advanceTimersByTime(500));
+    expect(screen.queryByTestId('ride-curtain')).toBeNull();
   });
 });
