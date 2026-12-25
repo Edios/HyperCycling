@@ -453,7 +453,8 @@ export const en = {
     loading: 'Loading',
   },
   plan: {
-    summary: '{weeks} weeks · {perWeek}× a week · ~{minutes} min',
+    summary: '{weeks} weeks · {rhythm} · ~{minutes} min',
+    rhythm: { sessions: '2× a week', plusFree: '2 sessions + 1 free ride a week' },
     doneOf: 'of {total} sessions',
     next: 'Next session · week {week}',
     swap: 'Swap',
@@ -696,7 +697,7 @@ export const en = {
       minutesTitle: 'Session length',
       minutesHint: 'Minutes per workout, warm-up included.',
       fits: '{name} fits',
-      fitsBody: '{weeks}, {days}× a week, about {minutes} min each.',
+      fitsBody: '{weeks}, {rhythm}, about {minutes} min each.',
       better: 'For {minutes} min, {name} may suit you better.',
       switchTo: 'Switch to {name}',
     },
@@ -718,14 +719,14 @@ export const en = {
       bikeChange: 'Starting the plan changes your bike to “{bike}” (Settings > Devices).',
     },
     reason: {
-      test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {days}× a week, {minutes} min each.',
+      test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {rhythm}, {minutes} min each.',
       noWatts:
-        'Your bike shows no watts, so the plan goes by effort 1–10 instead of power and has no FTP test. {weeks}, {days}× a week, {minutes} min each.',
+        'Your bike shows no watts, so the plan goes by effort 1–10 instead of power and has no FTP test. {weeks}, {rhythm}, {minutes} min each.',
       known:
-        'Your FTP is known, so we skip the first test. {weeks} of gradual progress, {days}× a week, {minutes} min each.',
-      noTest: '{weeks}, {days}× a week, {minutes} min each. This plan needs no test.',
+        'Your FTP is known, so we skip the first test. {weeks} of gradual progress, {rhythm}, {minutes} min each.',
+      noTest: '{weeks}, {rhythm}, {minutes} min each. This plan needs no test.',
     },
-    summaryMeta: '{weeks} · {days}× {minutes} min',
+    summaryMeta: '{weeks} · {rhythm} · {minutes} min',
   },
   plans: {
     title: 'Choose a plan',

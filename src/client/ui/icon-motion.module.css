@@ -1,0 +1,98 @@
+/*
+ * Icons that come alive under the pointer or keyboard focus (owner, U02). `host` goes on the link
+ * or button, `<Icon motion>` inside it. Plan is calm, Workouts quick, Experience slow, the power
+ * meter's bolt flashes. Only transform and opacity move, only while hovered or focused; a touch
+ * screen (no hover) and reduced motion get still icons and pay nothing.
+ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .host svg[data-motion] path {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+  }
+
+  /* Calendar: the two rings hop, one after the other. */
+  .host:is(:hover, :focus-visible) svg[data-motion='plan'] path:nth-child(n + 3) {
+    animation: hop 1.8s ease-in-out infinite;
+  }
+
+  .host:is(:hover, :focus-visible) svg[data-motion='plan'] path:nth-child(4) {
+    animation-delay: 0.2s;
+  }
+
+  /* Three lines: they stretch and shrink out of step. */
+  .host svg[data-motion='freestyle'] path {
+    transform-origin: 4px 12px;
+  }
+
+  .host:is(:hover, :focus-visible) svg[data-motion='freestyle'] path {
+    animation: stretch 0.7s ease-in-out infinite alternate;
+  }
+
+  .host:is(:hover, :focus-visible) svg[data-motion='freestyle'] path:nth-child(2) {
+    animation-delay: -0.45s;
+  }
+
+  .host:is(:hover, :focus-visible) svg[data-motion='freestyle'] path:nth-child(3) {
+    animation-direction: alternate-reverse;
+  }
+
+  /* Star: a slow turn to its next point, where it looks the same again. */
+  .host:is(:hover, :focus-visible) svg[data-motion='experience'] path {
+    animation: turn 4s ease-in-out infinite;
+  }
+
+  /* Bike with a power meter: the bolt (its last stroke) flashes, under once a second. */
+  .host svg[data-motion='bikePower'] path:last-child {
+    transform-origin: 18px 9px;
+  }
+
+  .host:is(:hover, :focus-visible) svg[data-motion='bikePower'] path:last-child {
+    animation: flash 1.4s ease-out infinite;
+  }
+}
+
+@keyframes hop {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes stretch {
+  from {
+    transform: scaleX(0.55);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes turn {
+  50% {
+    transform: rotate(36deg) scale(0.85);
+  }
+  100% {
+    transform: rotate(72deg);
+  }
+}
+
+@keyframes flash {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  15% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+  30% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}

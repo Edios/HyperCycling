@@ -1,5 +1,30 @@
+import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+
+/** The active plan as it is stored (HTTP API or IndexedDB), not as the screen shows it. */
+async function storedPlan(page: Page, info: TestInfo): Promise<string | undefined> {
+  if (info.project.name.startsWith('local')) {
+    const res = await page.request.get('/api/settings');
+    return ((await res.json()) as { activePlanId?: string }).activePlanId;
+  }
+  return page.evaluate(
+    () =>
+      new Promise<string | undefined>((resolve, reject) => {
+        const open = indexedDB.open('spinning-tutor');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const get = db.transaction('singletons').objectStore('singletons').get('settings');
+          get.onerror = () => reject(get.error);
+          get.onsuccess = () => {
+            db.close();
+            resolve((get.result as { activePlanId?: string } | undefined)?.activePlanId);
+          };
+        };
+      }),
+  );
+}
 
 test('Leave plan asks first, then drops the plan', async ({ page }, info) => {
   await seedSettings(page, info, 'build-form');
@@ -10,6 +35,8 @@ test('Leave plan asks first, then drops the plan', async ({ page }, info) => {
   await open.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Leave plan' }).click();
   await expect(page.getByTestId('plan-empty')).toBeVisible();
+  // The screen changes at once and saves in the background: a reload before the save would lose it.
+  await expect.poll(() => storedPlan(page, info)).toBeUndefined();
   await page.reload();
   await expect(page.getByTestId('plan-empty')).toBeVisible();
 });
