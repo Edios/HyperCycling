@@ -1458,7 +1458,6 @@ export const en = {
     },
     tagline: 'Experience the immersion',
     title: 'Experience',
-    intro: 'A different ride behind every door.',
     level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
     looks: {
       'grid-wake': 'Grid Wake',

@@ -66,6 +66,7 @@ describe('ExperiencePicker', () => {
     ]);
     expect(door('neon-grid')).toHaveTextContent('Neon Grid30 or 45 min, effort up to 9/10');
     expect(door('storm')).toHaveAttribute('data-soon', 'true');
+    expect(screen.getByText('Experience the immersion')).toBeInTheDocument();
     expect(door('storm')).toHaveTextContent('Storm');
     expect(door('storm')).toHaveTextContent('coming soon');
   });

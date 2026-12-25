@@ -1458,7 +1458,6 @@ export const pl: Messages = {
     },
     tagline: 'Zanurz się w jeździe',
     title: 'Experience',
-    intro: 'Za każdymi drzwiami jest inna jazda.',
     level: { easy: 'Łatwy', medium: 'Średni', hard: 'Trudny' },
     looks: {
       'grid-wake': 'Przebudzenie siatki',

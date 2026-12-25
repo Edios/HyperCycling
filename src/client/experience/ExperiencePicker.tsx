@@ -68,7 +68,7 @@ export function ExperiencePicker() {
       <header className={styles.head}>
         <div>
           <h1 className={styles.title}>{t('experience.title')}</h1>
-          <p className={styles.intro}>{t('experience.intro')}</p>
+          <p className={styles.intro}>{t('experience.tagline')}</p>
         </div>
         <MotionSwitch policy={policy} />
       </header>
