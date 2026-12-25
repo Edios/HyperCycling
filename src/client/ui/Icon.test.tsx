@@ -113,6 +113,32 @@ describe('icon set', () => {
   });
 });
 
+describe('motion', () => {
+  it.each([
+    ['plan', 4],
+    ['freestyle', 3],
+    ['experience', 1],
+  ] as const)('%s is the same drawing cut into %i strokes', (name, count) => {
+    const { container } = render(<Icon name={name} motion />);
+    const drawn = [...container.querySelectorAll('path')].map((p) => p.getAttribute('d'));
+    expect(drawn).toHaveLength(count);
+    expect(drawn.join('')).toBe(ICON_GLYPHS[name]);
+    expect(container.querySelector('svg')).toHaveAttribute('data-motion', name);
+  });
+
+  it('keeps the bolt of the power meter bike last, where the stylesheet looks for it', () => {
+    const { container } = render(<Icon name="bikePower" motion />);
+    const drawn = container.querySelectorAll('path');
+    expect(drawn[drawn.length - 1]?.getAttribute('d')).toBe(ICON_GLYPHS.bikePower[1].d);
+  });
+
+  it('is off by default', () => {
+    const { container } = render(<Icon name="plan" />);
+    expect(container.querySelectorAll('path')).toHaveLength(1);
+    expect(container.querySelector('svg')).not.toHaveAttribute('data-motion');
+  });
+});
+
 describe('cog', () => {
   it('has 8 blocky teeth (4 corners each) and a hub', () => {
     const d = cogPath();
