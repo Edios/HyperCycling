@@ -183,12 +183,13 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const bikeKind: BikeKind = trainerConnected ? 'smart' : bikeOf(settings);
   const [players, setPlayers] = useState(initialPlayers);
 
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
   // What the screen opens with: this bike's last ride, else the saved defaults (see openingSetup).
   const openingFor = (bike: BikeKind) => {
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
     return {
-      ...openingSetup(settings, bike, experience !== undefined),
+      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'hyperride' : 'basic'),
       selected: initialSelection(players, last?.playerIds),
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
@@ -252,7 +253,6 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
   const phone = useMediaQuery(PHONE_QUERY);
-  const [newHud] = useState(() => flagEnabled('tabliczka'));
   const solo = soloReason(phone && phoneRidesAlone(newHud), trainerConnected);
   const riders = soloRiders(selected, solo);
   const spotifyConnected = useSpotifyConnected();
@@ -341,9 +341,11 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const hasPlayers = riders.length > 0;
   const layout = effectiveLayout(background, chosenHud, experience !== undefined);
   // No watts on the bike: the riders panel would only list names (audit A2).
-  const ridersOk = ridersAvailable(layout, hasPlayers) && showsWatts;
+  const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
   const ridersHint =
-    hasPlayers && !showsWatts ? 'setup.ridersHint.noWatts' : ridersHintKey(layout, hasPlayers);
+    hasPlayers && !showsWatts
+      ? 'setup.ridersHint.noWatts'
+      : ridersHintKey(layout, hasPlayers, newHud);
 
   const setAdvanced = (open: boolean): void => {
     setAdvancedOpen(open);
