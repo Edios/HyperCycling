@@ -229,8 +229,14 @@ export const en = {
     duet: {
       /** The new HUD (flag `tabliczka`). */
       timeLeft: 'Block time left',
+      toEnd: 'Time left',
+      next: 'Next',
+      target: 'Target',
+      /** How much of the ride the short axis shows. */
+      minutes: '{n} min',
       powerW: 'Power W',
       targetW: 'Target, watts',
+      targetShort: 'Target, W',
       groupW: 'Watts in this block',
       /** The live value is under (up) or over (down) its target. */
       up: '▲ to {value}',
