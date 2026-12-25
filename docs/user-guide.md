@@ -130,6 +130,8 @@ Your FTP, weight and max heart rate are under **Me**.
 
 **Export data** downloads one JSON file with workouts, players, plans, history and settings (Spotify tokens excluded). **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. The local build backs up the database to `data/backups/` first (10 newest kept).
 
+In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more. The file does not include the recordings of power, cadence and heart rate.
+
 ### Clear all data
 
 **Settings → Data → Clear all data** removes everything the app has stored on this device and starts over: rides and ride recordings, the plan and its progress, your workouts, songs and ratings, players, FTP, settings and music sign-ins. It asks twice and offers an export first. The local build also backs the database up to `data/backups/` first. In test mode only the demo profile is cleared.

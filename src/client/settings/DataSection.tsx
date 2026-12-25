@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { getRepositories } from '../data/repositories';
 import {
   checkImportFile,
-  exportFileName,
-  exportToFile,
   importFromFile,
   triggerDownload,
   type DownloadFn,
   type ImportResult,
 } from '../data/import-export';
+import { exportNow, isStoragePersistent, lastExportAt, restartReminder } from '../data/keep-data';
 import { editMemories } from '../setup/ride-memory';
 import { useSettings } from '../data/useSettings';
-import { useT, type MessageKey } from '../i18n';
+import { useLang, useT, type MessageKey } from '../i18n';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Toast } from '../ui/Toast';
@@ -42,6 +41,21 @@ function useLocation(): Location | undefined {
   return browser ? { kind: 'browser' } : where;
 }
 
+/** Whether the browser promised to keep the data; undefined while unknown. */
+function useLastingStorage(): boolean | undefined {
+  const [lasting, setLasting] = useState<boolean | undefined>();
+  useEffect(() => {
+    let live = true;
+    void isStoragePersistent().then((v) => {
+      if (live) setLasting(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return lasting;
+}
+
 const REASON_KEY: Record<Extract<ImportResult, { ok: false }>['reason'], MessageKey> = {
   notJson: 'settings.data.reason.notJson',
   wrongApp: 'settings.data.reason.wrongApp',
@@ -70,6 +84,9 @@ export function DataSection({
   const [result, setResult] = useState<ImportResult | undefined>();
   const [cleared, setCleared] = useState(false);
   const [exported, setExported] = useState(false);
+  const [lang] = useLang();
+  const [lastExport, setLastExport] = useState(lastExportAt);
+  const lasting = useLastingStorage();
 
   useEffect(() => {
     if (!result?.ok) return undefined;
@@ -80,8 +97,8 @@ export function DataSection({
   const doExport = async (): Promise<void> => {
     setExportError(false);
     try {
-      const blob = await exportToFile(await getRepositories());
-      await download(blob, exportFileName(new Date()));
+      await exportNow(download);
+      setLastExport(lastExportAt());
       setExported(true);
     } catch (err) {
       console.warn('Export failed', err);
@@ -92,7 +109,10 @@ export function DataSection({
   const doImport = async (file: File): Promise<void> => {
     setPending(undefined);
     try {
-      setResult(await importFromFile(await getRepositories(), file));
+      const imported = await importFromFile(await getRepositories(), file);
+      // The data has a copy: the file it came from.
+      if (imported.ok) restartReminder();
+      setResult(imported);
     } catch (err) {
       setResult({
         ok: false,
@@ -122,6 +142,15 @@ export function DataSection({
       <div className={styles.dataBlock}>
         <h3 className={styles.subTitle}>{t('settings.data.exportTitle')}</h3>
         <p className={styles.note}>{t('settings.data.exportBody')}</p>
+        {lastExport !== undefined && (
+          <p className={styles.note} data-testid="last-export">
+            {t('settings.data.lastExport', {
+              date: new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(
+                new Date(lastExport),
+              ),
+            })}
+          </p>
+        )}
         <div>
           <Button onClick={() => void doExport()}>{t('settings.data.exportButton')}</Button>
         </div>
@@ -186,6 +215,11 @@ export function DataSection({
           {where?.kind === 'browser' && t('settings.data.locationBrowser')}
           {where?.kind === 'unknown' && t('settings.data.locationUnknown')}
         </p>
+        {where?.kind === 'browser' && lasting !== undefined && (
+          <p className={styles.note} data-testid="data-lasting">
+            {t(lasting ? 'settings.data.lastingYes' : 'settings.data.lastingNo')}
+          </p>
+        )}
       </div>
 
       <div className={styles.dataBlock}>

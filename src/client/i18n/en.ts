@@ -298,6 +298,14 @@ export const en = {
       saved: 'Saved: the next ride of this workout plays this order again.',
       failed: 'The song order could not be saved on this device.',
     },
+    backup: {
+      title: 'Save a copy of your data?',
+      body: 'Your workouts, history, plans and settings are only in this browser. Rides since the last copy: {n}. The file does not include the recordings of power and heart rate.',
+      ios: 'Safari can delete the data of a site you have not opened for a week. The installed app keeps its own data, so save a copy first and import it there.',
+      save: 'Save a copy',
+      later: 'Not now',
+      done: 'Copy saved to your downloads. You can load it in Settings, Data.',
+    },
     title: 'Workout summary',
     completed: 'Completed',
     ended: 'Ended early',
@@ -1268,6 +1276,7 @@ export const en = {
       exportBody:
         'Download all your workouts, players, plans, history, settings, screen layouts and song library as one file. Music sign-in tokens are left out.',
       exportButton: 'Export data',
+      lastExport: 'Last export: {date}',
       exportFailed: 'Could not export the data.',
       importTitle: 'Import',
       importBody:
@@ -1290,6 +1299,9 @@ export const en = {
       locationTitle: 'Where the data lives',
       locationServer: 'Database file: {path}',
       locationBrowser: 'Browser storage (IndexedDB). It stays in this browser on this device.',
+      lastingYes: 'The browser has agreed not to clear it by itself when space runs low.',
+      lastingNo:
+        'The browser may clear it when space runs low or after a long break. Export your data now and then.',
       locationUnknown: 'Local database (the location is not available).',
       youtubeTitle: 'Recent YouTube links',
       youtubeCount: '{n} saved',

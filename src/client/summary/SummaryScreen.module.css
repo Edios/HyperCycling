@@ -76,6 +76,26 @@
   margin-top: 1rem;
 }
 
+/* Under the buttons, so appearing late moves nothing the rider is about to press. */
+.backup {
+  max-width: 38.75rem;
+  margin: 2rem auto 0;
+  padding: 1.125rem 1.5rem;
+  text-align: left;
+}
+
+.backupTitle {
+  margin: 0;
+  font-weight: 700;
+}
+
+.backupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+}
+
 .timeLabel {
   margin: 0.25rem 0 0;
   font-size: 1rem;
