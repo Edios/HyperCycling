@@ -1461,6 +1461,7 @@ export const pl: Messages = {
       cinema: 'Kinowa',
       light: 'Lekka',
       help: 'Kinowa dodaje poświatę, warstwy mgły, pył i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
+      noAnswer: 'Auto: tym razem nie udało się sprawdzić urządzenia. Jazda będzie Lekka.',
       measuring: 'Auto: sprawdzam to urządzenie. Do tego czasu: Lekka.',
       autoCinema: 'Auto: Kinowa na tym urządzeniu.',
       autoLight: 'Auto: Lekka na tym urządzeniu.',
@@ -1918,7 +1919,7 @@ export const pl: Messages = {
       me: 'FTP, waga i tętno, historia jazd, osoby, rower i urządzenia, muzyka, ustawienia i pomoc.',
     },
     topBar:
-      'Na komputerze z boku są też Muzyka i Edytor. W telefonie Muzykę otworzysz w Ja, a edytor w Treningach. Logo u góry wraca na Start.',
+      'W oknie o szerokości co najmniej 761 px i wysokości 600 px z boku są też Muzyka i Edytor. W innym (telefon, niskie okno) Muzykę otworzysz w Ja, a edytor w Treningach. Logo u góry wraca na Start.',
     tourButton: 'Pokaż mi aplikację',
     rideTitle: 'Jazda w trzech krokach',
     ride: {

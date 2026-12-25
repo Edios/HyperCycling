@@ -1461,6 +1461,7 @@ export const en = {
       cinema: 'Cinematic',
       light: 'Light',
       help: 'Cinematic adds glow, layered haze, dust and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
+      noAnswer: 'Auto: could not check this device this time. The ride is Light.',
       measuring: 'Auto: checking this device. Until then: Light.',
       autoCinema: 'Auto: Cinematic on this device.',
       autoLight: 'Auto: Light on this device.',
@@ -1918,7 +1919,7 @@ export const en = {
       me: 'FTP, weight and heart rate, ride history, people, bike and devices, music, settings and help.',
     },
     topBar:
-      'On a computer the side bar also has Music and Editor. On a phone, open Music from Me and the editor from Workouts. The logo at the top goes to Start.',
+      'In a window at least 761 px wide and 600 px tall the side bar also has Music and Editor. Otherwise (a phone, a low window) open Music from Me and the editor from Workouts. The logo at the top goes to Start.',
     tourButton: 'Show me around',
     rideTitle: 'A ride in three steps',
     ride: {

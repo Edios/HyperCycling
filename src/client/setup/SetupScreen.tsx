@@ -103,6 +103,9 @@ const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'youtube', labelKey: 'setup.backgroundYoutube' },
 ];
 
+/** How long the auto ride waits for the songs before it starts without them. */
+const SONGS_WAIT_MS = 8000;
+
 /** Route /setup/:workoutId (query plan, week, slot when launched from a plan). */
 export function SetupScreen() {
   const { workoutId = '' } = useParams();
@@ -498,15 +501,22 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     };
   }, [rideNow]);
   const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
+  // A request that never settles (IndexedDB, the song catalog) must not hold the ride for good.
+  const [songsGaveUp, setSongsGaveUp] = useState(false);
   useEffect(() => {
-    if (!rideNow || loadingSongs) return undefined;
+    if (!rideNow || !loadingSongs) return undefined;
+    const id = setTimeout(() => setSongsGaveUp(true), SONGS_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [rideNow, loadingSongs]);
+  useEffect(() => {
+    if (!rideNow || (loadingSongs && !songsGaveUp)) return undefined;
     const id = setTimeout(() => {
       clearRideNow();
       setRideNow(false);
       if (!missing) startRef.current(true);
     }, 0);
     return () => clearTimeout(id);
-  }, [rideNow, loadingSongs, missing]);
+  }, [rideNow, loadingSongs, songsGaveUp, missing]);
 
   const peak = peakEffort(segments);
   const musicOn = music && (hasCues || matching);
@@ -683,7 +693,9 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     ? undefined
     : t(
         cinemaPick.cinema === undefined
-          ? 'experience.quality.measuring'
+          ? cinemaPick.noAnswer
+            ? 'experience.quality.noAnswer'
+            : 'experience.quality.measuring'
           : cinemaPick.cinema
             ? 'experience.quality.autoCinema'
             : 'experience.quality.autoLight',

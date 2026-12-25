@@ -12,12 +12,15 @@ const SETTLE_MS = 600;
  */
 export function useCinemaPick(active: boolean): {
   cinema: boolean | undefined;
+  /** The measurement ended and could tell nothing: stop saying it is being checked. */
+  noAnswer: boolean;
   again(): void;
   stop(): void;
 } {
   const stopRef = useRef<() => void>(() => undefined);
   const [cinema, setCinema] = useState(() => readCinemaPick()?.cinema);
   const [round, setRound] = useState(0);
+  const [noAnswer, setNoAnswer] = useState(false);
   useEffect(() => {
     if (!active) return undefined;
     let live = true;
@@ -26,7 +29,9 @@ export function useCinemaPick(active: boolean): {
       const run = pickCinema(readCinemaPick());
       stop = run.stop;
       void run.done.then((pick) => {
-        if (!live || !pick) return;
+        if (!live) return;
+        setNoAnswer(!pick);
+        if (!pick) return;
         saveCinemaPick(pick);
         setCinema(pick.cinema);
       });
@@ -42,8 +47,9 @@ export function useCinemaPick(active: boolean): {
   const again = useCallback((): void => {
     forgetCinemaPick();
     setCinema(undefined);
+    setNoAnswer(false);
     setRound((n) => n + 1);
   }, []);
   const stop = useCallback((): void => stopRef.current(), []);
-  return { cinema, again, stop };
+  return { cinema, noAnswer, again, stop };
 }
