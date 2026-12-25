@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { DesertLook } from '../../../domain/desert-world';
 import { sequence } from './desert-textures';
-import { LAND_GLSL } from './desert-land';
+import { LAND_GLSL, packPonds, POND_CLEAR, POND_GLSL, PONDS, type PondSite } from './desert-land';
 
 /**
  * Grass of the Desert world: dry tussocks in loose clumps, reeds in the oasis. One draw call. Each
@@ -25,6 +25,8 @@ export interface GrassFrame {
   light: number;
   /** How far it has grown in at the start of the ride, 0..1. */
   grown: number;
+  /** Ponds in view: no grass in the water, and the sand around them is level. */
+  ponds: readonly PondSite[];
 }
 
 const PER_CLUMP = 9;
@@ -105,6 +107,8 @@ export function createGrass(
     uRoot: { value: new THREE.Color() },
     uTip: { value: new THREE.Color() },
     uSun: { value: new THREE.Color() },
+    uPondAt: { value: Array.from({ length: PONDS }, () => new THREE.Vector4()) },
+    uPondTo: { value: Array.from({ length: PONDS }, () => new THREE.Vector4()) },
   };
   const mat = keep(
     new THREE.ShaderMaterial({
@@ -118,6 +122,7 @@ export function createGrass(
         varying float vT, vTint, vPatch, vFar;
         #include <fog_pars_vertex>
         ${LAND_GLSL}
+        ${POND_GLSL}
         float hash(float a, float b) {
           return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453);
         }
@@ -133,6 +138,9 @@ export function createGrass(
           float far = hash(id, 3.0);
           float x = bendOf(w) + side * (6.6 + 25.0 * far * far) + aOff.x;
           float grows = step(hash(id, 4.0), uAmount) * step(5.0, abs(x - bendOf(w)));
+          for (int i = 0; i < ${PONDS}; i++) {
+            grows *= 1.0 - uPondAt[i].w * (1.0 - step(${POND_CLEAR.toFixed(2)}, pondReach(i, x, w)));
+          }
           float own = hash(id + aSeed.z, 5.0);
           float size = grows * uHeight * aOff.z * (0.7 + 0.6 * own);
           float d = w - uDist;
@@ -150,7 +158,7 @@ export function createGrass(
           p.y *= 1.0 - 0.5 * min(1.0, abs(lean)) * aShape.x;
 
           vec3 at = vec3(x - bendOf(uDist), 0.0, -d) + p * size;
-          at.y += (terrainOf(x, w) - rollOf(uDist)) * uDunes + uClimb * d * 0.5 - 0.1;
+          at.y += (settledOf(terrainOf(x, w), x, w) - rollOf(uDist)) * uDunes + uClimb * d * 0.5 - 0.1;
           vec4 mvPosition = viewMatrix * vec4(at, 1.0);
           // blades face the rider, and never get thinner than about a pixel
           float blade = max(${high ? '0.024' : '0.034'} * size, 0.0007 * -mvPosition.z * grows);
@@ -204,6 +212,7 @@ export function createGrass(
       u.uClimb.value = f.climb;
       u.uWind.value = f.wind;
       u.uLight.value = f.light;
+      packPonds(f.ponds, u.uPondAt.value, u.uPondTo.value);
     },
   };
 }

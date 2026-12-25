@@ -477,7 +477,10 @@ function tent(
   }
 }
 
-/** A pond that meets the sand unevenly; the light rim is wet sand. */
+/**
+ * A pond that meets the sand unevenly; the light rim is wet sand that runs down under the level sand
+ * around it (see `settledOf`).
+ */
 function pond(s: Shape, rnd: Rnd, x: number, z: number, rx: number, rz: number): void {
   const n = 40;
   const [a, b] = [rnd() * 6, rnd() * 6];
@@ -486,15 +489,17 @@ function pond(s: Shape, rnd: Rnd, x: number, z: number, rx: number, rz: number):
     const r = k * (1 + 0.13 * Math.sin(t * 2 + a) + 0.08 * Math.sin(t * 5 + b));
     return [x + Math.cos(t) * rx * r, y, z + Math.sin(t) * rz * r];
   };
-  const deep = C(0x0f6f86);
-  const shallow = C(0x4fc0b4);
+  const deep = C(0x2fa3b4);
+  const shallow = C(0x8fe6d6);
   const wet = C(0x8a6a44);
+  const damp = C(0xb58d5c);
+  const top = 0.2;
   for (let i = 0; i < n; i++) {
-    s.tri(edge(i, 0.62, 0.24), edge(i + 1, 0.62, 0.24), [x, 0.24, z], deep);
-    s.tri(edge(i, 0.62, 0.24), edge(i + 1, 0.62, 0.24), edge(i, 0.95, 0.24), deep, shallow);
-    s.tri(edge(i, 0.95, 0.24), edge(i + 1, 0.95, 0.24), edge(i + 1, 0.62, 0.24), shallow, deep);
-    s.tri(edge(i, 0.93, 0.23), edge(i + 1, 0.93, 0.23), edge(i, 1.08, 0.12), wet);
-    s.tri(edge(i, 1.08, 0.12), edge(i + 1, 1.08, 0.12), edge(i + 1, 0.93, 0.23), wet);
+    s.tri(edge(i, 0.62, top), edge(i + 1, 0.62, top), [x, top, z], deep);
+    s.tri(edge(i, 0.62, top), edge(i + 1, 0.62, top), edge(i, 0.95, top), deep, shallow);
+    s.tri(edge(i, 0.95, top), edge(i + 1, 0.95, top), edge(i + 1, 0.62, top), shallow, deep);
+    s.tri(edge(i, 0.95, top), edge(i + 1, 0.95, top), edge(i, 1.2, -0.12), wet, damp);
+    s.tri(edge(i, 1.2, -0.12), edge(i + 1, 1.2, -0.12), edge(i + 1, 0.95, top), damp, wet);
   }
 }
 
@@ -519,6 +524,51 @@ function bones(s: Shape, rnd: Rnd): void {
       }
     }
   }
+}
+
+/** A pond of the oasis and the palms at its edge, in the landmark's own units. */
+export interface Waterside {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  /** Place and height of each palm. */
+  palms: readonly V3[];
+}
+
+/** By the number of the oasis landmark. */
+const OASIS_PONDS: Readonly<Record<number, Waterside>> = {
+  0: {
+    x: 2,
+    z: 0,
+    rx: 9,
+    rz: 6,
+    palms: [
+      [-8.4, 1.5, 9],
+      [-7.2, -3, 6.6],
+      [6, -7.2, 8.2],
+    ],
+  },
+  3: {
+    x: 0,
+    z: 0,
+    rx: 5.4,
+    rz: 8,
+    palms: [
+      [6.4, 3, 7.6],
+      [-5.8, -7, 9.6],
+      [-7.4, -4, 6],
+    ],
+  },
+};
+
+/** The pond of a landmark, if it has one: the world levels the sand there and shades only the palms. */
+export const landmarkPond = (id: DesertLookId, i: number): Waterside | undefined =>
+  id === 'oasis' ? OASIS_PONDS[i] : undefined;
+
+function waterside(s: Shape, rnd: Rnd, p: Waterside): void {
+  pond(s, rnd, p.x, p.z, p.rx, p.rz);
+  for (const [x, z, h] of p.palms) palm(s, rnd, x, z, h);
 }
 
 type Make = (s: Shape, rnd: Rnd, hi: boolean) => void;
@@ -610,10 +660,7 @@ const LANDMARKS: Readonly<Record<DesertLookId, readonly Make[]>> = {
   ],
   oasis: [
     (s, r) => {
-      pond(s, r, 2, 0, 9, 6);
-      palm(s, r, -8.4, 1.5, 9);
-      palm(s, r, -7.2, -3, 6.6);
-      palm(s, r, 6, -7.2, 8.2);
+      waterside(s, r, OASIS_PONDS[0]!);
     },
     (s, r, hi) => {
       palm(s, r, 0, 0, 10);
@@ -627,10 +674,7 @@ const LANDMARKS: Readonly<Record<DesertLookId, readonly Make[]>> = {
       palm(s, r, 6.4, -3.4, 7.4);
     },
     (s, r) => {
-      pond(s, r, 0, 0, 5.4, 8);
-      palm(s, r, 6.4, 3, 7.6);
-      palm(s, r, -5.8, -7, 9.6);
-      palm(s, r, -7.4, -4, 6);
+      waterside(s, r, OASIS_PONDS[3]!);
     },
   ],
   canyon: [],
@@ -642,7 +686,8 @@ const LANDMARKS: Readonly<Record<DesertLookId, readonly Make[]>> = {
     },
     deadTree(0x3a261a, 4),
     (s, r, hi) => {
-      rock(s, 73, hi, at(0, 2.4, 0, 1.3, 4.4, 3, 0.5, 0, 0.3), 0x6a4028, 8);
+      // leans, so its foot goes deep: the lifted side must stay under the sand
+      rock(s, 73, hi, at(0, 1.5, 0, 1.3, 4.8, 3, 0.5, 0, 0.3), 0x6a4028, 8);
       debris(s, r, 6, 3.4, 0x6a4028);
     },
     (s, r, hi) => {

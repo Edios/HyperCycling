@@ -16,12 +16,28 @@ import { createRoadFollower, type DirectorFrame } from '../director-player';
 import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
 import { CINEMA_LOOKS, createCinema, type Cinema } from './desert-cinema';
 import { createGrass, type Grass } from './desert-grass';
-import { bendOf, PERIOD, ROAD_WIDTH, rollOf, terrainOf, VIEW } from './desert-land';
+import {
+  bendOf,
+  LAND_GLSL,
+  packPonds,
+  PERIOD,
+  POND_CLEAR,
+  POND_GLSL,
+  pondReach,
+  PONDS,
+  ROAD_WIDTH,
+  rollOf,
+  settledOf,
+  terrainOf,
+  VIEW,
+  type PondSite,
+} from './desert-land';
 import {
   archGeometry,
   CAMP_FIRE,
   landmarkCount,
   landmarkGeometry,
+  landmarkPond,
   pyramidGeometry,
   rangeGeometry,
   rockGeometry,
@@ -200,6 +216,19 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   const lie = new THREE.Quaternion();
   const rockCount = new Array<number>(ROCK_VARIANTS).fill(0);
   let shadowCount = 0;
+  /** Ponds in view (radius 0 = a free place), and the same for the ground's shader. */
+  const ponds: PondSite[] = Array.from({ length: PONDS }, () => ({
+    x: 0,
+    w: 0,
+    level: 0,
+    turn: 0,
+    rx: 0,
+    rz: 0,
+  }));
+  const pondUniforms = {
+    uPondAt: { value: ponds.map(() => new THREE.Vector4()) },
+    uPondTo: { value: ponds.map(() => new THREE.Vector4()) },
+  };
   const pyramidCount = [0, 0, 0];
   const pebbleCount = new Array<number>(PEBBLE_VARIANTS).fill(0);
 
@@ -210,7 +239,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     (rollOf(dist + d) - rollOf(dist)) * look.dunes + climb * d * 0.5;
   /** Ground height `x` off the rider, `d` ahead (where loose things stand). */
   const groundY = (x: number, d: number): number =>
-    (terrainOf(x + bendOf(dist), dist + d) - rollOf(dist)) * look.dunes + climb * d * 0.5 - 0.06;
+    (settledOf(ponds, x + bendOf(dist), dist + d) - rollOf(dist)) * look.dunes +
+    climb * d * 0.5 -
+    0.06;
 
   function build(
     renderer: THREE.WebGLRenderer,
@@ -309,6 +340,17 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     }
     groundGeo.setAttribute('color', new THREE.BufferAttribute(shades, 3));
     const groundMat = keep(new THREE.MeshLambertMaterial({ map: ripple, vertexColors: true }));
+    // the built sand never changes; the card levels it around a pond
+    groundMat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, pondUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${LAND_GLSL}${POND_GLSL}`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          transformed.y = settledOf(position.y, position.x, -position.z);`,
+        );
+    };
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.frustumCulled = false;
 
@@ -668,6 +710,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     if (storm) storm.group.visible = storm.drift.visible = id === 'storm';
     stormLevel = -1;
     s.fire.visible = false;
+    s.cinema?.setFire(s.fire.position, 0);
     s.fog.color.set(look.horizon);
     s.fog.near = look.fogNear;
     s.fog.far = look.fogFar;
@@ -722,6 +765,9 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     counts[variant] = n + 1;
   }
 
+  const inPond = (x: number, d: number): boolean =>
+    ponds.some((p) => p.rx > 0 && pondReach(p, x + bendOf(dist), dist + d) < POND_CLEAR);
+
   /** Loose stones: uneven heaps here and there, one bigger stone and its crumbs, half in the sand. */
   function stones(): void {
     if (!s) return;
@@ -742,6 +788,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
         const size = i === 0 ? 0.25 + hash01(q + 2) * 0.4 : 0.06 + hash01(q + 2) * 0.16;
         const d = w + Math.sin(a) * reach - dist;
         const x = bendAt(w) + side * off + Math.cos(a) * reach;
+        if (inPond(x, d)) continue;
         tint.copy(sandColor).multiplyScalar(0.42 + hash01(q + 3) * 0.3);
         place(
           s.pebbles,
@@ -780,14 +827,18 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
 
   /** The landmarks of the section, each at its own uneven place; the same one never twice in view. */
   function placeLandmarks(): void {
+    let pondCount = 0;
+    for (const p of ponds) p.rx = p.rz = 0;
     if (!s || look.landmarkEvery === 0) return;
     const list = landmarksOf(shownLook!);
     const every = look.landmarkEvery;
     for (const m of list) m.visible = false;
     s.fire.visible = false;
+    s.cinema?.setFire(s.fire.position, 0);
     const first = Math.floor((dist - 22) / every);
     for (let k = first; k < first + list.length; k++) {
-      const m = list[((k % list.length) + list.length) % list.length]!;
+      const i = ((k % list.length) + list.length) % list.length;
+      const m = list[i]!;
       const h = k * 29 + 11;
       const w = (k + 0.15 + hash01(h) * 0.6) * every;
       const d = w - dist;
@@ -799,20 +850,55 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       // some near, some well off; never on the road
       const far = hash01(h + 3);
       const x = bendAt(w) + side * (ROAD_WIDTH / 2 + 2 + wide + far * far * 20);
-      // on the lowest sand under it, so nothing hovers on a slope
-      const y = Math.min(groundY(x, d), groundY(x - wide * 0.4, d), groundY(x + wide * 0.4, d));
+      const turn = side * (hash01(h + 4) - 0.5) * 1.2;
+      const [cs, sn] = [Math.cos(turn) * size, Math.sin(turn) * size];
+      const pond = landmarkPond(shownLook!, i);
+      const site = pond && ponds[pondCount];
+      if (pond && site) {
+        pondCount += 1;
+        site.x = x + pond.x * cs + pond.z * sn + bendOf(dist);
+        site.w = w + pond.x * sn - pond.z * cs;
+        site.level = terrainOf(site.x, site.w);
+        site.turn = turn;
+        site.rx = pond.rx * size;
+        site.rz = pond.rz * size;
+      }
+      // on the lowest sand under it, so nothing hovers on a slope (a pond has its own level sand)
+      const reach = wide * 0.4;
+      const y = site
+        ? (site.level - rollOf(dist)) * look.dunes + climb * d * 0.5 - 0.06
+        : Math.min(
+            groundY(x, d),
+            groundY(x - reach, d),
+            groundY(x + reach, d),
+            groundY(x, d - reach),
+            groundY(x, d + reach),
+          );
       m.position.set(x, y, -d);
-      m.rotation.y = side * (hash01(h + 4) - 0.5) * 1.2;
+      // still water lies as the land does on a climb
+      m.rotation.set(site ? s.land.rotation.x : 0, turn, 0);
       m.scale.setScalar(size * grown);
       m.visible = true;
-      shade(shadowCount, x, d, wide * 0.9, box.max.y * size);
+      if (pond) {
+        // only the palms: one patch for the lot would lie on the water
+        for (const [px, pz, tall] of pond.palms) {
+          const [sx, sd] = [x + px * cs + pz * sn, d + px * sn - pz * cs];
+          shade(shadowCount, sx, sd, tall * size * 0.17, tall * size * 0.12);
+        }
+      } else {
+        shade(shadowCount, x, d, wide * 0.9, box.max.y * size);
+        // on the uneven sand of the storm the long shadow alone would lie apart from the rock
+        if (shownLook === 'storm') shade(shadowCount, x, d, wide * 0.75, 0);
+      }
       if (shownLook === 'night' && m === list[0]) {
         const [fx, fy, fz] = CAMP_FIRE;
-        s.fire.visible = true;
+        // the Cinematic picture lights the air itself (see `setFire`)
+        s.fire.visible = !s.cinema;
         s.fire.position.set(fx, fy, fz).applyEuler(m.rotation).multiplyScalar(size).add(m.position);
         s.fire.scale.setScalar(
           13 + (reduced ? 0 : Math.sin(weather * 9) * 0.35 + Math.sin(weather * 5.3) * 0.4),
         );
+        s.cinema?.setFire(s.fire.position, s.fire.scale.x * 0.5 * grown);
       }
     }
   }
@@ -966,9 +1052,15 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     shadowCount = 0;
 
     if (grown > 0) {
-      stones();
       placeLandmarks();
+      stones();
     }
+    packPonds(
+      ponds,
+      pondUniforms.uPondAt.value,
+      pondUniforms.uPondTo.value,
+      Math.floor(dist / PERIOD) * PERIOD,
+    );
     if (shownLook === 'dunes') {
       placePyramids();
       const a = d?.announce;
@@ -1045,7 +1137,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       Object.assign(stormFrame, { dtSec, dist, climb, level, gust });
     }
     s.grass.mesh.visible = grown > 0;
-    s.grass.update({ dtSec, dist, climb, wind, light, grown });
+    s.grass.update({ dtSec, dist, climb, wind, light, grown, ponds });
   }
 
   /** Place on the road where the camera is when the announced effort starts. */
@@ -1089,6 +1181,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   const world: WorldRenderer = {
     init(canvas: HTMLCanvasElement, quality: WorldQuality) {
       reduced = opts.reducedMotion ?? prefersReducedMotion();
+      // nothing grows in with reduced motion: it all stands from the first frame on
+      grown = reduced ? 1 : 0;
       width = Math.max(1, canvas.clientWidth || canvas.width);
       height = Math.max(1, canvas.clientHeight || canvas.height);
       const high = quality !== 'low';

@@ -162,8 +162,9 @@ export function createStorm(
   );
   const driftMat = drift.material as THREE.ShaderMaterial;
   driftMat.polygonOffset = true;
-  driftMat.polygonOffsetFactor = -5;
-  driftMat.polygonOffsetUnits = -10;
+  // only a little: seen from low down, more would pull the sand over the foot of every rock
+  driftMat.polygonOffsetFactor = -1;
+  driftMat.polygonOffsetUnits = -2;
   group.remove(drift);
 
   // ---- clouds of sand crossing the road ----
@@ -277,7 +278,14 @@ export function createStorm(
 
   // ---- lightning: three bolts, one shown at a time ----
   const boltMat = keep(
-    new THREE.MeshBasicMaterial({ fog: false, transparent: true, depthWrite: false }),
+    new THREE.MeshBasicMaterial({
+      fog: false,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      // flat ribbons: the second pass of a see-through two-sided material would only cost
+      forceSinglePass: true,
+    }),
   );
   boltMat.color.setRGB(1, 0.93, 0.86).multiplyScalar(hdr ? 5 : 1);
   const bolts = [0, 1, 2].map((k) => {
@@ -321,7 +329,6 @@ export function createStorm(
     group.add(m);
     return m;
   });
-  boltMat.side = THREE.DoubleSide;
 
   const horizon = new THREE.Color();
   return {
