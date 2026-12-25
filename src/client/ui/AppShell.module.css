@@ -39,10 +39,8 @@
   justify-content: center;
   gap: 4px;
   padding: 0 1px;
-  color: var(--dim);
-  font: 700 10px var(--font-body);
-  letter-spacing: 0;
-  text-transform: uppercase;
+  color: var(--mut);
+  font: 500 13px var(--font-body);
   text-decoration: none;
 }
 
@@ -60,10 +58,33 @@
 
 .on {
   color: var(--fg);
+  font-weight: 600;
 }
 
 .on svg {
   color: var(--tab);
+}
+
+/* The "something new" dot, over the icon's top right corner. */
+.tab > [data-testid='whats-new-dot'] {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 10px);
+  margin: 0;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: var(--line);
+}
+
+@media (max-width: 380px) {
+  .tab {
+    font-size: 12px;
+  }
 }
 
 /* The active mark: a short slanted bar on the top edge (phone) or the left edge (sidebar). */
@@ -112,8 +133,7 @@
     flex: 0 0 auto;
     min-height: 68px;
     gap: 5px;
-    font-size: 12px;
-    letter-spacing: 0.05em;
+    font-size: 13px;
     border-radius: 2px;
   }
 
@@ -139,6 +159,40 @@
   .screen {
     padding-bottom: 0;
   }
+
+  .tab.extra {
+    min-height: 56px;
+  }
+}
+
+/* A full PC screen: icon and label side by side, as in the approved mockup. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .frame {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+
+  .tabs {
+    padding: 12px;
+  }
+
+  .tab,
+  .tab.extra {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    min-height: 56px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+
+  .tab.extra {
+    min-height: 48px;
+  }
+
+  .tab > [data-testid='whats-new-dot'] {
+    top: 12px;
+    left: 34px;
+  }
 }
 
 /* Phone in landscape (wide but short): a slimmer sidebar, items shrink to fit the height. */
@@ -156,8 +210,7 @@
   .tab {
     flex: 1 1 0;
     min-height: 0;
-    font-size: 10px;
-    letter-spacing: 0;
+    font-size: 12px;
   }
 
   .tab svg {

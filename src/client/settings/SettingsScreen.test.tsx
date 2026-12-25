@@ -137,7 +137,7 @@ describe('Settings screen structure', () => {
   it('links to the Profile for FTP, weight and max heart rate', async () => {
     renderScreen();
     const hint = await screen.findByTestId('settings-profile-hint');
-    expect(within(hint).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(within(hint).getByRole('link', { name: 'Me' })).toHaveAttribute('href', '/profile');
     expect(screen.queryByTestId('my-ftp')).not.toBeInTheDocument();
   });
 

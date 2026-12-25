@@ -412,13 +412,13 @@ describe('dirty state and leaving', () => {
   it('asks before leaving with unsaved changes; Stay keeps, Leave goes', async () => {
     const router = await openNew();
     fireEvent.click(screen.getByTestId('palette-steady'));
-    fireEvent.click(screen.getByRole('link', { name: '‹ Freestyle' }));
+    fireEvent.click(screen.getByRole('link', { name: '‹ Workouts' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('You have unsaved changes');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(router.state.location.pathname).toBe('/editor/new');
-    fireEvent.click(screen.getByRole('link', { name: '‹ Freestyle' }));
+    fireEvent.click(screen.getByRole('link', { name: '‹ Workouts' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/freestyle'));
   });
@@ -427,7 +427,7 @@ describe('dirty state and leaving', () => {
     repo.store.set('user-1', userWorkout());
     const router = renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
-    fireEvent.click(screen.getByRole('link', { name: '‹ Freestyle' }));
+    fireEvent.click(screen.getByRole('link', { name: '‹ Workouts' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/freestyle'));
   });
 
@@ -502,7 +502,7 @@ describe('user workout actions', () => {
     expect(repo.store.has('user-1')).toBe(true);
   });
 
-  it('Delete asks for confirmation, then removes and returns to Freestyle', async () => {
+  it('Delete asks for confirmation, then removes and returns to Workouts', async () => {
     repo.store.set('user-1', userWorkout());
     const router = renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
@@ -537,7 +537,7 @@ describe('review round 1', () => {
   it('an untouched new draft leaves without asking but can still be saved', async () => {
     const router = await openNew();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('link', { name: '‹ Freestyle' }));
+    fireEvent.click(screen.getByRole('link', { name: '‹ Workouts' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/freestyle'));
   });
 

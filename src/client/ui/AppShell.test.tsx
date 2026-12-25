@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AppShell } from './AppShell';
-import { activeTab, isFlowScreen, TABS } from './nav-tabs';
+import { activeTab, EXTRA_TABS, isFlowScreen, TABS } from './nav-tabs';
 import { LAST_TAB_KEY, readLastTab } from '../home/launch';
 
 describe('activeTab', () => {
@@ -13,19 +13,26 @@ describe('activeTab', () => {
     ['/plans/abc', 'plan'],
     ['/freestyle', 'free'],
     ['/experiences', 'exp'],
-    ['/music', 'music'],
-    ['/editor/new', 'editor'],
-    ['/editor/demo-mixed', 'editor'],
+    ['/profile', 'me'],
+    ['/settings', 'me'],
+    ['/players', 'me'],
+    ['/how-it-works', 'me'],
+    ['/whats-new', 'me'],
+    // On a phone these two live inside a main tab.
+    ['/music', 'me'],
+    ['/editor/new', 'free'],
   ])('%s belongs to %s', (path, tab) => {
     expect(activeTab(path)).toBe(tab);
   });
 
-  it.each(['/settings', '/players', '/setup/x', '/summary', '/how-it-works', '/planner'])(
-    '%s lights no tab',
-    (path) => {
-      expect(activeTab(path)).toBeUndefined();
-    },
-  );
+  it('with the sidebar extras, Music and Editor light their own entry', () => {
+    expect(activeTab('/music', true)).toBe('music');
+    expect(activeTab('/editor/demo-mixed', true)).toBe('editor');
+  });
+
+  it.each(['/setup/x', '/summary', '/planner'])('%s lights no tab', (path) => {
+    expect(activeTab(path)).toBeUndefined();
+  });
 });
 
 describe('isFlowScreen', () => {
@@ -38,8 +45,9 @@ describe('isFlowScreen', () => {
 });
 
 describe('TABS', () => {
-  it('lists six tabs in menu order, Start first', () => {
-    expect(TABS.map((t) => t.id)).toEqual(['home', 'plan', 'free', 'exp', 'music', 'editor']);
+  it('lists five tabs in menu order, Start first', () => {
+    expect(TABS.map((t) => t.id)).toEqual(['home', 'free', 'exp', 'plan', 'me']);
+    expect(EXTRA_TABS.map((t) => t.id)).toEqual(['music', 'editor']);
   });
 
   it('gives each tab its mode colour', () => {
@@ -66,6 +74,7 @@ function renderShell(path: string) {
           { path: '/editor/:id', element: <p>editor page</p> },
           { path: '/settings', element: <p>settings page</p> },
           { path: '/setup/:id', element: <p>setup page</p> },
+          { path: '/summary', element: <p>summary page</p> },
         ],
       },
     ],
@@ -76,25 +85,23 @@ function renderShell(path: string) {
 }
 
 describe('AppShell', () => {
-  it('shows the top bar, the six tabs and the screen', () => {
+  it('shows the top bar, the five tabs and the screen', () => {
     renderShell('/plan');
     const nav = screen.getByRole('navigation', { name: 'Main sections' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       'Start',
-      'Plan',
-      'Freestyle',
+      'Workouts',
       'Experience',
-      'Music',
-      'Editor',
+      'Plan',
+      'Me',
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',
-      '/plan',
       '/freestyle',
       '/experiences',
-      '/music',
-      '/editor/new',
+      '/plan',
+      '/profile',
     ]);
     expect(screen.getByTestId('app-bar')).toBeInTheDocument();
     expect(screen.getByText('plan page')).toBeInTheDocument();
@@ -115,8 +122,8 @@ describe('AppShell', () => {
     fireEvent.click(screen.getByTestId('nav-freestyle'));
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();
     expect(screen.getByTestId('nav-freestyle')).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(screen.getByTestId('nav-music'));
-    expect(await screen.findByText('music page')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('nav-plan'));
+    expect(await screen.findByText('plan page')).toBeInTheDocument();
     await router.navigate(-1);
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();
     await router.navigate(-1);
@@ -141,8 +148,11 @@ describe('AppShell', () => {
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();
   });
 
-  it('lights no tab on a screen outside the tabs', () => {
-    renderShell('/settings');
+  it('lights Me on settings, and no tab on the summary', async () => {
+    const router = renderShell('/settings');
+    expect(screen.getByTestId('nav-profile')).toHaveAttribute('aria-current', 'page');
+    await router.navigate('/summary');
+    expect(await screen.findByText('summary page')).toBeInTheDocument();
     expect(
       within(screen.getByTestId('app-tabs'))
         .getAllByRole('link')
@@ -152,7 +162,7 @@ describe('AppShell', () => {
 
   it('remembers the last main tab for the launch rule; the logo leads to Start', async () => {
     localStorage.removeItem(LAST_TAB_KEY);
-    renderShell('/settings');
+    renderShell('/summary');
     expect(readLastTab(localStorage)).toBeUndefined();
     fireEvent.click(screen.getByTestId('nav-freestyle'));
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();
