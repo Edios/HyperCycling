@@ -145,6 +145,26 @@ describe('weekTotals', () => {
   });
 });
 
+describe('weekTotals with ridden time', () => {
+  it('adds the minutes really ridden, at most the session; older entries count whole', () => {
+    const done = (riddenSec: number | undefined) =>
+      weekTotals(
+        buildWeek({
+          rideDays: [0],
+          week: 1,
+          status: () => 'done',
+          serve: () => 'p1',
+          ridden: () => riddenSec,
+          now: THU,
+        }),
+        () => 45,
+      ).minutesDone;
+    expect(done(36 * 60)).toBe(36);
+    expect(done(50 * 60)).toBe(45);
+    expect(done(undefined)).toBe(45);
+  });
+});
+
 describe('shownWeek', () => {
   it('is the next plan week when nothing was ridden this calendar week', () => {
     const p = progress([

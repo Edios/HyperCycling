@@ -96,6 +96,7 @@ export function syncPlanEntry(result: LastResult, target: CountTarget, on: boole
             workoutId: result.workout.id,
             status: 'done',
             at,
+            riddenSec: result.riddenSec,
             ...(cycle > 1 ? { cycle } : {}),
           }),
         );

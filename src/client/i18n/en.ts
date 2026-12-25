@@ -1381,6 +1381,16 @@ export const en = {
         'Controlling playback needs Spotify Premium and the Spotify app open on a device. Music never pauses the workout.',
     },
   },
+  crash: {
+    title: 'Something went wrong',
+    body: 'This screen did not load properly. Refresh the page. Your rides and settings are safe on this device.',
+    bodyRide:
+      'Your ride is paused and saved. Refresh the page, then tap Resume to carry on from the same place.',
+    reload: 'Refresh',
+    reloadRide: 'Refresh and resume the ride',
+    start: 'Go to Start',
+    details: 'Technical details',
+  },
   notice: {
     home: 'Back to the start page',
     notFoundTitle: 'Page not found',
