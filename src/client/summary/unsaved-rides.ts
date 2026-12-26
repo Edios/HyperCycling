@@ -1,23 +1,21 @@
 import type { RideRecord } from '../../domain/ride';
-import type { ActiveSession, SessionLog } from '../../domain/session-log';
+import { rideIdOf, type ActiveSession, type SessionLog } from '../../domain/session-log';
 import { getRepositories } from '../data/repositories';
 
 /** A finished ride on its way to the history: its line and, with sensors, its recording. */
 export interface UnsavedRide {
   log: SessionLog;
   ride?: RideRecord;
-  /** The ride went on from the interrupted session stored at this time. */
-  resumedFrom?: string;
 }
 
 /**
  * Whether a stored session is this finished ride: the last autosave of it stays behind when the
  * storage failed at the end of the ride.
  */
-export function isSessionOf(item: UnsavedRide, active: ActiveSession): boolean {
-  const { log, resumedFrom } = item;
-  if (active.workoutId !== log.workoutId) return false;
-  if (active.savedAt === resumedFrom) return true;
+export function isSessionOf({ log }: UnsavedRide, active: ActiveSession): boolean {
+  if (rideIdOf(active) === log.id) return true;
+  // Records from before the ride had an id: the same workout, stored while the ride lasted.
+  if (active.rideId !== undefined || active.workoutId !== log.workoutId) return false;
   const at = Date.parse(active.savedAt);
   return at >= Date.parse(log.startedAt) && at <= Date.parse(log.endedAt);
 }
@@ -102,9 +100,13 @@ async function writeRide(item: UnsavedRide): Promise<boolean> {
   keep(item);
   try {
     const repos = await getRepositories();
-    await repos.sessionLogs.put(log);
-    // The ride stays on this device only (health data): never in the backup export.
-    if (ride) await repos.rides.put({ ...ride, id: log.id, sessionLogId: log.id });
+    // Another tab may have ridden on and saved more of this ride: a shorter copy never replaces it.
+    const known = await repos.sessionLogs.get(log.id);
+    if (!known || known.riddenSec <= log.riddenSec) {
+      await repos.sessionLogs.put(log);
+      // The ride stays on this device only (health data): never in the backup export.
+      if (ride) await repos.rides.put({ ...ride, id: log.id, sessionLogId: log.id });
+    }
     // Still stored as interrupted: the next start would offer it, or list it a second time.
     const active = await repos.activeSession.get();
     if (active && isSessionOf(item, active)) await repos.activeSession.clear();

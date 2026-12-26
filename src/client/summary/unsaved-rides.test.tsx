@@ -32,6 +32,7 @@ vi.mock('../data/repositories', () => ({
       settings: { get: () => Promise.resolve(METERED_SETTINGS), put: () => Promise.resolve() },
       players: { list: () => Promise.resolve([]) },
       sessionLogs: {
+        get: (id: string) => Promise.resolve(db.logs.get(id)),
         put: async (l: SessionLog) => {
           await db.slow;
           await write(db.logs, l, db.failLogs);
@@ -66,7 +67,7 @@ import { ResumePrompt } from '../setup/ResumePrompt';
 import { SummaryScreen } from './SummaryScreen';
 import { buildSessionLog } from './persist';
 import { UnsavedRides } from './UnsavedRides';
-import { clearUnsavedRides, unsavedRides } from './unsaved-rides';
+import { clearUnsavedRides, storeRide, unsavedRides } from './unsaved-rides';
 
 const plan = builtinPlans.find((p) => !p.loop)!;
 const workout = builtinWorkouts.find((w) => w.category === 'progres')!;
@@ -209,6 +210,23 @@ describe('a ride that could not be saved', () => {
     setItem.mockRestore();
   });
 
+  it('a stale shorter copy of a ride never replaces the longer one or its recording', async () => {
+    const longer = { ...ride, blocks: ['longer'] } as unknown as RideRecord;
+    db.logs.set('log-1', buildSessionLog(result({ riddenSec: 2700 }), '2026-03-01T10:45:00.000Z'));
+    db.rides.set('log-1', longer);
+    const save = (riddenSec: number) =>
+      storeRide({ log: buildSessionLog(result({ riddenSec }), '2026-03-01T10:50:00.000Z'), ride });
+
+    expect(await save(660)).toBe(true);
+    expect(db.logs.get('log-1')?.riddenSec).toBe(2700);
+    expect(db.rides.get('log-1')).toBe(longer);
+    expect(unsavedRides()).toHaveLength(0);
+
+    // The same length is a retry (the recording may have failed the first time), so it is written.
+    expect(await save(2700)).toBe(true);
+    expect(db.rides.get('log-1')).not.toBe(longer);
+  });
+
   describe('together with the resume offer', () => {
     const MIN = 60_000;
     const ago = (min: number) => new Date(Date.now() - min * MIN).toISOString();
@@ -220,7 +238,7 @@ describe('a ride that could not be saved', () => {
       workout,
     });
     /** A finished ride whose end reached no storage but the copy. */
-    const leaveUnsaved = (endedMin: number, resumedFrom?: string) =>
+    const leaveUnsaved = (endedMin: number) =>
       localStorage.setItem(
         'hypercycling.unsavedRides',
         JSON.stringify([
@@ -228,7 +246,6 @@ describe('a ride that could not be saved', () => {
             log: {
               ...buildSessionLog(result({ startedAt: ago(endedMin + 20) }), ago(endedMin)),
             },
-            ...(resumedFrom ? { resumedFrom } : {}),
           },
         ]),
       );
@@ -248,9 +265,8 @@ describe('a ride that could not be saved', () => {
     });
 
     it('nor when it was resumed and nothing was stored since', async () => {
-      const before = ago(60);
-      leaveUnsaved(5, before);
-      db.active = active(before);
+      leaveUnsaved(5);
+      db.active = { ...active(ago(60)), rideId: 'log-1' };
       app('/');
       await settled();
       expect(screen.queryByTestId('resume-prompt')).toBeNull();

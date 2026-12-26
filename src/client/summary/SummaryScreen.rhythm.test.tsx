@@ -12,7 +12,7 @@ vi.mock('../data/repositories', () => ({
       settings: { get: () => Promise.resolve(METERED_SETTINGS), put: () => Promise.resolve() },
       players: { list: () => Promise.resolve([]), put: () => Promise.resolve() },
       planProgress: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
-      sessionLogs: { put: () => Promise.resolve() },
+      sessionLogs: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
       rides: { put: () => Promise.resolve() },
       activeSession: { get: () => Promise.resolve(undefined), clear: () => Promise.resolve() },
     }),

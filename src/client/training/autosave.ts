@@ -38,6 +38,7 @@ export function toActiveSession(
     savedAt: new Date().toISOString(),
     workout: runtime.workout,
   };
+  if (runtime.rideId) active.rideId = runtime.rideId;
   if (runtime.plan) active.plan = runtime.plan;
   if (runtime.options) active.options = runtime.options;
   return active;

@@ -675,7 +675,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       const reachedSec = reachedEnd ? total : Math.min(s.state.workoutElapsedSec, total);
       const riddenSec = s.state.riddenSec ?? reachedSec;
       const exec = executionSummary(execution);
-      const logId = newId();
+      const logId = rt.rideId ?? newId();
       const started = startedAt.current ?? new Date().toISOString();
       const rideRecord = buildRideRecord(ride.recorder.data(), {
         id: logId,
@@ -700,7 +700,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ...(rt.options?.experienceId ? { experienceId: rt.options.experienceId } : {}),
         ...exec,
         logId,
-        ...(rt.resumedFrom ? { resumedFrom: rt.resumedFrom } : {}),
         ...(rideRecord ? { ride: rideRecord } : {}),
       });
       ended.current = true;

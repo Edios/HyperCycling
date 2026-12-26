@@ -41,6 +41,8 @@ export interface SessionLog {
 }
 
 export interface ActiveSession {
+  /** Id of the ride's line in the history, the same however it ends; absent in older records. */
+  rideId?: string;
   workoutId: string;
   config: SessionConfig;
   snapshot: EngineSnapshot;
@@ -63,7 +65,13 @@ export const sessionLogSchema: z.ZodType<SessionLog> = z.object({
   config: sessionConfigSchema,
 });
 
+/** The id a stored session goes to the history under, whoever writes it (and however often). */
+export function rideIdOf(active: ActiveSession): string {
+  return active.rideId ?? `interrupted-${active.savedAt}`;
+}
+
 export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
+  rideId: z.string().min(1).optional(),
   workoutId: z.string().min(1),
   config: sessionConfigSchema,
   snapshot: z.object({
