@@ -64,7 +64,7 @@ You choose your bike first (on your first visit; later at the top of **Start**, 
 
 - **Knob.** Effort is the shared 1-10 scale and you decide where "hard" is on your own knob. At each change a big command says what to do: **Add resistance**, **Ease off** or **Hold**. Watts and % FTP appear only on bikes that measure power.
 - **Power meter.** The same, with target watts from each rider's FTP.
-- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection. When the trainer is not connected, a line above Start says so, with **Connect**; you can still start and set the resistance yourself.
+- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. The watts come from the rider's FTP: with nobody picked, the ride says so and lets you choose the rider (or an FTP to start with) on the spot. **Test the trainer (1 min)** checks the connection. When the trainer is not connected, a line above Start says so, with **Connect**; you can still start and set the resistance yourself.
 - **Heart rate strap.** Connect it over Bluetooth for live heart rate and your zone.
 
 Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone and iPad browsers cannot use Bluetooth: open HyperCycling in the free Bluefy browser there.

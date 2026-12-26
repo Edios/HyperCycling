@@ -181,6 +181,10 @@ export const en = {
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
       lost: 'Trainer connection lost.',
+      noRider:
+        'Nobody is picked, so there is no FTP: no target watts, and the app cannot set the resistance. Who is riding?',
+      noFtpYet:
+        'Without your FTP there are no target watts and the app cannot set the resistance. Pick one to start with (100 W if you are new):',
       rideWithout: 'Ride without the trainer',
       without: 'Riding without the trainer. It takes over again when its signal is back.',
       withoutLost: 'Riding without the trainer. Pause the ride to reconnect it later.',

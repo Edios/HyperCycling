@@ -108,6 +108,7 @@ import { createSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
+import { TrainerRiderToast } from './TrainerRiderToast';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
@@ -186,6 +187,8 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
 /** "Riding without the trainer" leaves the ride after this; it is back on every pause. */
 const WITHOUT_TRAINER_NOTE_MS = 8000;
+/** Time to answer "who is riding?" from the saddle; it is back on every pause. */
+const TRAINER_RIDER_NOTE_MS = 30_000;
 
 function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const t = useT();
@@ -387,7 +390,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         : liveSnapshot,
     [withoutTrainer, liveSnapshot],
   );
-  const { me } = useMePlayer();
+  const { me, loaded: meLoaded } = useMePlayer();
   // The trainer is the owner's: his FTP ("me"), else the first rider of the session (decision D3).
   const rider = me ?? runtime.players[0];
   const riderFtp = rider && Number.isFinite(rider.ftp) && rider.ftp > 0 ? rider.ftp : undefined;
@@ -530,6 +533,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const autoPausedRef = useRef(false);
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const [withoutNoteDone, setWithoutNoteDone] = useState(false);
+  const [riderNoteDone, setRiderNoteDone] = useState(false);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
   const engineStatus = state.status;
   const trainerLost = liveSnapshot.trainer === 'lost';
@@ -1291,6 +1295,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             {...(trainerLost ? { action: reconnectAction } : {})}
           />
         )}
+        {/* No rider means no FTP: no watts and no ERG. Not over the countdown and its "Cancel". */}
+        {liveSnapshot.trainer === 'live' &&
+          meLoaded &&
+          riderFtp === undefined &&
+          (status === 'idle' ||
+            status === 'paused' ||
+            (status === 'running' && !riderNoteDone)) && (
+            <TrainerRiderToast
+              durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
+              onRider={(p) => useSessionStore.getState().setPlayers([p])}
+              onClose={() => setRiderNoteDone(true)}
+            />
+          )}
         {wantsWorld && worldFailed && !unavailableDismissed && (
           <Toast
             message={t('world.unavailable')}
