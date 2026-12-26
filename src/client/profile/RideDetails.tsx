@@ -7,7 +7,7 @@ import { useLang, useT } from '../i18n';
 import { RideCard } from '../summary/RideCard';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
-import { deleteRide, planLinks } from './delete-ride';
+import { coveringRide, deleteRide, planLinks } from './delete-ride';
 import { formatDuration } from './model';
 import styles from './ProfileScreen.module.css';
 
@@ -24,6 +24,8 @@ interface Extra {
   record?: RideRecord | undefined;
   recordFailed: boolean;
   inPlan: boolean;
+  /** Deleting it opens a plan session again: no other ride covers that session. */
+  opensPlan: boolean;
 }
 
 function useExtra(ride: SessionLog): Extra | undefined {
@@ -31,7 +33,7 @@ function useExtra(ride: SessionLog): Extra | undefined {
   useEffect(() => {
     let live = true;
     void (async () => {
-      const next: Extra = { recordFailed: false, inPlan: false };
+      const next: Extra = { recordFailed: false, inPlan: false, opensPlan: false };
       try {
         const repos = await getRepositories();
         try {
@@ -44,7 +46,9 @@ function useExtra(ride: SessionLog): Extra | undefined {
           repos.planProgress.list(),
           repos.sessionLogs.list(),
         ]);
-        next.inPlan = planLinks(all, ride, logs).length > 0;
+        const links = planLinks(all, ride, logs);
+        next.inPlan = links.length > 0;
+        next.opensPlan = links.some((link) => !coveringRide(all, link, ride, logs));
       } catch (err) {
         console.warn('Loading the ride details failed', err);
       }
@@ -95,7 +99,7 @@ export function RideDetails({ ride, name, players, onClose, onDeleted }: RideDet
             {t('profile.ride.askRecording')} {extra.record && t('profile.ride.askDownload')}
           </p>
         )}
-        {extra?.inPlan && <p>{t('profile.ride.askPlan')}</p>}
+        {extra?.opensPlan && <p>{t('profile.ride.askPlan')}</p>}
         <p>{t('profile.ride.askFinal')}</p>
         <div className={styles.dialogActions}>
           <Button data-autofocus disabled={busy} onClick={back}>

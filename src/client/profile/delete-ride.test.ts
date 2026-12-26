@@ -62,6 +62,71 @@ describe('planLinks', () => {
   });
 });
 
+describe('deleteRide and a repeated ride', () => {
+  const b = ride('b', '2026-11-05T18:00:00.000Z', 1790);
+  /** Deletes the ride and returns the plan entries left. */
+  const entriesAfter = async (
+    deleted: SessionLog,
+    logs: SessionLog[],
+    ...entries: ProgressEntry[]
+  ): Promise<ProgressEntry[]> => {
+    let stored = plan(...entries);
+    await deleteRide(
+      {
+        planProgress: {
+          list: async () => stored,
+          get: async (id: string) => stored.find((p) => p.id === id),
+          put: async (p: PlanProgress) => void (stored = [p]),
+        },
+        sessionLogs: { list: async () => logs, remove: async () => {} },
+        rides: { remove: async () => {} },
+      } as unknown as Repositories,
+      deleted,
+    );
+    return stored[0]!.entries;
+  };
+
+  it('hands the tick to the other ride, whichever of the two is deleted', async () => {
+    expect(await entriesAfter(a, [a, b], entry({ logId: 'a', cycle: 2 }))).toEqual([
+      entry({ logId: 'b', cycle: 2, at: b.endedAt, riddenSec: 1790 }),
+    ]);
+    expect(await entriesAfter(b, [a, b], entry({ logId: 'b' }))).toEqual([
+      entry({ logId: 'a', at: a.endedAt, riddenSec: 1800 }),
+    ]);
+  });
+
+  it('keeps an older entry, which names no ride, as well', async () => {
+    expect(await entriesAfter(a, [a, b], entry())).toMatchObject([{ status: 'done', logId: 'b' }]);
+  });
+
+  it('counts the ride that started the plan, stored a moment before it', async () => {
+    const first = ride('first', '2026-10-31T23:59:58.000Z');
+    expect(await entriesAfter(a, [first, a], entry({ logId: 'a' }))).toMatchObject([
+      { logId: 'first' },
+    ]);
+  });
+
+  it('takes the nearest ride', async () => {
+    const far = ride('far', '2026-11-20T18:00:00.000Z');
+    expect(await entriesAfter(a, [far, a, b], entry({ logId: 'a' }))).toMatchObject([
+      { logId: 'b' },
+    ]);
+  });
+
+  it.each([
+    ['of another workout', { ...b, workoutId: 'x' }],
+    ['cut short', { ...b, completed: false, riddenSec: 600 }],
+    ['from before the plan', { ...b, endedAt: '2026-10-05T18:00:00.000Z' }],
+  ])('opens the session again when the other ride is %s', async (_, other) => {
+    expect(await entriesAfter(a, [a, other], entry({ logId: 'a' }))).toEqual([]);
+  });
+
+  it('does not use one ride for two sessions', async () => {
+    const second = entry({ week: 2, logId: 'b' });
+    expect(await entriesAfter(a, [a, b], entry({ logId: 'a' }), second)).toEqual([second]);
+  });
+});
+
 describe('deleteRide and the last result', () => {
   const repos = {
     planProgress: { list: async () => [] },
