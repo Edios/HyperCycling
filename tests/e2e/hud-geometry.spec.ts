@@ -160,6 +160,33 @@ for (const size of VIEWPORTS) {
   });
 }
 
+// A phone held sideways (touch, so the app knows it is a phone): an Experience opens in Kokpit, its
+// panels hold, and Pause and Menu can be tapped.
+for (const size of [
+  { width: 844, height: 390 },
+  { width: 740, height: 360 },
+]) {
+  test.describe(`phone sideways ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size, hasTouch: true, isMobile: true });
+    test('Experience opens in Kokpit, nothing clipped, Pause and Menu reachable', async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+      test.setTimeout(120_000);
+      await startExperience(page);
+      await expect(page.getByTestId('layout-cockpit')).toBeVisible();
+      await page.waitForTimeout(350);
+      expect(await geometryProblems(page)).toEqual([]);
+      await expect(page.getByTestId('effort-ring-word')).toBeHidden();
+      // The controls show on a tap; a trial click fails when something covers the button.
+      await page.touchscreen.tap(size.width / 2, size.height / 2);
+      for (const name of ['Pause', 'Menu']) {
+        await page.getByRole('button', { name, exact: true }).click({ trial: true });
+      }
+    });
+  });
+}
+
 test('Experience preview offers only the HUD layout and Lite (no background or world choice)', async ({
   page,
 }, info) => {

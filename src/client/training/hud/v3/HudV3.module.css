@@ -1923,6 +1923,17 @@
 }
 
 /*
+ * Kokpit on a phone held sideways (an Experience opens in it): the wing leaves a small ring, and the
+ * word across it ran over the segments. The name under the ring says the effort; a trainer keeps its
+ * "Watts", the unit of the number.
+ */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .L-cockpit .zPower:not([data-trainer]) .rw {
+    display: none;
+  }
+}
+
+/*
  * A very short HUD (a phone on its side with the browser bars, a small phone with the music
  * player band): the effort name goes (the power axis says the target), the ring may get small.
  */

@@ -14,7 +14,10 @@ describe('HUD v3 layouts', () => {
   it('opens each background with its default (Basic Classic, World Cockpit, YouTube Column)', () => {
     expect(defaultLayout('basic')).toBe('classic');
     expect(defaultLayout('world', false, false, 'portrait')).toBe('focus');
-    expect(defaultLayout('basic', true, false, 'landscape')).toBe('column');
+    expect(defaultLayout('basic', true, false, 'landscape')).toBe('cockpit');
+    expect(defaultLayout('world', true, false, 'landscape')).toBe('cockpit');
+    expect(defaultLayout('world', true, false, 'portrait')).toBe('focus');
+    expect(defaultLayout('world', false, false, 'landscape')).toBe('column');
     expect(defaultLayout('basic', false, false, 'portrait')).toBe('classic');
     expect(pickedLayout('cockpit', 'world')).toBe('cockpit');
     expect(pickedLayout('players', 'world')).toBeUndefined();

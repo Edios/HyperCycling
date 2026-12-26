@@ -39,7 +39,8 @@ export type PhoneShape = 'portrait' | 'landscape';
  * Basic → Klasyczny, World → Kokpit (the perspective meets in the middle), Experience → Kokpit,
  * YouTube → Kolumna (the video keeps the middle). `group`: two riders or more with the new HUD,
  * who ride in Kokpit on Basic too (owner, H28). On a `phone` the World and an Experience open where
- * the world shows best (owner, 26.12): Top bar ('focus') upright, Column sideways.
+ * the world shows best (owner, 26.12): Top bar ('focus') upright; sideways an Experience opens in Kokpit and
+ * any other World ride in Column.
  */
 export function defaultLayout(
   background: Background,
@@ -48,7 +49,8 @@ export function defaultLayout(
   phone?: PhoneShape,
 ): LayoutKind {
   if (phone && (experience || background === 'world')) {
-    return phone === 'portrait' ? 'focus' : 'column';
+    if (phone === 'portrait') return 'focus';
+    return experience ? 'cockpit' : 'column';
   }
   if (experience || (group && background === 'basic')) return 'cockpit';
   if (background === 'youtube') return 'column';
