@@ -1,5 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideToTheEnd } from './ride-clock';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { startFromSetup } from './start-from-setup';
 
@@ -181,7 +182,7 @@ test('plan ride to the summary counts toward the plan; the Plan tab shows it don
   await startCountdown(page);
   await page.clock.runFor(3200);
   await expect(training).toHaveAttribute('data-status', 'running');
-  await page.clock.fastForward(4 * 3_600_000);
+  await rideToTheEnd(page);
 
   await expect(page.getByTestId('summary-screen')).toBeVisible();
   await expect(page.getByTestId('summary-status')).toHaveText('Completed');

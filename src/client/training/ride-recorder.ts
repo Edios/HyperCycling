@@ -10,6 +10,7 @@ import {
   type RideRecord,
   type RideSamples,
 } from '../../domain/ride';
+import { SUSPEND_GAP_SEC } from '../../domain/session-engine';
 import { readCompat, removeCompat } from '../data/storage-compat';
 
 /** What the recorder holds during a ride (also the reload buffer in session storage). */
@@ -53,11 +54,14 @@ function value(v: number | null): number | null {
 }
 
 const SAMPLE_MS = RIDE_SAMPLE_SEC * 1000;
+const SUSPEND_MS = SUSPEND_GAP_SEC * 1000;
+const PAUSES: readonly RideEventKind[] = ['pause', 'autoPause', 'deviceStop'];
 
 /**
  * The riding clock counts wall-clock time while the ride runs, like the session engine's own
  * clock (accumulated running time), but not the engine's workout position: skipping a block
- * forward or back moves the workout, not the time ridden.
+ * forward or back moves the workout, not the time ridden. Like the engine it leaves out the time
+ * the computer slept, and the pause that follows is noted where the sleep began.
  */
 export function createRideRecorder(
   initial?: RideBuffer,
@@ -70,6 +74,9 @@ export function createRideRecorder(
   /** Riding time before the current run (a resumed buffer counts its samples). */
   let accMs = samples.power.length * SAMPLE_MS;
   let runStart: number | null = null;
+  let lastAwake = 0;
+  /** When the sleep began that the next pause belongs to. */
+  let sleptFrom: number | null = null;
 
   /** Ms after the origin, never going back (a clock change must not reorder the record). */
   const stamp = (t: number): number => {
@@ -88,6 +95,12 @@ export function createRideRecorder(
   const catchUp = (live: LiveInput): void => {
     if (runStart === null) return;
     const t = now();
+    if (t - lastAwake > SUSPEND_MS) {
+      accMs += Math.max(0, lastAwake - runStart);
+      runStart = t;
+      sleptFrom = lastAwake;
+    }
+    lastAwake = t;
     const due = Math.floor((accMs + Math.max(0, t - runStart)) / SAMPLE_MS);
     const missing = due - samples.power.length;
     if (missing <= 0) return;
@@ -99,6 +112,8 @@ export function createRideRecorder(
     run() {
       if (runStart !== null) return;
       runStart = now();
+      lastAwake = runStart;
+      sleptFrom = null;
       originMs ??= runStart;
     },
     halt(input) {
@@ -109,7 +124,9 @@ export function createRideRecorder(
     },
     catchUp,
     event(kind, atMs) {
-      const at = atMs !== undefined ? Math.max(0, Math.round(atMs)) : stamp(now());
+      const slept = sleptFrom !== null && PAUSES.includes(kind) ? stamp(sleptFrom) : undefined;
+      if (slept !== undefined) sleptFrom = null;
+      const at = atMs !== undefined ? Math.max(0, Math.round(atMs)) : (slept ?? stamp(now()));
       events.push({ atSec: samples.power.length * RIDE_SAMPLE_SEC, atMs: at, kind });
     },
     data: () => ({ originMs, samples, events }),

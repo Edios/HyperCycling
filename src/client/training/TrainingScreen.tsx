@@ -602,6 +602,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       offStore();
     };
   }, [setHiddenPaused]);
+  // The computer slept during the ride: it is paused where that began, and the same card says so.
+  useEffect(
+    () =>
+      subscribeSessionEvents((e) => {
+        if (e.type !== 'suspended') return;
+        autoPausedRef.current = false;
+        setHiddenPaused(true);
+      }),
+    [setHiddenPaused],
+  );
   const resumeFromHidden = useCallback(() => {
     sound.unlock();
     setHiddenPaused(false);
@@ -755,7 +765,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           });
           if (c) giveCue(c);
         }
-      } else {
+      } else if (e.type === 'finished') {
         sound.finish();
         leave(true);
       }

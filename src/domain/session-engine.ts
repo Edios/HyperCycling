@@ -22,6 +22,8 @@ export type EngineEvent =
   /** skipped = true when caused by next/prev/seek or a long gap. */
   | { type: 'segmentChanged'; from: number; to: number; skipped: boolean }
   | { type: 'countdownTick'; n: 3 | 2 | 1; phase: 'start' | 'segmentEnd' }
+  /** The device slept: the ride was paused at the last moment the app was awake. */
+  | { type: 'suspended' }
   | { type: 'finished' };
 
 export interface EngineSnapshot {
@@ -55,7 +57,15 @@ export interface SessionEngineOptions {
   startCountdownSec?: number;
   /** Default 2. A longer silence between ticks is applied without beeps. */
   gapThresholdSec?: number;
+  /** Default `SUSPEND_GAP_SEC`. A silence longer than this was not ridden. */
+  suspendGapSec?: number;
 }
+
+/**
+ * The page was not running at all for this long: the computer slept, or the browser froze the tab.
+ * A hidden tab is not that: its timers still run at least once a minute, and the ride goes on.
+ */
+export const SUSPEND_GAP_SEC = 120;
 
 const COUNTDOWN_NS = [3, 2, 1] as const;
 
@@ -66,6 +76,8 @@ function isCountdownN(n: number): n is 3 | 2 | 1 {
 /**
  * Time model: workout time is the sum of intervals during which the engine was running, measured
  * with the injected clock (integer milliseconds internally). Countdown and pause add nothing.
+ * Every call, `getState` included, shows that the app is awake; a silence longer than
+ * `suspendGapSec` pauses the ride where the silence began.
  */
 function build(
   segments: Segment[],
@@ -81,6 +93,7 @@ function build(
   let countdownSec = defaultCountdownSec;
   let countdownMs = countdownSec * 1000;
   const gapMs = (opts.gapThresholdSec ?? 2) * 1000;
+  const suspendMs = (opts.suspendGapSec ?? SUSPEND_GAP_SEC) * 1000;
   const startMsOf = segments.map((s) => Math.round(s.startSec * 1000));
   const endMsOf = segments.map((s) => Math.round((s.startSec + s.durationSec) * 1000));
   const totalMs = endMsOf[last] ?? 0;
@@ -98,8 +111,38 @@ function build(
   let lastIndex = indexAtMs(accMs);
   let jumped = false;
   let finishPending = false;
+  let lastAwake = nowMs();
+  let suspendPending = false;
   let endTrackIndex = -1;
   const endEmitted = new Set<number>();
+
+  /** The clock, after dealing with a sleep since the last call. */
+  function currentMs(): number {
+    const now = nowMs();
+    if (now - lastAwake > suspendMs) suspendAt(lastAwake);
+    lastAwake = now;
+    return now;
+  }
+
+  function suspendAt(at: number): void {
+    if (status === 'countdown') {
+      if (at < countdownStart + countdownMs) {
+        status = 'idle'; // like a cancelled countdown
+        lastCountdownN = null;
+        return;
+      }
+      status = 'running';
+      accMs = 0;
+      runStart = countdownStart + countdownMs;
+    }
+    // Already at the end when the silence began: the ride is finished, not cut short.
+    if (status !== 'running' || elapsedMsAt(at) >= totalMs) return;
+    riddenAccMs = riddenMsAt(at);
+    accMs = elapsedMsAt(at);
+    runStart = null;
+    status = 'paused';
+    suspendPending = true;
+  }
 
   function indexAtMs(ms: number): number {
     let lo = 0;
@@ -140,7 +183,7 @@ function build(
 
   function jumpTo(index: number): void {
     const target = Math.min(Math.max(index, 0), last);
-    const now = nowMs();
+    const now = currentMs();
     riddenAccMs = riddenMsAt(now);
     accMs = startMsOf[target] ?? 0;
     if (runStart !== null) runStart = now;
@@ -149,7 +192,7 @@ function build(
   }
 
   function finishNow(): void {
-    riddenAccMs = riddenMsAt(nowMs());
+    riddenAccMs = riddenMsAt(currentMs());
     status = 'finished';
     accMs = totalMs;
     runStart = null;
@@ -167,7 +210,7 @@ function build(
       if (status !== 'idle') return;
       countdownSec = seconds;
       countdownMs = seconds * 1000;
-      const now = nowMs();
+      const now = currentMs();
       status = 'countdown';
       countdownStart = now;
       lastCountdownN = null;
@@ -175,7 +218,8 @@ function build(
     },
 
     startNow() {
-      if (status === 'countdown') countdownStart = nowMs() - countdownMs;
+      const now = currentMs();
+      if (status === 'countdown') countdownStart = now - countdownMs;
     },
 
     pause() {
@@ -184,8 +228,8 @@ function build(
         lastCountdownN = null;
         return;
       }
+      const now = currentMs();
       if (status !== 'running' || runStart === null) return;
-      const now = nowMs();
       const elapsed = elapsedMsAt(now);
       if (elapsed >= totalMs) {
         finishNow();
@@ -199,7 +243,7 @@ function build(
 
     resume() {
       if (status !== 'paused') return;
-      const now = nowMs();
+      const now = currentMs();
       runStart = now;
       lastTickNow = now;
       status = 'running';
@@ -207,14 +251,14 @@ function build(
 
     next() {
       if (!isActive()) return;
-      const idx = currentIndex(nowMs());
+      const idx = currentIndex(currentMs());
       if (idx >= last) finishNow();
       else jumpTo(idx + 1);
     },
 
     prev() {
       if (!isActive()) return;
-      const now = nowMs();
+      const now = currentMs();
       const elapsed = elapsedMsAt(now);
       const idx = indexAtMs(elapsed);
       const intoSegment = elapsed - (startMsOf[idx] ?? 0);
@@ -227,10 +271,12 @@ function build(
     },
 
     tick() {
+      const now = currentMs();
       if (status === 'idle' || (status === 'finished' && !finishPending)) return [];
-      const now = nowMs();
       const events: EngineEvent[] = [];
-      const gap = (status === 'running' || status === 'countdown') && now - lastTickNow > gapMs;
+      const gap =
+        suspendPending ||
+        ((status === 'running' || status === 'countdown') && now - lastTickNow > gapMs);
       lastTickNow = now;
 
       if (status === 'countdown') {
@@ -275,6 +321,10 @@ function build(
       }
       jumped = false;
 
+      if (suspendPending) {
+        suspendPending = false;
+        events.push({ type: 'suspended' });
+      }
       if (finishPending) {
         finishPending = false;
         events.push({ type: 'finished' });
@@ -283,7 +333,7 @@ function build(
     },
 
     getState() {
-      const now = nowMs();
+      const now = currentMs();
       if (status === 'idle' || status === 'countdown') {
         const first = segments[0];
         const state: EngineState = {
@@ -319,7 +369,7 @@ function build(
     },
 
     snapshot() {
-      const now = nowMs();
+      const now = currentMs();
       const started = status !== 'idle' && status !== 'countdown';
       const elapsed = started ? elapsedMsAt(now) : 0;
       return {
