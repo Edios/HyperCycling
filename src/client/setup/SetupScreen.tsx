@@ -101,7 +101,7 @@ import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { DevicesPanel } from '../devices/DevicesPanel';
 import { BikeWizard } from '../bike/BikeWizard';
 import { AdvancedPanel, Group, readAdvancedOpen, saveAdvancedOpen } from './AdvancedPanel';
-import { StartBar } from './StartBar';
+import { StartBar, type StartNotice } from './StartBar';
 import styles from './SetupScreen.module.css';
 import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
 import { primeSound } from '../training/sound';
@@ -526,6 +526,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       : {
           ...config,
           ...own,
+          background, // the rider's choice, also when this ride goes without the video
           showRiders,
           music: musicWanted,
           world,
@@ -534,14 +535,17 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     return { ...settings.rideMemory, [bikeKind]: entry };
   };
 
+  // "Ride" stopped here: the reasons are said above Start for as long as they hold.
+  const [rideStopped, setRideStopped] = useState(false);
   const start = (replace = false): void => {
-    if (youtubeInvalid) return;
+    // Without a working link "Start anyway" rides on the plain background (the notice says so).
+    if (youtubeInvalid && !rideStopped) return;
     if (music && canMatch && soundtrack.state === 'ready') void keepPlan(workout.id);
     cinemaPick.stop(); // the ride never waits for the measurement
     primeSound();
     const config = buildConfig(
       {
-        background,
+        background: youtubeInvalid ? 'basic' : background,
         hud: experience ? layout : chosenHud,
         group,
         showRiders,
@@ -585,14 +589,12 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   // "Ride" on the Start screen: go on by itself, unless something is missing (the bike is not
   // known, a smart trainer is not connected, nobody to show watts for, a video or a song). Then
-  // this screen stays, with the way to fix it, and Start still rides.
+  // this screen stays, with the way to fix it, and Start becomes "Start anyway".
   const [rideNow, setRideNow] = useState(() => rideNowRequested(workout.id));
   const startRef = useRef(start);
   useEffect(() => {
     startRef.current = start;
   });
-  // It stopped here: the reason is said above Start for as long as it holds.
-  const [rideStopped, setRideStopped] = useState(false);
   const bikeUnknown = !settings.bikeSetupDone && !trainerConnected;
   const missing =
     bikeUnknown ||
@@ -601,6 +603,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     youtubeInvalid ||
     unplayable.length > 0 ||
     (picksStale && canPlaySongs);
+  const startAnyway = rideStopped && missing;
   // A smart trainer that is not connected sets no resistance: said above Start, which still rides.
   // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does)
   // unless "Ride" stopped because of it.
@@ -608,7 +611,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const trainerNotice =
     bikeKind === 'smart' && !trainerConnected && devices.supported
       ? {
-          text: t('setup.trainerOff'),
+          text: t(rideStopped ? 'setup.stopTrainer' : 'setup.trainerOff'),
           // While it connects by itself there is nothing to press.
           ...(trainerLink === 'none' || trainerLink === 'disconnected'
             ? {
@@ -637,7 +640,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     action: { label: t('setup.bikeEdit'), onClick: () => setBikeOpen(true) },
   };
   const riderNotice = {
-    text: t('setup.stopRider'),
+    text: t(bikeKind === 'smart' ? 'setup.stopRiderSmart' : 'setup.stopRider'),
     action: { label: t('setup.stopRiderFix'), onClick: pickRider },
   };
   const browserNotice = {
@@ -647,17 +650,6 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       onClick: () => navigate('/settings?section=equipment'),
     },
   };
-  // The last one cannot be fixed here, so it comes after those that can.
-  const stopNotice = !rideStopped
-    ? trainerNotice
-    : bikeUnknown
-      ? bikeNotice
-      : (trainerNotice ??
-        (showsWatts && !hasPlayers
-          ? riderNotice
-          : bikeKind === 'smart' && !trainerConnected
-            ? browserNotice
-            : undefined));
   // The rider's own songs no longer fit: without an answer the ride would be silent.
   const songsNotice = {
     text: t(
@@ -667,6 +659,27 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     ),
     action: { label: t('musicSheet.matchNew'), onClick: () => newSongs(musicMode) },
   };
+  const videoNotice = {
+    text: t(startAnyway ? 'setup.stopVideo' : 'setup.youtubeNeeded'),
+    action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-youtube') },
+  };
+  const unplayableNotice = {
+    text: t(startAnyway ? 'setup.stopMusic' : 'setup.musicBlocked'),
+    action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
+  };
+  // Start can go on in spite of all of these, so after a stop each one is said, not only the
+  // first. A missing Bluetooth cannot be fixed here, so it comes after those that can.
+  const found: (StartNotice | false | undefined)[] = [
+    youtubeInvalid && videoNotice,
+    unplayable.length > 0 && unplayableNotice,
+    rideStopped && bikeUnknown && bikeNotice,
+    trainerNotice,
+    rideStopped && showsWatts && !hasPlayers && riderNotice,
+    rideStopped && bikeKind === 'smart' && !trainerConnected && !devices.supported && browserNotice,
+    picksStale && !matching && songsNotice,
+  ];
+  const allNotices = found.filter((n): n is StartNotice => Boolean(n));
+  const notices = startAnyway ? allNotices : allNotices.slice(0, 1);
   useEffect(() => clearRideNow, []);
   // Anything the rider does while the songs load means they want this screen: no auto start.
   useEffect(() => {
@@ -1306,27 +1319,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           onClick: () => showAdvanced(),
           testId: 'bar-more',
         }}
-        {...(youtubeInvalid
-          ? {
-              notice: {
-                text: t('setup.youtubeNeeded'),
-                action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-youtube') },
-              },
-            }
-          : unplayable.length > 0
-            ? {
-                notice: {
-                  text: t('setup.musicBlocked'),
-                  action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
-                },
-              }
-            : stopNotice
-              ? { notice: stopNotice }
-              : picksStale && !matching
-                ? { notice: songsNotice }
-                : {})}
+        notices={notices}
+        anyway={startAnyway}
         {...(startWaits ? { waiting: t('setup.startWaits') } : {})}
-        disabled={youtubeInvalid || unplayable.length > 0}
+        disabled={!startAnyway && (youtubeInvalid || unplayable.length > 0)}
         onStart={pressStart}
       />
 

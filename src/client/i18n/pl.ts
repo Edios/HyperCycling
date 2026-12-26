@@ -186,6 +186,9 @@ export const pl: Messages = {
         'Nikt nie jest wybrany, więc brakuje FTP: nie ma docelowych watów, a aplikacja nie ustawi oporu. Kto jedzie?',
       noFtpYet:
         'Bez Twojego FTP nie ma docelowych watów, a aplikacja nie ustawi oporu. Wybierz wartość na początek (100 W, jeśli dopiero zaczynasz):',
+      notConnected: 'Trenażer niepołączony: ustawiaj opór samodzielnie.',
+      connecting: 'Łączę z trenażerem…',
+      connectFailed: 'Nie udało się połączyć trenażera. Włącz go i spróbuj ponownie.',
       rideWithout: 'Jedź bez trenażera',
       without: 'Jedziesz bez trenażera. Gdy sygnał wróci, trenażer znów przejmie opór.',
       withoutLost: 'Jedziesz bez trenażera. Aby połączyć go później, włącz pauzę.',
@@ -452,7 +455,14 @@ export const pl: Messages = {
     youtubeNeeded: 'Podaj link do filmu z YouTube w ustawieniach zaawansowanych.',
     trainerOff: 'Trenażer niepołączony: aplikacja nie ustawi oporu.',
     trainerConnect: 'Połącz',
-    stopBike: 'Podaj, na jakim rowerze jedziesz, żeby jazda do niego pasowała.',
+    startAnyway: 'Jedź mimo to',
+    stopTrainer:
+      'Trenażer niepołączony: aplikacja nie ustawi oporu, dopóki go nie połączysz, tutaj albo w trakcie jazdy.',
+    stopRiderSmart:
+      'Nikt nie jest wybrany: bez FTP osoby nie będzie docelowych watów, a aplikacja nie ustawi oporu.',
+    stopVideo: 'Brak działającego linku do filmu: jazda będzie miała zwykłe tło.',
+    stopMusic: 'Część muzyki nie zagra na tym urządzeniu: miejscami może być cisza.',
+    stopBike: 'Nie wybrano roweru, więc cele i wskazówki mogą do niego nie pasować.',
     stopRider: 'Nikt nie jest wybrany: bez FTP osoby nie będzie docelowych watów.',
     stopRiderFix: 'Wybierz osobę',
     stopBrowser:

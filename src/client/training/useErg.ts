@@ -10,22 +10,28 @@ const none = () => null;
 /**
  * The ERG driver for one ride. Its moment comes from the session engine, ticked by the driver's
  * own interval as well, so the target follows the workout while the tab is hidden and the render
- * loop sleeps. `held` (riding on without the trainer) releases it and keeps it free. On leaving the ride the trainer gets Stop and Reset.
+ * loop sleeps. `held` (riding on without the trainer) releases it and keeps it free. `waiting` (no data from the trainer yet) leaves it alone: no control, no target. On leaving the ride the trainer gets Stop and Reset.
  */
 export function useErg(
   runtime: SessionRuntime,
   ftp: number | undefined,
   trainerSettings: TrainerSettings,
-  { onDeviceStop, held = false }: { onDeviceStop?: () => void; held?: boolean } = {},
+  {
+    onDeviceStop,
+    held = false,
+    waiting = false,
+  }: { onDeviceStop?: () => void; held?: boolean; waiting?: boolean } = {},
 ): { driver: ErgDriver | null; snapshot: ErgSnapshot | null } {
   const store = useDeviceStore();
   const ftpRef = useRef(ftp);
   const settingsRef = useRef(trainerSettings);
   const onDeviceStopRef = useRef(onDeviceStop);
+  const waitingRef = useRef(waiting);
   useEffect(() => {
     ftpRef.current = ftp;
     settingsRef.current = trainerSettings;
     onDeviceStopRef.current = onDeviceStop;
+    waitingRef.current = waiting;
   });
   const [driver, setDriver] = useState<ErgDriver | null>(null);
 
@@ -43,6 +49,7 @@ export function useErg(
       moment: () => {
         const session = useSessionStore.getState();
         session.tick();
+        if (waitingRef.current) return null;
         const state = useSessionStore.getState().state;
         const segment = runtime.segments[state.segmentIndex];
         const riderFtp = ftpRef.current;

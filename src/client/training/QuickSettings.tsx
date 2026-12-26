@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { WorldSettingId, SessionConfig } from '../../domain/settings';
+import { DevicesPanel } from '../devices/DevicesPanel';
 import { useT, type MessageKey } from '../i18n';
 import { layoutLabelKey } from '../setup/model';
 import type { LayoutKind } from './overlay-layouts';
@@ -26,6 +27,8 @@ export interface QuickSettingsProps {
   youtubeAvailable: boolean;
   /** An Experience brings its own background: only the layout and "Lite" are offered. */
   experience?: boolean;
+  /** A ride on a smart trainer: connect it here, or say that this browser cannot. */
+  trainer?: 'connect' | 'unsupported';
   layout: LayoutKind;
   layoutChoices: readonly LayoutKind[];
   /** The "Show riders" switch: on / off, and whether it can be used (with the reason if not). */
@@ -86,6 +89,14 @@ export function QuickSettings(p: QuickSettingsProps) {
         />
       </div>
     ) : null;
+  const devices =
+    p.trainer === 'connect' ? (
+      <DevicesPanel variant="compact" showTrainer showWatts canDisconnect={false} />
+    ) : p.trainer === 'unsupported' ? (
+      <p className={styles.hint} data-testid="quick-no-bluetooth">
+        {t('setup.stopBrowser')}
+      </p>
+    ) : null;
   const screen = <>{own}</>;
   const player = p.onMusicPlayer ? (
     <>
@@ -120,6 +131,7 @@ export function QuickSettings(p: QuickSettingsProps) {
             <Icon name="close" />
           </button>
         </header>
+        {devices}
         <span className={styles.label} aria-hidden="true">
           {t('training.quickLayout')}
         </span>
@@ -163,6 +175,7 @@ export function QuickSettings(p: QuickSettingsProps) {
           <Icon name="close" />
         </button>
       </header>
+      {devices}
       <span className={styles.label} aria-hidden="true">
         {t('training.quickBackground')}
       </span>

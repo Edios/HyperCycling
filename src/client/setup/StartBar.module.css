@@ -118,6 +118,7 @@
 
 .start {
   width: 100%;
+  white-space: nowrap;
 }
 
 /* A wide screen: shortcuts and the status line on the left, a fixed-width Start on the right. */
@@ -152,7 +153,8 @@
   }
 
   .start {
-    width: 16rem;
+    width: auto;
+    min-width: 16rem;
     margin-left: auto;
   }
 }

@@ -16,6 +16,11 @@ interface Shortcut {
   testId: string;
 }
 
+export interface StartNotice {
+  text: string;
+  action?: { label: string; onClick: () => void };
+}
+
 interface Props {
   /** `shortcuts`: chips above Start (Plan, Freestyle). `status`: one status line and Start (Experience). */
   variant: 'shortcuts' | 'status';
@@ -24,8 +29,10 @@ interface Props {
   more?: Shortcut;
   /** The one line above Start in the `status` variant. */
   status?: string;
-  /** Why Start is off, or what the ride will miss, with the way out if there is one now. */
-  notice?: { text: string; action?: { label: string; onClick: () => void } };
+  /** Why Start is off, or what the ride will miss, each with the way out if there is one now. */
+  notices?: readonly StartNotice[];
+  /** "Ride" stopped here for the reasons above: Start says that it goes on in spite of them. */
+  anyway?: boolean;
   /** Start was pressed and the ride is about to begin: what it waits for. */
   waiting?: string;
   disabled: boolean;
@@ -127,7 +134,8 @@ export function StartBar({
   layout,
   more,
   status,
-  notice,
+  notices = [],
+  anyway = false,
   waiting,
   disabled,
   onStart,
@@ -151,16 +159,21 @@ export function StartBar({
         >
           {waiting}
         </p>
-        {notice && !waiting && (
-          <p className={styles.notice} role="status" data-testid="start-notice">
-            <span>{notice.text}</span>
-            {notice.action && (
-              <button type="button" className={styles.noticeAction} onClick={notice.action.onClick}>
-                {notice.action.label}
-              </button>
-            )}
-          </p>
-        )}
+        {!waiting &&
+          notices.map((notice) => (
+            <p key={notice.text} className={styles.notice} role="status" data-testid="start-notice">
+              <span>{notice.text}</span>
+              {notice.action && (
+                <button
+                  type="button"
+                  className={styles.noticeAction}
+                  onClick={notice.action.onClick}
+                >
+                  {notice.action.label}
+                </button>
+              )}
+            </p>
+          ))}
         {variant === 'shortcuts' ? (
           <div className={styles.chips}>
             <Chip s={music} />
@@ -185,7 +198,7 @@ export function StartBar({
           data-testid="start"
         >
           <Icon name="play" size={22} />
-          {t('setup.start')}
+          {t(anyway ? 'setup.startAnyway' : 'setup.start')}
         </Button>
       </div>
     </div>
