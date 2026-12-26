@@ -96,8 +96,19 @@ describe('director script in a ride', () => {
     expect(screen.getByTestId('coach-overlay')).toHaveTextContent('The light sleeps. Start easy');
   });
 
-  it('an Experience without a script is as before', async () => {
-    await ride('neon-grid-45', 'class-neon-grid-45');
+  it.each([
+    ['pustynia-52', 12, 'Day is breaking, start easy'],
+    ['neon-grid-45', 11, 'Dark and quiet. Start easy'],
+    ['neon-grid-45-light', 11, 'You glide high, no hurry'],
+  ])('%s is directed too', async (id, scenes, text) => {
+    await ride(id, `class-${id}`);
+    expect(frameInput().director?.scenes).toHaveLength(scenes);
+    rideTo(6);
+    expect(screen.getByTestId('coach-overlay')).toHaveTextContent(text);
+  });
+
+  it('a ride without a script is as before', async () => {
+    await ride('no-such-experience', 'class-neon-grid-45');
     expect(frameInput()).not.toHaveProperty('director');
   });
 });

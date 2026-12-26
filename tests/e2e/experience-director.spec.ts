@@ -49,6 +49,10 @@ test('dev World plays every scene of the script, and the ride without it', async
     'exp=pustynia-30&t=530&world=scenes',
     'exp=pustynia-30&t=1025&world=scenes',
     'exp=neon-grid-30&t=800',
+    // the long rides: a dune crest, the summit gate, a standing hill under the arches
+    'exp=pustynia-52&t=1020',
+    'exp=neon-grid-45&t=2095',
+    'exp=neon-grid-45-light&t=1075',
   ]) {
     await page.goto(`./#/dev/world?quality=low&${q}`);
     const canvas = page.getByTestId('world-canvas');

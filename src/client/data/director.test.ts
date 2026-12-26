@@ -10,7 +10,11 @@ import {
 import { resolveChapters } from '../../domain/experience';
 import { flattenWorkout } from '../../domain/segments';
 import rawNeon from '../../content/director/neon-grid-30.json';
+import rawNeonLight from '../../content/director/neon-grid-45-light.json';
+import rawNeon45 from '../../content/director/neon-grid-45.json';
 import raw from '../../content/director/pustynia-30.json';
+import rawDesert52 from '../../content/director/pustynia-52.json';
+import { sceneChangeAllowed } from '../world/worlds/scenes-schedule';
 import { THEMES } from '../world/worlds/scenes-themes';
 import { getExperience, getWorkout } from './builtin';
 import { directorPlanFor } from './director';
@@ -23,6 +27,9 @@ const layOut = (file: unknown, workoutId: string) => {
 };
 const desert = layOut(raw, 'class-pustynia-30');
 const neon = layOut(rawNeon, 'class-neon-grid-30');
+const desert52 = layOut(rawDesert52, 'class-pustynia-52');
+const neon45 = layOut(rawNeon45, 'class-neon-grid-45');
+const neonLight = layOut(rawNeonLight, 'class-neon-grid-45-light');
 const { workout, segments, script, plan, problems } = desert;
 
 afterEach(() => vi.restoreAllMocks());
@@ -46,10 +53,19 @@ describe('director script of Desert 30', () => {
     );
   });
 
-  it('is found by the id of its Experience; the others have none', () => {
+  it('is found by the id of its Experience; an unknown one has none', () => {
     expect(directorPlanFor('pustynia-30', workout, segments)?.scenes).toHaveLength(7);
     expect(directorPlanFor('neon-grid-30', neon.workout, neon.segments)?.scenes).toHaveLength(7);
-    expect(directorPlanFor('neon-grid-45', workout, segments)).toBeUndefined();
+    expect(
+      directorPlanFor('pustynia-52', desert52.workout, desert52.segments)?.scenes,
+    ).toHaveLength(12);
+    for (const [id, ride] of [
+      ['neon-grid-45', neon45],
+      ['neon-grid-45-light', neonLight],
+    ] as const) {
+      expect(directorPlanFor(id, ride.workout, ride.segments)?.scenes).toHaveLength(11);
+    }
+    expect(directorPlanFor('no-such-ride', workout, segments)).toBeUndefined();
   });
 });
 
@@ -71,9 +87,95 @@ describe('director script of Neon Grid 30', () => {
   });
 });
 
+describe('director script of Desert 52', () => {
+  const { workout, segments, script, plan, problems } = desert52;
+
+  it('fits its ride with nothing left out, a scene for every song', () => {
+    expect(problems).toEqual([]);
+    expect(script.experience).toBe('pustynia-52');
+    expect(script.scenes.map((s) => s.slot)).toEqual(workout.songs!.map((_, i) => i));
+  });
+
+  it('changes its look where the Experience does without a script', () => {
+    const changes = plan.scenes.filter((s, i) => s.look !== plan.scenes[i - 1]?.look);
+    expect(changes.map(({ startSec, look }) => ({ startSec, look }))).toEqual(
+      resolveChapters(getExperience('pustynia-52')!, workout),
+    );
+  });
+
+  it('gates only in the canyon, marks only in the dunes: the looks that draw them', () => {
+    const at = (kind: string) =>
+      plan.announces.filter((a) => a.kind === kind).map((a) => a.atSec);
+    const starts = (ids: RegExp) =>
+      segments.filter((s) => ids.test(s.blockId)).map((s) => s.startSec);
+    // the gorge itself starts with an effort: no room for a gate before it, the coach says it
+    expect(at('gate')).toEqual(starts(/^p52-(8-[246]|9-[34])$/));
+    expect(at('road')).toEqual(starts(/^p52-(5-[235]|6-[2357])$/));
+  });
+});
+
+describe.each([
+  ['neon-grid-45', neon45, /^ng3-on|^ng7-on|^ng9-e$|^ng10-(s\d|fin)$/],
+  ['neon-grid-45-light', neonLight, /^ng3-on|^ng5-[ceg]$|^ng7-on|^ng10-(s\d|fin)$/],
+])('director script of %s', (id, { workout, segments, script, plan, problems }, gates) => {
+  it('fits its ride with nothing left out, a scene for every song', () => {
+    expect(problems).toEqual([]);
+    expect(script.experience).toBe(id);
+    expect(script.scenes.map((s) => s.slot)).toEqual(workout.songs!.map((_, i) => i));
+  });
+
+  it('uses every look of the world, each song unlike the one before, where it may change', () => {
+    const looks = plan.scenes.map((s) => s.look);
+    expect([...new Set(looks)].sort()).toEqual(Object.keys(THEMES['neon-grid']!.looks).sort());
+    plan.scenes.slice(1).forEach((s, i) => {
+      expect(s.look).not.toBe(looks[i]);
+      expect(sceneChangeAllowed(segments, s.startSec), s.id).toBe(true);
+    });
+  });
+
+  it('keeps the looks the Experience promises', () => {
+    for (const c of resolveChapters(getExperience(id)!, workout)) {
+      expect(plan.scenes.find((s) => s.startSec === c.startSec)?.look).toBe(c.look);
+    }
+  });
+
+  it('a gate at the start of every wave, sprint and highest effort', () => {
+    expect(plan.announces.filter((a) => a.kind === 'gate').map((a) => a.atSec)).toEqual(
+      segments.filter((s) => gates.test(s.blockId)).map((s) => s.startSec),
+    );
+  });
+});
+
+describe('the long rides', () => {
+  const long = [desert52, neon45, neonLight];
+
+  it('never keep the same shot, speed and scene for more than half a minute', () => {
+    for (const { plan, segments } of long) {
+      const last = segments.at(-1)!;
+      const news = [
+        ...plan.scenes.map((s) => s.startSec),
+        ...plan.moves.map((m) => m.startSec),
+        ...plan.announces.map((a) => a.atSec),
+        last.startSec + last.durationSec,
+      ].sort((a, b) => a - b);
+      news.slice(1).forEach((t, i) => expect(t - news[i]!).toBeLessThanOrEqual(30));
+    }
+  });
+
+  it('do not repeat a coach text, in a ride or from one to another', () => {
+    for (const lang of ['pl', 'en'] as const) {
+      const said = long.flatMap(({ plan }) => plan.cues.map((c) => c.text[lang]));
+      expect(said.filter((s, i) => said.indexOf(s) !== i)).toEqual([]);
+    }
+  });
+});
+
 describe.each([
   ['Desert 30', desert],
   ['Neon Grid 30', neon],
+  ['Desert 52', desert52],
+  ['Neon Grid 45', neon45],
+  ['Neon Grid Light 45', neonLight],
 ])('director script of %s', (_, { workout, segments, script, plan }) => {
   it('is written at the tempo of the slots', () => {
     script.scenes.forEach((s) => {
@@ -104,7 +206,8 @@ describe.each([
   it('moves gently: small camera steps, level enough, no sudden speed', () => {
     const a = newShot();
     const b = newShot();
-    for (let t = 0; t < 1850; t += 0.1) {
+    const last = segments.at(-1)!;
+    for (let t = 0; t < last.startSec + last.durationSec; t += 0.1) {
       shotAt(plan.moves, t, a);
       shotAt(plan.moves, t + 0.1, b);
       expect(Math.abs(b.roll)).toBeLessThanOrEqual(MAX_ROLL_DEG);

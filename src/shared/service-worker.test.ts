@@ -182,7 +182,7 @@ describe('service worker', () => {
 
     it('public files without a hash follow the network while online', async () => {
       const w = load(true);
-      expect(await w.run('intro-boot.js')).toMatchObject({ url: 'network' });
+      expect(await w.run('manifest.webmanifest')).toMatchObject({ url: 'network' });
       expect(w.matches).toEqual([]);
     });
 

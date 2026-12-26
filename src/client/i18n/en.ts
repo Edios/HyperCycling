@@ -1,6 +1,5 @@
 export const en = {
   app: { title: 'HyperCycling' },
-  intro: { skip: 'Click or press any key to skip' },
   hudEditor: {
     title: 'HUD layout',
     open: 'Customize layout',
@@ -1320,11 +1319,6 @@ export const en = {
       coach: 'Coach cues',
       effects: 'Effects intensity',
       effectsValue: '{pct}%',
-      introPref: 'Show intro',
-      introAlways: 'Always',
-      introRare: 'Weekly',
-      introNever: 'Never',
-      introHint: 'Weekly: the first visit, then at most once every 7 days.',
       worldScene: 'World scene',
       quality: 'World quality',
       qualityHigh: 'High',

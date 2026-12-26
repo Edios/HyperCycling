@@ -7,7 +7,7 @@ import type { Plugin } from 'vite';
  * The service worker of the installable app (PWA), written into every production build as `sw.js`.
  *
  * - Precaches the app shell: every file Vite emitted plus the public files the app needs to start
- *   (fonts, icons, the manifest, the intro script). Plan, Freestyle and Experience are built-in, so
+ *   (fonts, icons, the manifest). Plan, Freestyle and Experience are built-in, so
  *   with the shell cached they work offline; music always comes from the network (or not at all).
  * - Never touches other origins (YouTube, Spotify, GetSongBPM...), `api/` (the local server's
  *   data), the help pages or the opt-in Deezer bridge. It never reads or writes IndexedDB or
@@ -125,7 +125,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(caches.match(request, MATCH).then((hit) => hit || fetch(request).then(store)));
     return;
   }
-  // Public files without a hash (intro-boot.js, fonts, icons, manifest) follow the fresh
+  // Public files without a hash (fonts, icons, manifest) follow the fresh
   // index.html: network first, the cache only offline.
   event.respondWith(
     fetch(request)
@@ -144,7 +144,6 @@ export function publicShellFiles(publicDir: string): string[] {
   return [
     'index.html',
     'manifest.webmanifest',
-    'intro-boot.js',
     'favicon.svg',
     'icon-192.png',
     'icon-512.png',
