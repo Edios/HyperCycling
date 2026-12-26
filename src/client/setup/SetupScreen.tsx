@@ -190,7 +190,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
     return {
-      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'hyperride' : 'basic'),
+      ...openingSetup(settings, bike, experience !== undefined, newHud),
       selected: initialSelection(players, last?.playerIds),
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
@@ -340,7 +340,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
-  const layout = effectiveLayout(background, chosenHud, experience !== undefined);
+  const group = newHud && riders.length > 1;
+  const layout = effectiveLayout(background, chosenHud, experience !== undefined, group);
   // No watts on the bike: the riders panel would only list names (audit A2).
   const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
   const ridersHint =
@@ -438,6 +439,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       {
         background,
         hud: experience ? layout : chosenHud,
+        group,
         showRiders,
         playerIds: riders,
         music,

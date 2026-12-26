@@ -10,6 +10,11 @@ export interface CoachOverlayProps {
   cueKey: number;
   color: string;
   reducedMotion?: boolean;
+  /**
+   * The new HUD: what the cue says now, null once its time is over (the ride's clock decides, see
+   * `v4/cue.ts`). Left out, the cue fades by itself after 2.5 s.
+   */
+  now?: CoachCue | null;
 }
 
 const SIMPLE_KEYS: Record<
@@ -63,9 +68,17 @@ function cueText(cue: CoachCue, t: ReturnType<typeof useT>): string {
   }
 }
 
-export function CoachOverlay({ cue, cueKey, color, reducedMotion = false }: CoachOverlayProps) {
+export function CoachOverlay({
+  cue,
+  cueKey,
+  color,
+  reducedMotion = false,
+  now,
+}: CoachOverlayProps) {
   const t = useT();
   const text = cue ? cueText(cue, t) : '';
+  const plate = now === undefined ? cue : now;
+  const motion = now === undefined ? styles.animated : styles.entering;
   const style: CSSProperties & Record<'--c', string> = { '--c': color };
   return (
     <>
@@ -73,16 +86,16 @@ export function CoachOverlay({ cue, cueKey, color, reducedMotion = false }: Coac
       <div data-testid="coach-live" aria-live="polite" aria-atomic="true" className="sr-only">
         {cue && <span key={cueKey}>{text}</span>}
       </div>
-      {cue && (
+      {plate && (
         <div
           key={cueKey}
           data-testid="coach-overlay"
           data-animated={!reducedMotion}
           aria-hidden="true"
-          className={`${styles.root} ${reducedMotion ? '' : styles.animated}`}
+          className={`${styles.root} ${reducedMotion ? '' : motion}`}
           style={style}
         >
-          {text}
+          {now === undefined ? text : cueText(plate, t)}
         </div>
       )}
     </>

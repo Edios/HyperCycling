@@ -238,6 +238,7 @@ export const en = {
       targetW: 'Target, watts',
       targetShort: 'Target, W',
       groupW: 'Watts in this block',
+      groupNextW: 'Watts coming up',
       /** The live value is under (up) or over (down) its target. */
       up: '▲ to {value}',
       down: '▼ to {value}',
