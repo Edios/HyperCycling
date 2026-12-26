@@ -48,6 +48,8 @@ The FTP test guide is in **Me**, below your FTP, weight and max heart rate. FTP 
 | 20-minute test           | average power of the 20 minutes       | 95 % of it                     |
 | 2 x 8-minute test        | average power of each 8-minute effort | 90 % of the average of the two |
 
+On a smart trainer the measured part of the 20-minute and 2 x 8 tests rides without ERG: there is no power target and you set the resistance yourself with **−** and **+** or your gears. The warm-up, the rest and the whole ramp test stay in ERG.
+
 ## Experience
 
 An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. The **Experience** tab shows a door for each world. Open one: the chapters pass by with their songs, and you can choose the length (**The whole script** lists every song, effort and coach cue). The door opens on the newest ride you have not completed yet. **Ride** starts the countdown, or opens the ride setup if something is still missing; **Ride settings** always opens the setup. The pictures move on devices that draw them with ease; **Motion** turns that off, and so do reduced motion, data saver and a low battery.
@@ -107,7 +109,7 @@ The control bar hides after a few idle seconds. It repeats the main keys, plus *
 
 **Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**. If a screen breaks, you get a **Something went wrong** screen instead of a blank page, with **Refresh** and **Go to Start**; during a ride the ride is paused and saved first, and **Refresh and resume the ride** brings it back.
 
-The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT file** (it opens in most training apps and sites). **How hard was it?** takes one optional tap, from Very easy to All out; the answer is stored with the ride and shown in its details in the history. **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself. If the ride could not be saved, the summary says so and offers **Try again**; the ride is kept on the device and the app tries again the next time it opens.
+The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT file** (it opens in most training apps and sites). **How hard was it?** takes one optional tap, from Very easy to All out; the answer is stored with the ride and shown in its details in the history. **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP; when the 20-minute or 2 x 8 test was recorded with power, the average is filled in for you and you can change it. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself. If the ride could not be saved, the summary says so and offers **Try again**; the ride is kept on the device and the app tries again the next time it opens.
 
 ![Summary](images/guide/summary.jpg)
 

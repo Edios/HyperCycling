@@ -1,4 +1,5 @@
 import { playerSchema } from './player';
+import type { RideSamples } from './ride';
 
 export type FtpTestKind = 'ramp' | 'twenty' | 'twoByEight';
 
@@ -30,6 +31,54 @@ export function ftpTestKindOf(workoutId: string): FtpTestKind | undefined {
   return Object.hasOwn(FTP_TEST_WORKOUT_IDS, workoutId)
     ? FTP_TEST_WORKOUT_IDS[workoutId]
     : undefined;
+}
+
+/**
+ * The blocks whose average power is the result, in the order of the test's inputs. They are ridden
+ * on free resistance: ERG would hold a share of the old FTP and the test would only measure that.
+ * The ramp test has none: its rising targets are the test.
+ */
+const FREE_TEST_BLOCKS: Readonly<Record<FtpTestKind, readonly string[]>> = {
+  ramp: [],
+  twenty: ['ft2x-main'],
+  twoByEight: ['ft2x-e1', 'ft2x-e2'],
+};
+
+/** Whether this block of this workout is the measured part of an FTP test, ridden without ERG. */
+export function isFreeTestBlock(workoutId: string, blockId: string): boolean {
+  const kind = ftpTestKindOf(workoutId);
+  return kind !== undefined && FREE_TEST_BLOCKS[kind].includes(blockId);
+}
+
+/** At least this share of a test block needs a power reading to propose its average. */
+export const TEST_COVERAGE_MIN = 0.95;
+/** More seconds than this share of the block: it was ridden again, so no single average fits. */
+const TEST_COVERAGE_MAX = 1.02;
+
+/**
+ * Average watts of each measured block, from the ride's one-second samples. Undefined for the ramp
+ * test, and when any block was cut short, ridden twice, or has too many seconds without a reading.
+ */
+export function testAveragesFromRide(
+  kind: FtpTestKind,
+  segments: readonly { index: number; blockId: string; durationSec: number }[],
+  samples: Pick<RideSamples, 'power' | 'segmentIndex'>,
+): number[] | undefined {
+  const blocks = FREE_TEST_BLOCKS[kind];
+  if (blocks.length === 0) return undefined;
+  const averages: number[] = [];
+  for (const blockId of blocks) {
+    const segment = segments.find((s) => s.blockId === blockId);
+    if (!segment) return undefined;
+    const inBlock = samples.power.filter((_, i) => samples.segmentIndex[i] === segment.index);
+    const read = inBlock.filter((w) => w !== null);
+    if (inBlock.length > segment.durationSec * TEST_COVERAGE_MAX) return undefined;
+    if (read.length < segment.durationSec * TEST_COVERAGE_MIN) return undefined;
+    const average = Math.round(read.reduce((a, b) => a + b, 0) / read.length);
+    if (average <= 0) return undefined;
+    averages.push(average);
+  }
+  return averages;
 }
 
 export const FTP_TEST_KINDS: readonly FtpTestKind[] = ['twenty', 'ramp', 'twoByEight'];
