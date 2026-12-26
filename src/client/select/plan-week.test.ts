@@ -115,7 +115,19 @@ describe('buildWeek before the plan started', () => {
     expect(days[0]?.state).not.toBe('missed');
     expect(days[0]).toMatchObject({ state: 'rest', beforeStart: true, workoutId: 'p1' });
     expect(days[3]?.state).toBe('today');
-    expect(weekTotals(days, () => 30)).toMatchObject({ rides: 1, missed: 0 });
+    expect(weekTotals(days, () => 30)).toMatchObject({ rides: 2, missed: 0 });
+  });
+
+  it('plan started on Friday, after both ride days: its sessions still count, never 0 of 0', () => {
+    const friday = new Date(2026, 10, 27, 18, 0);
+    const days = week({}, [0, 3], friday, undefined, friday);
+    expect(weekTotals(days, () => 45)).toEqual({
+      rides: 2,
+      ridesDone: 0,
+      minutes: 90,
+      minutesDone: 0,
+      missed: 0,
+    });
   });
 
   it('a plan started in an earlier week leaves past open rides missed', () => {

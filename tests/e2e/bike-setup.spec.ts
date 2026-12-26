@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import type { Settings } from '../../src/domain/settings';
+import { escapeOnShow } from './press-on-show';
 import { seedSettings } from './seed-settings';
 
 async function openSetup(page: Page, info: Parameters<typeof seedSettings>[1]): Promise<void> {
@@ -27,6 +28,20 @@ test('Start without answering: rides with the defaults, the bike line is gone ne
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('bike-line')).toBeHidden();
+});
+
+test('Escape pressed as the ride appears asks how to leave, and no countdown starts behind it', async ({
+  page,
+}, info) => {
+  await openSetup(page, info);
+  await escapeOnShow(page, 'training-screen');
+  await page.getByTestId('start').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.clock.runFor(2_000);
+  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'idle');
+  await dialog.getByRole('button', { name: 'End and see summary' }).click();
+  await expect(page.getByTestId('summary-screen')).toBeVisible();
 });
 
 test('Manual knob: asked about cadence, never FTP, nothing to calibrate (390px: no sideways scroll)', async ({

@@ -26,7 +26,7 @@ import { useActivePlan } from './useActivePlan';
 import { buildWeek, shownWeek, weekTotals, type WeekDay } from './plan-week';
 import { PlanWeek, type SessionInfo } from './PlanWeek';
 import { WeekProgress } from './WeekProgress';
-import { rideDays, workoutPeakLevel } from '../plans/model';
+import { rhythmKey, rideDays, workoutPeakLevel } from '../plans/model';
 import styles from './PlanTab.module.css';
 
 const SLOTS: readonly PlanSlot[] = ['progres', 'freestyle'];
@@ -139,7 +139,6 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
     return { done, total };
   }, [plan, progress, equipment, next]);
 
-  const perWeek = Math.max(...plan.weeks.map((w) => w.sessions.length));
   const minutes = progress.settings.sessionMinutes;
   const currentWeek = next?.week;
 
@@ -272,7 +271,11 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
           <div>
             <h1>{planText.name}</h1>
             <div className={styles.mut}>
-              {t('plan.summary', { weeks: plan.weeks.length, perWeek, minutes })}
+              {t('plan.summary', {
+                weeks: plan.weeks.length,
+                rhythm: t(rhythmKey(progress.settings.layout)),
+                minutes,
+              })}
             </div>
           </div>
         </div>

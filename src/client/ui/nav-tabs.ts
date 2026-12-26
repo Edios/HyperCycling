@@ -117,7 +117,7 @@ export function activeTab(pathname: string, extras = false): SectionId | undefin
 
 /**
  * Screens that are a step of a flow rather than a place (audit A9): the ride setup. On a phone
- * they hide the bottom tab bar and show a back arrow; their own bar (Start) is all they need.
+ * they show a back arrow; the bottom tab bar stays, under their own bar (Start).
  */
 export function isFlowScreen(pathname: string): boolean {
   return pathname.startsWith('/setup/');
