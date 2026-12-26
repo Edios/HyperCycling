@@ -1,0 +1,1438 @@
+{
+  "format": "hc-director/1",
+  "experience": "neon-grid-30",
+  "scenes": [
+    {
+      "id": "wake",
+      "slot": 0,
+      "look": "grid-wake",
+      "bpm": 91,
+      "speed": [
+        {
+          "at": "1",
+          "to": 11
+        },
+        {
+          "at": {
+            "block": "ng1-wu2"
+          },
+          "to": 13
+        },
+        {
+          "at": {
+            "block": "ng1-b"
+          },
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "ng1-c"
+          },
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng1-d"
+          },
+          "to": 17
+        },
+        {
+          "at": {
+            "block": "ng1-e"
+          },
+          "to": 26
+        },
+        {
+          "at": {
+            "block": "ng1-f"
+          },
+          "to": 18
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 0,
+          "height": 7,
+          "lookUp": -1.5
+        },
+        {
+          "at": "3",
+          "bars": 8,
+          "height": 6,
+          "lookUp": -1
+        },
+        {
+          "at": "11",
+          "bars": 8,
+          "height": 4,
+          "lookUp": -0.5
+        },
+        {
+          "at": "19",
+          "bars": 8,
+          "height": 2.5
+        },
+        {
+          "at": "27",
+          "bars": 8,
+          "height": 1
+        },
+        {
+          "at": "35",
+          "bars": 8,
+          "height": 0.5,
+          "fov": 1
+        },
+        {
+          "at": "43",
+          "bars": 8,
+          "height": 1,
+          "side": 0.8,
+          "fov": 1
+        },
+        {
+          "at": "51",
+          "bars": 8,
+          "fov": 2
+        },
+        {
+          "at": "59",
+          "bars": 6,
+          "side": -0.8,
+          "fov": 2
+        },
+        {
+          "at": {
+            "block": "ng1-c",
+            "bars": -3
+          },
+          "bars": 8,
+          "height": -1,
+          "fov": 7
+        },
+        {
+          "at": {
+            "block": "ng1-d",
+            "bars": -2
+          },
+          "bars": 8,
+          "height": 1
+        },
+        {
+          "at": {
+            "block": "ng1-e",
+            "bars": -3
+          },
+          "bars": 8,
+          "height": -1.2,
+          "fov": 7,
+          "roll": 1
+        },
+        {
+          "at": {
+            "block": "ng1-f",
+            "bars": -2
+          },
+          "bars": 6,
+          "height": 1
+        },
+        {
+          "at": "108",
+          "bars": 5,
+          "height": 2,
+          "lookUp": 0.5
+        }
+      ],
+      "cues": [
+        {
+          "at": "3",
+          "text": {
+            "pl": "Światło śpi. Zacznij lekko",
+            "en": "The light sleeps. Start easy"
+          }
+        },
+        {
+          "at": "17",
+          "text": {
+            "pl": "Równy oddech, luźne ramiona",
+            "en": "Even breath, loose shoulders"
+          }
+        },
+        {
+          "at": {
+            "block": "ng1-b",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Dołóż trochę i złap bit",
+            "en": "A little more, find the beat"
+          }
+        },
+        {
+          "at": {
+            "block": "ng1-c",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Pierwsza iskra: wyraźnie mocniej",
+            "en": "First spark: clearly harder"
+          }
+        },
+        {
+          "at": {
+            "block": "ng1-d",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz lżej, kadencja zostaje",
+            "en": "Easier soon, cadence stays"
+          }
+        },
+        {
+          "at": {
+            "block": "ng1-e",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Druga iskra, tak samo mocno",
+            "en": "Second spark, just as hard"
+          }
+        },
+        {
+          "at": {
+            "block": "ng1-f",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Zaraz znowu lżej",
+            "en": "Easier again soon"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-a",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Miasto się budzi. Dołóż opór",
+            "en": "The city wakes. Add resistance"
+          }
+        }
+      ]
+    },
+    {
+      "id": "waves",
+      "slot": 1,
+      "look": "surge",
+      "bpm": 171,
+      "speed": [
+        {
+          "at": "1",
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng3-on"
+          },
+          "to": 36
+        },
+        {
+          "at": {
+            "block": "ng3-off"
+          },
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "ng3-on",
+            "rep": 2
+          },
+          "to": 38
+        },
+        {
+          "at": {
+            "block": "ng3-off",
+            "rep": 2
+          },
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "ng3-on2"
+          },
+          "to": 40
+        },
+        {
+          "at": {
+            "block": "ng3-off2"
+          },
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng3-on2",
+            "rep": 2
+          },
+          "to": 42
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "rep": 2
+          },
+          "to": 24
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 12,
+          "height": 1.5
+        },
+        {
+          "at": {
+            "block": "ng3-on",
+            "bars": -6
+          },
+          "bars": 12,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 2
+        },
+        {
+          "at": {
+            "block": "ng3-off",
+            "bars": -4
+          },
+          "bars": 12,
+          "height": 2.5
+        },
+        {
+          "at": {
+            "block": "ng3-on",
+            "rep": 2,
+            "bars": -6
+          },
+          "bars": 12,
+          "height": -1.4,
+          "fov": 11,
+          "roll": -2
+        },
+        {
+          "at": {
+            "block": "ng3-off",
+            "rep": 2,
+            "bars": -4
+          },
+          "bars": 12,
+          "height": 3,
+          "lookUp": 0.5
+        },
+        {
+          "at": {
+            "block": "ng3-on2",
+            "bars": -6
+          },
+          "bars": 12,
+          "height": -1.2,
+          "fov": 11,
+          "roll": 2
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "bars": -4
+          },
+          "bars": 12,
+          "height": 1.5,
+          "fov": 3
+        },
+        {
+          "at": {
+            "block": "ng3-on2",
+            "rep": 2,
+            "bars": -6
+          },
+          "bars": 12,
+          "height": -1.4,
+          "fov": 12,
+          "roll": -2
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "rep": 2,
+            "bars": -4
+          },
+          "bars": 12,
+          "height": 2,
+          "fov": 2
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "rep": 2,
+            "bars": 9
+          },
+          "bars": 12,
+          "height": 4,
+          "lookUp": 0.5
+        }
+      ],
+      "announce": [
+        {
+          "block": "ng3-on",
+          "as": "gate",
+          "leadBars": 12
+        },
+        {
+          "block": "ng3-on",
+          "rep": 2,
+          "as": "gate",
+          "leadBars": 12
+        },
+        {
+          "block": "ng3-on2",
+          "as": "gate",
+          "leadBars": 12
+        },
+        {
+          "block": "ng3-on2",
+          "rep": 2,
+          "as": "gate",
+          "leadBars": 12
+        }
+      ],
+      "cues": [
+        {
+          "at": "5",
+          "text": {
+            "pl": "Nogi stałe, zmienia się opór",
+            "en": "Steady legs, only resistance changes"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-on",
+            "bars": -6
+          },
+          "text": {
+            "pl": "Pierwsza fala. Dołóż",
+            "en": "First wave. Add some"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-off",
+            "bars": -6
+          },
+          "text": {
+            "pl": "Fala opada, zaraz odpuść",
+            "en": "Wave falls, ease off soon"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-on",
+            "rep": 2,
+            "bars": -6
+          },
+          "text": {
+            "pl": "Druga wzbiera, dołóż opór",
+            "en": "Second one builds, add resistance"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-off",
+            "rep": 2,
+            "bars": -6
+          },
+          "text": {
+            "pl": "Wytrzymaj, zaraz puścisz",
+            "en": "Hold on, release is close"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-on2",
+            "bars": -6
+          },
+          "text": {
+            "pl": "Trzecia fala. Dołóż",
+            "en": "Third wave. Add some"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "bars": -6
+          },
+          "text": {
+            "pl": "Teraz odpuść tylko trochę",
+            "en": "Ease off just a little now"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-on2",
+            "rep": 2,
+            "bars": -6
+          },
+          "text": {
+            "pl": "Ostatnia fala, pół minuty",
+            "en": "Last wave, half a minute"
+          }
+        },
+        {
+          "at": {
+            "block": "ng3-off2",
+            "rep": 2,
+            "bars": -6
+          },
+          "text": {
+            "pl": "Trochę lżej, nogi dalej kręcą",
+            "en": "Slightly easier, legs keep turning"
+          }
+        },
+        {
+          "at": {
+            "block": "ng4r-a",
+            "bars": -6
+          },
+          "text": {
+            "pl": "Zaraz długi oddech",
+            "en": "A long breath is coming"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lanes",
+      "slot": 2,
+      "look": "light-lanes",
+      "bpm": 88,
+      "speed": [
+        {
+          "at": "1",
+          "to": 14
+        },
+        {
+          "at": {
+            "block": "ng4r-b"
+          },
+          "to": 18
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": 4,
+          "lookUp": 0.5
+        },
+        {
+          "at": "9",
+          "bars": 8,
+          "height": 3,
+          "side": 1,
+          "lookUp": 0.5
+        },
+        {
+          "at": "17",
+          "bars": 8,
+          "height": 3,
+          "side": -1
+        },
+        {
+          "at": "25",
+          "bars": 8,
+          "height": 2.5
+        },
+        {
+          "at": "33",
+          "bars": 8,
+          "height": 2,
+          "side": 1
+        },
+        {
+          "at": "41",
+          "bars": 8,
+          "height": 1.5
+        },
+        {
+          "at": "49",
+          "bars": 8,
+          "height": 1
+        },
+        {
+          "at": "57",
+          "bars": 8,
+          "height": 0.5,
+          "fov": 2
+        }
+      ],
+      "cues": [
+        {
+          "at": "4",
+          "text": {
+            "pl": "Oddychaj. Nic nie musisz",
+            "en": "Breathe. Nothing to prove"
+          }
+        },
+        {
+          "at": "25",
+          "text": {
+            "pl": "Ramiona w dół, luźne dłonie",
+            "en": "Shoulders down, loose hands"
+          }
+        },
+        {
+          "at": {
+            "block": "ng4r-b",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Odrobinę więcej, odrobinę szybciej",
+            "en": "Slightly more, slightly faster"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-a",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Góra przed tobą. Dołóż opór",
+            "en": "Mountain ahead. Add resistance"
+          }
+        }
+      ]
+    },
+    {
+      "id": "summit",
+      "slot": 3,
+      "look": "summit-scan",
+      "bpm": 126,
+      "speed": [
+        {
+          "at": "1",
+          "to": 18
+        },
+        {
+          "at": {
+            "block": "ng9-b"
+          },
+          "to": 16
+        },
+        {
+          "at": {
+            "block": "ng9-c"
+          },
+          "to": 14
+        },
+        {
+          "at": {
+            "block": "ng9-d"
+          },
+          "to": 17
+        },
+        {
+          "at": {
+            "block": "ng9-e"
+          },
+          "to": 14
+        },
+        {
+          "at": {
+            "block": "ng9-f"
+          },
+          "to": 13
+        },
+        {
+          "at": {
+            "block": "ng9-g"
+          },
+          "to": 26
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": -1
+        },
+        {
+          "at": "9",
+          "bars": 8,
+          "lookUp": 0.5
+        },
+        {
+          "at": "17",
+          "bars": 8,
+          "height": 0.5,
+          "lookUp": 1
+        },
+        {
+          "at": "25",
+          "bars": 8,
+          "height": 1,
+          "side": 1,
+          "lookUp": 1
+        },
+        {
+          "at": "33",
+          "bars": 8,
+          "height": 1,
+          "lookUp": 1.5
+        },
+        {
+          "at": {
+            "block": "ng9-c",
+            "bars": -4
+          },
+          "bars": 8,
+          "height": -1,
+          "lookUp": 2.5,
+          "fov": 5
+        },
+        {
+          "at": "55",
+          "bars": 8,
+          "height": -1,
+          "lookUp": 3,
+          "fov": 5,
+          "roll": 1
+        },
+        {
+          "at": "63",
+          "bars": 7,
+          "height": -0.5,
+          "lookUp": 2.5,
+          "fov": 4
+        },
+        {
+          "at": {
+            "block": "ng9-d",
+            "bars": -1
+          },
+          "bars": 8,
+          "height": 2.5,
+          "lookUp": -0.5
+        },
+        {
+          "at": "80",
+          "bars": 8,
+          "height": 3,
+          "side": 1.5,
+          "lookUp": -0.5
+        },
+        {
+          "at": {
+            "block": "ng9-e",
+            "bars": -5
+          },
+          "bars": 8,
+          "height": -1,
+          "lookUp": 2.5,
+          "fov": 2
+        },
+        {
+          "at": "100",
+          "bars": 8,
+          "height": -1.4,
+          "lookUp": 3,
+          "fov": 6
+        },
+        {
+          "at": "109",
+          "bars": 8,
+          "height": -1.4,
+          "lookUp": 3.5,
+          "fov": 7,
+          "roll": 1
+        },
+        {
+          "at": {
+            "block": "ng9-f",
+            "bars": -1
+          },
+          "bars": 8,
+          "height": -1.5,
+          "lookUp": 4,
+          "fov": 9,
+          "roll": -1
+        },
+        {
+          "at": "127",
+          "bars": 7,
+          "height": -1,
+          "lookUp": 4,
+          "fov": 8
+        },
+        {
+          "at": {
+            "block": "ng9-g"
+          },
+          "bars": 8,
+          "height": 7,
+          "lookUp": -1.5
+        },
+        {
+          "at": "144",
+          "bars": 8,
+          "height": 7,
+          "side": 1,
+          "lookUp": -1.5
+        },
+        {
+          "at": "152",
+          "bars": 6,
+          "height": 6,
+          "lookUp": -1
+        }
+      ],
+      "announce": [
+        {
+          "block": "ng9-b",
+          "as": "road",
+          "leadBars": 8
+        },
+        {
+          "block": "ng9-c",
+          "as": "road",
+          "leadBars": 12
+        },
+        {
+          "block": "ng9-e",
+          "as": "road",
+          "leadBars": 12
+        },
+        {
+          "block": "ng9-f",
+          "as": "road",
+          "leadBars": 8
+        }
+      ],
+      "cues": [
+        {
+          "at": "4",
+          "text": {
+            "pl": "Ciężko i spokojnie, równe nogi",
+            "en": "Heavy and calm, steady legs"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-b",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Jeszcze trochę oporu",
+            "en": "A little more resistance"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-c",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz wstajesz, opór zostaje",
+            "en": "Stand up soon, same resistance"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-d",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz siadasz, opór zostaje",
+            "en": "Sit down soon, same resistance"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-e",
+            "bars": -5
+          },
+          "text": {
+            "pl": "Szczyt! Najmocniej, w siodle",
+            "en": "Summit! Hardest, in the saddle"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-f",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Wstań na ostatnie 30 sekund",
+            "en": "Stand for the last 30"
+          }
+        },
+        {
+          "at": {
+            "block": "ng9-g",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Jeszcze oddech i puszczasz",
+            "en": "One more breath, then release"
+          }
+        },
+        {
+          "at": {
+            "block": "ng8r-a",
+            "bars": -4
+          },
+          "text": {
+            "pl": "Zaraz zupełnie lekko",
+            "en": "Very easy soon"
+          }
+        }
+      ]
+    },
+    {
+      "id": "arches",
+      "slot": 4,
+      "look": "arches",
+      "bpm": 88,
+      "speed": [
+        {
+          "at": "1",
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "ng8r-b"
+          },
+          "to": 24
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": 7,
+          "lookUp": -1
+        },
+        {
+          "at": "9",
+          "bars": 8,
+          "height": 7,
+          "side": 1.5,
+          "lookUp": -1
+        },
+        {
+          "at": "17",
+          "bars": 8,
+          "height": 6,
+          "lookUp": -0.5
+        },
+        {
+          "at": "25",
+          "bars": 8,
+          "height": 5,
+          "side": -1.5
+        },
+        {
+          "at": "33",
+          "bars": 8,
+          "height": 4
+        },
+        {
+          "at": "41",
+          "bars": 8,
+          "height": 3.5,
+          "lookUp": 0.5
+        },
+        {
+          "at": "49",
+          "bars": 8,
+          "height": 3,
+          "lookUp": 1
+        },
+        {
+          "at": "57",
+          "bars": 8,
+          "height": 2.5,
+          "side": 1,
+          "lookUp": 0.5
+        },
+        {
+          "at": "65",
+          "bars": 8,
+          "height": 4,
+          "fov": 2
+        },
+        {
+          "at": "73",
+          "bars": 8,
+          "height": 3,
+          "fov": 2
+        },
+        {
+          "at": "81",
+          "bars": 8,
+          "height": 2,
+          "fov": 2
+        },
+        {
+          "at": "89",
+          "bars": 8,
+          "height": 0.5,
+          "fov": 3
+        }
+      ],
+      "cues": [
+        {
+          "at": "4",
+          "text": {
+            "pl": "Zrobione. Patrz, jak daleko",
+            "en": "Done. See how far"
+          }
+        },
+        {
+          "at": "33",
+          "text": {
+            "pl": "Napij się, luźne nogi",
+            "en": "Take a drink, loose legs"
+          }
+        },
+        {
+          "at": {
+            "block": "ng8r-b",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Dołóż lekko, zbierz siły",
+            "en": "Add lightly, gather strength"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-a",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Ostatni luz, potem sprinty",
+            "en": "Last easy part, then sprints"
+          }
+        }
+      ]
+    },
+    {
+      "id": "overdrive",
+      "slot": 5,
+      "look": "overdrive",
+      "bpm": 105,
+      "speed": [
+        {
+          "at": "1",
+          "to": 20
+        },
+        {
+          "at": {
+            "block": "ng10-b"
+          },
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng10-s1"
+          },
+          "to": 40
+        },
+        {
+          "at": {
+            "block": "ng10-o1"
+          },
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng10-s2"
+          },
+          "to": 42
+        },
+        {
+          "at": {
+            "block": "ng10-o2"
+          },
+          "to": 24
+        },
+        {
+          "at": {
+            "block": "ng10-s3"
+          },
+          "to": 44
+        },
+        {
+          "at": {
+            "block": "ng10-o3"
+          },
+          "to": 22
+        },
+        {
+          "at": {
+            "block": "ng10-fin"
+          },
+          "to": 48
+        },
+        {
+          "at": {
+            "block": "ng10-z"
+          },
+          "to": 18
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 8,
+          "height": 3
+        },
+        {
+          "at": "9",
+          "bars": 8,
+          "height": 1.5
+        },
+        {
+          "at": "18",
+          "bars": 6,
+          "height": 1
+        },
+        {
+          "at": {
+            "block": "ng10-s1",
+            "bars": -2
+          },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 2
+        },
+        {
+          "at": {
+            "block": "ng10-o1",
+            "bars": -1
+          },
+          "bars": 6,
+          "height": 1.5
+        },
+        {
+          "at": "39",
+          "bars": 5,
+          "height": 1
+        },
+        {
+          "at": {
+            "block": "ng10-s2",
+            "bars": -2
+          },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -2
+        },
+        {
+          "at": {
+            "block": "ng10-o2",
+            "bars": -1
+          },
+          "bars": 6,
+          "height": 2
+        },
+        {
+          "at": "59",
+          "bars": 5,
+          "height": 1
+        },
+        {
+          "at": {
+            "block": "ng10-s3",
+            "bars": -2
+          },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 12,
+          "roll": 2
+        },
+        {
+          "at": {
+            "block": "ng10-o3",
+            "bars": -1
+          },
+          "bars": 6,
+          "height": 2.5
+        },
+        {
+          "at": "79",
+          "bars": 4,
+          "height": 1.5
+        },
+        {
+          "at": {
+            "block": "ng10-fin",
+            "bars": -3
+          },
+          "bars": 4,
+          "height": -1.5,
+          "fov": 14
+        },
+        {
+          "at": {
+            "block": "ng10-z",
+            "bars": -1
+          },
+          "bars": 6,
+          "height": 4
+        },
+        {
+          "at": "101",
+          "bars": 4,
+          "height": 5,
+          "lookUp": 0.5
+        }
+      ],
+      "announce": [
+        {
+          "block": "ng10-s1",
+          "as": "gate",
+          "leadBars": 7
+        },
+        {
+          "block": "ng10-s2",
+          "as": "gate",
+          "leadBars": 7
+        },
+        {
+          "block": "ng10-s3",
+          "as": "gate",
+          "leadBars": 7
+        },
+        {
+          "block": "ng10-fin",
+          "as": "gate",
+          "leadBars": 7
+        }
+      ],
+      "cues": [
+        {
+          "at": {
+            "block": "ng10-b",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Dołóż. Zaraz pierwszy sprint",
+            "en": "Add. First sprint is near"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-s1",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Sprint: dołóż i goń bit",
+            "en": "Sprint: add, chase the beat"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-o1",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Zaraz wolniej i lżej",
+            "en": "Slower and easier soon"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-s2",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Drugi: znów w sam bit",
+            "en": "Second: right on the beat"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-o2",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Zaraz znowu wolniej",
+            "en": "Slower again soon"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-s3",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Trzeci: szybkie, lekkie nogi",
+            "en": "Third: fast, light legs"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-o3",
+            "bars": -2.5
+          },
+          "text": {
+            "pl": "Zaraz oddech. Został tylko finał",
+            "en": "Breath next. Only the finale left"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-fin",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Finał: wszystko, co masz",
+            "en": "Finale: all you have"
+          }
+        },
+        {
+          "at": {
+            "block": "ng10-z",
+            "bars": -3
+          },
+          "text": {
+            "pl": "Jeszcze chwila i puszczasz",
+            "en": "A moment more, then release"
+          }
+        }
+      ]
+    },
+    {
+      "id": "afterglow",
+      "slot": 6,
+      "look": "afterglow",
+      "bpm": 67,
+      "speed": [
+        {
+          "at": "1",
+          "to": 14
+        },
+        {
+          "at": {
+            "block": "ng11-b"
+          },
+          "to": 11
+        },
+        {
+          "at": {
+            "block": "ng11-c"
+          },
+          "to": 8
+        }
+      ],
+      "camera": [
+        {
+          "at": "1",
+          "bars": 6,
+          "height": 3
+        },
+        {
+          "at": "7",
+          "bars": 6,
+          "height": 4,
+          "lookUp": 0.5
+        },
+        {
+          "at": "13",
+          "bars": 6,
+          "height": 4.5,
+          "lookUp": 0.5
+        },
+        {
+          "at": "19",
+          "bars": 6,
+          "height": 5,
+          "lookUp": 1
+        },
+        {
+          "at": "25",
+          "bars": 6,
+          "height": 5.5,
+          "lookUp": 1
+        },
+        {
+          "at": "31",
+          "bars": 6,
+          "height": 6,
+          "lookUp": 1
+        },
+        {
+          "at": "37",
+          "bars": 6,
+          "height": 6,
+          "side": 0.8,
+          "lookUp": 1
+        },
+        {
+          "at": "43",
+          "bars": 6,
+          "height": 6.5,
+          "lookUp": 1.5
+        },
+        {
+          "at": "49",
+          "bars": 6,
+          "height": 7,
+          "lookUp": 1.5
+        },
+        {
+          "at": "55",
+          "bars": 6,
+          "height": 7,
+          "lookUp": 2
+        },
+        {
+          "at": "61",
+          "bars": 6,
+          "height": 7,
+          "lookUp": 2.5
+        }
+      ],
+      "cues": [
+        {
+          "at": "3",
+          "text": {
+            "pl": "Światło gaśnie. Odpuszczaj",
+            "en": "The light fades. Let go"
+          }
+        },
+        {
+          "at": {
+            "block": "ng11-b",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Coraz wolniej, coraz lżej",
+            "en": "Slower now, softer now"
+          }
+        },
+        {
+          "at": {
+            "block": "ng11-c",
+            "bars": -2
+          },
+          "text": {
+            "pl": "Zostaje cisza i oddech",
+            "en": "Only silence and breath"
+          }
+        }
+      ]
+    }
+  ]
+}
