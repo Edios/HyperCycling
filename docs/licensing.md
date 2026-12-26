@@ -47,6 +47,7 @@ npx license-checker-rseidelsohn --production --summary
 
 - **Barlow and Barlow Condensed**: SIL Open Font License 1.1, copyright The Barlow Project Authors. The licence text is shipped as `public/fonts/OFL.txt`. The OFL allows bundling the fonts with software under another licence, as long as the fonts are not sold on their own.
 - **Logo, icons, brand assets, Open Graph image**: created for this project (see `scripts/brand-assets.ts`), covered by the project's rights; the logo and name are excluded from the AGPL grant as above. The app uses no icon library.
+- **Coach voice recordings** (`public/voice/`): generated with ElevenLabs. They are **not** covered by the repository's AGPL licence and are not for reuse; see `public/voice/NOTICE.txt`.
 - **Screenshots in `docs/images/`**: taken from the app with demo riders.
 
 ## Content and services

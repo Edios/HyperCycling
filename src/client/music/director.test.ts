@@ -773,6 +773,28 @@ describe('music director: volume and now playing', () => {
     expect(spotify.log.at(-1)).toBe('setVolume:1');
   });
 
+  it('ducks YouTube under the voice, never a muted song nor Spotify', async () => {
+    const director = make({ cues: [cue('a', track('A', 'youtube'))] });
+    director.start();
+    await runAt(0);
+    director.duck(0.4);
+    director.duck(1);
+    await settle();
+    expect(youtube.log).toEqual(['play:A@0', 'setVolume:0.4', 'setVolume:1']);
+    director.setVolume(0);
+    director.duck(0.4);
+    director.duck(1);
+    await settle();
+    expect(youtube.log.slice(3)).toEqual(['setVolume:0']);
+
+    const other = make({ fallback: [track('F')] });
+    other.start();
+    await runAt(0);
+    other.duck(0.4);
+    await settle();
+    expect(spotify.log).toEqual(['play:F@0']);
+  });
+
   it('hands the failure to the warning callback', async () => {
     spotify.failPlaysWhen(() => true);
     const errors: unknown[] = [];

@@ -112,6 +112,7 @@ import { useSessionLoop } from './useSessionLoop';
 import { pausesAtStandstill, useStandstillPause } from './useStandstillPause';
 import { TrainerRiderToast } from './TrainerRiderToast';
 import { useTrainerRider } from './useTrainerRider';
+import { useCoachVoice } from '../voice/useCoachVoice';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
@@ -753,6 +754,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     lastPlanKey.current = hit.key;
     giveCue(hit.cue);
   }, [coachOn, giveCue, cuePlan, state.status, state.workoutElapsedSec]);
+
+  // The spoken coach (off by default). Without on-screen cues a live instructor leads: no voice.
+  useCoachVoice({
+    runtime,
+    active: soundsOn && !muted && coachOn,
+    trainerMode,
+    musicHeard: runtime.config.music && nowPlaying !== null,
+    music,
+  });
 
   const leave = useCallback(
     (reachedEnd: boolean) => {
