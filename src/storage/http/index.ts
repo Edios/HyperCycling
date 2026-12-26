@@ -1,5 +1,6 @@
 import type { ExportBundle } from '../../domain/export-bundle';
 import type { CollectionRepo, Repositories, SingletonRepo } from '../../domain/repositories';
+import { upgradeOnRead } from '../upgrade';
 
 /** Client side of the local REST API. The server validates; this only moves JSON. */
 export function createHttpRepositories(
@@ -69,7 +70,7 @@ export function createHttpRepositories(
     };
   }
 
-  return {
+  return upgradeOnRead({
     workouts: collection('workouts'),
     players: collection('players'),
     planProgress: collection('plan-progress'),
@@ -86,5 +87,5 @@ export function createHttpRepositories(
     async replaceAll(b) {
       await orThrow('/api/import', 'POST', b);
     },
-  };
+  });
 }

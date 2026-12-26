@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Repositories } from '../domain/repositories';
+import { createHttpRepositories } from './http/index';
 import { createIndexedDbRepositories } from './indexeddb/index';
 import { oldActiveSession, oldLog, oldSettings, upgradedSettings } from './old-data';
 import { createSqliteRepositories } from './sqlite/index';
@@ -65,5 +66,18 @@ describe('rows stored before the renames', () => {
     const repos = createSqliteRepositories(file);
     await expectUpgraded(repos);
     repos.close();
+  });
+
+  it('are read over HTTP from a server that still returns the old names', async () => {
+    const replies: Record<string, unknown> = {
+      '/api/settings': oldSettings,
+      '/api/active-session': oldActiveSession,
+      '/api/session-logs': [oldLog],
+      [`/api/session-logs/${oldLog.id}`]: oldLog,
+      '/api/export': { settings: oldSettings, sessionLogs: [oldLog] },
+    };
+    const reply = (async (url: string) =>
+      Response.json(replies[new URL(url).pathname])) as unknown as typeof fetch;
+    await expectUpgraded(createHttpRepositories('http://127.0.0.1:5175', reply));
   });
 });

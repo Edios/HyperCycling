@@ -485,14 +485,18 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   useEffect(() => {
     startRef.current = start;
   });
+  // It stopped here: the reason is said above Start for as long as it holds.
+  const [rideStopped, setRideStopped] = useState(false);
+  const bikeUnknown = !settings.bikeSetupDone && !trainerConnected;
   const missing =
-    !settings.bikeSetupDone ||
+    bikeUnknown ||
     (bikeKind === 'smart' && !trainerConnected) ||
     (showsWatts && !hasPlayers) ||
     youtubeInvalid ||
     unplayable.length > 0;
   // A smart trainer that is not connected sets no resistance: said above Start, which still rides.
-  // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does).
+  // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does)
+  // unless "Ride" stopped because of it.
   const trainerLink = devices.trainer.status;
   const trainerNotice =
     bikeKind === 'smart' && !trainerConnected && devices.supported
@@ -512,6 +516,41 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             : {}),
         }
       : undefined;
+  const whoRef = useRef<HTMLElement>(null);
+  const pickRider = (): void => {
+    if (players.length === 0) {
+      setAdding(true); // its name field takes the focus
+      return;
+    }
+    // The focus scrolls the riders into view.
+    whoRef.current?.querySelector<HTMLElement>('button')?.focus();
+  };
+  const bikeNotice = {
+    text: t('setup.stopBike'),
+    action: { label: t('setup.bikeEdit'), onClick: () => setBikeOpen(true) },
+  };
+  const riderNotice = {
+    text: t('setup.stopRider'),
+    action: { label: t('setup.stopRiderFix'), onClick: pickRider },
+  };
+  const browserNotice = {
+    text: t('setup.stopBrowser'),
+    action: {
+      label: t('setup.stopBrowserFix'),
+      onClick: () => navigate('/settings?section=equipment'),
+    },
+  };
+  // The last one cannot be fixed here, so it comes after those that can.
+  const stopNotice = !rideStopped
+    ? trainerNotice
+    : bikeUnknown
+      ? bikeNotice
+      : (trainerNotice ??
+        (showsWatts && !hasPlayers
+          ? riderNotice
+          : bikeKind === 'smart' && !trainerConnected
+            ? browserNotice
+            : undefined));
   useEffect(() => clearRideNow, []);
   // Anything the rider does while the songs load means they want this screen: no auto start.
   useEffect(() => {
@@ -539,7 +578,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const id = setTimeout(() => {
       clearRideNow();
       setRideNow(false);
-      if (!missing) startRef.current(true);
+      if (missing) setRideStopped(true);
+      else startRef.current(true);
     }, 0);
     return () => clearTimeout(id);
   }, [rideNow, loadingSongs, songsGaveUp, missing]);
@@ -979,7 +1019,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         </Card>
 
         <div className={styles.options}>
-          <section aria-labelledby="setup-who" className={styles.whoCard}>
+          <section ref={whoRef} aria-labelledby="setup-who" className={styles.whoCard}>
             <h2 id="setup-who" className={styles.who}>
               {t('setup.who')}
             </h2>
@@ -1117,8 +1157,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                   action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
                 },
               }
-            : trainerNotice
-              ? { notice: trainerNotice }
+            : stopNotice
+              ? { notice: stopNotice }
               : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
         onStart={() => start()}

@@ -68,6 +68,16 @@ describe('settingsSchema', () => {
   });
 });
 
+it('a damaged lastSession is dropped and the rest of the settings is kept', () => {
+  const s = settingsSchema.parse({
+    ...DEFAULT_SETTINGS,
+    sounds: false,
+    lastSession: { background: 'hologram', hud: 'solo', playerIds: [], music: true },
+  });
+  expect(s.lastSession).toBeUndefined();
+  expect(s.sounds).toBe(false);
+});
+
 describe('the music player setting', () => {
   it('is shown unless the rider turned it off', () => {
     expect(DEFAULT_SETTINGS.showMusicPlayer).toBeUndefined();

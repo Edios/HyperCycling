@@ -4,6 +4,7 @@ import { totalDurationSec, type Workout } from '../../domain/workout';
 import { weeklyLoad, type Plan, type PlanLayout } from '../../domain/plan';
 import type { Equipment } from '../../domain/settings';
 import { getWorkout } from '../data/builtin';
+import type { MessageKey } from '../i18n';
 import { ftpTestKindOf } from '../../domain/ftp-test';
 import { effectiveSession } from './effective-session';
 
@@ -43,6 +44,11 @@ export function loadHeightPct(load: number, max: number): number {
 
 export function sessionsPerWeek(layout: PlanLayout): number {
   return layout === 'plusFreestyle' ? 3 : 2;
+}
+
+/** The week's rhythm in words: the third ride of plusFreestyle is a free ride, not a session. */
+export function rhythmKey(layout: PlanLayout): MessageKey {
+  return layout === 'plusFreestyle' ? 'plan.rhythm.plusFree' : 'plan.rhythm.sessions';
 }
 
 /** Weekday columns (0 = Monday) used when the rider has not chosen fixed days. */

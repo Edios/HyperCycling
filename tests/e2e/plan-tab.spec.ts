@@ -28,7 +28,7 @@ test('Plan tab: week calendar with day states, details and the week progress', a
   await expect(page.getByText(/^Last:/)).toHaveCount(0);
 
   const progress = page.getByTestId('week-progress');
-  await expect(progress.getByTestId('week-rides')).toHaveText('0 of 1 rides');
+  await expect(progress.getByTestId('week-rides')).toHaveText('0 of 2 rides');
   await expect(progress.getByTestId('week-missed')).toHaveCount(0);
 
   // A rest day: no ride offered.

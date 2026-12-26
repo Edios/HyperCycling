@@ -200,7 +200,8 @@ const settingsObject = z.object({
   diagnostics: z.boolean().optional(),
   showHrZones: z.boolean().optional(),
   activePlanId: z.string().optional(),
-  lastSession: sessionConfigSchema.optional(),
+  // Dropped on its own when damaged, like a ride memory: it must not block saving the rest.
+  lastSession: sessionConfigSchema.optional().catch(undefined),
   rideMemory: rideMemoriesSchema,
   spotify: spotifySettingsSchema.optional(),
   getSongBpmKey: z.string().optional(),

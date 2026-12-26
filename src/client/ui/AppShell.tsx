@@ -21,15 +21,14 @@ import {
 /**
  * The app frame around every screen except the ride and the wizards: the top bar, the five main
  * tabs (a bottom bar on phones, a left sidebar from 761 px, with Music and Editor under them on a
- * PC or tablet) and the screen itself. A step of a flow (the ride setup) has no bottom bar on a
- * phone, only the top bar's back arrow (audit A9).
+ * PC or tablet) and the screen itself. On a phone a step of a flow (the ride setup) also gets a
+ * back arrow in the top bar.
  */
 export function AppShell() {
   const t = useT();
   const { pathname } = useLocation();
   const extras = useMediaQuery(EXTRAS_QUERY);
   const current = activeTab(pathname, extras);
-  const flow = isFlowScreen(pathname);
   useRememberTab(current);
   // The tab a ride starts from: "Done" on its summary comes back here (training/ride-origin.ts).
   useEffect(() => rememberOrigin(originStore(), pathname), [pathname]);
@@ -52,12 +51,8 @@ export function AppShell() {
     );
   };
   return (
-    <div
-      className={`${styles.frame} ${flow ? styles.flow : ''}`}
-      data-testid="app-frame"
-      data-flow={flow || undefined}
-    >
-      <AppBar back={flow} />
+    <div className={styles.frame} data-testid="app-frame">
+      <AppBar back={isFlowScreen(pathname)} />
       <nav className={styles.tabs} aria-label={t('nav.tabs')} data-testid="app-tabs">
         {TABS.map((tab) => entry(tab))}
         {extras && (

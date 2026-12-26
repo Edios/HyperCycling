@@ -131,15 +131,15 @@ describe('AppShell', () => {
     expect(screen.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('a step of a flow gets a back arrow and marks the frame (audit A9)', async () => {
+  it('a step of a flow gets a back arrow and keeps the tabs', async () => {
     const router = renderShell('/freestyle');
     expect(screen.queryByTestId('app-back')).toBeNull();
     await router.navigate('/setup/demo-mixed');
     expect(await screen.findByText('setup page')).toBeInTheDocument();
-    expect(screen.getByTestId('app-frame')).toHaveAttribute('data-flow', 'true');
+    expect(within(screen.getByTestId('app-tabs')).getAllByRole('link')).toHaveLength(5);
     fireEvent.click(screen.getByTestId('app-back'));
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();
-    expect(screen.getByTestId('app-frame')).not.toHaveAttribute('data-flow');
+    expect(screen.queryByTestId('app-back')).toBeNull();
   });
 
   it('back from a setup opened by a link goes to the ride list', async () => {

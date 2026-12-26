@@ -4,17 +4,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanProgress } from '../../domain/plan';
 import type { Player } from '../../domain/player';
 import { scaleWorkout } from '../../domain/scale';
-import type { ActiveSession } from '../../domain/session-log';
+import type { ActiveSession, SessionLog } from '../../domain/session-log';
 
 interface Db {
   active?: ActiveSession;
   progress?: PlanProgress;
   players: Player[];
   cleared: number;
+  logs: Map<string, SessionLog>;
+  /** Makes writing to the history fail. */
+  logsBroken: boolean;
   /** How many times the component asked for the stored session. */
   reads: number;
 }
-const db: Db = { players: [], cleared: 0, reads: 0 };
+const db: Db = { players: [], cleared: 0, logs: new Map(), logsBroken: false, reads: 0 };
 
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
@@ -23,6 +26,13 @@ vi.mock('../data/repositories', () => ({
       settings: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
       players: { list: () => Promise.resolve(db.players) },
       planProgress: { get: () => Promise.resolve(db.progress) },
+      sessionLogs: {
+        put: (log: SessionLog) => {
+          if (db.logsBroken) return Promise.reject(new Error('full'));
+          db.logs.set(log.id, log);
+          return Promise.resolve();
+        },
+      },
       activeSession: {
         get: () => {
           db.reads++;
@@ -83,6 +93,8 @@ beforeEach(() => {
   db.progress = undefined;
   db.players = [ania];
   db.cleared = 0;
+  db.logs.clear();
+  db.logsBroken = false;
   db.reads = 0;
   resetSettingsForTests();
   useSessionStore.setState({ runtime: undefined });
@@ -170,17 +182,86 @@ describe('ResumePrompt', () => {
     expect(useSessionStore.getState().runtime).toBeUndefined();
   });
 
-  it('a stale session is cleared silently', async () => {
-    db.active = active({}, 3 * 3600_000);
+  it('Discard says that it deletes the ride, and does not save it', async () => {
+    db.active = active();
     renderApp();
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Discard deletes this ride');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(db.cleared).toBe(1));
+    expect(db.logs.size).toBe(0);
+  });
+
+  it('"End and save" keeps the ride in the history', async () => {
+    db.active = active();
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'End and save' }));
+    await waitFor(() => expect(db.cleared).toBe(1));
+    expect([...db.logs.values()]).toMatchObject([{ workoutId: workout.id, completed: false }]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('a session whose workout is gone is cleared silently', async () => {
+  it('"End and save" that fails says so and loses nothing', async () => {
+    db.active = active();
+    db.logsBroken = true;
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'End and save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not saved');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(db.cleared).toBe(0);
+  });
+
+  it('a ride interrupted over two hours ago goes to the history as unfinished', async () => {
+    const snapshot = {
+      segmentIndex: 1,
+      workoutElapsedSec: elapsed,
+      riddenSec: 40,
+      status: 'running' as const,
+    };
+    const old = active({ snapshot }, 3 * 3600_000);
+    db.active = old;
+    renderApp();
+    await waitFor(() => expect(db.cleared).toBe(1));
+    expect([...db.logs.values()]).toEqual([
+      {
+        id: `interrupted-${old.savedAt}`,
+        workoutId: workout.id,
+        startedAt: new Date(Date.parse(old.savedAt) - 40_000).toISOString(),
+        endedAt: old.savedAt,
+        riddenSec: 40,
+        completed: false,
+        playerIds: old.config.playerIds,
+        config: old.config,
+      },
+    ]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('an old ride that cannot be written to the history stays stored', async () => {
+    db.active = active({}, 3 * 3600_000);
+    db.logsBroken = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderApp();
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    warn.mockRestore();
+    expect(db.cleared).toBe(0);
+    expect(db.active).toBeDefined();
+  });
+
+  it('an old session with nothing ridden leaves no history line', async () => {
+    db.active = active(
+      { snapshot: { segmentIndex: 0, workoutElapsedSec: 0, status: 'paused' } },
+      3 * 3600_000,
+    );
+    renderApp();
+    await waitFor(() => expect(db.cleared).toBe(1));
+    expect(db.logs.size).toBe(0);
+  });
+
+  it('a ride whose workout is gone cannot resume, so it goes to the history', async () => {
     db.active = active({ workoutId: 'no-such-workout' });
     renderApp();
     await waitFor(() => expect(db.cleared).toBe(1));
+    expect([...db.logs.values()]).toMatchObject([{ workoutId: 'no-such-workout' }]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
