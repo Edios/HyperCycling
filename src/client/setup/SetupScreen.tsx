@@ -28,6 +28,7 @@ import { ExperienceMusic } from '../experience/ExperienceMusic';
 import { MusicSourceSelect } from '../experience/MusicSourceSelect';
 import { loadChoices, type Choices } from '../experience/musicChoices';
 import { chainChoices, withUserMusic } from '../experience/musicMatch';
+import { YouTubeTerms } from '../youtube/YouTubeTerms';
 import { ExperienceMusicCheck, redSlots } from '../experience/ExperienceMusicCheck';
 import { useMusicSource } from '../music/music-source';
 import { ipOriginHost } from '../music/origin';
@@ -632,6 +633,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           disabled={!musicAvailable}
         />
       </SettingRow>
+      {musicOn && musicAvailable && musicSource !== 'spotify' && <YouTubeTerms />}
       {canMatch && (
         <div
           className={styles.matchRow}
@@ -910,6 +912,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               />
             )}
           </Field>
+          <YouTubeTerms />
           {settings.recentYoutubeUrls.length > 0 && (
             <div>
               <h5 className={styles.recentTitle}>{t('setup.youtubeRecent')}</h5>

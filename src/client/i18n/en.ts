@@ -1156,6 +1156,7 @@ export const en = {
       trademark:
         'The code is licensed under the GNU AGPL-3.0. If you share a modified version over a network, you must make its source code available to its users. The name and logo HyperCycling are not covered by that license.',
       sourceLink: 'Source code on GitHub',
+      noticesLink: 'Third-party licenses',
     },
     general: {
       title: 'General',
@@ -1511,6 +1512,11 @@ export const en = {
     offset: 'Start (s)',
     regionUnknown: 'region not verified',
     item: '{name}, {time}',
+  },
+  youtubeTerms: {
+    note: 'YouTube playback sets Google cookies. These apply:',
+    terms: 'YouTube Terms of Service',
+    privacy: 'Google Privacy Policy',
   },
   experience: {
     upTo: 'effort up to {n}/10',
