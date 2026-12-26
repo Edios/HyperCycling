@@ -38,6 +38,7 @@ const NOT_FETCHED = new Set([
   'https://github.com', // project link in the Home footer (navigation only)
   'https://edios.github.io', // old Pages address, kept in the redirect URI hint
   'https://www.strava.com', // upload page link on the ride card (a plain <a>, navigation only)
+  'https://policies.google.com', // privacy policy link the video terms ask for (navigation only)
 ]);
 
 function sourceFiles(dir: string): string[] {

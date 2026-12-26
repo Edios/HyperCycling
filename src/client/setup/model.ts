@@ -133,8 +133,9 @@ export function effectiveLayout(
   background: Background,
   chosen: LayoutKind | undefined,
   experience = false,
+  group = false,
 ): LayoutKind {
-  const fallback = defaultLayout(background, experience);
+  const fallback = defaultLayout(background, experience, group);
   return chosen !== undefined && layoutChoices(background, experience).includes(chosen)
     ? chosen
     : fallback;
@@ -146,9 +147,14 @@ export function effectiveHud(
   chosen: LayoutKind | undefined,
   hasPlayers: boolean,
   showRiders = true,
+  group = false,
 ): Hud {
-  const kind = effectiveLayout(background, chosen);
-  return storedHud(kind, showRiders && ridersAvailable(kind, hasPlayers), plainTilesOf(background));
+  const kind = effectiveLayout(background, chosen, false, group);
+  return storedHud(
+    kind,
+    showRiders && ridersAvailable(kind, hasPlayers),
+    plainTilesOf(background, false, group),
+  );
 }
 
 export interface InitialSetup {
@@ -203,17 +209,24 @@ export function initialSetup(
  * {@link initialSetup} for one bike: its own last ride first. A remembered layout that is just the
  * background's default stays "default", so changing the background still opens that one's default;
  * a remembered YouTube ride without its link opens on Basic, so Start is never blocked by memory.
+ *
+ * With the new HUD a first ride opens in the World, and Basic's solo / players mean "nothing chosen":
+ * the default depends on how many ride (H28). Classic picked by a group is stored as 'classic'.
  */
 export function openingSetup(
   settings: Pick<Settings, 'rideMemory' | 'lastSession' | 'worldScene'>,
   bike: BikeKind,
   experience: boolean,
-  firstBackground?: Background,
+  newHud = false,
 ): InitialSetup {
   const memory = settings.rideMemory?.[bike];
   const last = rememberedRide(settings, bike);
   const world = memory?.world ?? settings.worldScene;
-  const init = initialSetup(last, { worldScene: world }, experience, firstBackground);
+  const init = initialSetup(last, { worldScene: world }, experience, newHud ? 'world' : 'basic');
+  if (newHud && last && !experience) {
+    if (last.hud === 'solo' || last.hud === 'players') init.hud = undefined;
+    else if (last.hud === 'classic' && last.background === 'basic') return init;
+  }
   if (!memory || experience) return init;
   const background =
     init.background === 'youtube' && !parseYoutubeUrl(memory.youtubeUrl ?? '')
@@ -234,12 +247,14 @@ export interface SetupChoices {
   music: boolean;
   /** Used when the background is YouTube. */
   youtubeUrl?: string;
+  /** Two riders or more with the new HUD. */
+  group?: boolean;
 }
 
 export function buildConfig(c: SetupChoices, hasMusicCues: boolean): SessionConfig {
   return {
     background: c.background,
-    hud: effectiveHud(c.background, c.hud, c.playerIds.length > 0, c.showRiders),
+    hud: effectiveHud(c.background, c.hud, c.playerIds.length > 0, c.showRiders, c.group),
     ...(c.showRiders === false ? { showRiders: false } : {}),
     playerIds: c.playerIds,
     music: c.music && hasMusicCues,

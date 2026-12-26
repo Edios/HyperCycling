@@ -252,3 +252,63 @@ describe('HudV4: the other tiles', () => {
     expect(over.querySelector('[data-hud="v4"]')).toHaveAttribute('data-bright', 'true');
   });
 });
+
+describe('HudV4: the sprint (H11)', () => {
+  const sprint = seg({ index: 1, startSec: 60, durationSec: 20, effortStart: 10, effortEnd: 10 });
+  const soon = view({ next: sprint, remainingSec: 4 });
+  const on = view({ segment: sprint, color: '#ff4d4d', durationSec: 20, remainingSec: 5 });
+
+  for (const [layout, upright] of LAYOUTS)
+    it(`${layout}${upright ? ' upright' : ''}: only the Duet tile shines`, () => {
+      const { container } = renderHud({ layout, upright, view: on });
+      const light = screen.getByTestId('sprint-light');
+      expect(light.closest('[data-tile]')).toHaveAttribute('data-tile', 'duet');
+      expect(container.querySelector('[data-hud="v4"]')).toHaveAttribute('data-sprint', 'on');
+    });
+
+  it('charges before the sprint and drains with it; with reduced motion the light stands still', () => {
+    const fill = () => screen.getByTestId('sprint-light').querySelector('i')!.style.transform;
+    const shown = (v: TrainingView, reducedMotion: boolean): string => {
+      const { unmount } = renderHud({ view: v, reducedMotion });
+      const value = fill();
+      unmount();
+      return value;
+    };
+    expect(shown(soon, false)).toBe('scaleY(0.6)');
+    expect(shown(on, false)).toBe('scaleY(0.25)');
+    expect(shown(soon, true)).toBe('scaleY(0)');
+    expect(shown(on, true)).toBe('scaleY(1)');
+  });
+
+  it('is dark on every other block', () => {
+    renderHud();
+    expect(screen.queryByTestId('sprint-light')).toBeNull();
+  });
+});
+
+describe('HudV4: the riders list', () => {
+  const players = [rider('a', 200), rider('b', 300)];
+  const list = () => within(screen.getByTestId('players-list'));
+
+  it('turns to the watts of the next block in the last five seconds', () => {
+    const { unmount } = renderHud({ showsWatts: true, players, view: view({ remainingSec: 6 }) });
+    expect(list().getByText('140')).toBeInTheDocument();
+    expect(list().getByText('Watts in this block')).toBeInTheDocument();
+    unmount();
+    renderHud({ showsWatts: true, players, view: view({ remainingSec: 5 }) });
+    expect(list().getByText('220')).toBeInTheDocument();
+    expect(list().getByText('Watts coming up')).toBeInTheDocument();
+  });
+
+  it('keeps the watts to the end of the last block', () => {
+    const last = view({ next: undefined, remainingSec: 2 });
+    renderHud({ showsWatts: true, players, view: last });
+    expect(list().getByText('140')).toBeInTheDocument();
+  });
+
+  it('lists all sixteen', () => {
+    const many = Array.from({ length: 16 }, (_, i) => rider(`r${i}`, 200));
+    renderHud({ showsWatts: true, players: many });
+    expect(list().getAllByRole('listitem')).toHaveLength(16);
+  });
+});

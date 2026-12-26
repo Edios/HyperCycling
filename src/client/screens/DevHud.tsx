@@ -46,7 +46,7 @@ const noop = (): void => undefined;
 /**
  * Developer page: the new ride HUD on sample data, the moment of the ride the approved mock-up
  * draws, so the two can be laid side by side. Query: `bike` knob | power | trainer, `riders`
- * 1..16 (power only), `state` normal | soon | cue | pause | lost, `rpm` and `w` the trainer's
+ * 1..16 (power only), `state` normal | soon | sprint | cue | pause | lost, `rpm` and `w` the trainer's
  * readings, `scene=1` glass tiles, `block` and `left` another moment (block number, seconds left),
  * `layout` classic | cockpit | column | focus | bottom.
  */
@@ -70,10 +70,14 @@ export function DevHud() {
   const state = params.get('state') ?? 'normal';
   const paused = state === 'pause';
   const lost = state === 'lost';
-  const index = Math.min(segments.length, Math.max(1, number('block', 12))) - 1;
+  const sprint = state === 'sprint';
+  const index = Math.min(segments.length, Math.max(1, number('block', sprint ? 13 : 12))) - 1;
   const segment = segments[index];
   if (!segment || !workout) return null;
-  const left = Math.min(segment.durationSec, number('left', state === 'soon' ? 5 : 84));
+  const left = Math.min(
+    segment.durationSec,
+    number('left', state === 'soon' ? 4 : sprint ? 13 : 84),
+  );
   const view = buildTrainingView(
     segments,
     {
@@ -125,6 +129,8 @@ export function DevHud() {
     : undefined;
   const axisMode = kind === 'bottom' ? 'follow' : defaultAxisMode(phone);
   const scene = params.get('scene') === '1';
+  // Still by default, for screenshots; `motion=1` as in a ride.
+  const calm = params.get('motion') !== '1';
   const style = {
     '--zone': view.color,
     ...(scene ? { background: 'linear-gradient(160deg, #04050c, #1b1f6b 45%, #05060f)' } : {}),
@@ -142,7 +148,7 @@ export function DevHud() {
           withPlayers
           showsWatts={bike !== 'knob'}
           hideRpmTile={false}
-          reducedMotion
+          reducedMotion={calm}
           paused={paused}
           workoutName={localizedText(workout, lang).name}
           axisMode={axisMode}
@@ -172,7 +178,7 @@ export function DevHud() {
           coach={
             state === 'cue' || state === 'soon' ? (
               <CoachOverlay
-                cue={{ kind: 'pre', change: 'attack', inSec: 5 }}
+                cue={{ kind: 'pre', change: 'attack', inSec: 4 }}
                 cueKey={1}
                 color={view.color}
                 reducedMotion

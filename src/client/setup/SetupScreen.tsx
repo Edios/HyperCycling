@@ -28,6 +28,7 @@ import { ExperienceMusic } from '../experience/ExperienceMusic';
 import { MusicSourceSelect } from '../experience/MusicSourceSelect';
 import { loadChoices, type Choices } from '../experience/musicChoices';
 import { chainChoices, withUserMusic } from '../experience/musicMatch';
+import { YouTubeTerms } from '../youtube/YouTubeTerms';
 import { ExperienceMusicCheck, redSlots } from '../experience/ExperienceMusicCheck';
 import { useMusicSource } from '../music/music-source';
 import { ipOriginHost } from '../music/origin';
@@ -190,7 +191,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
     return {
-      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'world' : 'basic'),
+      ...openingSetup(settings, bike, experience !== undefined, newHud),
       selected: initialSelection(players, last?.playerIds),
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
@@ -340,7 +341,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
-  const layout = effectiveLayout(background, chosenHud, experience !== undefined);
+  const group = newHud && riders.length > 1;
+  const layout = effectiveLayout(background, chosenHud, experience !== undefined, group);
   // No watts on the bike: the riders panel would only list names (audit A2).
   const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
   const ridersHint =
@@ -438,6 +440,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       {
         background,
         hud: experience ? layout : chosenHud,
+        group,
         showRiders,
         playerIds: riders,
         music,
@@ -630,6 +633,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           disabled={!musicAvailable}
         />
       </SettingRow>
+      {musicOn && musicAvailable && musicSource !== 'spotify' && <YouTubeTerms />}
       {canMatch && (
         <div
           className={styles.matchRow}
@@ -908,6 +912,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               />
             )}
           </Field>
+          <YouTubeTerms />
           {settings.recentYoutubeUrls.length > 0 && (
             <div>
               <h5 className={styles.recentTitle}>{t('setup.youtubeRecent')}</h5>

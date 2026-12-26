@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAN_SETTINGS, type PlanProgress, type ProgressEntry } from '../../domain/plan';
 import type { SessionLog } from '../../domain/session-log';
-import { planLinks } from './delete-ride';
+import type { Repositories } from '../../domain/repositories';
+import { useLastResult, type LastResult } from '../training/last-result';
+import { deleteRide, planLinks } from './delete-ride';
 
 const ride = (id: string, endedAt: string, riddenSec = 1800, workoutId = 'w'): SessionLog => ({
   id,
@@ -57,5 +59,31 @@ describe('planLinks', () => {
 
   it('never touches a session skipped on purpose', () => {
     expect(linked(entry({ status: 'skipped' }), a)).toBe(false);
+  });
+});
+
+describe('deleteRide and the last result', () => {
+  const repos = {
+    planProgress: { list: async () => [] },
+    sessionLogs: { list: async () => [a], remove: async () => {} },
+    rides: { remove: async () => {} },
+  } as unknown as Repositories;
+  const keep = (logId: string): void =>
+    useLastResult.getState().set({ logId, players: [] } as unknown as LastResult);
+  const stored = () => sessionStorage.getItem('hypercycling.lastResult');
+
+  it('drops the copy of the deleted ride, also from session storage', async () => {
+    keep('a');
+    await deleteRide(repos, a);
+    expect(useLastResult.getState().result).toBeUndefined();
+    expect(stored()).toBeNull();
+  });
+
+  it('leaves the result of another ride', async () => {
+    keep('b');
+    await deleteRide(repos, a);
+    expect(useLastResult.getState().result?.logId).toBe('b');
+    expect(stored()).toContain('"logId":"b"');
+    useLastResult.getState().clear();
   });
 });

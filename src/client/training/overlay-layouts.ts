@@ -34,25 +34,35 @@ export function supportsRiders(kind: LayoutKind): boolean {
 /**
  * The layout a ride opens with when nothing else was chosen (owner review 28.11):
  * Basic → Klasyczny, World → Kokpit (the perspective meets in the middle), Experience → Kokpit,
- * YouTube → Kolumna (the video keeps the middle).
+ * YouTube → Kolumna (the video keeps the middle). `group`: two riders or more with the new HUD,
+ * who ride in Kokpit on Basic too (owner, H28).
  */
-export function defaultLayout(background: Background, experience = false): LayoutKind {
-  if (experience) return 'cockpit';
+export function defaultLayout(
+  background: Background,
+  experience = false,
+  group = false,
+): LayoutKind {
+  if (experience || (group && background === 'basic')) return 'cockpit';
   if (background === 'youtube') return 'column';
   if (background === 'world') return 'cockpit';
   return 'classic';
 }
 
 /** The layout for a stored id on a background. */
-export function layoutKindOf(hud: Hud, background: Background, experience = false): LayoutKind {
+export function layoutKindOf(
+  hud: Hud,
+  background: Background,
+  experience = false,
+  group = false,
+): LayoutKind {
   if (hud === 'classic') return 'classic';
   if (hud === 'cockpit' || hud === 'column' || hud === 'focus' || hud === 'bottom') return hud;
   // Solo / Players are how Basic has always stored its tiles; on any other background (and for an
   // Experience) they are the untouched default, so the background picks.
-  if ((hud === 'solo' || hud === 'players') && plainTilesOf(background, experience)) {
+  if ((hud === 'solo' || hud === 'players') && plainTilesOf(background, experience, group)) {
     return 'classic';
   }
-  return defaultLayout(background, experience);
+  return defaultLayout(background, experience, group);
 }
 
 /** Layouts the rider may pick (and H cycles through); the same on every background. */
@@ -87,7 +97,10 @@ export function storedHud(kind: LayoutKind, ridersShown: boolean, plainTiles = t
   return kind;
 }
 
-/** Whether Classic is stored as solo / players: a Basic background outside an Experience. */
-export function plainTilesOf(background: Background, experience = false): boolean {
-  return background === 'basic' && !experience;
+/**
+ * Whether Classic is stored as solo / players: a Basic background outside an Experience. For a
+ * `group` of the new HUD those ids are the untouched default (Kokpit), so Classic is said outright.
+ */
+export function plainTilesOf(background: Background, experience = false, group = false): boolean {
+  return background === 'basic' && !experience && !group;
 }
