@@ -331,8 +331,8 @@
         {
           "at": { "block": "ng3-on", "bars": -5 },
           "text": {
-            "pl": "Zielona brama, pół minuty pracy",
-            "en": "Green gate, thirty seconds work"
+            "pl": "Pierwsza brama, pół minuty pracy",
+            "en": "First gate, thirty seconds work"
           }
         },
         {
@@ -559,7 +559,7 @@
         },
         {
           "at": { "block": "ng5-h", "bars": -4 },
-          "text": { "pl": "Siadasz, potem długi luz", "en": "Sit, then a long rest" }
+          "text": { "pl": "Zaraz siadasz, jeszcze trochę pracy", "en": "Sit soon, still some work" }
         },
         {
           "at": { "block": "ng6r-a", "bars": -4 },

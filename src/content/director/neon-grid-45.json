@@ -285,7 +285,7 @@
         },
         {
           "at": { "block": "ng3-off", "bars": -5 },
-          "text": { "pl": "Zaraz długi luz", "en": "A long easy stretch soon" }
+          "text": { "pl": "Zaraz krótki oddech", "en": "A short breather soon" }
         },
         {
           "at": { "block": "ng3-on", "rep": 2, "bars": -5 },
