@@ -238,6 +238,7 @@ export const pl: Messages = {
       powerW: 'Moc W',
       targetW: 'Cel, waty',
       targetShort: 'Cel, W',
+      targetRpm: 'Cel, rpm',
       groupW: 'Waty w tym bloku',
       groupNextW: 'Waty zaraz',
       /** The live value is under (up) or over (down) its target. */

@@ -89,7 +89,9 @@ for (const [bike, states] of [
   ['bike=power', ['cue', 'soon']],
   ['bike=power&riders=5', ['cue']],
   ['bike=power&riders=6', ['soon']],
-  ['bike=power&riders=16', ['cue', 'soon']],
+  ['bike=power&riders=16', ['cue', 'soon', 'pause']],
+  // The first seconds of a block: the knob command is on.
+  ['bike=knob&left=10000', ['normal']],
 ] as const)
   for (const layout of LAYOUTS)
     test(`new HUD · ${layout} · ${bike}: cue, controls and pause leave every tile whole`, async ({
@@ -121,6 +123,38 @@ for (const [bike, states] of [
       }
       expect([...new Set(bad)]).toEqual([]);
     });
+
+test('new HUD: a trainer is readable from 1.5 m on a phone held sideways', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  const small: string[] = [];
+  for (const [width, height] of [
+    [844, 390],
+    [667, 375],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const layout of LAYOUTS) {
+      await page.goto(`./#/dev/hud?bike=trainer&layout=${layout}`);
+      await expect(page.locator(`[data-hud="v4"][data-layout="${layout}"]`)).toBeVisible();
+      for (const [selector, min] of [
+        ['[data-testid="trainer-power"]', 46],
+        ['[data-testid="rpm-value-number"]', 56],
+        ['[data-testid="block-timer-value"]', 46],
+        ['[data-testid="power-target"]', 28],
+        ['[data-testid="cadence-target"]', 26],
+        ['[data-duet] > :first-child', 20],
+      ] as const) {
+        const size = await page
+          .locator(selector)
+          .first()
+          .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        if (size < min) small.push(`${width}x${height} ${layout} ${selector}: ${size}px`);
+      }
+    }
+  }
+  expect(small).toEqual([]);
+});
 
 test('new HUD: a sprint lights the Duet tile, and a command stays for eight seconds (H09, H11)', async ({
   page,

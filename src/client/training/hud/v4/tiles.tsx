@@ -8,7 +8,7 @@ import { formatClock } from '../../format';
 import type { TrainingView } from '../../view';
 import type { TrainerHud } from '../ErgControls';
 import { Fit } from './Fit';
-import { riderColumns, zoneText, type HudV4Layout } from './model';
+import { riderColumns, riderLabels, zoneText, type HudV4Layout } from './model';
 import { PositionIcon } from './PositionIcon';
 import type { Charge } from './sprint';
 import styles from './HudV4.module.css';
@@ -274,6 +274,7 @@ export function GroupTile({
   const t = useT();
   const cols = riderColumns(players.length, layout, upright);
   const rows = Math.ceil(players.length / cols);
+  const labels = riderLabels(players.map((p) => p.name));
   return (
     <Tile
       id="group"
@@ -291,9 +292,9 @@ export function GroupTile({
         {t(coming ? 'training.duet.groupNextW' : 'training.duet.groupW')}
       </span>
       <ul className={styles.riders}>
-        {players.map((p) => (
+        {players.map((p, i) => (
           <li key={p.id}>
-            <span className={styles.rdName}>{p.name}</span>
+            <span className={styles.rdName}>{labels[i]}</span>
             {coming && (
               <i className={styles.rdNext} aria-hidden="true">
                 ›

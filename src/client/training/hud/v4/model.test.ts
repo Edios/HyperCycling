@@ -5,6 +5,7 @@ import {
   isBright,
   offTarget,
   riderColumns,
+  riderLabels,
   tileOpacity,
   v4LayoutFor,
   zoneText,
@@ -65,5 +66,18 @@ describe('new HUD model', () => {
     expect(tileOpacity('neon-tunnel')).toBeLessThan(tileOpacity('scenes'));
     expect(isBright('neon-tunnel')).toBe(false);
     expect(isBright('desert')).toBe(true);
+  });
+
+  it('shortens long names only in a big group, and never two to the same', () => {
+    const few = ['Aleksandra Kowalska', 'Ola'];
+    expect(riderLabels(few)).toEqual(few);
+    const rest = Array.from({ length: 9 }, (_, i) => `R${i}`);
+    expect(riderLabels([...few, ...rest]).slice(0, 2)).toEqual(['Aleksandra K.', 'Ola']);
+    expect(riderLabels(['Anna-Maria Nowak', 'Maksymilian 12', ...rest]).slice(0, 2)).toEqual([
+      'Anna M. N.',
+      'Maksymilian 12',
+    ]);
+    const twins = ['Aleksandra Kowalska', 'Aleksandra Król'];
+    expect(riderLabels([...twins, ...rest]).slice(0, 2)).toEqual(twins);
   });
 });

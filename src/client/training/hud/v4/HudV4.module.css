@@ -218,6 +218,17 @@
     display: none;
   }
 
+  /* Condensed: "Target, rpm" and the knob command have to fit side by side over small dials. */
+  .root .dial > .label {
+    font-family: var(--font-display);
+    font-size: max(16px, var(--f-dial));
+    height: var(--f-dial);
+  }
+
+  .root .duo {
+    --f-command: calc(var(--f-dial) * 1.45);
+  }
+
   .root .posWord,
   .root .goal {
     font-weight: 600;
@@ -413,6 +424,10 @@
 }
 
 /* ---------------------------------------------------------------- tiles */
+.duo {
+  --f-command: calc(var(--f-dial) * 1.55);
+}
+
 .tile {
   position: relative;
   display: flex;
@@ -584,6 +599,29 @@
 
 .dial > .label {
   font-size: var(--f-dial);
+}
+
+/* The knob command takes the name's place: bigger, but in the same row, so the ring stays put. */
+.dial > .label:has(.command) {
+  height: var(--f-dial);
+  align-items: flex-end;
+}
+
+.command {
+  font: 800 italic var(--f-command) / 0.86 var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #fff;
+}
+
+.command[data-animated] {
+  animation: command 0.6s ease-out;
+}
+
+@keyframes command {
+  0% {
+    opacity: 0.2;
+  }
 }
 
 .ring {
@@ -2583,6 +2621,255 @@
   }
 }
 
+/* ---------------------------------------------------------------- a trainer, phone on its side
+   The phone is on the handlebar or a stand, about 1.5 m away: the readings, their targets and the
+   clock get the room the scene and the axis can spare. Names are condensed, so they grow without
+   getting wider. */
+@container hud (min-height: 331px) and (max-height: 500px) and (orientation: landscape) {
+  .root[data-trainer][data-layout] .lay {
+    --f-label: 20px;
+    --f-dial: 20px;
+    --f-goal: max(28px, calc(var(--v4-q) * 32));
+    --f-fact: max(22px, calc(var(--v4-q) * 24));
+    --f-heart: max(40px, calc(var(--v4-q) * 44));
+    --f-cap: max(18px, calc(var(--v4-q) * 20));
+    --ring-max: 240px;
+    --bar: 8px;
+    /* The name, the target and its bar, with the gaps between them. */
+    --under: calc(var(--f-dial) + var(--f-goal) + var(--bar) + var(--v4-q) * 18);
+    --foot: var(--f-heart);
+  }
+
+  .root[data-trainer] .label {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  /* Klasyczny is wide: what stands under the dials elsewhere stands between them. */
+  .root[data-trainer][data-layout='classic'] .lay {
+    --axis: calc(var(--v4-q) * 46);
+    --mid: max(94px, calc(var(--v4-q) * 120));
+    --ring-gap: var(--mid);
+    --f-clock: calc(var(--v4-q) * 88);
+    --f-pos: 20px;
+  }
+
+  .root[data-trainer][data-layout='classic'] .duet {
+    --used-foot: 0px;
+
+    position: relative;
+  }
+
+  .root[data-trainer][data-layout='classic'] .dials {
+    grid-template-columns: repeat(2, var(--v4-ring));
+    column-gap: var(--mid);
+  }
+
+  .root[data-trainer][data-layout='classic'] .dials[data-dials='1'] {
+    grid-template-columns: var(--v4-ring);
+    justify-content: start;
+  }
+
+  .root[data-trainer][data-layout='classic'] .foot {
+    position: absolute;
+    inset: 0 calc(50% - var(--mid) / 2);
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(var(--v4-q) * 14);
+  }
+
+  .root[data-trainer][data-layout='classic'] .dials[data-dials='1'] + .foot {
+    inset: 0 0 0 var(--v4-ring);
+  }
+
+  .root[data-trainer][data-layout='classic'] .foot :is(.position, .heart) {
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .root[data-trainer][data-layout='classic'] .posSec {
+    display: none;
+  }
+
+  .root[data-trainer][data-layout='cockpit'] .lay {
+    --axis: calc(var(--v4-q) * 46);
+    --wing: 43cqw;
+    --wing-right: 28cqw;
+    --btn: 48px;
+    --ring-gap: 8px;
+    --f-clock: calc(var(--v4-q) * 80);
+    --duo-h: calc(100% - var(--axis) - var(--gap-y) * 2 - var(--f-cap) * 1.2);
+  }
+
+  .root[data-trainer][data-layout='cockpit'] .wing[data-side='right'] {
+    width: var(--wing-right);
+  }
+
+  .root[data-trainer][data-layout='cockpit'] .slot {
+    align-self: flex-start;
+    width: calc(100% - var(--wing) - var(--wing-right) - var(--v4-q) * 16);
+    margin-left: calc(var(--wing) + var(--v4-q) * 8);
+  }
+
+  /* Kolumna: still one board on the left, the time and the next section side by side on top. */
+  .root[data-trainer][data-layout='column'] .lay {
+    --stack: 43cqw;
+    --stack-gap: calc(var(--v4-q) * 14);
+    --ring-gap: 8px;
+    --f-clock: calc(var(--v4-q) * 80);
+    --f-big: max(32px, calc(var(--v4-q) * 38));
+    --time-h: max(90px, calc(var(--v4-q) * 98));
+  }
+
+  .root[data-trainer][data-layout='column'] .stack {
+    display: grid;
+    grid-template: var(--time-h) minmax(0, 1fr) / 46fr 54fr;
+    grid-template-areas: 'time next' 'duet duet';
+  }
+
+  .root[data-trainer][data-layout='column'] .stack .next {
+    border-top-width: var(--line);
+    border-left-width: 0;
+  }
+
+  .root[data-trainer][data-layout='focus'] .lay {
+    --f-goal: max(34px, calc(var(--v4-q) * 40));
+    --f-hold: max(26px, calc(var(--v4-q) * 30));
+    --f-read: calc(var(--v4-q) * 86);
+    --f-clock: calc(var(--v4-q) * 76);
+    --f-line: max(22px, calc(var(--v4-q) * 24));
+    --f-line-big: max(30px, calc(var(--v4-q) * 36));
+    --pos-icon: calc(var(--v4-q) * 36);
+    --plate-w: 57cqw;
+    --ear-h: max(118px, calc(var(--v4-q) * 132));
+    --next-h: calc(var(--v4-q) * 44);
+  }
+
+  .root[data-trainer][data-layout='focus'] .cell[data-cell='heart'] {
+    flex-grow: 0.7;
+  }
+
+  .root[data-trainer][data-layout='focus'] .heartWord {
+    display: none;
+  }
+
+  /* Pasek: the heart rate goes under the clock, so the dials get the width. */
+  .root[data-trainer][data-layout='bottom'] .lay {
+    --f-goal: max(32px, calc(var(--v4-q) * 38));
+    --f-clock: calc(var(--v4-q) * 66);
+    --f-line: max(20px, calc(var(--v4-q) * 22));
+    --f-foot: max(16px, calc(var(--v4-q) * 18));
+    --level-fs: 16px;
+    --bar-h: max(190px, calc(var(--v4-q) * 200));
+    --ahead-w: max(150px, calc(var(--v4-q) * 180));
+    --under: 0px;
+  }
+
+  .root[data-trainer][data-layout='bottom'] .cells {
+    display: grid;
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / 15cqw minmax(0, 1fr) minmax(0, 1fr) var(
+        --ahead-w
+      );
+    grid-auto-flow: column;
+  }
+
+  .root[data-trainer][data-layout='bottom'] :is([data-cell='dial'], .ahead) {
+    grid-row: 1 / -1;
+  }
+
+  .root[data-trainer][data-layout='bottom'] [data-cell='time'] {
+    grid-area: 1 / 1;
+  }
+
+  .root[data-trainer][data-layout='bottom'] :is([data-cell='heart'], [data-cell='alert']) {
+    grid-area: 2 / 1;
+  }
+
+  .root[data-trainer][data-layout='bottom'] [data-cell='heart'] {
+    flex-direction: row;
+  }
+
+  .root[data-trainer][data-layout='bottom'] [data-goals] .dial {
+    --v4-ring: min(var(--ring-max), calc(100cqh - var(--f-dial) - 10px), calc(100cqw - 72px));
+  }
+
+  /* "target" over its number: there is height beside the dial, not width. */
+  .root[data-trainer][data-layout='bottom'] [data-goals] .goal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: var(--f-goal);
+  }
+
+  .root[data-trainer][data-layout='bottom'] .goalWord {
+    font-size: 20px;
+  }
+
+  .root[data-trainer][data-layout='bottom'] .aheadFoot {
+    font-family: var(--font-display);
+  }
+
+  .root[data-trainer][data-layout='bottom'] .ahead .nextLine {
+    flex-wrap: wrap;
+    gap: 2px var(--line-gap);
+  }
+}
+
+/* A phone on its side: more than ten riders, and the woken controls of Kolumna. */
+@container hud (min-height: 331px) and (max-height: 500px) and (orientation: landscape) {
+  .root[data-layout='classic'][data-full][data-players='true'] .lay {
+    --ring-gap: calc(var(--v4-q) * 14);
+    --f-rider: 16px;
+    --f-rider-w: max(20px, calc(var(--v4-q) * 24));
+    grid-template-columns: minmax(0, 186fr) minmax(0, 292fr) minmax(0, 334fr);
+  }
+
+  .root[data-full] .rdName {
+    font-size: min(18px, calc(var(--v4-row) * 0.8));
+  }
+
+  /* Six columns: the names are narrow. */
+  .root[data-full]:is([data-layout='focus'], [data-layout='bottom']) .rdName {
+    font-size: 15px;
+  }
+
+  .root[data-layout='cockpit'][data-full] .lay {
+    --rider-k: 0.95;
+  }
+
+  .root[data-layout='cockpit'][data-full] .wing .group {
+    max-height: calc(100% - var(--axis) - var(--slot) - var(--f-cap) * 1.2 - var(--gap-y) * 3);
+  }
+
+  /* One row in the place of the caption and the axis, as wide as both; the ERG buttons have a row
+     of their own over it. */
+  .root[data-layout='column'] .lay .slotMain {
+    position: static;
+  }
+
+  .root[data-layout='column'] .slot {
+    position: static;
+  }
+
+  .root[data-layout='column'] .controls {
+    position: absolute;
+    inset: auto 0 0 calc(var(--stack) + var(--stack-gap));
+    align-content: flex-end;
+    gap: 4px 8px;
+  }
+
+  .root[data-layout='column'] .controls > :global([data-testid='controls']) {
+    flex-wrap: nowrap;
+  }
+
+  .root[data-layout='column']
+    .slot:has(:global([data-testid='controls'][data-hidden='false']))
+    ~ * {
+    visibility: hidden;
+  }
+}
+
 /* ---------------------------------------------------------------- Focus and Pasek upright */
 .root[data-upright]:is([data-layout='focus'], [data-layout='bottom']) .lay {
   --v4-q: min(calc(100cqw / 390), calc(100cqh / 844));
@@ -2753,6 +3040,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pulse,
+  .command[data-animated],
   .position[data-animated] {
     animation: none;
   }

@@ -147,6 +147,7 @@ export function DevHud() {
           players={players}
           withPlayers
           showsWatts={bike !== 'knob'}
+          knobCommand={!isTrainer}
           hideRpmTile={false}
           reducedMotion={calm}
           paused={paused}
