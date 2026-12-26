@@ -9,10 +9,10 @@ afterEach(() => setLang('en'));
 
 function props(over: Partial<QuickSettingsProps> = {}): QuickSettingsProps {
   return {
-    background: 'hyperride',
+    background: 'world',
     youtubeAvailable: false,
     layout: 'cockpit',
-    layoutChoices: layoutChoices('hyperride', true),
+    layoutChoices: layoutChoices('world', true),
     riders: false,
     world: 'scenes',
     sounds: true,
@@ -70,7 +70,7 @@ describe('QuickSettings in an Experience', () => {
     rerender(<QuickSettings {...props({ experience: true, onBackground, background: 'basic' })} />);
     expect(screen.getByRole('switch', { name: 'Lite (weaker device)' })).toBeChecked();
     fireEvent.click(screen.getByRole('switch', { name: 'Lite (weaker device)' }));
-    expect(onBackground).toHaveBeenLastCalledWith('hyperride');
+    expect(onBackground).toHaveBeenLastCalledWith('world');
   });
 
   it('speaks Polish', () => {
@@ -80,7 +80,7 @@ describe('QuickSettings in an Experience', () => {
   });
 
   it('the regular menu keeps the background choice', () => {
-    render(<QuickSettings {...props({ layoutChoices: layoutChoices('hyperride') })} />);
+    render(<QuickSettings {...props({ layoutChoices: layoutChoices('world') })} />);
     expect(screen.getByText('Background')).toBeInTheDocument();
   });
 });
@@ -96,7 +96,7 @@ describe('Experience layouts', () => {
     ]);
     expect(nextLayout('focus', 'basic', true)).toBe('classic');
     expect(effectiveLayout('basic', undefined, true)).toBe('cockpit');
-    expect(effectiveLayout('hyperride', undefined, true)).toBe('cockpit');
+    expect(effectiveLayout('world', undefined, true)).toBe('cockpit');
     expect(effectiveLayout('basic', 'classic', true)).toBe('classic');
     expect(layoutOptions('basic', true).map((o) => o.value)).toContain('classic');
   });

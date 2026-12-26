@@ -37,10 +37,10 @@ describe('last result persistence', () => {
     expect(loadStoredResult()).toBeUndefined();
   });
 
-  it('reads the World background under the name the next version stores', () => {
-    const config = { ...result.config, background: 'world' };
-    sessionStorage.setItem('hypercycling.lastResult', JSON.stringify({ ...result, config }));
-    expect(loadStoredResult()?.config.background).toBe('hyperride');
+  it('reads a result an older build stored under the old key and background id', () => {
+    const old = { ...result, config: { ...result.config, background: 'hyperride' } };
+    sessionStorage.setItem('spinning-tutor.lastResult', JSON.stringify(old));
+    expect(loadStoredResult()?.config.background).toBe('world');
   });
 
   it('a stored result can be dropped directly', () => {

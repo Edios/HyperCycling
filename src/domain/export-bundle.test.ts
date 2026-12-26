@@ -9,7 +9,7 @@ import {
 import { DEFAULT_SETTINGS } from './settings';
 
 const good = () => ({
-  app: 'spinning-tutor',
+  app: 'hypercycling',
   schemaVersion: 1,
   exportedAt: '2026-01-01T00:00:00Z',
   workouts: [],

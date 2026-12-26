@@ -33,7 +33,7 @@ function mergeSettings(stored: Partial<Settings>): Settings {
     ...withoutRemovedFields(stored),
     equipment: { ...DEFAULT_SETTINGS.equipment, ...stored.equipment },
     // A world id this build does not know (e.g. written by a newer version) shows the default.
-    hyperrideWorld: parseWorldSetting(stored.hyperrideWorld),
+    worldScene: parseWorldSetting(stored.worldScene),
   };
   // Stored before stepped effort existed: leave the mode unset (it reads as smooth, and the
   // one-time KnobPrompt asks) instead of inheriting the fresh-profile default.

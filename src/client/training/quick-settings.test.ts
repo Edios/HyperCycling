@@ -16,9 +16,9 @@ describe('youtubeUrlFor', () => {
 
 describe('withLiveChoice', () => {
   it('keeps riders and music, swaps background and layout', () => {
-    expect(withLiveChoice(base, 'hyperride', 'cockpit', undefined)).toEqual({
+    expect(withLiveChoice(base, 'world', 'cockpit', undefined)).toEqual({
       ...base,
-      background: 'hyperride',
+      background: 'world',
       hud: 'cockpit',
     });
   });

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { readCompat, removeCompat } from '../data/storage-compat';
-import { acceptNewWithConfig } from '../../domain/forward-compat';
+import { upgradeWithConfig } from '../../domain/legacy';
 import type { PlanSlot } from '../../domain/plan';
 import type { RideRecord } from '../../domain/ride';
 import type { Player } from '../../domain/player';
@@ -58,7 +58,7 @@ export function loadStoredResult(): LastResult | undefined {
   try {
     const raw = readCompat(sessionStorage, STORAGE_KEY);
     if (!raw) return undefined;
-    const parsed = acceptNewWithConfig(JSON.parse(raw));
+    const parsed = upgradeWithConfig(JSON.parse(raw));
     return isStored(parsed) ? { ...parsed, restored: true } : undefined;
   } catch {
     return undefined;

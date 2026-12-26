@@ -3,7 +3,7 @@ import { APP_ID } from '../../domain/export-bundle';
 import type { CollectionRepo, Repositories, SingletonRepo } from '../../domain/repositories';
 import type { ActiveSession } from '../../domain/session-log';
 import type { Settings } from '../../domain/settings';
-import { acceptNewNamesOnRead } from '../forward-compat';
+import { upgradeOnRead } from '../upgrade';
 import { byId, schemas, validate, validateBundle } from '../validation';
 import { migrate } from './migrations';
 
@@ -166,7 +166,7 @@ export function createSqliteRepositories(dbPath: string): SqliteRepositories {
     singletonDel.run('activeSession');
   });
 
-  return acceptNewNamesOnRead({
+  return upgradeOnRead({
     workouts,
     players,
     planProgress,

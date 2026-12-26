@@ -13,7 +13,7 @@ import { thirdPartyNoticesPlugin } from './src/shared/third-party-notices';
  */
 function cspMeta(): Plugin {
   return {
-    name: 'spinning-tutor:csp-meta',
+    name: 'hypercycling:csp-meta',
     apply: 'build',
     transformIndexHtml: injectCspMeta,
   };
@@ -22,7 +22,7 @@ function cspMeta(): Plugin {
 /** Fills the logo ticks of index.html (the intro and the still logo), in dev and in builds. */
 function introMarkup(): Plugin {
   return {
-    name: 'spinning-tutor:intro-markup',
+    name: 'hypercycling:intro-markup',
     transformIndexHtml: fillIntroTicks,
   };
 }

@@ -5,7 +5,7 @@ HyperCycling runs indoor-bike workouts on a screen in front of your bike: the ef
 Two ways to run it, same app:
 
 - **Browser**: https://hypercycling.app/. Data lives in the browser (IndexedDB); use Settings, Data to export it. You can install it as an app; once loaded, rides work offline.
-- **Local**: `npm start` opens `http://127.0.0.1:5175`. Data lives in `data/spinning-tutor.db`, with a backup before each import.
+- **Local**: `npm start` opens `http://127.0.0.1:5175`. Data lives in `data/hypercycling.db`, with a backup before each import.
 
 It works on a computer, a TV, a tablet and a phone (upright or sideways).
 
@@ -50,7 +50,7 @@ The FTP test guide is in **Me**, below your FTP, weight and max heart rate. FTP 
 
 ## Experience
 
-An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. The **Experience** tab shows a door for each world. Open one, choose the length (**The whole script** lists every song, effort and coach cue) and press **Enter**: the chapters pass by with their songs. **Ride** starts the countdown, or opens the ride setup if something is still missing; **Ride settings** always opens the setup. The pictures move on devices that draw them with ease; **Motion** turns that off, and so do reduced motion, data saver and a low battery.
+An **Experience** is a ready-made ride: a class-style workout (song by song, with a cue for every resistance step and move calls), a world and music. The **Experience** tab shows a door for each world. Open one: the chapters pass by with their songs, and you can choose the length (**The whole script** lists every song, effort and coach cue). The door opens on the newest ride you have not completed yet. **Ride** starts the countdown, or opens the ride setup if something is still missing; **Ride settings** always opens the setup. The pictures move on devices that draw them with ease; **Motion** turns that off, and so do reduced motion, data saver and a low battery.
 
 Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neon Grid 30**. The grid brightens with every chapter (Grid Wake, Light Lanes, Arches, Surge, Summit Scan, Overdrive, Afterglow); the scene only changes at song boundaries, never into a sprint or the hardest effort. The music comes from YouTube or Spotify: **Check the music** before the ride shows which songs can play, and you can pick your own for a slot. The summary lists the chapters you rode and **Ride again** reopens the same Experience.
 

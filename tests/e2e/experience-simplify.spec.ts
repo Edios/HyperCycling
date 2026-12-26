@@ -39,7 +39,7 @@ for (const [name, size] of [
     await page.setViewportSize(size);
     await seedSettings(page, info, null, { bikeSetupDone: true });
 
-    // One door per world; the full 45 shows its script on the poster.
+    // One door per world; the full 45 shows its script on its screen.
     await page.goto('./#/experiences');
     await expect(page.getByTestId('experience-card')).toHaveCount(4);
     await page.locator('[data-testid="experience-card"][data-experience="neon-grid"]').click();
@@ -52,7 +52,6 @@ for (const [name, size] of [
     expect(await noHorizontalScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-picker-${name}.png` });
     await page.keyboard.press('Escape');
-    await page.getByTestId('experience-enter').click();
 
     // Setup: the title and who rides; everything else waits in the closed accordion.
     await page.getByTestId('experience-settings').click();

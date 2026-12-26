@@ -16,6 +16,7 @@ import { clipFeed, lookShots } from './clip-feed';
 import { useClipPolicy, type ClipPolicy } from './clip-policy';
 import { COMING_SOON } from './coming-soon';
 import { doorClip, doorOf, doorPoints, doors, type Door, type DoorShape } from './doors';
+import { featuredExperience, useCompletedWorkouts } from './featured';
 import { LiveClip } from './LiveClip';
 import { effortRange } from './model';
 import { MotionSwitch } from './MotionSwitch';
@@ -27,11 +28,11 @@ export function experienceSetupUrl(e: Experience): string {
   return `/setup/${encodeURIComponent(e.workoutRef.id)}?exp=${encodeURIComponent(e.id)}`;
 }
 
-/** The full-screen poster of a ride (or of a world still in the making). */
+/** The full screen of a ride (or of a world still in the making). */
 export const experienceUrl = (id: string): string => `/experiences/${encodeURIComponent(id)}`;
 
 /**
- * Location state of a poster or chapters entry that has an app page behind it, so "back" may step
+ * Location state of a full-screen entry that has an app page behind it, so "back" may step
  * back in history. Set on every push into the stage and kept across `replace`. The history key
  * cannot tell: a replace changes it without adding an entry.
  */
@@ -48,14 +49,24 @@ const SWIPE_QUERY = '(max-width: 760px)';
 
 /**
  * Experience tab: a corridor of doors, one per world, each showing its own scene (redesign v3,
- * mockup "experience"). A door leads to the full-screen poster. One door at a time shows a short
- * live fragment: the one under the pointer or focus, on a phone the one in the middle.
+ * mockup "experience"). A door leads to the ride's full screen. One door at a time shows a short
+ * live fragment: the one under the pointer or focus, on a phone the one in the middle. Until the
+ * rider picks, it is the door of the newest ride not completed yet.
  */
 export function ExperiencePicker() {
   const t = useT();
   const policy = useClipPolicy();
   const all = useMemo(() => doors(visibleExperiences(), COMING_SOON), []);
-  const [live, setLive] = useState(() => all.find((d) => d.kind === 'world')?.id);
+  const completed = useCompletedWorkouts();
+  const featured = useMemo(
+    () => featuredExperience(visibleExperiences(), completed ?? new Set()),
+    [completed],
+  );
+  const featuredDoor = all.find(
+    (d) => d.kind === 'world' && d.series.variants.some((v) => v.id === featured?.id),
+  )?.id;
+  const [picked, setLive] = useState<string>();
+  const live = picked ?? featuredDoor;
   const [params] = useSearchParams();
   const { state } = useLocation();
   const swipe = useMediaQuery(SWIPE_QUERY);
@@ -75,7 +86,17 @@ export function ExperiencePicker() {
     return () => io.disconnect();
   }, [swipe]);
 
-  // An older link or shortcut to a scenario (`/experiences?e=<id>`) opens its poster.
+  // On a phone the row starts at that door, unless the rider has already swiped.
+  const loaded = completed !== undefined;
+  useEffect(() => {
+    const el = row.current;
+    if (!swipe || !loaded || !el || el.scrollLeft > 0) return;
+    const door = [...el.children].find((c) => (c as HTMLElement).dataset.door === featuredDoor);
+    if (door && door !== el.firstElementChild)
+      door.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [swipe, loaded, featuredDoor]);
+
+  // An older link or shortcut to a scenario (`/experiences?e=<id>`) opens its full screen.
   const linkedId = params.get('e');
   if (linkedId) return <Navigate to={experienceUrl(linkedId)} state={state} replace />;
 
@@ -102,7 +123,7 @@ export function ExperiencePicker() {
             }}
           >
             {d.kind === 'world' ? (
-              <WorldDoor d={d} live={d.id === live} policy={policy} />
+              <WorldDoor d={d} live={d.id === live} policy={policy} completed={completed} />
             ) : (
               <SoonDoor d={d} motion={policy.motion} />
             )}
@@ -125,10 +146,12 @@ function WorldDoor({
   d,
   live,
   policy,
+  completed,
 }: {
   d: Extract<Door, { kind: 'world' }>;
   live: boolean;
   policy: ClipPolicy;
+  completed: ReadonlySet<string> | undefined;
 }) {
   const t = useT();
   const [lang] = useLang();
@@ -137,7 +160,8 @@ function WorldDoor({
   const done = useDoneToday();
   const { variants, theme } = d.series;
   const first = variants[0]!;
-  const url = experienceUrl(first.id);
+  // The door opens on the newest ride of its world that is not completed yet.
+  const url = experienceUrl((featuredExperience(variants, completed ?? new Set()) ?? first).id);
   const opening = useViewTransitionState(url);
   const looks = doorOf(first).front;
   const [look, setLook] = useState(looks[0]);
@@ -145,7 +169,7 @@ function WorldDoor({
   const source = variants.at(-1)!;
   const workout = workouts.find((w) => w.id === source.workoutRef.id);
   // A phone would feel the world engine start under the swiping finger: there the picture only
-  // drifts (CSS), and the live clip waits for the poster.
+  // drifts (CSS), and the live clip waits for the full screen.
   const touch = useMediaQuery('(pointer: coarse)');
   const playing = live && policy.clips && !touch;
   const feed = useMemo(

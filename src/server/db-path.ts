@@ -2,10 +2,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * The database file when DB_PATH is not set. The next version creates new databases as
- * `hypercycling.db`; when that file exists it holds the rider's data, so a rollback opens it too.
+ * The database file when DB_PATH is not set. An installation from before the rebrand has its data
+ * in `spinning-tutor.db`; that file stays in use rather than being moved (it may be open or have
+ * WAL files beside it).
  */
 export function defaultDbPath(dataDir: string): string {
-  const next = path.join(dataDir, 'hypercycling.db');
-  return existsSync(next) ? next : path.join(dataDir, 'spinning-tutor.db');
+  const current = path.join(dataDir, 'hypercycling.db');
+  const legacy = path.join(dataDir, 'spinning-tutor.db');
+  return !existsSync(current) && existsSync(legacy) ? legacy : current;
 }

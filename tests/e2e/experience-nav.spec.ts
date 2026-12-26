@@ -3,19 +3,19 @@ import { expect, test } from './fixtures';
 import { escapeOnShow } from './press-on-show';
 import { seedSettings } from './seed-settings';
 
-// The way into an Experience (redesign v3): a door on the tab, the full-screen poster, the chapters
-// and "Ride". CI has no graphics card, so the pictures here are the stills. The browser is muted.
+// The way into an Experience (redesign v3): a door on the tab, then one full screen with
+// the ride, its chapters and "Ride". CI has no graphics card, so the pictures here are the stills. The browser is muted.
 
 const SHOTS = process.env.SHOTS_DIR;
 const training = (page: Page) => page.getByTestId('training-screen');
 const noSidewaysScroll = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-/** Every control and line of text of the full-screen step is on the screen. */
+/** Every control and line of text of the full screen is on the screen. */
 async function allOnScreen(page: Page, size: { width: number; height: number }): Promise<void> {
   const boxes = await page
     .getByTestId('experience-stage')
-    .locator('h1, p, button, a, li')
+    .locator('h1, h2, p, button, a, li')
     .evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
@@ -35,8 +35,9 @@ for (const [name, size] of [
   ['phone', { width: 390, height: 844 }],
   ['small-phone', { width: 360, height: 640 }],
   ['phone-landscape', { width: 844, height: 390 }],
+  ['small-phone-landscape', { width: 667, height: 375 }],
 ] as const) {
-  test(`Experience (${name}): door, poster, chapters, ride`, async ({ page }, info) => {
+  test(`Experience (${name}): door, ride screen, ride`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await page.setViewportSize(size);
@@ -56,21 +57,17 @@ for (const [name, size] of [
     await expect(door).toContainText('30 or 45 min, effort up to 9/10');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-${name}.png` });
 
-    // A world in the making: a note, nothing to enter, and the way back.
+    // A world in the making: a note, nothing to ride, and the way back.
     await page.locator('[data-experience="storm"]').click();
     await expect(page.getByTestId('experience-soon-note')).toBeVisible();
-    await expect(page.getByTestId('experience-enter')).toHaveCount(0);
+    await expect(page.getByTestId('experience-ride')).toHaveCount(0);
     await allOnScreen(page, size);
     await page.getByTestId('experience-back').click();
 
-    // The poster.
+    // One screen: what the ride is, its chapters with their songs, and "Ride".
     await door.click();
     await expect(page.getByTestId('experience-poster')).toBeVisible();
     await expect(page.getByTestId('experience-facts')).toContainText('5 chapters, 7 songs');
-    await allOnScreen(page, size);
-    await page.getByTestId('experience-enter').click();
-
-    // The chapters, with the songs as part of the script.
     await expect(page.getByTestId('experience-chapter')).toContainText('Grid Wake');
     await page.getByRole('button', { name: /^Chapter 3: / }).click();
     await expect(page.getByTestId('experience-chapter')).toContainText('Summit Scan');
@@ -79,10 +76,16 @@ for (const [name, size] of [
     await allOnScreen(page, size);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-chapters-${name}.png` });
 
-    // Back is one step at a time.
+    // The longest ride has the most to show.
+    await page.locator('[data-variant="neon-grid-45"]').click();
+    await expect(page.getByTestId('experience-facts')).toContainText('7 chapters, 11 songs');
+    await page.waitForTimeout(700);
+    await allOnScreen(page, size);
+
+    // Back leads to the doors, also after another length.
     await page.goBack();
-    await expect(page.getByTestId('experience-poster')).toBeVisible();
-    await page.getByTestId('experience-enter').click();
+    await expect(page.getByTestId('experience-picker')).toBeVisible();
+    await door.click();
 
     // "Ride" goes straight to the countdown; nothing stays over it.
     await page.getByTestId('experience-ride').click();
@@ -92,27 +95,23 @@ for (const [name, size] of [
   });
 }
 
-test('Experience: the keyboard alone leads from the door to the chapters and back', async ({
+test('Experience: the keyboard alone leads from the door to the ride screen and back', async ({
   page,
 }, info) => {
   await seedSettings(page, info, null);
   await page.goto('./#/experiences');
   await page.locator('[data-experience="neon-grid"]').focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('experience-enter')).toBeFocused();
-  await page.keyboard.press('Enter');
   await expect(page.getByTestId('experience-ride')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('experience-chapter')).toContainText('Light Lanes');
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('experience-poster')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('experience-picker')).toBeVisible();
 });
 
 // A page opened by its address has no app page behind: "Doors" and Escape must still lead to the
-// doors, also after steps that replace the history entry (`?e=`, another length, back to poster).
-const POSTER = './#/experiences/neon-grid-30';
+// doors, also after steps that replace the history entry (`?e=`, another length).
+const RIDE = './#/experiences/neon-grid-30';
 const doorsCases: [string, (page: Page) => Promise<Page>][] = [
   [
     'an old ?e= link',
@@ -130,19 +129,18 @@ const doorsCases: [string, (page: Page) => Promise<Page>][] = [
     },
   ],
   [
-    'a poster link, then another length',
+    'a ride link, then another length',
     async (page) => {
-      await page.goto(POSTER);
+      await page.goto(RIDE);
       await page.locator('[data-variant="neon-grid-45"]').click();
       await expect(page).toHaveURL(/neon-grid-45$/);
       return page;
     },
   ],
   [
-    'a chapters link, then back to the poster',
+    'an old link to the chapters step',
     async (page) => {
-      await page.goto(`${POSTER}?step=chapters`);
-      await page.getByTestId('experience-back').click();
+      await page.goto(`${RIDE}?step=chapters`);
       return page;
     },
   ],
@@ -161,11 +159,11 @@ for (const [name, open] of doorsCases) {
   }
 }
 
-test('Experience: Escape pressed as the poster appears is heard', async ({ page }, info) => {
+test('Experience: Escape pressed as the ride screen appears is heard', async ({ page }, info) => {
   await seedSettings(page, info, null);
   await expect(page).toHaveURL(/#\/plan$/);
   await escapeOnShow(page, 'experience-poster');
-  // An in-page step, so the watcher above lives to see the poster.
+  // An in-page step, so the watcher above lives to see the screen.
   await page.evaluate(() => (location.hash = '#/experiences/neon-grid-30'));
   await expect(page.getByTestId('experience-picker')).toBeVisible();
 });
@@ -175,7 +173,7 @@ test('Experience: a system that asks for less motion gets still pictures only', 
 }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedSettings(page, info, null);
-  await page.goto('./#/experiences/neon-grid-30?step=chapters');
+  await page.goto('./#/experiences/neon-grid-30');
   await expect(page.getByTestId('experience-stage')).toHaveAttribute('data-calm', 'true');
   await expect(page.getByTestId('experience-still').last()).toBeVisible();
   await expect(page.getByTestId('experience-clip')).toHaveCount(0);

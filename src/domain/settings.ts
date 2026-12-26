@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DEFAULT_EFFORT_TABLE, effortTableSchema, type EffortTable } from './effort';
-import { acceptNewSessionConfig, acceptNewSettings } from './forward-compat';
 import { LANGS, type Lang } from './lang';
+import { upgradeSessionConfig, upgradeSettings } from './legacy';
 
 /** World worlds the rider can pick; the client registry (worlds/index.ts) implements them. */
 export const WORLD_SETTING_IDS = ['neon-tunnel', 'road', 'scenes'] as const;
@@ -23,8 +23,7 @@ export interface Equipment {
 }
 
 export interface SessionConfig {
-  /** 'hyperride' is the stored id of the World background (kept so saved data keeps loading). */
-  background: 'basic' | 'hyperride' | 'youtube';
+  background: 'basic' | 'world' | 'youtube';
   youtubeUrl?: string;
   hud:
     | 'solo'
@@ -75,9 +74,8 @@ export interface Settings {
   coach: boolean;
   /** 0..1 */
   effectsIntensity: number;
-  /** Stored key names (hyperride*) are kept for saved data; the feature is called World. */
-  hyperrideQuality: 'high' | 'low' | 'auto';
-  hyperrideWorld: WorldSettingId;
+  worldQuality: 'high' | 'low' | 'auto';
+  worldScene: WorldSettingId;
   /** Absent = auto. Only Experiences whose world has a Cinematic level use it (the Desert). */
   experienceQuality?: ExperienceQuality;
   /**
@@ -137,7 +135,7 @@ export const equipmentSchema: z.ZodType<Equipment> = z.object({
 });
 
 const sessionConfigObject = z.object({
-  background: z.enum(['basic', 'hyperride', 'youtube']),
+  background: z.enum(['basic', 'world', 'youtube']),
   youtubeUrl: z.string().optional(),
   hud: z.enum([
     'solo',
@@ -156,17 +154,20 @@ const sessionConfigObject = z.object({
 });
 
 export const sessionConfigSchema = z.preprocess(
-  acceptNewSessionConfig,
+  upgradeSessionConfig,
   sessionConfigObject,
 ) as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
 
 // A damaged memory is dropped on its own, so it never takes the rest of the settings with it.
-const rideMemorySchema = sessionConfigObject
-  .extend({
-    sounds: z.boolean().optional(),
-    coach: z.boolean().optional(),
-    world: z.enum(WORLD_SETTING_IDS).optional().catch(undefined),
-  })
+const rideMemorySchema = z
+  .preprocess(
+    upgradeSessionConfig,
+    sessionConfigObject.extend({
+      sounds: z.boolean().optional(),
+      coach: z.boolean().optional(),
+      world: z.enum(WORLD_SETTING_IDS).optional().catch(undefined),
+    }),
+  )
   .optional()
   .catch(undefined);
 
@@ -191,8 +192,8 @@ const settingsObject = z.object({
   sounds: z.boolean(),
   coach: z.boolean(),
   effectsIntensity: z.number().min(0).max(1),
-  hyperrideQuality: z.enum(['high', 'low', 'auto']),
-  hyperrideWorld: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
+  worldQuality: z.enum(['high', 'low', 'auto']),
+  worldScene: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
   experienceQuality: z.enum(EXPERIENCE_QUALITIES).optional().catch(undefined),
   resistanceMode: z.enum(RESISTANCE_MODES).optional().catch(undefined),
   bikeSetupDone: z.boolean().optional(),
@@ -215,7 +216,7 @@ const settingsObject = z.object({
 });
 
 export const settingsSchema = z.preprocess(
-  acceptNewSettings,
+  upgradeSettings,
   settingsObject,
 ) as unknown as z.ZodType<Settings>; // optional-field inference caveat
 
@@ -226,8 +227,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   coach: true,
   effectsIntensity: 1,
-  hyperrideQuality: 'high',
-  hyperrideWorld: DEFAULT_WORLD_SETTING,
+  worldQuality: 'high',
+  worldScene: DEFAULT_WORLD_SETTING,
   resistanceMode: 'knob',
   recentYoutubeUrls: [],
 };

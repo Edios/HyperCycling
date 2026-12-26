@@ -8,6 +8,7 @@ import {
   publishWebglIssue,
   type WebglEventKind,
 } from './webgl-log';
+import { effortRow } from '../../domain/effort';
 import { buildWorldFrame } from './frame';
 import { createDirectorPlayer } from './director-player';
 import { createPathModel } from './path-model';
@@ -279,7 +280,10 @@ export function WorldCanvas(props: WorldCanvasProps) {
               running: status === 'running',
               music: input.music,
             };
-            frame.director = director.step(input.director, ride, now);
+            const directed = director.step(input.director, ride, now);
+            const ahead = directed.announce;
+            directed.announceColor = ahead && effortRow(ahead.effort, input.table).color;
+            frame.director = directed;
           }
           w.update(frame);
           const onSway = latest.current.onSway;

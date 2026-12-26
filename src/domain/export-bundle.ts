@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEGACY_APP_ID } from './legacy';
 import { planProgressSchema, type PlanProgress } from './plan';
 import { atMostOneMe, playerSchema, type Player } from './player';
 import { sessionLogSchema, type SessionLog } from './session-log';
@@ -11,7 +12,7 @@ import { workoutSchema, type Workout } from './workout';
 /** Id written into new exports. */
 export const APP_ID = 'hypercycling';
 /** Ids accepted on import: the current one and the pre-rebrand one. */
-export const ACCEPTED_APP_IDS = ['hypercycling', 'spinning-tutor'] as const;
+export const ACCEPTED_APP_IDS = ['hypercycling', LEGACY_APP_ID] as const;
 export type AppId = (typeof ACCEPTED_APP_IDS)[number];
 
 export interface ExportBundle {

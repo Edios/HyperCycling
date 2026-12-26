@@ -83,6 +83,8 @@ export interface DirectorFrame {
   announce: PlanAnnounce | undefined;
   /** Road covered when the announced effort starts. */
   announceDistance: number;
+  /** Zone colour of the announced effort (set by the canvas, which knows the rider's colours). */
+  announceColor?: string | undefined;
 }
 
 export interface DirectorPlayer {

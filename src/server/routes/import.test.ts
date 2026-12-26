@@ -18,7 +18,7 @@ const backups = (): string[] => (existsSync(backupsDir()) ? readdirSync(backupsD
 
 beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'st-import-'));
-  dbPath = path.join(dir, 'spinning-tutor.db');
+  dbPath = path.join(dir, 'hypercycling.db');
   app = await buildServer({ dbPath });
   await app.inject({
     method: 'PUT',
@@ -42,8 +42,8 @@ describe('POST /api/import', () => {
   it('rejects invalid bundles with a reason, leaves data untouched, creates no backup', async () => {
     const cases: unknown[] = [
       { app: 'other' },
-      { app: 'spinning-tutor', schemaVersion: 0 },
-      { app: 'spinning-tutor', schemaVersion: 2 },
+      { app: 'hypercycling', schemaVersion: 0 },
+      { app: 'hypercycling', schemaVersion: 2 },
       { ...bundle(), workouts: [{ ...workout('w1'), blocks: 'nope' }] },
     ];
     for (const c of cases) {
@@ -61,7 +61,7 @@ describe('POST /api/import', () => {
     expect(res.statusCode).toBe(204);
     const files = backups();
     expect(files).toHaveLength(1);
-    expect(files[0]).toMatch(/^spinning-tutor-\d{8}-\d{6}\.db$/);
+    expect(files[0]).toMatch(/^hypercycling-\d{8}-\d{6}\.db$/);
     expect(await playerIds()).toEqual(b.players.map((p) => p.id).sort());
   });
 
