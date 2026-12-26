@@ -85,9 +85,11 @@ for (const bike of BIKES) {
 // woken over it, a pause, a lost signal, and the largest group.
 for (const [bike, states] of [
   ['bike=trainer', ['cue', 'soon', 'pause', 'lost']],
+  ['bike=trainer&motion=1', ['sprint']],
   ['bike=power', ['cue', 'soon']],
   ['bike=power&riders=5', ['cue']],
-  ['bike=power&riders=16', ['cue', 'normal']],
+  ['bike=power&riders=6', ['soon']],
+  ['bike=power&riders=16', ['cue', 'soon']],
 ] as const)
   for (const layout of LAYOUTS)
     test(`new HUD · ${layout} · ${bike}: cue, controls and pause leave every tile whole`, async ({
@@ -119,3 +121,40 @@ for (const [bike, states] of [
       }
       expect([...new Set(bad)]).toEqual([]);
     });
+
+test('new HUD: a sprint lights the Duet tile, and a command stays for eight seconds (H09, H11)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await startRide(page, info, 'knob', 'en');
+  const root = page.locator('[data-hud="v4"]');
+  const cue = page.getByTestId('coach-overlay');
+  const left = page.getByTestId('ride-caption');
+  // Until the skip is on screen: a second key pressed too early would jump over the sprint.
+  const nextBlock = async (): Promise<void> => {
+    const before = await left.innerText();
+    await page.keyboard.press('ArrowRight');
+    await page.clock.runFor(100);
+    await expect(left).not.toHaveText(before);
+  };
+  // On to the 30 s sprint: the only block that glows.
+  for (let i = 0; i < 7 && (await root.getAttribute('data-sprint')) !== 'on'; i += 1)
+    await nextBlock();
+  await expect(root).toHaveAttribute('data-sprint', 'on');
+  await expect(page.getByTestId('sprint-light')).toHaveCount(1);
+  // Then the two minutes standing, with a command of their own.
+  await nextBlock();
+  await expect(root).not.toHaveAttribute('data-sprint', /./);
+  await expect(cue).toHaveText('Stand up and grind the hill');
+  // A jump, not every frame of it: the cue lives on the ride's clock.
+  await page.clock.fastForward(7_000);
+  await page.clock.runFor(100);
+  await expect(cue).toHaveText('Stand up and grind the hill');
+  await page.clock.fastForward(1_200);
+  await page.clock.runFor(100);
+  await expect(cue).toHaveCount(0);
+  await expect(left).toBeVisible();
+});

@@ -24,6 +24,8 @@ The song library (title, artist, Spotify track id and tempo of the songs you imp
 
 Tapping the title of the playing song during a ride opens YouTube in a new tab; for a Spotify track that is a search, so YouTube receives the artist and title.
 
+For YouTube these are the [YouTube Terms of Service](https://www.youtube.com/t/terms) and the [Google Privacy Policy](https://policies.google.com/privacy); the app links them in About and where YouTube is turned on.
+
 Each service has its own privacy policy. Nothing is sent to them until you connect or use the matching feature.
 
 ## Questions

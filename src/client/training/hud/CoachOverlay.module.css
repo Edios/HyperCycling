@@ -30,6 +30,18 @@
   animation: cue 2.5s ease-out both;
 }
 
+/* The new HUD takes the cue away itself: it only has to arrive. */
+.entering {
+  animation: cue-in 0.3s ease-out both;
+}
+
+@keyframes cue-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
 @keyframes cue {
   0% {
     opacity: 0;

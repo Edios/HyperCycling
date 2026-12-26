@@ -83,6 +83,7 @@ import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
 import { useHudV4 } from './hud/v4/useHudV4';
+import { cueNow, type GivenCue } from './hud/v4/cue';
 import { v4LayoutFor, type Backdrop } from './hud/v4/model';
 import { defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
@@ -284,6 +285,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
   // The new HUD's Pasek has room for a short axis only: it follows the ride on every screen.
   const [newHud] = useState(() => flagEnabled('tabliczka'));
+  // A group of the new HUD: Kokpit is its default on Basic too, so Classic is stored outright.
+  const v4Group = newHud && runtime.players.length > 1;
   const autoAxis = newHud && kind === 'bottom' ? 'follow' : defaultAxisMode(phoneScreen);
   const axisMode = axisChoice ?? autoAxis;
   // Own layouts (R15) of this screen, kept on the device: none saved, nothing changes. Picking a
@@ -334,7 +337,17 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     settingsRef.current = settings;
   });
   const [flash, setFlash] = useState(0);
-  const [cue, setCue] = useState<{ cue: CoachCue | null; key: number }>({ cue: null, key: 0 });
+  const [cue, setCue] = useState<{ given: GivenCue | null; key: number }>({ given: null, key: 0 });
+  const giveCue = useCallback((c: CoachCue) => {
+    const { state: now, runtime: rt } = useSessionStore.getState();
+    const given: GivenCue = {
+      cue: c,
+      atSec: now.workoutElapsedSec,
+      block: now.segmentIndex,
+      blockSec: rt?.segments[now.segmentIndex]?.durationSec ?? 0,
+    };
+    setCue((prev) => ({ given, key: prev.key + 1 }));
+  }, []);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [sessionYoutubeUrl, setSessionYoutubeUrl] = useState(runtime.config.youtubeUrl);
@@ -629,9 +642,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const pre = stepPreCue(seg, state.segmentElapsedSec);
     if (!pre || pre.key === lastStepCue.current) return;
     lastStepCue.current = pre.key;
-    setCue((prev) => ({ cue: pre.cue, key: prev.key + 1 }));
+    giveCue(pre.cue);
   }, [
     coachOn,
+    giveCue,
     trainerMode,
     runtime.segments,
     state.status,
@@ -672,8 +686,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const hit = cuePlanAt(cuePlan, state.workoutElapsedSec);
     if (!hit || hit.key === lastPlanKey.current) return;
     lastPlanKey.current = hit.key;
-    setCue((prev) => ({ cue: hit.cue, key: prev.key + 1 }));
-  }, [coachOn, cuePlan, state.status, state.workoutElapsedSec]);
+    giveCue(hit.cue);
+  }, [coachOn, giveCue, cuePlan, state.status, state.workoutElapsedSec]);
 
   const leave = useCallback(
     (reachedEnd: boolean) => {
@@ -762,14 +776,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           const c = cueForTransition(segments[e.from], next, {
             numericCadence: settings.equipment.showsCadence,
           });
-          if (c) setCue((prev) => ({ cue: c, key: prev.key + 1 }));
+          if (c) giveCue(c);
         }
       } else {
         sound.finish();
         leave(true);
       }
     });
-  }, [runtime, sound, coachOn, settings.equipment.showsCadence, leave]);
+  }, [runtime, sound, coachOn, giveCue, settings.equipment.showsCadence, leave]);
 
   // A group waits in the waiting room for its Start and then goes at once; a solo ride counts down.
   const group = runtime.players.length > 1;
@@ -891,12 +905,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     if (!roomForRiders(kind)) {
       setKind('classic');
       rememberInRide(bike, {
-        hud: storedHud('classic', true, plainTilesOf(background, isExperience)),
+        hud: storedHud('classic', true, plainTilesOf(background, isExperience, v4Group)),
       });
     }
     setShowPlayers(true);
     rememberInRide(bike, { showRiders: true });
-  }, [ridersAvailable, playersOn, roomForRiders, kind, bike, background, isExperience]);
+  }, [ridersAvailable, playersOn, roomForRiders, kind, bike, background, isExperience, v4Group]);
 
   const ownOn = ownSlot !== null;
   const cycleLayout = useCallback(() => {
@@ -911,10 +925,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       hud: storedHud(
         next,
         playersOn && roomForRiders(next),
-        plainTilesOf(background, isExperience),
+        plainTilesOf(background, isExperience, v4Group),
       ),
     });
-  }, [background, isExperience, ownOn, setOwnOff, kind, playersOn, roomForRiders, bike]);
+  }, [background, isExperience, v4Group, ownOn, setOwnOff, kind, playersOn, roomForRiders, bike]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
   const experienceId = runtime.options?.experienceId;
@@ -987,10 +1001,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setYoutubeToastDismissed(false);
     // HUD v3: every layout works on every background, and each background opens with its own
     // default (Basic Classic, World and Experience Cockpit, YouTube Column).
-    const next = defaultLayout(bg, isExperience);
+    const next = defaultLayout(bg, isExperience, v4Group);
     if (next !== kind) setKind(next);
     if (url) setSessionYoutubeUrl(url);
-    const hud = storedHud(next, playersOn, plainTilesOf(bg, isExperience));
+    const hud = storedHud(next, playersOn, plainTilesOf(bg, isExperience, v4Group));
     applyChoice(bg, hud, url);
     // An Experience's "Lite" is for this ride: it always opens on its scenes.
     if (!isExperience) {
@@ -1004,7 +1018,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const hud = storedHud(
       next,
       playersOn && roomForRiders(next),
-      plainTilesOf(background, isExperience),
+      plainTilesOf(background, isExperience, v4Group),
     );
     rememberInRide(bike, { hud });
     applyChoice(background, hud, background === 'youtube' ? youtubeUrl : undefined);
@@ -1137,7 +1151,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     />
   );
   const coach = (
-    <CoachOverlay cue={cue.cue} cueKey={cue.key} color={view.color} reducedMotion={reducedMotion} />
+    <CoachOverlay
+      cue={cue.given?.cue ?? null}
+      cueKey={cue.key}
+      color={view.color}
+      reducedMotion={reducedMotion}
+      {...(v4Layout ? { now: cueNow(cue.given, state.workoutElapsedSec, state.segmentIndex) } : {})}
+    />
   );
   const tiled = renderKind === 'classic';
   const layoutProps = {

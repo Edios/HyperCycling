@@ -1,15 +1,15 @@
 {
   "id": "spin-ups-classic",
   "name": "Spin-Ups",
-  "description": "Cadence builds from 100 to 115 rpm in thirty-second steps, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
+  "description": "Each spin-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
   "localized": {
     "en": {
       "name": "Spin-Ups",
-      "description": "Cadence builds from 100 to 115 rpm in thirty-second steps, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
+      "description": "Each spin-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
     },
     "pl": {
       "name": "Rozkręcanie kadencji",
-      "description": "Kadencja rośnie od 100 do 115 obr./min co trzydzieści sekund, potem długi lekki reset. Płynnie, bez podskakiwania w siodle. Po co: praca nad kadencją wygładza pedałowanie i pokazuje zakres, w którym czujesz się najlepiej."
+      "description": "Każde rozkręcenie to 75 sekund na 105 obr./min i 30 sekund na 115 obr./min z odrobinę większym oporem, potem długi lekki reset. Płynnie, bez podskakiwania w siodle. Po co: praca nad kadencją wygładza pedałowanie i pokazuje zakres, w którym czujesz się najlepiej."
     }
   },
   "category": "freestyle",
@@ -101,17 +101,7 @@
         {
           "kind": "steady",
           "id": "sucx-c1",
-          "durationSec": 30,
-          "intensity": {
-            "ftpPct": 60
-          },
-          "rpm": 100,
-          "position": "seated"
-        },
-        {
-          "kind": "steady",
-          "id": "sucx-c2",
-          "durationSec": 30,
+          "durationSec": 75,
           "intensity": {
             "ftpPct": 60
           },
@@ -120,20 +110,10 @@
         },
         {
           "kind": "steady",
-          "id": "sucx-c3",
+          "id": "sucx-c4",
           "durationSec": 30,
           "intensity": {
-            "ftpPct": 60
-          },
-          "rpm": 110,
-          "position": "seated"
-        },
-        {
-          "kind": "steady",
-          "id": "sucx-c4",
-          "durationSec": 15,
-          "intensity": {
-            "ftpPct": 58
+            "ftpPct": 70
           },
           "rpm": 115,
           "position": "seated",
@@ -177,5 +157,5 @@
     "maxTimes": 8
   },
   "schemaVersion": 1,
-  "updatedAt": "2026-10-30T00:00:00.000Z"
+  "updatedAt": "2026-12-25T00:00:00.000Z"
 }

@@ -128,6 +128,15 @@
   --f-rider-w: calc(var(--v4-q) * 74);
 }
 
+/* From the sixth rider on the ladder is a grid of two columns, and wider for it. */
+.root[data-grid] .lay {
+  --f-rider: calc(var(--v4-q) * 36);
+  --f-rider-w: calc(var(--v4-q) * 66);
+  --ring-max: calc(var(--v4-q) * 310);
+  --ring-gap: calc(var(--v4-q) * 44);
+  grid-template-columns: minmax(0, 440fr) minmax(0, 770fr) minmax(0, 630fr);
+}
+
 /* ---------------------------------------------------------------- a phone on its side */
 @container hud (max-height: 500px) and (orientation: landscape) {
   .root .lay {
@@ -380,6 +389,12 @@
 }
 
 @container hud (max-height: 500px) and (orientation: landscape) {
+  /* No width for two columns here before the eleventh rider. */
+  .root[data-grid]:is([data-layout='classic'], [data-layout='column']) .riders {
+    --cols: 1 !important;
+    --rows: var(--count) !important;
+  }
+
   .root[data-full]:not([data-layout='bottom'], [data-layout='focus']) .riders {
     --cols: 2 !important;
     --rows: var(--half-rows) !important;
@@ -452,8 +467,43 @@
 
 /* The tile; `.duet` is what is in it. */
 .duo {
+  isolation: isolate;
   grid-area: duet;
   border-top: calc(var(--line) * 2) solid var(--zone);
+}
+
+/* A sprint charges the tile from below and drains it (H11): a steady light, nothing blinks. */
+.charge {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--arm) 7%, transparent);
+  box-shadow: inset 0 0 calc(var(--v4-q) * 44) color-mix(in srgb, var(--arm) 42%, transparent);
+  animation: charge-in 0.6s ease-out both;
+}
+
+.charge i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  background: color-mix(in srgb, var(--arm) 18%, transparent);
+}
+
+@keyframes charge-in {
+  0% {
+    opacity: 0;
+  }
+}
+
+.root[data-sprint] .duo {
+  --v4-sub: #f2f5fa;
+  --v4-outline: #97a1b3;
+}
+
+.root[data-sprint='on'] .duo {
+  --zone-text: #fff;
+
+  border-color: var(--zone);
 }
 
 .label {
@@ -915,6 +965,10 @@
   }
 }
 
+.root[data-grid]:is([data-layout='classic'], [data-layout='column']) .riders {
+  column-gap: calc(var(--v4-q) * 40);
+}
+
 .riders li {
   display: flex;
   align-items: center;
@@ -925,11 +979,19 @@
 }
 
 .rdName {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font: 600 min(var(--f-rider), calc(var(--v4-row) * var(--name-k))) / 1.2 var(--font-body);
+}
+
+.rdNext {
+  flex: none;
+  margin: 0 -0.12em;
+  color: var(--v4-sub);
+  font: 600 min(var(--f-rider), calc(var(--v4-row) * var(--name-k))) / 1 var(--font-body);
 }
 
 .riders b {
@@ -1256,6 +1318,18 @@
     --f-rider: calc(var(--v4-q) * 26);
     --f-rider-w: calc(var(--v4-q) * 50);
   }
+
+  .root[data-grid] .lay {
+    --f-rider: calc(var(--v4-q) * 23);
+    --f-rider-w: calc(var(--v4-q) * 42);
+    --ring-max: calc(var(--v4-q) * 202);
+    --ring-gap: calc(var(--v4-q) * 26);
+    grid-template-columns: minmax(0, 270fr) minmax(0, 480fr) minmax(0, 374fr);
+  }
+
+  .root[data-grid]:is([data-layout='classic'], [data-layout='column']) .riders {
+    column-gap: calc(var(--v4-q) * 22);
+  }
 }
 
 /* ================================================================ layouts round a free middle
@@ -1482,6 +1556,10 @@
   --duo-h: calc(var(--v4-q) * 560);
 }
 
+.root[data-layout='column'][data-grid] .lay {
+  --riders-w: calc(var(--v4-q) * 600);
+}
+
 /* One board made of sections on the left (owner, H03); the riders on the right (P2). */
 .stack {
   position: absolute;
@@ -1519,7 +1597,7 @@
   top: 0;
   width: var(--riders-w);
   height: calc(
-    var(--f-label) + var(--pad) * 2 + calc(var(--v4-q) * 14) + var(--row-max) * var(--count)
+    var(--f-label) + var(--pad) * 2 + calc(var(--v4-q) * 14) + var(--row-max) * var(--rider-rows)
   );
   max-height: calc(100% - var(--axis) - var(--slot) - var(--f-cap) * 1.2 - calc(var(--v4-q) * 56));
 }
@@ -2082,6 +2160,10 @@
 
   .root[data-layout='column'][data-watts] .lay {
     --duo-h: calc(var(--v4-q) * 424);
+  }
+
+  .root[data-layout='column'][data-grid] .lay {
+    --riders-w: calc(var(--v4-q) * 390);
   }
 
   .root[data-layout='focus'] .lay {
