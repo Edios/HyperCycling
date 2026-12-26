@@ -6,8 +6,9 @@ import type { EngineStatus } from '../../domain/session-engine';
 import { isShortAttack } from './hud/v4/sprint';
 import { useSessionStore } from './session-store';
 
-/** Cranks still for this long pause the ride. */
+/** No cadence and no power for this long pause the ride. */
 export const STANDSTILL_PAUSE_MS = 10_000;
+const CHECK_MS = 500;
 
 /** A sprint is ridden the rider's own way (a pause before the kick included): it never pauses. */
 export function pausesAtStandstill(
@@ -20,6 +21,8 @@ interface StandstillInput {
   status: EngineStatus;
   /** Measured cadence; null = no source or no signal, which is never a standstill. */
   cadenceRpm: number | null;
+  /** Watts as the trainer sent them, also at 0 rpm; null = none. */
+  readRawPowerW: () => number | null;
   /** This moment of the ride may pause (see `pausesAtStandstill`; not in a group). */
   allowed: boolean;
   /** A question is open: the ride must not start again behind it. */
@@ -44,6 +47,7 @@ export interface StandstillPause {
 export function useStandstillPause({
   status,
   cadenceRpm,
+  readRawPowerW,
   allowed,
   hold,
   pauseReasonRef,
@@ -81,7 +85,11 @@ export function useStandstillPause({
 
   useEffect(() => {
     if (status !== 'running' || !still || !allowed) return;
-    const id = setTimeout(() => {
+    let since = Date.now();
+    const id = setInterval(() => {
+      // Watts at 0 rpm: the cadence dropped out, the rider is still pedalling.
+      if ((readRawPowerW() ?? 0) > 0) since = Date.now();
+      if (Date.now() - since < STANDSTILL_PAUSE_MS) return;
       const session = useSessionStore.getState();
       if (session.state.status !== 'running' || !pedalled.current) return;
       pedalled.current = false;
@@ -89,9 +97,9 @@ export function useStandstillPause({
       session.pause();
       pausedRef.current = true;
       setPaused(true);
-    }, STANDSTILL_PAUSE_MS);
-    return () => clearTimeout(id);
-  }, [status, still, allowed, pauseReasonRef]);
+    }, CHECK_MS);
+    return () => clearInterval(id);
+  }, [status, still, allowed, readRawPowerW, pauseReasonRef]);
 
   return { paused, pausedRef, release };
 }

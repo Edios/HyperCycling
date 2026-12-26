@@ -33,6 +33,16 @@ const RIDER = { id: 'p1', name: 'Rider', ftp: 200 };
 
 let bluetooth: FakeBluetooth;
 let rpm: number;
+/** The cadence sensor fails: 0 rpm in every packet, with the watts still there. */
+let dropout: boolean;
+
+class DropoutTrainer extends FakeTrainer {
+  override tick(nowMs: number): Uint8Array[] {
+    const packets = super.tick(nowMs);
+    if (dropout) for (const p of packets) p.set([0, 0], 4); // flags, speed, then cadence
+    return packets;
+  }
+}
 
 async function sec(n: number): Promise<void> {
   for (let i = 0; i < n; i++) {
@@ -54,7 +64,7 @@ async function open({
   trainer = true,
 } = {}): Promise<void> {
   bluetooth = new FakeBluetooth({
-    trainer: new FakeTrainer({ noiseW: 0, cadenceRpm: () => rpm }),
+    trainer: new DropoutTrainer({ noiseW: 0, powerTimeConstantMs: 300, cadenceRpm: () => rpm }),
   });
   const store = createDeviceStore({
     support: { supported: true, bluetooth },
@@ -91,6 +101,7 @@ async function ride(options?: Parameters<typeof open>[0]): Promise<void> {
 
 beforeEach(() => {
   rpm = 85;
+  dropout = false;
   vi.useFakeTimers({ now: 1_000_000 });
   resetSettingsForTests();
   vi.stubGlobal('requestAnimationFrame', () => 1);
@@ -128,7 +139,7 @@ describe('TrainingScreen: the rider stops pedalling', () => {
     expect(card()).toBeNull();
     // It works again the next time.
     rpm = 0;
-    await sec(12);
+    await sec(15);
     expect(status()).toBe('paused');
   });
 
@@ -152,7 +163,7 @@ describe('TrainingScreen: the rider stops pedalling', () => {
   it('Resume at a standstill keeps riding until they pedal and stop again', async () => {
     await ride();
     rpm = 0;
-    await sec(12);
+    await sec(15);
     expect(status()).toBe('paused');
     fireEvent.click(screen.getByTestId('standstill-pause').querySelector('button')!);
     await sec(30);
@@ -160,14 +171,49 @@ describe('TrainingScreen: the rider stops pedalling', () => {
     rpm = 80;
     await sec(3);
     rpm = 0;
-    await sec(12);
+    await sec(15);
+    expect(status()).toBe('paused');
+  });
+
+  it.each([
+    ['Stop', [0x02, 0x01]],
+    ['the safety key', [0x03]],
+  ])('%s on the trainer during the pause: only a tap resumes', async (_name, status_) => {
+    await ride();
+    rpm = 0;
+    await sec(15);
+    expect(card()).toBeInTheDocument();
+    await act(async () => {
+      bluetooth.devices.trainer.gatt.emit(0x2ada, Uint8Array.from(status_));
+    });
+    expect(card()).toBeNull();
+    const before = bluetooth.writes.length;
+    rpm = 80;
+    await sec(15);
+    expect(status()).toBe('paused');
+    // No Start and no target: the load stays off.
+    const codes = () => bluetooth.writes.slice(before).map((w) => w.bytes[0]);
+    expect(codes().filter((c) => c === 0x05 || c === 0x07)).toEqual([]);
+    space();
+    await sec(4);
+    expect(status()).toBe('running');
+    expect(codes()).toContain(0x05);
+  });
+
+  it('a cadence dropout with power still coming does not pause; a real stop then does', async () => {
+    await ride();
+    dropout = true;
+    await sec(30);
+    expect(status()).toBe('running');
+    rpm = 0;
+    await sec(17);
     expect(status()).toBe('paused');
   });
 
   it('does not start again behind the exit question', async () => {
     await ride();
     rpm = 0;
-    await sec(12);
+    await sec(15);
     act(() => void fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' }));
     rpm = 80;
     await sec(5);
@@ -192,7 +238,7 @@ describe('TrainingScreen: the rider stops pedalling', () => {
     rpm = 0;
     await sec(24);
     expect(status()).toBe('running');
-    await sec(10);
+    await sec(12);
     expect(status()).toBe('paused');
   });
 

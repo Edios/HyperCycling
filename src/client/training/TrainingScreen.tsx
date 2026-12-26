@@ -429,8 +429,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const trainerSettings = useMemo(() => resolveTrainerSettings(settings), [settings]);
   // Why the next pause happens, for the ride recording (auto-pause, stop on the trainer).
   const pauseReason = useRef<RideEventKind | null>(null);
-  const onDeviceStop = useCallback(() => {
-    pauseReason.current = 'deviceStop';
+  const releaseStandstillRef = useRef<(() => void) | null>(null);
+  const onDeviceStop = useCallback((running: boolean) => {
+    if (running) pauseReason.current = 'deviceStop';
+    // Stopped on the trainer while paused at a standstill: only a tap may bring the load back.
+    else releaseStandstillRef.current?.();
   }, []);
   const { driver: erg, snapshot: ergSnap } = useErg(runtime, riderFtp, trainerSettings, {
     onDeviceStop,
@@ -510,6 +513,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const deviceStore = useDeviceStore();
   const devices = useDevicesState(deviceStore);
   const readPowerW = useCallback(() => liveMetricsFor(deviceStore).secondPowerW(), [deviceStore]);
+  const readRawPowerW = useCallback(() => liveMetricsFor(deviceStore).rawPowerW(), [deviceStore]);
   const ride = useRideRecorder(
     {
       status: state.status,
@@ -635,10 +639,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   } = useStandstillPause({
     status: engineStatus,
     cadenceRpm: shownSnapshot.cadenceRpm,
+    readRawPowerW,
     allowed: runtime.players.length <= 1 && pausesAtStandstill(view?.segment),
     hold: confirmEnd,
     pauseReasonRef: pauseReason,
   });
+  useEffect(() => {
+    releaseStandstillRef.current = releaseStandstill;
+  }, [releaseStandstill]);
 
   // On a phone the ride pauses when the app leaves the screen (bug #17): the phone silences the
   // music then and only a tap plays it again, so the "Resume" card waits for that tap.
