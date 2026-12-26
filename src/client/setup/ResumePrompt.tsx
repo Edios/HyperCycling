@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PLAN_SETTINGS } from '../../domain/plan';
 import { scaleForPlan } from '../../domain/scale';
 import { flattenWorkout } from '../../domain/segments';
-import { isActiveSessionFresh, type ActiveSession } from '../../domain/session-log';
+import { isActiveSessionFresh, rideIdOf, type ActiveSession } from '../../domain/session-log';
 import { builtinWorkouts } from '../data/builtin';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
@@ -16,7 +16,7 @@ import { useSessionStore, type SessionRuntime } from '../training/session-store'
 import { Button } from '../ui/Button';
 import { ProfileChart } from '../ui/ProfileChart';
 import { useFocusTrap } from '../ui/useFocusTrap';
-import { keepInterrupted } from './keep-interrupted';
+import { clearIfUnchanged, keepInterrupted } from './keep-interrupted';
 import { buildRuntime, pickPlayers, snapshotFits, totalSec } from './model';
 import styles from './ResumePrompt.module.css';
 
@@ -26,10 +26,9 @@ interface Pending {
   minutesAgo: number;
 }
 
-async function clearActive(): Promise<void> {
+async function clearActive(active: ActiveSession): Promise<void> {
   try {
-    const repos = await getRepositories();
-    await repos.activeSession.clear();
+    await clearIfUnchanged(active);
   } catch (err) {
     console.warn('Clearing the interrupted session failed', err);
   }
@@ -128,13 +127,13 @@ export function ResumePrompt() {
 
   const resume = (): void => {
     const { runtime, active } = pending;
-    useSessionStore.getState().load({ ...runtime, resumedFrom: active.savedAt }, active.snapshot);
+    useSessionStore.getState().load({ ...runtime, rideId: rideIdOf(active) }, active.snapshot);
     setPending(undefined);
     navigate('/train');
   };
   const discard = (): void => {
     setPending(undefined);
-    void clearActive();
+    void clearActive(pending.active);
   };
   const save = async (): Promise<void> => {
     await keepInterrupted(pending.active);

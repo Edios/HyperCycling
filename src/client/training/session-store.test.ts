@@ -69,6 +69,30 @@ afterEach(() => {
   configureSessionSideEffects(null);
 });
 
+describe('the id of a ride', () => {
+  it('is new for every ride, is kept in the stored session and comes back with a resume', async () => {
+    const s = useSessionStore.getState;
+    s().load(makeRuntime());
+    const id = s().runtime?.rideId;
+    expect(id).toBeTruthy();
+    s().start();
+    now = 3000;
+    s().tick();
+    now = 5000;
+    s().tick();
+    s().pause();
+    await flush();
+    expect(saved.at(-1)?.rideId).toBe(id);
+
+    // "Ride again" loads the runtime of the ride before: another ride.
+    s().load(s().runtime!);
+    expect(s().runtime?.rideId).not.toBe(id);
+
+    s().load({ ...makeRuntime(), rideId: id! }, saved.at(-1)!.snapshot);
+    expect(s().runtime?.rideId).toBe(id);
+  });
+});
+
 describe('session-only options', () => {
   it('setOptions merges into the runtime', () => {
     useSessionStore.getState().load(makeRuntime());

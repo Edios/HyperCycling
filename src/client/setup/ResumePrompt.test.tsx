@@ -27,6 +27,7 @@ vi.mock('../data/repositories', () => ({
       players: { list: () => Promise.resolve(db.players) },
       planProgress: { get: () => Promise.resolve(db.progress) },
       sessionLogs: {
+        get: (id: string) => Promise.resolve(db.logs.get(id)),
         put: (log: SessionLog) => {
           if (db.logsBroken) return Promise.reject(new Error('full'));
           db.logs.set(log.id, log);
@@ -234,6 +235,78 @@ describe('ResumePrompt', () => {
       },
     ]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('the same ride open in another tab', () => {
+    const line = (over: Partial<SessionLog>): SessionLog => ({
+      id: 'ride-1',
+      workoutId: workout.id,
+      startedAt: new Date(Date.now() - 4 * 3600_000).toISOString(),
+      endedAt: new Date().toISOString(),
+      riddenSec: 900,
+      completed: true,
+      playerIds: [],
+      config: active().config,
+      ...over,
+    });
+
+    it('goes to the history under the id it will have when that tab ends it', async () => {
+      db.active = active({ rideId: 'ride-1' }, 3 * 3600_000);
+      renderApp();
+      await waitFor(() => expect(db.cleared).toBe(1));
+      expect([...db.logs.keys()]).toEqual(['ride-1']);
+    });
+
+    it('resuming keeps the id of the ride; an older record gets the one of its history line', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      const first = renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+      await screen.findByText('/train');
+      expect(useSessionStore.getState().runtime?.rideId).toBe('ride-1');
+      first.unmount();
+      act(() => useSessionStore.setState({ runtime: undefined }));
+
+      const old = active();
+      db.active = old;
+      renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+      await screen.findByText('/train');
+      expect(useSessionStore.getState().runtime?.rideId).toBe(`interrupted-${old.savedAt}`);
+    });
+
+    it('"End and save" leaves the session that tab stored since', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      renderApp();
+      const save = await screen.findByRole('button', { name: 'End and save' });
+      const newer = active({ rideId: 'ride-1' }, 0);
+      db.active = newer;
+      fireEvent.click(save);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect([...db.logs.keys()]).toEqual(['ride-1']);
+      expect(db.active).toBe(newer);
+    });
+
+    it('Discard leaves it too', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      renderApp();
+      const discard = await screen.findByRole('button', { name: 'Discard' });
+      const newer = active({ rideId: 'ride-1' }, 0);
+      db.active = newer;
+      fireEvent.click(discard);
+      await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+      expect(db.active).toBe(newer);
+    });
+
+    it('"End and save" never replaces the finished ride with the older part of it', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      renderApp();
+      const save = await screen.findByRole('button', { name: 'End and save' });
+      db.active = undefined;
+      db.logs.set('ride-1', line({}));
+      fireEvent.click(save);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(db.logs.get('ride-1')).toMatchObject({ riddenSec: 900, completed: true });
+    });
   });
 
   it('an old ride that cannot be written to the history stays stored', async () => {

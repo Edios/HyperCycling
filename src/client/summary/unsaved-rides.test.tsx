@@ -220,7 +220,7 @@ describe('a ride that could not be saved', () => {
       workout,
     });
     /** A finished ride whose end reached no storage but the copy. */
-    const leaveUnsaved = (endedMin: number, resumedFrom?: string) =>
+    const leaveUnsaved = (endedMin: number) =>
       localStorage.setItem(
         'hypercycling.unsavedRides',
         JSON.stringify([
@@ -228,7 +228,6 @@ describe('a ride that could not be saved', () => {
             log: {
               ...buildSessionLog(result({ startedAt: ago(endedMin + 20) }), ago(endedMin)),
             },
-            ...(resumedFrom ? { resumedFrom } : {}),
           },
         ]),
       );
@@ -248,9 +247,8 @@ describe('a ride that could not be saved', () => {
     });
 
     it('nor when it was resumed and nothing was stored since', async () => {
-      const before = ago(60);
-      leaveUnsaved(5, before);
-      db.active = active(before);
+      leaveUnsaved(5);
+      db.active = { ...active(ago(60)), rideId: 'log-1' };
       app('/');
       await settled();
       expect(screen.queryByTestId('resume-prompt')).toBeNull();

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { newId } from '../../domain/ids';
 import type { Player } from '../../domain/player';
 import type { PlanSlot } from '../../domain/plan';
 import type { Segment } from '../../domain/segments';
@@ -35,8 +36,8 @@ export interface SessionRuntime {
   options?: SessionOptions;
   players: Player[];
   plan?: { planId: string; week: number; slot: PlanSlot; cycle?: number };
-  /** When the interrupted session it was resumed from was stored. */
-  resumedFrom?: string;
+  /** Id of its line in the history. `load` gives a new ride its own; a resumed one keeps it. */
+  rideId?: string;
 }
 
 export interface SessionStore {
@@ -219,7 +220,8 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       engine = snapshot
         ? restoreSessionEngine(r.segments, clock, snapshot)
         : createSessionEngine(r.segments, clock);
-      set({ runtime: r, state: engine.getState() });
+      const rideId = (snapshot && r.rideId) || newId();
+      set({ runtime: { ...r, rideId }, state: engine.getState() });
     },
 
     start(countdownSec) {

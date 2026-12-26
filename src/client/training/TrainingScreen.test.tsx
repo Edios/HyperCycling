@@ -231,6 +231,20 @@ describe('TrainingScreen', () => {
     expect(useSessionStore.getState().runtime).toBeDefined();
   });
 
+  it('the result has the id the ride was stored under while it lasted', async () => {
+    load();
+    const { rideId } = useSessionStore.getState().runtime!;
+    await renderScreen();
+    await screen.findByTestId('layout-solo');
+    key('Space');
+    advance(3100);
+    advance(2000);
+    advance(60_000);
+    await screen.findByTestId('summary-page');
+    expect(rideId).toBeTruthy();
+    expect(useLastResult.getState().result?.logId).toBe(rideId);
+  });
+
   it('ending stores the result and goes to the summary', async () => {
     load();
     await renderScreen();
