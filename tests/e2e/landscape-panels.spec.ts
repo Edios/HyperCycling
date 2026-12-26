@@ -40,7 +40,7 @@ test('Music in landscape: the side panel fits the screen and its end can be reac
 }) => {
   await page.setViewportSize(LANDSCAPE);
   await page.goto('./#/music');
-  const aside = page.getByTestId('music-page').locator('aside');
+  const aside = page.getByTestId('music-side');
   await expect(aside).toBeVisible();
   await expectFitsViewport(aside);
   const controls = aside.locator('button, a, input, select');

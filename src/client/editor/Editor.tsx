@@ -297,7 +297,11 @@ export function Editor({
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className={styles.screen} data-testid="editor-screen" data-readonly={readOnly}>
+      {/* The whole editor is the main content, so its toolbar is not a second page banner. */}
+      <main className={styles.screen} data-testid="editor-screen" data-readonly={readOnly}>
+        <h1 className={styles.srOnly}>
+          {t('nav.editor')}: {shown.name}
+        </h1>
         <header className={styles.bar}>
           <Link to="/" className={styles.back} title={t('nav.mainMenu')}>
             <span aria-hidden="true">⌂</span>{' '}
@@ -423,7 +427,7 @@ export function Editor({
 
         <div className={styles.grid}>
           <Palette readOnly={readOnly} onAdd={(kind) => dispatch({ type: 'addBlock', kind })} />
-          <main className={styles.center}>
+          <div className={styles.center} data-testid="editor-center">
             {hasMusic && <div className={styles.laneLabel}>{t('editor.music')}</div>}
             <MusicLane
               workout={workout}
@@ -472,7 +476,7 @@ export function Editor({
                 dispatch={dispatch}
               />
             </Disclosure>
-          </main>
+          </div>
           <Inspector
             workout={workout}
             selectedId={state.selectedId}
@@ -524,7 +528,7 @@ export function Editor({
         )}
         {toast && <Toast message={toast} onClose={() => setToast(undefined)} />}
         <CoachMarks steps={tourSteps} tour={tour} />
-      </div>
+      </main>
     </DndContext>
   );
 }

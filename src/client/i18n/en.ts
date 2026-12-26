@@ -511,8 +511,6 @@ export const en = {
       title: 'This week · {range}',
       hint: 'Tap a day',
       label: 'This week',
-      dayLabel: '{day} {date}: {name}, {state}',
-      restName: 'rest',
       done: 'done',
       today: 'today',
       planned: 'planned',

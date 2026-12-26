@@ -961,7 +961,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   );
 
   return (
-    <div data-testid="setup-screen" data-mode={mode} className={styles.page}>
+    <main data-testid="setup-screen" data-mode={mode} className={styles.page}>
       <div className={styles.grid}>
         <Card className={styles.summary}>
           {plan && (
@@ -1188,7 +1188,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         </Modal>
       )}
       {bikeOpen && <BikeWizard onClose={() => setBikeOpen(false)} />}
-    </div>
+    </main>
   );
 }
 

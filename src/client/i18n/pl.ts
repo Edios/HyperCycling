@@ -513,8 +513,6 @@ export const pl: Messages = {
       title: 'Ten tydzień · {range}',
       hint: 'Stuknij dzień',
       label: 'Ten tydzień',
-      dayLabel: '{day} {date}: {name}, {state}',
-      restName: 'odpoczynek',
       done: 'zrobione',
       today: 'dziś',
       planned: 'w planie',
