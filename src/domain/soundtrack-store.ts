@@ -78,6 +78,7 @@ export const soundtrackPlanSchema = z.object({
   prefs: prefsSchema,
   sections: z.array(sectionSchema).max(MAX_SECTIONS),
   fallback: z.array(pickSchema).max(MAX_FALLBACK),
+  handPicked: z.boolean().optional(), // added later: an older reader drops it
 }) as unknown as z.ZodType<SoundtrackPlan>; // optional-field inference caveat
 
 export const soundtrackPlanRecordSchema = z

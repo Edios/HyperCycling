@@ -42,7 +42,7 @@ describe('soundtrackPlanRecordSchema', () => {
   });
 
   it('returns the record as it was written (nothing added or dropped)', () => {
-    const rec = planRecord(plan, NOW);
+    const rec = planRecord({ ...plan, handPicked: true }, NOW);
     expect(soundtrackPlanRecordSchema.parse(JSON.parse(JSON.stringify(rec)))).toEqual(rec);
   });
 

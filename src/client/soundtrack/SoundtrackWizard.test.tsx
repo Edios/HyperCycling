@@ -89,6 +89,90 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('the songs view ("See and change songs")', () => {
+  const id = 'class-endurance-45';
+  const workout = builtinWorkouts.find((w) => w.id === id)!;
+  const open = async () => {
+    render(
+      <MemoryRouter initialEntries={[`/soundtrack/${id}?from=setup&view=songs`]}>
+        <Routes>
+          <Route path="/soundtrack/:workoutId" element={<SoundtrackWizard />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(next()).toBeEnabled());
+  };
+
+  it('opens on the ride’s own songs; Replace and Done take the change to the ride', async () => {
+    const plan = planSoundtrack(workout, catalog, FIRST_VISIT_PREFS);
+    useSoundtrackSession.getState().setPlan(id, plan);
+    await open();
+    expect(screen.getByRole('heading', { name: 'Songs in this ride' })).toBeInTheDocument();
+    expect(screen.queryByText('2/3')).not.toBeInTheDocument();
+    expect(songIds()).toEqual(plan.sections.flatMap((s) => s.picks.map((p) => p.ref.id)));
+    const gone = songIds()[0];
+    fireEvent.click(screen.getAllByTestId('soundtrack-replace')[0]!);
+    expect(songIds()).not.toContain(gone);
+    const changed = songIds();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByTestId('where')).toHaveTextContent(`/setup/${id}`);
+    expect(
+      useSoundtrackSession
+        .getState()
+        .plans[id]!.sections.flatMap((s) => s.picks.map((p) => p.ref.id)),
+    ).toEqual(changed);
+    // Marked as the rider's own picks, on the device too, so the app does not swap them unasked.
+    expect(useSoundtrackSession.getState().plans[id]!.handPicked).toBe(true);
+    await waitFor(() => expect(db.saved.get(id)?.plan).toMatchObject({ handPicked: true }));
+    // The rider's stored kinds of music are not touched by it.
+    expect(localStorage.getItem(SOUNDTRACK_PREFS_KEY)).toBeNull();
+  });
+
+  it('an own song added there joins the plan; locked parts keep theirs', async () => {
+    useSoundtrackSession
+      .getState()
+      .setPlan(id, planSoundtrack(workout, catalog, FIRST_VISIT_PREFS));
+    await open();
+    try {
+      const part = () => screen.getAllByTestId('soundtrack-part')[0]!;
+      const first = () =>
+        within(part())
+          .getAllByTestId('soundtrack-song')
+          .map((el) => el.getAttribute('data-song'));
+      const kept = first();
+      fireEvent.click(within(part()).getByTestId('soundtrack-lock'));
+      act(() => {
+        useOwnTracks.setState({
+          loaded: true,
+          tracks: [
+            {
+              id: 'own-abcdefghijk',
+              schemaVersion: 1,
+              createdAt: '2026-11-20T10:01:00.000Z',
+              youtubeId: 'abcdefghijk',
+              title: 'Mine',
+              bpm: 180,
+            },
+          ],
+        });
+      });
+      fireEvent.click(screen.getByRole('button', { name: /My songs/ }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Use my songs' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'Mostly mine' }));
+      await waitFor(() => expect(songIds()).toContain('own-abcdefghijk'));
+      expect(first()).toEqual(kept);
+    } finally {
+      resetOwnTracksForTests();
+    }
+  });
+
+  it('starts from the first step when the ride has no songs (a reload)', async () => {
+    await open();
+    expect(screen.getByRole('heading', { name: 'What music should play?' })).toBeInTheDocument();
+  });
+});
+
 describe('step 1: what music', () => {
   it('opens on Electronic and Pop with "No gaps" the first time, with one hint', async () => {
     renderWizard();

@@ -168,7 +168,8 @@ test.describe('phone 390x844', () => {
     await expect(bar).toBeVisible();
 
     // demo-mixed has no pinned tracks but is long enough to match music: the shortcut is on offer
-    // (switching it on matches songs), and says the music is off.
+    // (turning it on matches songs). It is off here only because the page runs from an IP address,
+    // where YouTube does not play (music-before-ride.spec.ts covers the default on a domain).
     await expect(bar.getByTestId('bar-music')).toBeEnabled();
     await expect(bar.getByTestId('bar-music')).toHaveText('Music: off');
 

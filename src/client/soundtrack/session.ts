@@ -3,13 +3,20 @@ import type { CatalogTrack } from '../../domain/soundtrack-catalog';
 import type { SoundtrackPlan } from '../../domain/soundtrack-plan';
 import { planRecord } from '../../domain/soundtrack-store';
 import { withOwnTracks } from '../../domain/soundtrack-own';
-import { makePlan, NO_CHOICES, planSummary, shufflePlan } from '../../domain/soundtrack-wizard';
+import { sectionsOf } from '../../domain/soundtrack';
+import {
+  autoCategories,
+  makePlan,
+  NO_CHOICES,
+  planSummary,
+  shufflePlan,
+} from '../../domain/soundtrack-wizard';
 import type { Workout } from '../../domain/workout';
 import { getRepositories } from '../data/repositories';
 import { loadSoundtrackCatalog } from '../data/soundtrack-catalog';
 import { freshSeed, historyIds, loadSoundtrackHistory, recordSoundtrackRide } from './history';
 import { loadOwnTracks, useOwnTracks } from './own-tracks';
-import { loadSoundtrackPrefs } from './prefs';
+import { loadMusicMode, loadSoundtrackPrefs, type MusicMode } from './prefs';
 
 /**
  * The music matched for a workout, by workout id: what the screens read. The confirmed plan is
@@ -175,29 +182,49 @@ export function drawNewOrder(workout: Workout, catalog: readonly CatalogTrack[])
   return true;
 }
 
+/** The latest `matchMusic` call: the result of an earlier one is dropped. */
+let matchCall = 0;
+
 /**
- * "Music in this ride" switched on for a ride without songs: the songs are matched as the wizard
- * would with the rider's last choices of music and a fresh seed, and kept like a plan confirmed in
- * the wizard (the ride setup then lists them, and "New order" draws again). False when the catalog
- * could not be read or no song fits; the ride then stays without music.
+ * Matches songs to a ride without asking (the ride setup does it by itself while the music is
+ * on): with the kinds of music that best fit the ride's tempo (`auto`), or the rider's own choice
+ * of kinds (`genres`), and a fresh seed. In memory only, so looking at a ride writes nothing; Start
+ * keeps the plan (see `keepPlan`). False when the catalog could not be read or no song fits.
  */
-export async function autoMatchMusic(
+export async function matchMusic(
   workout: Workout,
-  prefs = { ...loadSoundtrackPrefs(), seed: freshSeed() },
+  mode: MusicMode = loadMusicMode(),
 ): Promise<boolean> {
+  const call = ++matchCall;
   try {
     const [catalog] = await Promise.all([loadSoundtrackCatalog(), loadOwnTracks()]);
+    if (call !== matchCall) return true;
     const all = withOwnTracks(catalog, useOwnTracks.getState().tracks);
+    const sections = sectionsOf(workout);
+    const chosen = { ...loadSoundtrackPrefs(), seed: freshSeed() };
+    const prefs =
+      mode === 'auto' ? { ...chosen, categories: autoCategories(sections, all) } : chosen;
     const history = historyIds(loadSoundtrackHistory());
-    const plan = makePlan(workout, all, prefs, NO_CHOICES, undefined, undefined, history);
+    const plan = makePlan(workout, all, prefs, NO_CHOICES, undefined, sections, history);
     if (planSummary(plan).songs === 0) return false;
-    // A failed write still leaves the plan for this ride (the setup says it was not saved).
-    await confirmPlan(plan);
+    useSoundtrackSession.getState().setPlan(workout.id, plan);
+    useSoundtrackSession.setState((s) => ({ drawn: without(s.drawn, workout.id) }));
     return true;
   } catch (err) {
     console.warn('Matching music for the ride failed', err);
     return false;
   }
+}
+
+/**
+ * The ride starts with this plan: a plan the app matched by itself is kept on the device like one
+ * confirmed in the wizard (a newly drawn order is not: the rider decides after the ride).
+ */
+export async function keepPlan(workoutId: string): Promise<void> {
+  const s = useSoundtrackSession.getState();
+  const plan = s.plans[workoutId];
+  if (!plan || s.drawn[workoutId] || s.saveFailed || s.saved[workoutId] === plan) return;
+  await confirmPlan(plan);
 }
 
 /** "Play the last order again": the saved plan of the workout replaces a drawn one. */

@@ -33,3 +33,28 @@ export function saveSoundtrackPrefs(prefs: SoundtrackPrefs, storage = defaultSto
     return false;
   }
 }
+
+/** Who picks the kinds of music: the app, from the ride's tempo, or the rider. */
+export type MusicMode = 'auto' | 'genres';
+
+export const MUSIC_MODE_KEY = 'hypercycling.soundtrack.mode';
+
+/** The stored mode. A rider who chose kinds of music before there was a mode keeps them. */
+export function loadMusicMode(storage = defaultStorage()): MusicMode {
+  try {
+    if (!storage) return 'auto';
+    const raw = storage.getItem(MUSIC_MODE_KEY);
+    if (raw === 'auto' || raw === 'genres') return raw;
+    return readCompat(storage, SOUNDTRACK_PREFS_KEY) === null ? 'auto' : 'genres';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function saveMusicMode(mode: MusicMode, storage = defaultStorage()): void {
+  try {
+    storage?.setItem(MUSIC_MODE_KEY, mode);
+  } catch {
+    // Blocked storage: the choice lasts for this screen only.
+  }
+}

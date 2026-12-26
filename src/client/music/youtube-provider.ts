@@ -29,6 +29,9 @@ export const PLAY_START_TIMEOUT_MS = 7_000;
 /** Buffering this long while the track should be playing counts as a stalled (failed) track. */
 export const STALL_TIMEOUT_MS = 8_000;
 
+/** What browsers count as the rider's own action (a touch counts when it ends). */
+const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+
 export interface YoutubeMusicProviderOptions {
   /** Test seam. Defaults to the shared IFrame API loader. */
   loadApi?: () => Promise<YTNamespace>;
@@ -40,6 +43,12 @@ export interface YoutubeMusicProviderOptions {
    * between elements, because moving an iframe reloads it and the music would stop.
    */
   visible?: boolean;
+  /**
+   * Told when the browser refuses to start a song without a tap (true) and when the music plays
+   * or is dropped after that (false). With it the song waits for the rider's next tap or key, which starts it;
+   * without it a refused song counts as failed.
+   */
+  onAutoplayBlocked?: (blocked: boolean) => void;
   /** Test seam for the wait between fade steps. */
   sleep?: (ms: number) => Promise<void>;
   /** Test seam for the clock the fade follows (milliseconds, monotonic). */
@@ -90,6 +99,23 @@ export function createYoutubeMusicProvider(
   let failureHandler: ((err: Error) => void) | undefined;
   let endHandler: (() => void) | undefined;
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The browser holds the music back until the rider taps. */
+  let blocked = false;
+
+  /** Runs inside the rider's own tap or key: the moment a browser lets a player start. */
+  const onGesture = (): void => {
+    if (blocked && wantPlaying) player?.playVideo();
+  };
+  const setBlocked = (on: boolean): void => {
+    if (blocked === on) return;
+    blocked = on;
+    for (const type of GESTURES) {
+      if (on) window.addEventListener(type, onGesture, true);
+      else window.removeEventListener(type, onGesture, true);
+    }
+    options.onAutoplayBlocked?.(on);
+  };
 
   const clearStall = (): void => {
     if (stallTimer !== undefined) clearTimeout(stallTimer);
@@ -182,7 +208,7 @@ export function createYoutubeMusicProvider(
             if (mine !== instance) return;
             if (e.data === STATE_BUFFERING) {
               // Started but stuck buffering: after a while it counts as failed.
-              if (!pending && wantPlaying && stallTimer === undefined) {
+              if (!pending && wantPlaying && !blocked && stallTimer === undefined) {
                 stallTimer = setTimeout(() => {
                   stallTimer = undefined;
                   if (mine === instance && wantPlaying) {
@@ -201,10 +227,23 @@ export function createYoutubeMusicProvider(
               return;
             }
             if (e.data !== STATE_PLAYING) return;
+            setBlocked(false);
             if (pending) settle();
             // Playing although nobody waits for it (a track that timed out, or a pause that
             // lost a race): keep it silent.
             else if (!wantPlaying) player?.pauseVideo();
+          },
+          onAutoplayBlocked: () => {
+            if (mine !== instance || !wantPlaying) return;
+            if (!options.onAutoplayBlocked) {
+              settle(new Error('The browser blocked YouTube autoplay'));
+              return;
+            }
+            // Not a broken song: trying the next recordings would be refused just the same. The
+            // song counts as started and waits for a tap.
+            clearStall();
+            setBlocked(true);
+            settle();
           },
           onError: (e: YTPlayerEvent) => {
             if (mine !== instance) return;
@@ -236,6 +275,7 @@ export function createYoutubeMusicProvider(
   const dropPlayer = (): void => {
     instance++;
     clearStall();
+    setBlocked(false);
     failureHandler = undefined;
     endHandler = undefined;
     wantPlaying = false;

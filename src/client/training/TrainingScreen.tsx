@@ -71,10 +71,7 @@ import { useLang, useT } from '../i18n';
 import { localizedText } from '../data/localized';
 import { ControlsBar } from './ControlsBar';
 import { EndDialog } from './EndDialog';
-import type { Segment } from '../../domain/segments';
 import { NowPlaying } from './NowPlaying';
-import { RateButtons, type RateTap } from './RateButtons';
-import { clearSongFeedback, rateSong, trackKey, useSongFeedback } from './song-feedback';
 import { QuickSettings } from './QuickSettings';
 import { withLiveChoice, youtubeUrlFor } from './quick-settings';
 import { CoachOverlay } from './hud/CoachOverlay';
@@ -262,9 +259,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     [t],
   );
   const [nowPlaying, setNowPlaying] = useState<TrackRef | null>(null);
-  const songFeedback = useSongFeedback((s) => s.byTrack);
-  // A new ride screen starts with no thumbs on screen (the earlier ride's stay on the device).
-  useEffect(() => clearSongFeedback(), []);
+  // The browser waits for a tap before it lets the music play (phones, mostly).
+  const [musicBlocked, setMusicBlocked] = useState(false);
   // Beeps, cues and world are per ride (Setup / quick settings); Settings only supplies defaults.
   const soundsOn = runtime.options?.sounds ?? settings.sounds;
   const coachOn = runtime.options?.coach ?? settings.coach;
@@ -322,6 +318,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const music = useMusicDirector(runtime, onMusicWarning, {
     volume: musicAudible ? 1 : 0,
     onPlaying: setNowPlaying,
+    onBlocked: setMusicBlocked,
     getPlayerSlot: () => playerSlot.current,
   });
   // The beat grid of the song playing now, for the cadence ring's phase (review v3).
@@ -359,22 +356,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       startedAt.current = new Date().toISOString();
     }
   }, [state.status]);
-  // The owner's song thumbs (spec §9 J): each tap is written with the song's context.
-  const rate = useCallback(
-    (track: TrackRef, segment: Segment, tap: RateTap): void => {
-      void rateSong(
-        {
-          rideStartedAt: startedAt.current ?? new Date().toISOString(),
-          workoutId: runtime.workout.id,
-          track,
-          segment,
-        },
-        tap,
-      );
-    },
-    [runtime.workout.id],
-  );
-
   // The store is emptied only once the screen is gone, so leaving never bounces through "/".
   useEffect(
     () => () => {
@@ -1120,8 +1101,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   const status = state.status;
   const hideControls = controlsIdle && status === 'running';
-  // The song thumbs come with the controls, so the HUD stays clean while riding.
-  const rateOn = !hideControls && status !== 'idle';
   const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
   const workoutName = localizedText(runtime.workout, lang).name;
   const first = runtime.segments[0];
@@ -1189,17 +1168,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // portrait).
   const nowPlayingLabel =
     runtime.config.music && nowPlaying ? (
-      <NowPlaying
-        track={nowPlaying}
-        muted={!musicAudible}
-        // The thumbs come with the controls, so the HUD stays clean while riding.
-        {...(rateOn
-          ? {
-              feedback: songFeedback[trackKey(nowPlaying)],
-              onRate: (tap: RateTap) => rate(nowPlaying, view.segment, tap),
-            }
-          : {})}
-      />
+      <NowPlaying track={nowPlaying} muted={!musicAudible} />
     ) : null;
   const backdrop: Backdrop | undefined =
     youtube !== null
@@ -1357,6 +1326,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={() => setAutoToastDismissed(true)}
           />
         )}
+        {musicBlocked && status === 'running' && (
+          <Toast
+            message={t('music.tapToPlay')}
+            durationMs={0}
+            onClose={() => setMusicBlocked(false)}
+          />
+        )}
         {musicWarning && (
           <Toast
             key={musicWarning.id}
@@ -1372,14 +1348,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           shown={playerShown}
           slotRef={playerSlot}
           onHide={() => setPlayerShown(false)}
-          extra={
-            rateOn && nowPlaying ? (
-              <RateButtons
-                feedback={songFeedback[trackKey(nowPlaying)]}
-                onRate={(tap) => rate(nowPlaying, view.segment, tap)}
-              />
-            ) : undefined
-          }
         />
       )}
       <EdgeFlash trigger={flash} color={view.color} reducedMotion={reducedMotion} />

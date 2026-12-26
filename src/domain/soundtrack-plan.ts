@@ -175,6 +175,8 @@ export interface SoundtrackPlan {
   sections: PlannedSection[];
   /** Long, calm songs that play wherever the queues leave silence (rule R4); 'seamless' only. */
   fallback: PlanPick[];
+  /** The rider replaced or locked songs by hand: other songs are matched only when they ask. */
+  handPicked?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------

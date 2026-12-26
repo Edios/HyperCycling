@@ -19,11 +19,18 @@ export interface MusicProviders {
 export function createMusicProviders(
   /** Where YouTube's player lives and whether it is seen there (the music player dock). */
   youtubeFrame?: { parent: HTMLElement; visible: boolean },
+  /** See `YoutubeMusicProviderOptions.onAutoplayBlocked`. */
+  onAutoplayBlocked?: (blocked: boolean) => void,
 ): MusicProviders {
   let youtube: YoutubeMusicProvider | undefined;
   return {
     get(kind) {
-      if (kind === 'youtube') return (youtube ??= createYoutubeMusicProvider(youtubeFrame));
+      if (kind === 'youtube') {
+        return (youtube ??= createYoutubeMusicProvider({
+          ...youtubeFrame,
+          ...(onAutoplayBlocked ? { onAutoplayBlocked } : {}),
+        }));
+      }
       return isSpotifyUsable(settingsSpotifyStore.read()) ? getSharedSpotifyProvider() : undefined;
     },
     dispose() {

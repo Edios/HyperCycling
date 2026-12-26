@@ -54,6 +54,7 @@ import { resetSettingsForTests } from '../data/useSettings';
 import { resetSoundtrackSessionForTests, useSoundtrackSession } from '../soundtrack/session';
 import { requestRideNow, resetRideAgainForTests } from '../training/ride-again';
 import { useSessionStore } from '../training/session-store';
+import { SoundtrackWizard } from '../soundtrack/SoundtrackWizard';
 import { SetupScreen } from './SetupScreen';
 
 const catalog = parseCatalog(raw).tracks;
@@ -64,9 +65,9 @@ function Where() {
   return <div data-testid="where">{loc.pathname + loc.search}</div>;
 }
 
-function renderSetup(id = workout.id) {
+function renderSetup(id = workout.id, state?: { musicOn: boolean }) {
   return render(
-    <MemoryRouter initialEntries={[`/setup/${id}`]}>
+    <MemoryRouter initialEntries={[{ pathname: `/setup/${id}`, state }]}>
       <Routes>
         <Route path="/setup/:workoutId" element={<SetupScreen />} />
         <Route path="*" element={<Where />} />
@@ -83,7 +84,13 @@ function musicOnInThisRide(): void {
 
 beforeEach(() => {
   localStorage.setItem('hypercycling.setup.advanced', '1');
-  db.settings = { ...DEFAULT_SETTINGS };
+  // Most tests here start without music; "by default" below is the fresh profile.
+  db.settings = {
+    ...DEFAULT_SETTINGS,
+    lastSession: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+  };
+  localStorage.removeItem('hypercycling.soundtrack.mode');
+  localStorage.removeItem('hypercycling.soundtrack.prefs');
   db.saved.clear();
   db.removed.length = 0;
   db.gate = undefined;
@@ -110,7 +117,7 @@ describe('the ride setup with matched music', () => {
   it('puts the matched music on the ride: music on, songs counted, cues in the session', async () => {
     const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 3 });
     useSoundtrackSession.getState().setPlan(workout.id, plan);
-    renderSetup();
+    renderSetup(workout.id, { musicOn: true }); // as the wizard comes back
     const row = await screen.findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
     const songs = plan.sections.reduce((n, s) => n + s.picks.length, 0);
@@ -175,15 +182,31 @@ describe('the ride setup with matched music', () => {
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
 
-  it('the Music chip of the bar matches songs too', async () => {
+  it('the Music chip opens the sheet: Automatic matches songs, Genres others, Off stops', async () => {
     localStorage.removeItem('hypercycling.setup.advanced');
     renderSetup();
     const chip = await screen.findByTestId('bar-music');
     expect(chip).toBeEnabled();
     expect(chip).toHaveTextContent('Music: off');
     fireEvent.click(chip);
-    await waitFor(() => expect(useSoundtrackSession.getState().plans[workout.id]).toBeDefined());
-    await waitFor(() => expect(chip).toHaveTextContent('Music: on'));
+    const planned = () => useSoundtrackSession.getState().plans[workout.id];
+    fireEvent.click(screen.getByRole('radio', { name: 'Automatic' }));
+    await waitFor(() => expect(planned()).toBeDefined());
+    expect(chip).toHaveTextContent('Music: auto');
+    fireEvent.click(screen.getByRole('radio', { name: 'Genres' }));
+    fireEvent.click(await screen.findByTestId('music-sheet-rock'));
+    await waitFor(() => expect(planned()!.prefs.categories).toEqual(['electronic', 'pop', 'rock']));
+    expect(chip).toHaveTextContent('Music: genres');
+    const songs = screen.getByTestId('music-sheet-songs');
+    await waitFor(() => expect(songs).toBeEnabled());
+    fireEvent.click(screen.getByRole('radio', { name: 'Off' }));
+    expect(chip).toHaveTextContent('Music: off');
+    expect(screen.queryByTestId('music-sheet-songs')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Genres' }));
+    fireEvent.click(await screen.findByTestId('music-sheet-songs'));
+    expect(await screen.findByTestId('where')).toHaveTextContent(
+      `/soundtrack/${workout.id}?from=setup&view=songs`,
+    );
   });
 
   it('"New order" draws other songs for this ride only; the saved plan stays', async () => {
@@ -300,6 +323,190 @@ describe('the ride setup with matched music', () => {
     );
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByTestId('setup-soundtrack')).not.toBeInTheDocument();
+  });
+});
+
+describe('music by default', () => {
+  beforeEach(() => {
+    db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
+  });
+
+  it('a fresh profile gets songs matched by itself; Start keeps them', async () => {
+    renderSetup();
+    const row = await screen.findByTestId('setup-soundtrack');
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    expect(screen.getByTestId('bar-music')).toHaveTextContent('Music: auto');
+    expect(db.saved.size).toBe(0); // looking at a ride writes nothing
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    const runtime = useSessionStore.getState().runtime!;
+    expect(runtime.config.music).toBe(true);
+    expect(effectiveMusicCues(runtime.workout).length).toBeGreaterThan(0);
+    await waitFor(() => expect(db.saved.has(workout.id)).toBe(true));
+  });
+
+  it('Start pressed while the songs are still being matched waits for them', async () => {
+    renderSetup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('says next to Start that the ride waits for its songs', async () => {
+    let release = (): void => {};
+    db.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    renderSetup();
+    const start = await screen.findByRole('button', { name: 'Start' });
+    const said = screen.getByTestId('start-waiting'); // there before the text: it is announced
+    expect(said).toBeEmptyDOMElement();
+    fireEvent.click(start);
+    expect(said).toHaveTextContent('Getting your songs ready.');
+    expect(said).toHaveAttribute('role', 'status');
+    expect(start).toHaveAttribute('aria-busy', 'true');
+    release();
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+  });
+
+  it('"Ride" from Start has its songs too', async () => {
+    requestRideNow(workout.id);
+    renderSetup();
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    expect(useSessionStore.getState().runtime!.config.music).toBe(true);
+  });
+
+  it('Remove leaves the ride without music (no other songs jump in)', async () => {
+    renderSetup();
+    const row = await screen.findByTestId('setup-soundtrack');
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    fireEvent.click(within(row).getByTestId('setup-match-remove'));
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'none'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(row).toHaveAttribute('data-state', 'none');
+    expect(screen.getByTestId('bar-music')).toHaveTextContent('Music: off');
+  });
+
+  it('does not match by itself offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      renderSetup();
+      const row = await screen.findByTestId('setup-soundtrack');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(row).toHaveAttribute('data-state', 'none');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
+describe('songs picked by hand', () => {
+  const picked = { ...planSoundtrack(workout, catalog), handPicked: true };
+  const inSession = () => useSoundtrackSession.getState().plans[workout.id];
+  const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)));
+  beforeEach(() => {
+    db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
+  });
+
+  it('are not swapped when the ride changes: the app asks, and Start keeps the saved ones', async () => {
+    const record = planRecord(
+      { ...picked, fingerprint: '00000000' },
+      new Date('2026-12-25T09:00:00.000Z'),
+    );
+    db.saved.set(workout.id, record);
+    renderSetup();
+    const notice = await screen.findByTestId('start-notice');
+    expect(notice).toHaveTextContent('the songs you picked no longer fit it');
+    await settle();
+    expect(inSession()).toBe(record.plan);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByTestId('where');
+    await settle();
+    expect(db.saved.get(workout.id)).toBe(record);
+  });
+
+  it('are replaced once the rider says so', async () => {
+    useSoundtrackSession.getState().setPlan(workout.id, { ...picked, fingerprint: '00000000' });
+    renderSetup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Match new songs' }));
+    const row = await screen.findByTestId('setup-soundtrack');
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
+    expect(inSession()!.handPicked).toBeUndefined();
+    expect(screen.queryByTestId('start-notice')).not.toBeInTheDocument();
+  });
+
+  it('"Ride" stops to ask instead of riding in silence', async () => {
+    useSoundtrackSession.getState().setPlan(workout.id, { ...picked, fingerprint: '00000000' });
+    requestRideNow(workout.id);
+    renderSetup();
+    expect(await screen.findByTestId('start-notice')).toHaveTextContent('songs you picked');
+    await settle();
+    expect(useSessionStore.getState().runtime).toBeUndefined();
+  });
+
+  it('stay when an own song of theirs is removed, and when another genre is tapped', async () => {
+    useSoundtrackSession.getState().setPlan(workout.id, picked);
+    renderSetup();
+    fireEvent.click(await screen.findByTestId('bar-music'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Genres' }));
+    fireEvent.click(await screen.findByTestId('music-sheet-rock'));
+    const ask = await screen.findByTestId('music-sheet-ask');
+    expect(ask).toHaveTextContent('You picked songs by hand, so they stay.');
+    await settle();
+    expect(inSession()).toBe(picked);
+    fireEvent.click(within(ask).getByRole('button', { name: 'Match new songs' }));
+    await waitFor(() => expect(inSession()).not.toBe(picked));
+    expect(inSession()!.prefs.categories).toContain('rock');
+    await waitFor(() => expect(screen.queryByTestId('music-sheet-ask')).not.toBeInTheDocument());
+
+    const at = picked.sections.findIndex((x) => x.picks.length > 0);
+    const gone = {
+      ...picked,
+      sections: picked.sections.map((x, i) =>
+        i === at
+          ? {
+              ...x,
+              picks: x.picks.map((p) => ({
+                ...p,
+                ref: { kind: 'own' as const, id: 'own-abcdefghijk' },
+              })),
+            }
+          : x,
+      ),
+    };
+    act(() => useSoundtrackSession.getState().setPlan(workout.id, gone));
+    expect(await screen.findByTestId('music-sheet-ask')).toHaveTextContent(
+      'One of the songs you picked was removed from My songs.',
+    );
+    await settle();
+    expect(inSession()).toBe(gone);
+  });
+});
+
+describe('leaving the songs without a change', () => {
+  it.each([
+    ['Back', () => fireEvent.click(screen.getByRole('button', { name: /back/i }))],
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+  ])('%s keeps the music just switched on', async (_name, leave) => {
+    // The last ride was without music (see beforeEach).
+    render(
+      <MemoryRouter initialEntries={[`/setup/${workout.id}`]}>
+        <Routes>
+          <Route path="/setup/:workoutId" element={<SetupScreen />} />
+          <Route path="/soundtrack/:workoutId" element={<SoundtrackWizard />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const chip = await screen.findByTestId('bar-music');
+    expect(chip).toHaveTextContent('Music: off');
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole('radio', { name: 'Automatic' }));
+    const songs = await screen.findByTestId('music-sheet-songs');
+    await waitFor(() => expect(songs).toBeEnabled());
+    fireEvent.click(songs);
+    await screen.findByRole('heading', { name: 'Songs in this ride' });
+    leave();
+    expect(await screen.findByTestId('bar-music')).toHaveTextContent('Music: auto');
   });
 });
 

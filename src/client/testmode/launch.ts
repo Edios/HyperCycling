@@ -10,7 +10,7 @@ import { loadSoundtrackCatalog } from '../data/soundtrack-catalog';
 import { updateSettings } from '../data/useSettings';
 import { sharedDeviceStore, type DeviceKind } from '../devices/device-store';
 import { loadSoundtrackPrefs, saveSoundtrackPrefs } from '../soundtrack/prefs';
-import { autoMatchMusic, forgetPlan } from '../soundtrack/session';
+import { forgetPlan, keepPlan, matchMusic } from '../soundtrack/session';
 import { loadOwnTracks, resetOwnTracksForTests } from '../soundtrack/own-tracks';
 import { isTestMode } from './test-mode';
 import { DEMO_PLAYERS, scenarioSetupUrl, type Scenario } from './scenarios';
@@ -100,7 +100,7 @@ export async function prepareScenario(s: Scenario): Promise<string> {
       await seedOwnSongs(catalog);
       saveSoundtrackPrefs({ ...loadSoundtrackPrefs(), includeLibrary: true, ownShare: 'most' });
     }
-    if (s.music !== 'none') await autoMatchMusic(workout);
+    if (s.music !== 'none' && (await matchMusic(workout))) await keepPlan(workout.id);
   }
   return scenarioSetupUrl(s);
 }
