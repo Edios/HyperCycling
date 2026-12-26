@@ -146,14 +146,17 @@ describe('sectionsOf on the built-in workouts', () => {
     }
     // Section count over all built-in workouts before the profile existed (origin/main 91e298f): 653.
     // Plus the 22 sections of the five cadence-coach workouts (ladder 5, hold the beat 5, peak 4,
-    // spin-up sets 4, wave 4); the other workouts are unchanged.
-    expect(total).toBe(675);
+    // spin-up sets 4, wave 4) and the 17 of the two Desert classes (7 and 10); the other workouts are
+    // unchanged.
+    expect(total).toBe(692);
     expect(empty).toEqual([]);
     // Short-interval workouts; a long-recovery sprint (a repetition of 150 s or more) stays steady.
     expect(intervals.sort()).toEqual([
       'billat-30-30',
       'cadence-warmup',
       'class-hills-40',
+      'class-pustynia-30',
+      'class-pustynia-52',
       'climb-and-attack',
       'forty-twenty',
       'ladder-10-20-30',

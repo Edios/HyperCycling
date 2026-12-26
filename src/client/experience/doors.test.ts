@@ -18,10 +18,11 @@ const ride = (id: string) => {
 const table = DEFAULT_EFFORT_TABLE;
 
 describe('doors', () => {
-  it('is one door per world, then the ones in the making; a flagged world stays hidden', () => {
+  it('is one door per world, then the ones in the making', () => {
     const list = doors(visibleExperiences(), COMING_SOON);
     expect(list.map((d) => `${d.kind}:${d.id}`)).toEqual([
       'world:neon-grid',
+      'world:desert',
       'soon:dawn',
       'soon:storm',
       'soon:city',
