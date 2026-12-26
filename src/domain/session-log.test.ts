@@ -51,6 +51,11 @@ describe('schemas', () => {
   });
   it('rejects negative riddenSec', () => {
     expect(sessionLogSchema.safeParse({ ...log, riddenSec: -1 }).success).toBe(false);
+    // The answer about the effort: optional, and an unknown one never costs the ride.
+    expect(sessionLogSchema.parse(log)).not.toHaveProperty('feltEffort');
+    expect(sessionLogSchema.parse({ ...log, feltEffort: 4 }).feltEffort).toBe(4);
+    const later = sessionLogSchema.safeParse({ ...log, feltEffort: 'later' });
+    expect(later.success && later.data.feltEffort).toBeUndefined();
   });
   it('keeps the ridden time of an active session; an older record without it still reads', () => {
     const old = active('2026-01-01T00:00:00Z');

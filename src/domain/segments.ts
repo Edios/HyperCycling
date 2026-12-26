@@ -5,6 +5,7 @@ import {
   type EffortLevel,
   type EffortTable,
 } from './effort';
+import { isFreeTestBlock } from './ftp-test';
 import { EFFORT_OPTS, PCT_OPTS, quantizeRamp, quantizeRampExact, type RampStep } from './quantize';
 import type { ResistanceMode } from './settings';
 import type { Block, Intensity, Position, RampBlock, SteadyBlock, Workout } from './workout';
@@ -33,6 +34,8 @@ export interface Segment {
   steps?: Step[];
   cue?: string;
   label?: string;
+  /** The measured part of an FTP test: free resistance, no power target from the old FTP. */
+  freeTest?: true;
   blockId: string;
   rep: number;
   reps: number;
@@ -133,6 +136,7 @@ export function flattenWorkout(
     }
     if (b.cue !== undefined) seg.cue = b.cue;
     if (b.label !== undefined) seg.label = b.label;
+    if (isFreeTestBlock(w.id, b.id)) seg.freeTest = true;
     segments.push(seg);
     cursor += b.durationSec;
   };

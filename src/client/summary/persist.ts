@@ -7,7 +7,7 @@ import {
   type PlanSlot,
   type ProgressEntry,
 } from '../../domain/plan';
-import type { SessionLog } from '../../domain/session-log';
+import type { FeltEffort, SessionLog } from '../../domain/session-log';
 import { askForLastingStorage } from '../data/keep-data';
 import { getRepositories } from '../data/repositories';
 import type { LastResult } from '../training/last-result';
@@ -61,6 +61,64 @@ export function saveSessionLog(result: LastResult): Promise<boolean> {
     logged.set(result, saving);
   }
   return saving;
+}
+
+function withFelt(log: SessionLog, felt: FeltEffort | undefined): SessionLog {
+  const out = { ...log };
+  if (felt === undefined) delete out.feltEffort;
+  else out.feltEffort = felt;
+  return out;
+}
+
+/** The answer stored with this ride, also in the copy of a ride whose save failed. */
+export async function loadFeltEffort(result: LastResult): Promise<FeltEffort | undefined> {
+  if (result.logId === undefined) return undefined;
+  const kept = unsavedRides().find((r) => r.log.id === result.logId);
+  if (kept) return kept.log.feltEffort;
+  try {
+    const repos = await getRepositories();
+    return (await repos.sessionLogs.get(result.logId))?.feltEffort;
+  } catch (err) {
+    console.warn('Loading the felt effort failed', err);
+    return undefined;
+  }
+}
+
+/** Answers are written one after another, so the last tap wins. */
+const feltQueues = new WeakMap<LastResult, Promise<unknown>>();
+
+/**
+ * Stores how hard the ride felt with its line in the history (undefined takes the answer back).
+ * It waits for the ride itself to be saved with `saveRide`; when that fails the answer is kept
+ * with the ride's copy and saved with it later. Resolves to whether it is in the history.
+ */
+export function saveFeltEffort(
+  result: LastResult,
+  felt: FeltEffort | undefined,
+  saveRide: () => Promise<boolean>,
+): Promise<boolean> {
+  const write = async (): Promise<boolean> => {
+    let record = records.get(result);
+    if (!record && unsavedRides().some((r) => r.log.id === result.logId)) record = recordOf(result);
+    if (record) records.set(result, { ...record, log: withFelt(record.log, felt) });
+    // A save that began before this answer may fail without it: the second try carries it.
+    if (!(await saveRide()) && !(await saveRide())) return false;
+    const id = record?.log.id ?? result.logId;
+    if (id === undefined) return false;
+    try {
+      const repos = await getRepositories();
+      const log = await repos.sessionLogs.get(id);
+      if (!log) return false;
+      if (log.feltEffort !== felt) await repos.sessionLogs.put(withFelt(log, felt));
+      return true;
+    } catch (err) {
+      console.warn('Saving the felt effort failed', err);
+      return false;
+    }
+  };
+  const done = (feltQueues.get(result) ?? Promise.resolve()).then(write);
+  feltQueues.set(result, done);
+  return done;
 }
 
 interface EntryState {

@@ -18,6 +18,9 @@ test('a ride opens from the history and is deleted only after the confirmation',
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
   await expect(page.getByTestId('summary-screen')).toBeVisible();
+  const felt = page.getByTestId('summary-felt');
+  await felt.getByRole('button', { name: 'Hard' }).click();
+  await expect(felt).toContainText('saved');
 
   await page.goto('./#/profile');
   const history = page.getByTestId('profile-history');
@@ -26,6 +29,7 @@ test('a ride opens from the history and is deleted only after the confirmation',
   await rows.getByRole('button').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('ride-details')).toContainText('Ended early');
+  await expect(dialog.getByTestId('ride-details')).toContainText('How hard it feltHard');
 
   await dialog.getByRole('button', { name: 'Delete ride' }).click();
   await dialog.getByRole('button', { name: 'Keep the ride' }).click();

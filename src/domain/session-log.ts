@@ -27,6 +27,10 @@ export interface SessionOptions {
   bike?: ResistanceMode;
 }
 
+/** How hard a ride felt to the rider, from light (1) to all out (5). */
+export const FELT_EFFORTS = [1, 2, 3, 4, 5] as const;
+export type FeltEffort = (typeof FELT_EFFORTS)[number];
+
 export interface SessionLog {
   id: string;
   workoutId: string;
@@ -38,6 +42,8 @@ export interface SessionLog {
   completed: boolean;
   playerIds: string[];
   config: SessionConfig;
+  /** The rider's answer after the ride; absent when skipped and in older records. */
+  feltEffort?: FeltEffort;
 }
 
 export interface ActiveSession {
@@ -63,7 +69,9 @@ export const sessionLogSchema: z.ZodType<SessionLog> = z.object({
   completed: z.boolean(),
   playerIds: z.array(z.string()),
   config: sessionConfigSchema,
-});
+  // An answer this version does not know is dropped; it never costs the ride.
+  feltEffort: z.literal(FELT_EFFORTS).optional().catch(undefined),
+}) as unknown as z.ZodType<SessionLog>; // optional-field inference caveat
 
 /** The id a stored session goes to the history under, whoever writes it (and however often). */
 export function rideIdOf(active: ActiveSession): string {
