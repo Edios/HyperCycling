@@ -230,12 +230,15 @@
 
 .paused {
   position: fixed;
+  /* The layer of the HUD, and after it on the page: above the tiles and the song label, under the cards. */
+  z-index: 2;
   top: calc(2.2 * var(--vh));
   left: 50%;
   transform: translateX(-50%);
   padding: calc(0.8 * var(--vh)) calc(3 * var(--vh));
   border-radius: 99px;
-  background: var(--glass);
+  /* The same tint, made solid: the song title would show through the word. */
+  background: linear-gradient(var(--glass), var(--glass)) var(--bg);
   border: 1px solid var(--line);
   font-family: var(--font-display);
   font-weight: 800;
