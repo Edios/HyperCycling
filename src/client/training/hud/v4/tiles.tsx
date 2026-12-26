@@ -155,7 +155,8 @@ function nextWatts({ next, trainer, riderFtp, soloFtp }: NextProps): {
 } {
   return {
     trainer:
-      next && trainer && riderFtp !== undefined
+      // The next FTP test block has no target: the trainer rides it on free resistance.
+      next && trainer && riderFtp !== undefined && !next.freeTest
         ? ergTargetWatts({ ftp: riderFtp, ftpPct: next.ftpPctStart, biasPct: trainer.biasPct })
         : null,
     solo: next && soloFtp !== undefined ? targetWatts(soloFtp, next.ftpPctStart) : null,

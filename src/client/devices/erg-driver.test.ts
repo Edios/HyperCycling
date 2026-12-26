@@ -167,6 +167,86 @@ describe('ERG driver', () => {
     b.driver.dispose();
   });
 
+  describe('FTP test block', () => {
+    const testSeg = (index: number): Segment => ({ ...seg(index, 1200, 102, 8), freeTest: true });
+    const targets = (w: string[]) => w.filter((x) => x.startsWith('05'));
+
+    it('writes no power target: free resistance the rider steps, then ERG again', async () => {
+      const { driver, writes, warm, settle, setMoment } = await setup();
+      await warm();
+      const before = writes().length;
+      setMoment({ segment: testSeg(1), segmentIndex: 1 });
+      await settle(1000);
+      expect(writes().slice(before)).toEqual(['04 2C 01']); // 30 %
+      expect(driver.getSnapshot()).toMatchObject({ status: 'free', targetW: null, freePct: 30 });
+
+      driver.nudge(1);
+      await settle(1000);
+      expect(writes().at(-1)).toBe('04 40 01'); // 32 %
+      for (let i = 0; i < 60; i++) await settle(1000);
+      expect(writes()).toHaveLength(before + 2);
+
+      // A pause inside the block brings the same resistance back, still without a target.
+      setMoment({ running: false });
+      await settle(1000);
+      expect(driver.getSnapshot().freePct).toBe(32);
+      setMoment({ running: true });
+      await settle(1000);
+      expect(writes().slice(before + 2)).toEqual(['08 02', '07', '04 40 01']);
+      expect(targets(writes().slice(before))).toEqual([]);
+
+      setMoment({ segment: seg(2, 240, 50), segmentIndex: 2 });
+      await warm();
+      expect(writes().at(-1)).toBe('05 64 00'); // the steps did not change the ERG target
+      expect(driver.getSnapshot()).toMatchObject({ status: 'erg', biasPct: 0, freePct: null });
+      driver.dispose();
+    });
+
+    it('a reconnect inside the block sets the resistance again, never a target', async () => {
+      const { bluetooth, driver, writes, warm, settle, setMoment } = await setup();
+      await warm();
+      setMoment({ segment: testSeg(1), segmentIndex: 1 });
+      await settle(1000);
+      const before = writes().length;
+      bluetooth.dropLink('trainer');
+      await warm();
+      expect(writes().slice(before)).toEqual(['00', '07', '04 2C 01']);
+      driver.dispose();
+    });
+
+    it('falls back to a road grade when the trainer has no resistance levels', async () => {
+      const { driver, writes, warm, settle, setMoment } = await setup({
+        fake: { trainer: new FakeTrainer({ faults: { unsupportedOpcodes: [0x04] } }) },
+      });
+      await warm();
+      const before = writes().length;
+      setMoment({ segment: testSeg(1), segmentIndex: 1 });
+      await settle(1000);
+      expect(writes().at(-1)).toBe('11 00 00 00 00 28 33'); // flat
+      driver.nudge(5);
+      await settle(1000);
+      expect(writes().at(-1)).toBe('11 00 00 64 00 28 33'); // 1 %
+      expect(targets(writes().slice(before))).toEqual([]);
+      expect(driver.getSnapshot().status).toBe('free');
+      driver.dispose();
+    });
+
+    it('is free with ERG switched off too, and ERG stays off after it', async () => {
+      const { driver, writes, warm, settle, setMoment } = await setup();
+      await warm();
+      driver.setEnabled(false);
+      await settle(1000);
+      setMoment({ segment: testSeg(1), segmentIndex: 1 });
+      await settle(1000);
+      expect(writes().at(-1)).toBe('04 2C 01');
+      setMoment({ segment: seg(2, 240, 50), segmentIndex: 2 });
+      await settle(1000);
+      expect(writes().at(-1)).toMatch(/^11/);
+      expect(driver.getSnapshot().status).toBe('manual');
+      driver.dispose();
+    });
+  });
+
   it('held (ride without the trainer): Stop and Reset, then no targets until it is let go', async () => {
     const { driver, writes, settle, warm, setMoment } = await setup();
     await warm();
