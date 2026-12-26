@@ -1,5 +1,5 @@
 import { resolveResistanceMode } from '../../domain/settings';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PLAN_SETTINGS, type Plan, type PlanProgress } from '../../domain/plan';
 import { FTP_TESTS, ftpTestKindOf, type FtpTestKind } from '../../domain/ftp-test';
@@ -206,10 +206,11 @@ function Summary({ result }: { result: LastResult }) {
   };
   // Escape is "Done": the ride is already saved, or kept to be saved later. Not while typing or with a dialog open.
   const doneRef = useRef(done);
-  useEffect(() => {
+  useLayoutEffect(() => {
     doneRef.current = done;
   });
-  useEffect(() => {
+  // Bound before the screen paints, so an Escape pressed as it shows is not lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_EFFORT_TABLE, effortTableSchema, type EffortTable } from './effort';
+import { acceptNewSessionConfig, acceptNewSettings } from './forward-compat';
 import { LANGS, type Lang } from './lang';
 
 /** World worlds the rider can pick; the client registry (worlds/index.ts) implements them. */
@@ -154,7 +155,10 @@ const sessionConfigObject = z.object({
   music: z.boolean(),
 });
 
-export const sessionConfigSchema = sessionConfigObject as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
+export const sessionConfigSchema = z.preprocess(
+  acceptNewSessionConfig,
+  sessionConfigObject,
+) as unknown as z.ZodType<SessionConfig>; // optional-field inference caveat
 
 // A damaged memory is dropped on its own, so it never takes the rest of the settings with it.
 const rideMemorySchema = sessionConfigObject
@@ -179,7 +183,7 @@ export const spotifySettingsSchema: z.ZodType<SpotifySettings> = z.object({
   expiresAt: z.number().optional(),
 }) as unknown as z.ZodType<SpotifySettings>; // optional-field inference caveat
 
-export const settingsSchema: z.ZodType<Settings> = z.object({
+const settingsObject = z.object({
   lang: z.enum(LANGS).optional(),
   effortTable: effortTableSchema,
   equipment: equipmentSchema,
@@ -195,7 +199,8 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
   diagnostics: z.boolean().optional(),
   showHrZones: z.boolean().optional(),
   activePlanId: z.string().optional(),
-  lastSession: sessionConfigSchema.optional(),
+  // Dropped on its own when damaged, like a ride memory: it must not block saving the rest.
+  lastSession: sessionConfigSchema.optional().catch(undefined),
   rideMemory: rideMemoriesSchema,
   spotify: spotifySettingsSchema.optional(),
   getSongBpmKey: z.string().optional(),
@@ -207,7 +212,12 @@ export const settingsSchema: z.ZodType<Settings> = z.object({
     .optional()
     .catch(undefined),
   hudFocus: z.boolean().optional().catch(undefined),
-}) as unknown as z.ZodType<Settings>; // optional-field inference caveat
+});
+
+export const settingsSchema = z.preprocess(
+  acceptNewSettings,
+  settingsObject,
+) as unknown as z.ZodType<Settings>; // optional-field inference caveat
 
 export const DEFAULT_SETTINGS: Settings = {
   effortTable: DEFAULT_EFFORT_TABLE,

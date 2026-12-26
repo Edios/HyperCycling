@@ -134,13 +134,17 @@ export function Icon({
   name,
   size = 18,
   label,
+  motion = false,
 }: {
   name: IconName;
   /** Pixels, or a CSS length such as `1em` to follow the font size of the parent. */
   size?: number | string;
   /** Accessible name; omit for decorative icons (they are then aria-hidden). */
   label?: string;
+  /** Draws every stroke as its own path, so `icon-motion.module.css` can move them one by one. */
+  motion?: boolean;
 }) {
+  const parts = glyphParts(PATHS[name]);
   return (
     <svg
       width={size}
@@ -153,9 +157,10 @@ export function Icon({
       strokeLinejoin="round"
       focusable="false"
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      data-motion={motion ? name : undefined}
       style={{ flex: 'none', verticalAlign: '-0.15em' }}
     >
-      {glyphParts(PATHS[name]).map((p) => (
+      {(motion ? parts.flatMap(strokes) : parts).map((p) => (
         <path
           key={p.d}
           d={p.d}
@@ -170,4 +175,9 @@ export function Icon({
 
 function glyphParts(glyph: Glyph): readonly GlyphPart[] {
   return typeof glyph === 'string' ? [{ d: glyph }] : glyph;
+}
+
+/** The part cut at every absolute move: the same drawing, one path per stroke. */
+function strokes(part: GlyphPart): GlyphPart[] {
+  return part.d.split(/(?=M)/).map((d) => ({ ...part, d }));
 }
