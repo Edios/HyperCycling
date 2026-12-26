@@ -3,26 +3,9 @@ import type { Repositories } from '../../domain/repositories';
 import { clearAllData, clearOwnKeys } from './clear-all';
 
 describe('clearAllData', () => {
-  it('replaces everything with nothing, then removes the ride recordings', async () => {
-    const calls: string[] = [];
-    const replaceAll = vi.fn(() => {
-      calls.push('replaceAll');
-      return Promise.resolve();
-    });
-    const repos = {
-      replaceAll,
-      rides: {
-        list: () => Promise.resolve([{ id: 'r1' }, { id: 'r2' }]),
-        remove: (id: string) => {
-          calls.push(id);
-          return Promise.resolve();
-        },
-      },
-    } as unknown as Repositories;
-
-    await clearAllData(repos, []);
-
-    expect(calls).toEqual(['replaceAll', 'r1', 'r2']);
+  it('replaces everything with nothing, the ride recordings too', async () => {
+    const replaceAll = vi.fn(() => Promise.resolve());
+    await clearAllData({ replaceAll } as unknown as Repositories, []);
     expect(replaceAll).toHaveBeenCalledWith(
       expect.objectContaining({
         workouts: [],
@@ -32,6 +15,7 @@ describe('clearAllData', () => {
         soundtrackPlans: [],
         ownTracks: [],
         songFeedback: [],
+        rides: [],
         settings: null,
       }),
     );

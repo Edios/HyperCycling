@@ -26,10 +26,9 @@ import { byId, schemas, validate, validateBundle } from '../validation';
  */
 const DB_VERSION = 5;
 const COLLECTIONS = ['workouts', 'players', 'planProgress', 'sessionLogs'] as const;
-type CollectionName =
-  (typeof COLLECTIONS)[number] | 'rides' | 'soundtrackPlans' | 'ownTracks' | 'songFeedback';
+type CollectionName = (typeof COLLECTIONS)[number] | (typeof SHARED)[number];
 /** Exported, and replaced only when a backup has them. */
-const SHARED = ['soundtrackPlans', 'ownTracks', 'songFeedback'] as const;
+const SHARED = ['soundtrackPlans', 'ownTracks', 'songFeedback', 'rides'] as const;
 
 interface TutorDb extends DBSchema {
   workouts: { key: string; value: Workout };
@@ -145,6 +144,7 @@ export async function createIndexedDbRepositories(
         soundtrackPlans,
         ownTracks,
         songFeedback,
+        rides,
         settings,
       ] = await Promise.all([
         tx.objectStore('workouts').getAll(),
@@ -154,6 +154,7 @@ export async function createIndexedDbRepositories(
         tx.objectStore('soundtrackPlans').getAll(),
         tx.objectStore('ownTracks').getAll(),
         tx.objectStore('songFeedback').getAll(),
+        tx.objectStore('rides').getAll(),
         tx.objectStore('singletons').get('settings'),
       ]);
       return {
@@ -167,6 +168,7 @@ export async function createIndexedDbRepositories(
         soundtrackPlans: soundtrackPlans.sort(byId),
         ownTracks: ownTracks.sort(byId),
         songFeedback: songFeedback.sort(byId),
+        rides: rides.sort(byId),
         settings: (settings as Settings | undefined) ?? null,
       };
     },
@@ -196,6 +198,11 @@ export async function createIndexedDbRepositories(
           const fb = tx.objectStore('songFeedback');
           writes.push(fb.clear());
           for (const item of b.songFeedback) writes.push(fb.put(item));
+        }
+        if (b.rides) {
+          const recorded = tx.objectStore('rides');
+          writes.push(recorded.clear());
+          for (const item of b.rides) writes.push(recorded.put(item));
         }
         const singletons = tx.objectStore('singletons');
         writes.push(

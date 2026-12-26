@@ -28,14 +28,15 @@ export interface Repositories {
   planProgress: CollectionRepo<PlanProgress>;
   sessionLogs: CollectionRepo<SessionLog>;
   /**
-   * Recorded rides with sensor data (T6). Kept out of exportAll / replaceAll: heart rate is health
-   * data, so it never travels in the general backup (a ride is exported on its own).
+   * Recorded rides with sensor data (T6). They travel in exportAll / replaceAll (owner decision,
+   * R12), and a backup without them leaves them alone. Heart rate is health data: the app says so
+   * where a backup is saved, and never sends one anywhere.
    */
   rides: CollectionRepo<RideRecord>;
   /**
-   * The music plan the rider confirmed, one per workout (id = workout id). Unlike rides it is not
-   * health data, so it travels in exportAll / replaceAll (a backup of an older build has none:
-   * replaceAll then leaves the plans alone).
+   * The music plan the rider confirmed, one per workout (id = workout id). It travels in
+   * exportAll / replaceAll (a backup of an older build has none: replaceAll then leaves the plans
+   * alone).
    */
   soundtrackPlans: CollectionRepo<SoundtrackPlanRecord>;
   /**

@@ -34,7 +34,7 @@ tests/e2e/     Playwright specs
 - **Session engine** (`session-engine.ts`): a state machine driven by an injected monotonic clock. State is computed from elapsed time, not from ticks, so a hidden tab or a sleeping PC jumps straight to the correct block with one block-change event and no burst of beeps. There are no `setInterval` countdowns.
 - **Plans** (`plan.ts`, `scale.ts`): a plan is weeks of Progres/Freestyle slots; `scale.ts` stretches a workout to a session length and applies the difficulty offset.
 - **Parsers** (`parsers/`): `.zwo`, `.erg`, `.mrc` to a validated `Workout` plus warnings. See [Importing workouts](importing-workouts.md).
-- **Export bundle** (`export-bundle.ts`): the JSON file of Settings, Data. Validated completely before anything is replaced.
+- **Export bundle** (`export-bundle.ts`): the JSON file of Settings, Data. Validated completely before anything is replaced. Ride recordings travel with packed samples (`ride-pack.ts`, some 40 kB an hour).
 
 Persisted shapes are zod schemas (workouts and the export bundle carry a `schemaVersion`); the same schemas validate server requests and imports.
 

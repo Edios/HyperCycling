@@ -22,7 +22,7 @@ export async function clearAllData(
   repos: Repositories,
   storages: Storage[] = [localStorage, sessionStorage],
 ): Promise<void> {
-  // First the atomic replace with nothing (the local server backs the database up before it) ...
+  // The atomic replace with nothing (the local server backs the database up before it).
   await repos.replaceAll({
     app: APP_ID,
     schemaVersion: 1,
@@ -34,9 +34,8 @@ export async function clearAllData(
     soundtrackPlans: [],
     ownTracks: [],
     songFeedback: [],
+    rides: [],
     settings: null,
   });
-  // ... then the ride recordings, which a backup bundle does not carry.
-  for (const ride of await repos.rides.list()) await repos.rides.remove(ride.id);
   for (const storage of storages) clearOwnKeys(storage);
 }
