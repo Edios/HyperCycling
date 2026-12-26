@@ -140,6 +140,10 @@ export const pl: Messages = {
     pause: 'Pauza',
     resume: 'Wznów',
     paused: 'Pauza',
+    standstill: {
+      title: 'Pauza: nie pedałujesz',
+      body: 'Zacznij pedałować, a jazda sama ruszy dalej.',
+    },
     hiddenPause: {
       title: 'Jazda wstrzymana',
       body: 'HyperCycling zszedł w tło, więc jazda i muzyka zatrzymały się w miejscu, w którym były.',

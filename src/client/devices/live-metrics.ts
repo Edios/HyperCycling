@@ -31,6 +31,8 @@ export interface LiveMetrics {
   getSnapshot(): LiveSnapshot;
   /** Power of the last second (raw readings, not the 3 s average) for the ride record; null = none. */
   secondPowerW(): number | null;
+  /** The same as the trainer sent it, also at 0 rpm: watts there mean the cadence dropped out. */
+  rawPowerW(): number | null;
   subscribe(listener: () => void): () => void;
   dispose(): void;
 }
@@ -173,6 +175,7 @@ export function createLiveMetrics(
       if (cadence === 0 && cadenceAt !== null && now() - cadenceAt <= STALE_MS) return 0;
       return secondPower.value(now());
     },
+    rawPowerW: () => (watched.trainer === null ? null : secondPower.value(now())),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
