@@ -430,6 +430,12 @@ export const en = {
     youtubeNeeded: 'Enter a YouTube video link in the advanced settings.',
     trainerOff: 'Trainer not connected: the app will not set the resistance.',
     trainerConnect: 'Connect',
+    stopBike: 'Say what bike you ride, so the ride suits it.',
+    stopRider: 'Nobody is picked: without a rider’s FTP there are no target watts.',
+    stopRiderFix: 'Pick a rider',
+    stopBrowser:
+      'This browser has no Bluetooth: the app will not connect to the trainer or set the resistance.',
+    stopBrowserFix: 'What to do',
     fix: 'Fix it',
     startBar: 'Start the ride',
   },
@@ -439,7 +445,10 @@ export const en = {
     progress: 'Block {n} of {total} · {elapsed} of {duration}',
     paused: 'Resumes paused',
     resume: 'Resume',
+    save: 'End and save',
     discard: 'Discard',
+    discardNote: '“End and save” keeps the time ridden in your history. Discard deletes this ride.',
+    saveFailed: 'The ride was not saved. Try again.',
   },
   ui: {
     help: 'Help',
