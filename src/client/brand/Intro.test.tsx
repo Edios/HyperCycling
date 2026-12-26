@@ -196,7 +196,7 @@ describe('the page before React starts', () => {
     expect(rootHtml).toContain('<h1>HyperCycling</h1>');
     expect(rootHtml).toContain('<a href="https://getsongbpm.com"');
     expect(rootHtml).toContain('<a href="https://github.com/Edios/HyperCycling"');
-    expect(rootHtml).toMatch(/<div id="boot-logo" aria-hidden="true">/);
+    expect(rootHtml).toMatch(/<div id="boot-logo" aria-hidden="true" data-nosnippet>/);
     expect(rootHtml).toContain('<!--INTRO_TICKS-->');
   });
 

@@ -10,8 +10,9 @@ import type { Plugin } from 'vite';
  *   (fonts, icons, the manifest, the intro script). Plan, Freestyle and Experience are built-in, so
  *   with the shell cached they work offline; music always comes from the network (or not at all).
  * - Never touches other origins (YouTube, Spotify, GetSongBPM...), `api/` (the local server's
- *   data), the help pages or the opt-in Deezer bridge. It never reads or writes IndexedDB or
- *   localStorage: the rider's data stays exactly as it was.
+ *   data), the help pages, the static description pages for search engines (about/,
+ *   o-aplikacji/, robots.txt, sitemap.xml) or the opt-in Deezer bridge. It never reads or writes
+ *   IndexedDB or localStorage: the rider's data stays exactly as it was.
  * - Pages and public files without a hash: network first, the cache when offline (so they never
  *   lag behind a fresh index.html). Content-hashed files (assets/): cache first. Lookups ignore
  *   `Vary` (a server sending `Vary: Origin` broke offline starts).
@@ -24,7 +25,7 @@ export function serviceWorkerSource(precache: readonly string[], version: string
 const VERSION = '${version}';
 const CACHE = 'hc-${version}';
 const PRECACHE = ${JSON.stringify(precache)};
-const BYPASS = /^(api\\/|docs\\/|deezer-bridge\\.)/;
+const BYPASS = /^(api\\/|docs\\/|about(\\/|$)|o-aplikacji(\\/|$)|robots\\.txt$|sitemap\\.xml$|deezer-bridge\\.)/;
 const HASHED = /^assets\\//;
 // Modules and fonts are CORS requests (an Origin header); a server that answers with
 // \`Vary: Origin\` would make them miss what cache.addAll stored without one.
@@ -165,7 +166,8 @@ export function serviceWorkerPlugin(publicDir = 'public'): Plugin {
         .sort();
       const precache = [...new Set([...publicShellFiles(publicDir), ...emitted])];
       // The version follows the content (a changed public file or chunk), not only the names.
-      const hash = createHash('sha256').update(precache.join('\n'));
+      // The worker's own code counts too: a change in what it leaves alone is a new version.
+      const hash = createHash('sha256').update(serviceWorkerSource(precache, ''));
       for (const f of emitted) {
         const out = bundle[f];
         if (out) hash.update(out.type === 'chunk' ? out.code : out.source);

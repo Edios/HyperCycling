@@ -8,7 +8,7 @@
 [![Pages](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml/badge.svg)](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-### [Otwórz aplikację](https://hypercycling.app/) &nbsp;|&nbsp; [English](README.md) &nbsp;|&nbsp; [Instrukcja (EN)](docs/user-guide.md)
+### [Otwórz aplikację](https://hypercycling.app/) &nbsp;|&nbsp; [English](README.md) &nbsp;|&nbsp; [Instrukcja (EN)](docs/user-guide.md) &nbsp;|&nbsp; [O aplikacji i FAQ](https://hypercycling.app/o-aplikacji/)
 
 <img src="docs/images/readme/pl/home.jpg" alt="Zakładka Start w HyperCycling: dzisiejsza jazda z planu, trzy sposoby jazdy i boczne menu zakładek" width="720">
 

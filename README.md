@@ -8,7 +8,7 @@
 [![Pages](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml/badge.svg)](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-### [Open the app](https://hypercycling.app/) &nbsp;|&nbsp; [Polski](README.pl.md) &nbsp;|&nbsp; [User guide](docs/user-guide.md)
+### [Open the app](https://hypercycling.app/) &nbsp;|&nbsp; [Polski](README.pl.md) &nbsp;|&nbsp; [User guide](docs/user-guide.md) &nbsp;|&nbsp; [About and FAQ](https://hypercycling.app/about/)
 
 <img src="docs/images/readme/home.jpg" alt="HyperCycling Start tab: today's plan ride, the three ways to ride and the tab sidebar" width="720">
 
