@@ -59,6 +59,16 @@ describe('HrTarget', () => {
     expect(await screen.findByText('target Z3 · 128–146 bpm')).toBeInTheDocument();
   });
 
+  it('follows the rider of the ride, not "me"', async () => {
+    db.players = [me(183)];
+    const { rerender } = render(
+      <HrTarget segment={seg(300)} elapsedInSegSec={10} rider={{ hrMax: 190 }} />,
+    );
+    expect(await screen.findByText('target Z3 · 133–152 bpm')).toBeInTheDocument();
+    rerender(<HrTarget segment={seg(300)} elapsedInSegSec={10} rider={{}} />);
+    expect(screen.getByText('target Z3 · 70–80% HRmax')).toBeInTheDocument();
+  });
+
   it('shows percentages without HRmax once the setting is on', async () => {
     db.players = [me()];
     db.settings = { ...DEFAULT_SETTINGS, showHrZones: true };

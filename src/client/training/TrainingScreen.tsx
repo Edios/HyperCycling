@@ -109,12 +109,12 @@ import { useIdleHide } from './useIdleHide';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
 import { TrainerRiderToast } from './TrainerRiderToast';
+import { useTrainerRider } from './useTrainerRider';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
 import { useDeviceStore, useDevicesState, useLiveSnapshot } from '../devices/useDevices';
 import { liveMetricsFor } from '../devices/live-metrics';
-import { useMePlayer } from '../settings/useMePlayer';
 import { ergTargetWatts, isSprint, powerLevel } from '../../domain/erg';
 import { useErg } from './useErg';
 import type { ExecutionTracker } from '../../domain/execution';
@@ -406,9 +406,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         : liveSnapshot,
     [withoutTrainer, liveSnapshot],
   );
-  const { me, loaded: meLoaded } = useMePlayer();
-  // The trainer is the owner's: his FTP ("me"), else the first rider of the session (decision D3).
-  const rider = me ?? runtime.players[0];
+  // The trainer follows the rider picked for this ride, not the "me" profile (decision D3, 26.12).
+  const { rider, loaded: ridersLoaded } = useTrainerRider(runtime.players);
   const riderFtp = rider && Number.isFinite(rider.ftp) && rider.ftp > 0 ? rider.ftp : undefined;
   // The setup's rule: the switch or a trainer that is connected (a fresh profile has no switch).
   const showsWatts =
@@ -434,7 +433,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ? ergTargetWatts({ ftp: riderFtp, ftpPct: view.ftpPct, biasPct: ergSnap?.biasPct ?? 0 })
       : null;
   const targetRpm = view?.segment.rpm;
-  const hrMax = rider?.hrMax ?? me?.hrMax;
+  const hrMax = rider?.hrMax;
   // The block's HR zone in bpm for the range bar (D22); primitives keep the memo stable.
   const hrZoneBpm = view
     ? hrTargetFor(view.segment, view.durationSec - view.remainingSec, hrMax)?.bpm
@@ -554,6 +553,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const [withoutNoteDone, setWithoutNoteDone] = useState(false);
   const [riderNoteDone, setRiderNoteDone] = useState(false);
+  const [groupNoteDone, setGroupNoteDone] = useState(false);
   // The last note about a trainer that is not connected that had its time on screen.
   const [trainerNoteDone, setTrainerNoteDone] = useState<string | null>(null);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
@@ -1348,7 +1348,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         )}
         {/* No rider means no FTP: no watts and no ERG. Not over the countdown and its "Cancel". */}
         {liveSnapshot.trainer === 'live' &&
-          meLoaded &&
+          ridersLoaded &&
           riderFtp === undefined &&
           (status === 'idle' ||
             status === 'paused' ||
@@ -1357,6 +1357,31 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
               onRider={(p) => useSessionStore.getState().setPlayers([p])}
               onClose={() => setRiderNoteDone(true)}
+            />
+          )}
+        {/* A group and one trainer: whose watts it holds, and one tap to change that. */}
+        {trainerMode &&
+          group &&
+          rider &&
+          riderFtp !== undefined &&
+          (status === 'idle' ||
+            status === 'paused' ||
+            (status === 'running' && !groupNoteDone)) && (
+            <Toast
+              message={t('training.erg.groupRider', { name: rider.name, ftp: riderFtp })}
+              durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
+              onClose={() => setGroupNoteDone(true)}
+              actions={runtime.players
+                .filter((p) => p.id !== rider.id)
+                .map((p) => ({
+                  key: p.id,
+                  label: p.name,
+                  // The first rider is the one on the trainer; a resumed ride keeps the order.
+                  onClick: () =>
+                    useSessionStore
+                      .getState()
+                      .setPlayers([p, ...runtime.players.filter((x) => x.id !== p.id)]),
+                }))}
             />
           )}
         {/* Not over the countdown: on a phone it would cover "Cancel". */}

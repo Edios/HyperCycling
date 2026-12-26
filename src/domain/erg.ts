@@ -4,7 +4,7 @@
  * worth writing, and the optional cadence guard. The driver in client/devices applies them.
  *
  * Owner decisions (plans/trainer-decisions.md): D2 automatic sprint mode, on by default;
- * D4 cadence guard optional, off by default; D3 the owner's FTP.
+ * D4 cadence guard optional, off by default; D3 (changed 26.12.2026) the FTP of the rider picked for the ride.
  */
 
 import { DEFAULT_EFFORT_TABLE, ftpPctToEffort, type EffortTable } from './effort';
