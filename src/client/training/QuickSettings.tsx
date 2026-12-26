@@ -91,7 +91,7 @@ export function QuickSettings(p: QuickSettingsProps) {
     ) : null;
   const devices =
     p.trainer === 'connect' ? (
-      <DevicesPanel variant="compact" showTrainer showWatts />
+      <DevicesPanel variant="compact" showTrainer showWatts canDisconnect={false} />
     ) : p.trainer === 'unsupported' ? (
       <p className={styles.hint} data-testid="quick-no-bluetooth">
         {t('setup.stopBrowser')}

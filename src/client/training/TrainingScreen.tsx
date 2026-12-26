@@ -385,12 +385,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   if (trainerSeen ? linkSnapshot.trainer === 'off' : linkSnapshot.trainer === 'live') {
     setTrainerSeen(!trainerSeen);
   }
+  const trainerWaiting = !trainerSeen && linkSnapshot.trainer !== 'live';
   const liveSnapshot = useMemo(
     () =>
-      trainerSeen || linkSnapshot.trainer === 'live'
-        ? linkSnapshot
-        : { ...linkSnapshot, trainer: 'off' as const, powerW: null, cadenceRpm: null },
-    [trainerSeen, linkSnapshot],
+      trainerWaiting
+        ? { ...linkSnapshot, trainer: 'off' as const, powerW: null, cadenceRpm: null }
+        : linkSnapshot,
+    [trainerWaiting, linkSnapshot],
   );
   // The trainer went silent and the rider chose to go on without it: until its signal is back the
   // ride is one on effort 1-10, as if no trainer was there, and nothing pauses it.
@@ -418,6 +419,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const { driver: erg, snapshot: ergSnap } = useErg(runtime, riderFtp, trainerSettings, {
     onDeviceStop,
     held: withoutTrainer,
+    waiting: trainerWaiting,
   });
   // Smart trainer mode: a trainer is (or was) connected and the bike shows watts.
   const trainerPresent = liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;
@@ -549,6 +551,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // The last note about a trainer that is not connected that had its time on screen.
   const [trainerNoteDone, setTrainerNoteDone] = useState<string | null>(null);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
+  const signalLive = liveSnapshot.trainer === 'live';
   const engineStatus = state.status;
   const trainerLost = liveSnapshot.trainer === 'lost';
   if (!signalBad && (autoPauseNotice || withoutTrainer || withoutNoteDone)) {
@@ -564,7 +567,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       if (autoPausedRef.current) {
         autoPausedRef.current = false;
         const session = useSessionStore.getState();
-        if (session.state.status === 'paused') session.resume();
+        // Only data resumes the ride: a trainer that was disconnected leaves it paused.
+        if (signalLive && session.state.status === 'paused') session.resume();
       }
       return;
     }
@@ -581,7 +585,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setAutoPauseNotice(true);
     }, AUTO_PAUSE_AFTER_STALE_MS);
     return () => clearTimeout(id);
-  }, [signalBad, engineStatus, withoutTrainer]);
+  }, [signalBad, signalLive, engineStatus, withoutTrainer]);
   const rideWithoutTrainer = useCallback(() => {
     setWithoutTrainer(true);
     const session = useSessionStore.getState();

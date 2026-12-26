@@ -137,6 +137,9 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     await sec(5);
     expect(status()).toBe('running');
     expect(erg()).toBeInTheDocument();
+    // A ride offers no "Disconnect".
+    expect(screen.getByTestId('device-trainer')).toHaveAttribute('data-status', 'connected');
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
   });
 
   it('a trainer that connects but does not send yet does not pause the ride', async () => {
@@ -146,12 +149,27 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     await sec(11); // longer than the auto-pause takes
     expect(status()).toBe('running');
     expect(erg()).toBeNull();
+    // Nothing is sent to it either: no control taken, no target.
+    expect(bluetooth.writes).toEqual([]);
     sending = true;
     await sec(4);
     expect(erg()).toBeInTheDocument();
+    expect(bluetooth.writes.map((w) => w.bytes[0])).toContain(0x05);
     // From now on it is this ride's trainer: its silence pauses as before.
     sending = false;
     await sec(13);
+    expect(status()).toBe('paused');
+  });
+
+  it('a trainer disconnected in the auto-pause leaves the ride paused', async () => {
+    await ride();
+    fireEvent.click(connect()!);
+    await sec(5);
+    sending = false;
+    await sec(13);
+    expect(status()).toBe('paused');
+    act(() => store.disconnect('trainer'));
+    await sec(5);
     expect(status()).toBe('paused');
   });
 
