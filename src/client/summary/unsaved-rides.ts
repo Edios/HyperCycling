@@ -100,9 +100,13 @@ async function writeRide(item: UnsavedRide): Promise<boolean> {
   keep(item);
   try {
     const repos = await getRepositories();
-    await repos.sessionLogs.put(log);
-    // The ride stays on this device only (health data): never in the backup export.
-    if (ride) await repos.rides.put({ ...ride, id: log.id, sessionLogId: log.id });
+    // Another tab may have ridden on and saved more of this ride: a shorter copy never replaces it.
+    const known = await repos.sessionLogs.get(log.id);
+    if (!known || known.riddenSec <= log.riddenSec) {
+      await repos.sessionLogs.put(log);
+      // The ride stays on this device only (health data): never in the backup export.
+      if (ride) await repos.rides.put({ ...ride, id: log.id, sessionLogId: log.id });
+    }
     // Still stored as interrupted: the next start would offer it, or list it a second time.
     const active = await repos.activeSession.get();
     if (active && isSessionOf(item, active)) await repos.activeSession.clear();
