@@ -28,7 +28,7 @@ describe('useRideRecorder', () => {
     const pauseReasonRef = { current: null as RideEventKind | null };
     const hook = renderHook(
       (props: RideRecorderInput) =>
-        useRideRecorder(props, { workoutId: 'w1', resumed, pauseReasonRef }),
+        useRideRecorder(props, { rideId: 'w1', resumed, pauseReasonRef }),
       { initialProps: base },
     );
     return { ...hook, pauseReasonRef };

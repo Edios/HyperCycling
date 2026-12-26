@@ -8,12 +8,13 @@ import {
   loadRideBuffer,
   saveRideBuffer,
   type RideRecorder,
+  type RideRider,
   type RideSampleInput,
 } from './ride-recorder';
 
 /** How often the riding clock is checked; samples follow the clock, not this timer. */
 export const RIDE_SAMPLE_MS = 250;
-/** How often the recording is copied to session storage while riding. */
+/** How often the recording is copied to local storage while riding. */
 export const RIDE_FLUSH_MS = 5000;
 
 const PAUSE_KINDS: ReadonlySet<RideEventKind> = new Set(['pause', 'autoPause', 'deviceStop']);
@@ -33,7 +34,7 @@ export interface RideRecorderInput {
 }
 
 export interface RideRecorderOptions {
-  workoutId: string;
+  rideId: string;
   /** The ride was resumed (reload, back from another screen): carry on with the kept buffer. */
   resumed: boolean;
   /**
@@ -43,6 +44,8 @@ export interface RideRecorderOptions {
   pauseReasonRef: MutableRefObject<RideEventKind | null>;
   /** D21 results of the closed blocks, kept with the buffer for a reload. */
   blocks?: () => readonly RideBlock[];
+  /** FTP and HRmax of the rider, kept with the buffer for a ride that is never resumed. */
+  rider?: RideRider;
   sampleMs?: number;
   flushMs?: number;
 }
@@ -51,7 +54,8 @@ export interface RideRecorderHandle {
   recorder: RideRecorder;
   /** Where the D21 results of the closed blocks come from (kept with the buffer). */
   setBlocks(read: () => readonly RideBlock[]): void;
-  /** Copies the recording to session storage (nothing once finished). */
+  setRider(rider: RideRider): void;
+  /** Copies the recording to local storage (nothing once finished). */
   flush(): void;
   /** The ride ended (or was left without saving): drop the reload buffer and stop keeping it. */
   finish(): void;
@@ -59,12 +63,13 @@ export interface RideRecorderHandle {
 
 /** A resumed ride carries on with the kept buffer; a new one starts empty and drops it. */
 export function createRideSession(
-  workoutId: string,
+  rideId: string,
   resumed: boolean,
   initialBlocks: () => readonly RideBlock[] = () => [],
 ): RideRecorderHandle {
   let blocks = initialBlocks;
-  const kept = resumed ? loadRideBuffer(workoutId) : undefined;
+  let rider: RideRider | undefined;
+  const kept = resumed ? loadRideBuffer(rideId) : undefined;
   if (!resumed) clearRideBuffer();
   const recorder = createRideRecorder(kept);
   // A reload cut the ride: unless it was paused already, the time until the resume is a pause.
@@ -79,32 +84,36 @@ export function createRideSession(
     setBlocks(read) {
       blocks = read;
     },
+    setRider(next) {
+      rider = next;
+    },
     flush() {
-      if (!finished) saveRideBuffer(workoutId, recorder.data(), blocks());
+      if (!finished) saveRideBuffer(rideId, recorder.data(), blocks(), rider);
     },
     finish() {
       finished = true;
-      clearRideBuffer();
+      clearRideBuffer(rideId);
     },
   };
 }
 
 /**
  * Records the ride (T6): one sample per second while running, plus pauses, signal loss and ERG
- * changes as events. The recording is copied to session storage every few seconds so a reload in
- * the middle of a ride keeps it.
+ * changes as events. The recording is copied to local storage every few seconds, so a reload or a
+ * closed tab in the middle of a ride keeps it.
  */
 export function useRideRecorder(
   input: RideRecorderInput,
   options: RideRecorderOptions,
 ): RideRecorderHandle {
-  const { workoutId, resumed, pauseReasonRef } = options;
+  const { rideId, resumed, pauseReasonRef } = options;
   const sampleMs = options.sampleMs ?? RIDE_SAMPLE_MS;
   const flushMs = options.flushMs ?? RIDE_FLUSH_MS;
-  const [handle] = useState(() => createRideSession(workoutId, resumed));
-  const { blocks } = options;
+  const [handle] = useState(() => createRideSession(rideId, resumed));
+  const { blocks, rider } = options;
   useEffect(() => {
     if (blocks) handle.setBlocks(blocks);
+    if (rider) handle.setRider(rider);
   });
   const { recorder } = handle;
   const latest = useRef(input);

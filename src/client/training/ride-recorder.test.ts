@@ -105,7 +105,7 @@ describe('ride recorder', () => {
     expect(buildRideRecord(r.data(), meta)).toBeNull();
   });
 
-  it('keeps a reload buffer per workout; a resumed recorder carries on its riding clock', () => {
+  it('keeps a buffer per ride; a resumed recorder carries on its riding clock', () => {
     let clock = 0;
     const r = createRideRecorder(undefined, () => clock);
     r.run();
@@ -124,7 +124,7 @@ describe('ride recorder', () => {
     expect(again.data().samples.timeMs).toEqual([1000, 62_000]);
     clearRideBuffer();
     expect(loadRideBuffer('w1')).toBeUndefined();
-    sessionStorage.setItem('hypercycling.rideBuffer', '{"workoutId":"w1","samples":{}}');
+    localStorage.setItem('hypercycling.rideBuffer', '{"rideId":"w1","samples":{}}');
     expect(loadRideBuffer('w1')).toBeUndefined();
   });
 
