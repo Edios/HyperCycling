@@ -16,9 +16,9 @@ describe('HUD v3 layouts', () => {
     expect(defaultLayout('world', false, false, 'portrait')).toBe('focus');
     expect(defaultLayout('basic', true, false, 'landscape')).toBe('column');
     expect(defaultLayout('basic', false, false, 'portrait')).toBe('classic');
-    expect(pickedLayout({ hud: 'cockpit' }, 'world')).toBeUndefined();
-    expect(pickedLayout({ hud: 'cockpit', hudPicked: true }, 'world')).toBe('cockpit');
-    expect(pickedLayout({ hud: 'focus' }, 'world')).toBe('focus');
+    expect(pickedLayout('cockpit', 'world')).toBe('cockpit');
+    expect(pickedLayout('players', 'world')).toBeUndefined();
+    expect(pickedLayout('focus', 'world')).toBe('focus');
     expect(defaultLayout('world')).toBe('cockpit');
     expect(defaultLayout('youtube')).toBe('column');
     // An Experience is Cockpit whatever its background (Lite runs it on Basic).

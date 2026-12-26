@@ -222,6 +222,20 @@ describe('quick settings', () => {
     );
   });
 
+  it('a group on the new ride screen gets Cockpit after switching to Basic mid-ride', async () => {
+    localStorage.setItem('hc.flag.tabliczka', '1');
+    try {
+      load({ background: 'world', hud: 'players' }, true);
+      await renderScreen();
+      fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Basic' }));
+      expect(useSessionStore.getState().runtime?.config.hud).toBe('cockpit');
+      expect(screen.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
+    } finally {
+      localStorage.removeItem('hc.flag.tabliczka');
+    }
+  });
+
   it('offers every layout on every background; Show riders is a switch', async () => {
     stored = {
       ...DEFAULT_SETTINGS,

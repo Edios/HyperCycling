@@ -189,7 +189,7 @@ export function initialSetup(
 ): InitialSetup {
   if (experience) {
     // Solo / Players are Basic's tiles of a Plan or Freestyle ride: not a choice made for this.
-    const own = last ? pickedLayout(last, 'world', true) : undefined;
+    const own = last ? pickedLayout(last.hud, 'world', true) : undefined;
     return {
       background: 'world',
       hud: own !== undefined && layoutChoices('world', true).includes(own) ? own : undefined,
@@ -200,7 +200,7 @@ export function initialSetup(
   }
   return {
     background: last?.background ?? firstBackground,
-    hud: last ? pickedLayout(last, last.background) : undefined,
+    hud: last ? pickedLayout(last.hud, last.background) : undefined,
     showRiders: last?.showRiders ?? (last !== undefined && last.hud !== 'solo'),
     // On unless the rider switched it off: it only plays when the workout has music.
     music: last?.music ?? true,
@@ -260,7 +260,6 @@ export function buildConfig(c: SetupChoices, hasMusicCues: boolean): SessionConf
   return {
     background: c.background,
     hud: effectiveHud(c.background, c.hud, c.playerIds.length > 0, c.showRiders, c.group),
-    ...(c.hud === 'cockpit' ? { hudPicked: true } : {}),
     ...(c.showRiders === false ? { showRiders: false } : {}),
     playerIds: c.playerIds,
     music: c.music && hasMusicCues,

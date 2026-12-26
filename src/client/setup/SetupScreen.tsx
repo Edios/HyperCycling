@@ -529,7 +529,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       ? {
           ...(previous ?? FACTORY_SESSION),
           ...own,
-          ...(chosenHud !== undefined ? { hud: config.hud, hudPicked: config.hudPicked } : {}),
+          ...(chosenHud !== undefined ? { hud: config.hud } : {}),
         }
       : {
           ...config,

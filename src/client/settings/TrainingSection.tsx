@@ -12,7 +12,7 @@ import { Segmented } from '../ui/Segmented';
 import { readIntroPref, writeIntroPref, type IntroPref } from '../brand/intro-policy';
 import { Toggle } from '../ui/Toggle';
 import { effectiveHud, layoutOptions, type Background } from '../setup/model';
-import { defaultLayout, pickedLayout, pickMark } from '../training/overlay-layouts';
+import { defaultLayout, pickedLayout } from '../training/overlay-layouts';
 import { usePhoneShape } from '../training/usePhoneShape';
 import { useSave } from './save';
 import { Button } from '../ui/Button';
@@ -91,9 +91,9 @@ export function TrainingSection() {
 
   const phoneShape = usePhoneShape();
   const setBackground = (background: Background): void => {
-    const picked = pickedLayout(last, background, false, group);
+    const picked = pickedLayout(last.hud, background, false, group);
     const hud = effectiveHud(background, picked, hasPlayers, ridersWanted, group);
-    saveDefaults({ background, hud, ...pickMark(picked === undefined ? 'solo' : hud) });
+    saveDefaults({ background, hud });
   };
 
   return (
@@ -186,7 +186,7 @@ export function TrainingSection() {
           <Segmented
             label={t('settings.training.hud')}
             value={
-              pickedLayout(last, last.background, false, group) ??
+              pickedLayout(last.hud, last.background, false, group) ??
               defaultLayout(last.background, false, group, phoneShape)
             }
             options={layoutOptions(last.background).map((o) => ({
@@ -195,7 +195,7 @@ export function TrainingSection() {
             }))}
             onChange={(kind) => {
               const hud = effectiveHud(last.background, kind, hasPlayers, ridersWanted, group);
-              saveDefaults({ hud, ...pickMark(hud) });
+              saveDefaults({ hud });
             }}
           />
         </div>

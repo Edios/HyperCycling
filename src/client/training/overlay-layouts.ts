@@ -75,29 +75,19 @@ export function layoutKindOf(
 
 /**
  * The layout the rider picked, or undefined when the World or an Experience should open with its
- * default, which on a phone follows the way it is held. Solo / players say "nothing picked" there;
- * so does a Cockpit without `hudPicked`, which older versions stored for the untouched default.
+ * default, which on a phone follows the way it is held. Solo / players say "nothing picked" there.
+ * A stored Cockpit is kept: a rider may have chosen it by hand.
  */
 export function pickedLayout(
-  config: Pick<SessionConfig, 'hud' | 'hudPicked'>,
+  hud: Hud,
   background: Background,
   experience = false,
   group = false,
 ): LayoutKind | undefined {
-  const { hud, hudPicked } = config;
   const untouched =
-    hud === 'solo' ||
-    hud === 'players' ||
-    hud === 'immersive' ||
-    hud === 'tunnelTime' ||
-    (hud === 'cockpit' && !hudPicked);
+    hud === 'solo' || hud === 'players' || hud === 'immersive' || hud === 'tunnelTime';
   if (untouched && (experience || background === 'world')) return undefined;
   return layoutKindOf(hud, background, experience, group);
-}
-
-/** Stored next to a picked layout: tells a picked Cockpit from an old stored default. */
-export function pickMark(hud: Hud): Pick<SessionConfig, 'hudPicked'> {
-  return { hudPicked: hud === 'cockpit' ? true : undefined };
 }
 
 /** Layouts the rider may pick (and H cycles through); the same on every background. */
