@@ -8,13 +8,13 @@
 [![Pages](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml/badge.svg)](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-### [Open the app](https://hypercycling.app/) &nbsp;|&nbsp; [Polski](README.pl.md) &nbsp;|&nbsp; [User guide](docs/user-guide.md)
+### [Open the app](https://hypercycling.app/) &nbsp;|&nbsp; [Polski](README.pl.md) &nbsp;|&nbsp; [User guide](docs/user-guide.md) &nbsp;|&nbsp; [About and FAQ](https://hypercycling.app/about/)
 
 <img src="docs/images/readme/home.jpg" alt="HyperCycling Start tab: today's plan ride, the three ways to ride and the tab sidebar" width="720">
 
 </div>
 
-HyperCycling is a web app that turns a spin bike or a smart trainer into a guided workout: it shows what to ride, when the next change comes and what to do at it, with music of your choice in the background. No account, no subscription, no install. A Bluetooth smart trainer or heart rate strap is welcome but not required.
+HyperCycling is a web app that turns an indoor bike or a smart trainer into a guided workout: it shows what to ride, when the next change comes and what to do at it, with music of your choice in the background. No account, no subscription, no install. A Bluetooth smart trainer or heart rate strap is welcome but not required.
 
 ## Three ways to ride
 
@@ -30,7 +30,7 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 
 ## Who it is for
 
-- **Home riders** with a spin bike or a smart trainer and a phone, tablet or laptop in front of it, who want to start in a minute.
+- **Home riders** with an indoor bike or a smart trainer and a phone, tablet or laptop in front of it, who want to start in a minute.
 - **Instructors** who lead a live group and want a screen with blocks, cues and music that follows the plan.
 - **Small studios and gyms** that share one big screen between a few riders (up to 10 riders, each with a target).
 
@@ -38,11 +38,11 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 
 - **Five tabs.** Start, Workouts, Experience, Plan and Me (your profile, settings and help). On a phone they are a bottom bar, on a computer a sidebar that also lists Music and Editor.
 - **Effort 1-10, not watts.** Ride by a simple scale; add your FTP only if you want target watts. Watts appear only for bikes that measure them.
-- **Your bike first.** On your first visit you choose a manual knob, a spin bike with a power meter or a smart trainer, and the app shows only what fits it. On a knob bike a big command says what to do with the knob: add resistance, ease off or hold.
+- **Your bike first.** On your first visit you choose a manual knob, an indoor bike with a power meter or a smart trainer, and the app shows only what fits it. On a knob bike a big command says what to do with the knob: add resistance, ease off or hold.
 - **Bluetooth devices (optional).** Smart trainers (FTMS) in ERG mode, where the app sets the watts for you, and heart rate straps, in Chrome or Edge on a computer and Chrome on Android (Bluefy on an iPhone). A one-minute trainer test checks the connection.
 - **Ride screen.** Layouts Classic, Cockpit, Column and Top bar (one big tile for a room on a TV); a countdown you can skip or cancel, effort ring, cadence ring that pulses with your pedalling, heart rate, the next section and a chart of the blocks. A phone and a smart trainer ride solo; a laptop or TV can show a group.
 - **Coach cues.** On-screen commands before each change: add resistance, stand up, sit down.
-- **Music.** The Music screen keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled), on YouTube or Spotify. Tap the song title during a ride to open it on YouTube. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
+- **Music.** The Music screen keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled) and plays them from YouTube. With Spotify Premium and your own Spotify developer app, songs you match or pin yourself can play from Spotify. Tap the song title during a ride to open it on YouTube. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
 - **After the ride.** A summary with your power, cadence and heart rate, a FIT file for your training apps and sites, and the ride in your history.
 - **Editor.** Build a workout from blocks, or import `.zwo`, `.erg` and `.mrc` files (see [Importing workouts](docs/importing-workouts.md)).
 - **Heart-rate zones.** With your max heart rate the app shows a bpm band next to each effort, and your live zone with a strap.

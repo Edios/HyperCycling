@@ -17,8 +17,17 @@ describe('hiddenPauseAction', () => {
     );
   });
 
-  it('leaves idle, countdown, finished and a pause made by the rider alone', () => {
-    for (const status of ['idle', 'countdown', 'finished', 'paused'] as const) {
+  it('cancels a countdown on a phone: a locked phone must not start the ride', () => {
+    expect(hiddenPauseAction({ mobile: true, status: 'countdown', trainerAutoPaused: false })).toBe(
+      'cancelCountdown',
+    );
+    expect(
+      hiddenPauseAction({ mobile: false, status: 'countdown', trainerAutoPaused: false }),
+    ).toBe('none');
+  });
+
+  it('leaves idle, finished and a pause made by the rider alone', () => {
+    for (const status of ['idle', 'finished', 'paused'] as const) {
       expect(hiddenPauseAction({ mobile: true, status, trainerAutoPaused: false })).toBe('none');
     }
   });

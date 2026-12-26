@@ -21,6 +21,12 @@ describe('service worker', () => {
       'api/settings',
       'docs/',
       'voice/en-f/add-1.mp3',
+      'about',
+      'about/',
+      'about/page.css',
+      'o-aplikacji/',
+      'robots.txt',
+      'sitemap.xml',
       'deezer-bridge.html',
       'deezer-bridge.js',
     ]) {
