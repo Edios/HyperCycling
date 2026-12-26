@@ -15,7 +15,7 @@ export interface GhostInput {
 }
 
 /**
- * The ghost line of actual power over the block axis (R9, as in Rouvy): one point every two
+ * The ghost line of actual power over the block axis (R9): one point every two
  * seconds of riding, on the bars' 0-10 scale. The ride's own recording (FIT) is separate; this
  * is only what the axis draws, kept for the ride on screen.
  */

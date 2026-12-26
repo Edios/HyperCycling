@@ -465,7 +465,7 @@ export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: bo
 }
 
 /**
- * A reading as a plain number with its target under it (Focus on a trainer, as in MyWhoosh): the
+ * A reading as a plain number with its target under it (Focus on a trainer): the
  * triangle says which way to go, the strip is the target band or, for the cadence, a light that is
  * green inside its zone.
  */
