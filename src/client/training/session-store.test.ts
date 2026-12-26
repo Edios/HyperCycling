@@ -93,6 +93,42 @@ describe('the id of a ride', () => {
   });
 });
 
+describe('the computer sleeps during a ride', () => {
+  const ride = (): void => {
+    const s = useSessionStore.getState;
+    s().load(makeRuntime());
+    s().start();
+    s().tick();
+    now = 3000;
+    s().tick();
+    now = 7000;
+    s().tick();
+  };
+
+  it('waking pauses the ride, stores it and lets the screen sleep again', async () => {
+    ride();
+    wl.release.mockClear();
+    const seen: string[] = [];
+    const off = subscribeSessionEvents((e) => seen.push(e.type));
+    now += 20 * 60_000;
+    useSessionStore.getState().heartbeat(); // no frame yet: the tab may still be hidden
+    off();
+    expect(seen).toEqual(['suspended']);
+    expect(useSessionStore.getState().state).toMatchObject({ status: 'paused', riddenSec: 4 });
+    expect(wl.release).toHaveBeenCalled();
+    await flush();
+    expect(saved.at(-1)?.snapshot).toMatchObject({ status: 'paused', riddenSec: 4 });
+  });
+
+  it('a heartbeat while awake changes nothing', () => {
+    ride();
+    const before = useSessionStore.getState().state;
+    now += 1000;
+    useSessionStore.getState().heartbeat();
+    expect(useSessionStore.getState().state).toBe(before);
+  });
+});
+
 describe('session-only options', () => {
   it('setOptions merges into the runtime', () => {
     useSessionStore.getState().load(makeRuntime());

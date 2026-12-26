@@ -82,7 +82,7 @@ under "What's new" (Polish texts for recent changes are written by hand).
 - New: **freestyle:** Each kind says what it does; "Easy start" filter. ([#180](https://github.com/Edios/HyperCycling/pull/180))
 - New: **soundtrack:** 35 new songs for the most common cadence, and more variety between rides. ([#178](https://github.com/Edios/HyperCycling/pull/178))
 - Fixed: **setup:** One way into the ride settings, the music chip says its state. ([#177](https://github.com/Edios/HyperCycling/pull/177))
-- Fixed: **summary:** FIT for Strava first, the JSON file under More, back to where the ride came from. ([#176](https://github.com/Edios/HyperCycling/pull/176))
+- Fixed: **summary:** FIT file first, the JSON file under More, back to where the ride came from. ([#176](https://github.com/Edios/HyperCycling/pull/176))
 - Fixed: **devices:** On an iPhone the ride setup names Bluefy, with a link to the help. ([#175](https://github.com/Edios/HyperCycling/pull/175))
 - Fixed: **plans:** The plan wizard skips the FTP step for a bike without watts. ([#174](https://github.com/Edios/HyperCycling/pull/174))
 - New: **experience:** Choreography in Neon Grid 30 (stand on the drop, sprint on the chorus, pedal on the beat). ([#173](https://github.com/Edios/HyperCycling/pull/173))

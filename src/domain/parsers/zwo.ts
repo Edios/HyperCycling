@@ -96,7 +96,7 @@ function firstCue(node: XNode): string | undefined {
   return undefined;
 }
 
-/** Zwift power is a fraction of FTP. Returns %FTP, or null (with a warning) when unusable. */
+/** Power in a .zwo file is a fraction of FTP. Returns %FTP, or null (with a warning) when unusable. */
 function powerToPct(
   raw: number | undefined,
   where: string,
@@ -255,7 +255,7 @@ export function parseZwo(xml: string, opts?: ParseOptions): ImportResult {
   if (valid !== true) return { ok: false, error: `Malformed XML: ${valid.err.msg}` };
   const roots = toNodes(parser.parse(text));
   const root = roots.find((n) => n.tag.toLowerCase() === 'workout_file');
-  if (!root) return { ok: false, error: 'Not a Zwift workout file (missing <workout_file>)' };
+  if (!root) return { ok: false, error: 'Not a .zwo workout file (missing <workout_file>)' };
 
   const warnings: string[] = [];
   const child = (name: string): XNode | undefined =>

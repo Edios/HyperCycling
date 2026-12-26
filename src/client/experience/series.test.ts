@@ -13,8 +13,8 @@ const fake = (
 describe('groupSeries', () => {
   it('puts the three Neon Grid rides into one series, shortest first, easier before harder', () => {
     const groups = groupSeries(visibleExperiences());
-    expect(groups).toHaveLength(1);
-    expect(groups[0]!.theme).toBe('neon-grid');
+    expect(groups.map((g) => g.theme)).toEqual(['neon-grid', 'desert']);
+    expect(groups[1]!.variants.map((e) => e.id)).toEqual(['pustynia-30', 'pustynia-52']);
     expect(groups[0]!.variants.map((e) => e.id)).toEqual([
       'neon-grid-30',
       'neon-grid-45-light',

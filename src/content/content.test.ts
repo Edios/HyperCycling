@@ -108,7 +108,7 @@ const CATEGORY: Record<string, { ids: string[] } | { tag: string }> = {
   recovery: { tag: 'recovery' },
   'long zone 2': { ids: ['easy-ride-60', 'zone2-60', 'zone2-cadence-60', 'zone2-75'] },
   'music class': { tag: 'music' },
-  'Zwift-style mixed': {
+  'long mixed': {
     ids: [
       'mixed-surges-60',
       'rolling-ramps',

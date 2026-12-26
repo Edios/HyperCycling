@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
 
-test('Desert 30 with the preview on: the directed ride draws and the coach says its short text', async ({
+test('Desert 30: the directed ride draws and the coach says its short text', async ({
   page,
 }, info) => {
   // software GL draws a few frames a second
@@ -12,7 +12,7 @@ test('Desert 30 with the preview on: the directed ride draws and the coach says 
     if (msg.type() === 'error' && /World|director/i.test(msg.text())) errors.push(msg.text());
   });
   await seedSettings(page, info, null);
-  await page.goto('./?pustynia=1#/setup/class-pustynia-30?exp=pustynia-30');
+  await page.goto('./#/setup/class-pustynia-30?exp=pustynia-30');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Desert 30');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -99,7 +99,7 @@ test('Desert 30: the Quality switch is remembered, and the ride starts with Cine
 }, info) => {
   test.setTimeout(90_000);
   await seedSettings(page, info, null);
-  const setup = './?pustynia=1#/setup/class-pustynia-30?exp=pustynia-30';
+  const setup = './#/setup/class-pustynia-30?exp=pustynia-30';
   await page.goto(setup);
   const quality = page.getByRole('radiogroup', { name: 'Quality' });
   await expect(quality.getByRole('radio', { name: 'Auto' })).toBeChecked();

@@ -73,11 +73,13 @@ describe('ExperiencePicker', () => {
     open();
     expect(screen.getAllByTestId('experience-card').map((c) => c.dataset.experience)).toEqual([
       'neon-grid',
+      'desert',
       'dawn',
       'storm',
       'city',
     ]);
     expect(door('neon-grid')).toHaveTextContent('Neon Grid30 or 45 min, effort up to 9/10');
+    expect(door('desert')).toHaveTextContent('30 or 52 min, effort up to');
     expect(door('storm')).toHaveAttribute('data-soon', 'true');
     expect(screen.getByText('Experience the immersion')).toBeInTheDocument();
     expect(door('storm')).toHaveTextContent('Storm');
@@ -176,14 +178,14 @@ describe('ExperienceStage: the ride', () => {
     expect(screen.queryByTestId('experience-ride')).toBeNull();
   });
 
-  it('an unknown ride and a hidden world lead back to the doors', () => {
+  it('an unknown ride leads back to the doors', () => {
     open('/experiences/nothing');
     expect(screen.getByTestId('experience-picker')).toBeInTheDocument();
   });
 
-  it('a world behind a flag stays hidden at its address too', () => {
+  it('the Desert opens at its address without any flag', () => {
     open('/experiences/pustynia-30');
-    expect(screen.getByTestId('experience-picker')).toBeInTheDocument();
+    expect(screen.getByTestId('experience-poster').dataset.experience).toBe('pustynia-30');
   });
 
   it('back and Escape return to the doors', async () => {

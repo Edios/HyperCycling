@@ -399,7 +399,7 @@
       "date": "2026-11-28",
       "type": "fix",
       "scope": "summary",
-      "title": "FIT for Strava first, the JSON file under More, back to where the ride came from."
+      "title": "FIT file first, the JSON file under More, back to where the ride came from."
     },
     {
       "pr": 175,

@@ -48,9 +48,10 @@ for (const [name, size] of [
     await link.click();
     await expect(link).toHaveAttribute('aria-current', 'page');
 
-    // The corridor: one door that opens, three in the making. The page itself never scrolls sideways.
+    // The corridor: two doors that open, three in the making. The page itself never scrolls sideways.
     const doors = page.getByTestId('experience-card');
-    await expect(doors).toHaveCount(4);
+    await expect(doors).toHaveCount(5);
+    await expect(page.locator('[data-experience="desert"]')).toContainText('30 or 52 min');
     await expect(page.locator('[data-testid="experience-card"][data-soon]')).toHaveCount(3);
     expect(await noSidewaysScroll(page)).toBe(true);
     const door = page.locator('[data-experience="neon-grid"]');

@@ -241,7 +241,7 @@ describe('Control Point encoders', () => {
     expect(hex(setTargetPower(Number.NaN))).toBe('05 00 00');
   });
 
-  it('encodes target resistance as sint16 in 0.1 steps, clamped to -100..100 (erratum, Tacx Flux)', () => {
+  it('encodes target resistance as sint16 in 0.1 steps, clamped to -100..100 (erratum)', () => {
     expect(hex(setTargetResistance(5))).toBe('04 32 00');
     expect(hex(setTargetResistance(42.5))).toBe('04 A9 01');
     expect(hex(setTargetResistance(-1))).toBe('04 F6 FF');

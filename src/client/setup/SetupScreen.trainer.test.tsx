@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTrainer } from '../../domain/ble/fake-trainer';
@@ -21,12 +21,13 @@ vi.mock('../data/repositories', () => ({
 vi.setConfig({ testTimeout: 20_000 });
 
 import { builtinWorkouts } from '../data/builtin';
-import { resetSettingsForTests } from '../data/useSettings';
+import { getSettingsSnapshot, resetSettingsForTests } from '../data/useSettings';
 import { createDeviceStore, type DeviceStore } from '../devices/device-store';
 import { FakeBluetooth } from '../devices/fake-bluetooth';
 import { DeviceStoreContext } from '../devices/useDevices';
 import { setLang } from '../i18n';
 import { requestRideNow, resetRideAgainForTests } from '../training/ride-again';
+import { useSessionStore } from '../training/session-store';
 import { SetupScreen } from './SetupScreen';
 
 const supported = (): DeviceStore =>
@@ -132,7 +133,8 @@ describe('"Ride" that stops on the setup says why', () => {
   const pressRide = async (store: DeviceStore): Promise<HTMLElement> => {
     requestRideNow(builtinWorkouts[0]!.id);
     await renderSetup(store);
-    return screen.findByTestId('start-notice');
+    await screen.findByRole('button', { name: 'Start anyway' });
+    return screen.getAllByTestId('start-notice')[0]!;
   };
 
   it('a smart trainer in a browser without Bluetooth: the way to what works instead', async () => {
@@ -171,5 +173,50 @@ describe('"Ride" that stops on the setup says why', () => {
     expect(notice).toHaveTextContent('bike');
     fireEvent.click(within(notice).getByRole('button', { name: 'Change bike' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('a trainer that is not connected: "Start anyway" rides, after saying what is missing', async () => {
+    db.players = [ania];
+    const notice = await pressRide(supported());
+    expect(screen.queryByTestId('train')).toBeNull();
+    expect(notice).toHaveTextContent('will not set the resistance until you connect it');
+    expect(within(notice).getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    expect(await screen.findByTestId('train')).toBeInTheDocument();
+  });
+
+  it('says everything that is missing, not only the first thing', async () => {
+    await pressRide(supported());
+    const texts = screen.getAllByTestId('start-notice').map((n) => n.textContent);
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toContain('Trainer not connected');
+    expect(texts[1]).toContain('Nobody is picked');
+  });
+
+  it('"Start anyway" also without Bluetooth, and plain "Start" once nothing is missing', async () => {
+    db.players = [ania];
+    const store = supported();
+    await pressRide(store);
+    await act(async () => void (await store.connect('trainer')));
+    expect(screen.queryByTestId('start-notice')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+    cleanup();
+    await pressRide(noBluetooth());
+    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    expect(await screen.findByTestId('train')).toBeInTheDocument();
+  });
+
+  it('a video background without a link: rides on the plain one, and keeps the choice', async () => {
+    ride('knob', false);
+    db.settings = {
+      ...db.settings,
+      lastSession: { background: 'youtube', hud: 'solo', playerIds: [], music: false },
+    };
+    const notice = await pressRide(supported());
+    expect(notice).toHaveTextContent('plain background');
+    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    expect(await screen.findByTestId('train')).toBeInTheDocument();
+    expect(useSessionStore.getState().runtime?.config.background).toBe('basic');
+    expect(getSettingsSnapshot().rideMemory?.knob?.background).toBe('youtube');
   });
 });

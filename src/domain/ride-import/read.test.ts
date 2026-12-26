@@ -104,7 +104,7 @@ describe('importRideBytes', () => {
     });
   });
 
-  it('unpacks gzip (a bulk Strava export)', async () => {
+  it('unpacks gzip (a bulk export)', async () => {
     const r = await importRideBytes(
       'activity.gpx.gz',
       gzipSync(text(gpx([points(400, (i) => ({ lat: 50 + i * 1e-4, lon: 20 }))]))),

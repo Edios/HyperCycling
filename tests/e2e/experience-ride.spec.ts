@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
 
@@ -49,7 +50,7 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   await expect(page.getByTestId('timeline')).toContainText('block 1 of');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('timeline')).toContainText('block 2 of');
-  await page.clock.fastForward(50 * 60_000);
+  await rideToTheEnd(page);
 
   const summary = page.getByTestId('summary-screen');
   await expect(summary).toBeVisible();

@@ -43,7 +43,7 @@ HyperCycling is a web app that turns a spin bike or a smart trainer into a guide
 - **Ride screen.** Layouts Classic, Cockpit, Column and Focus (one big tile for a room on a TV); a countdown you can skip or cancel, effort ring, cadence ring that pulses with your pedalling, heart rate, the next section and a chart of the blocks. A phone and a smart trainer ride solo; a laptop or TV can show a group.
 - **Coach cues.** On-screen commands before each change: add resistance, stand up, sit down.
 - **Music.** The Music screen keeps your taste and your own songs (a YouTube link and its tempo). **Match music** picks songs for a ride by tempo from a catalogue of 264 songs (links only, no audio bundled), on YouTube or Spotify. Tap the song title during a ride to open it on YouTube. Music failures never pause the workout. See [Spotify setup](docs/spotify-setup.md).
-- **After the ride.** A summary with your power, cadence and heart rate, a FIT file for Strava, Garmin Connect or intervals.icu, and the ride in your history.
+- **After the ride.** A summary with your power, cadence and heart rate, a FIT file for your training apps and sites, and the ride in your history.
 - **Editor.** Build a workout from blocks, or import `.zwo`, `.erg` and `.mrc` files (see [Importing workouts](docs/importing-workouts.md)).
 - **Heart-rate zones.** With your max heart rate the app shows a bpm band next to each effort, and your live zone with a strap.
 - **Installable and offline.** Install it as an app from the browser; once loaded, rides work without a connection.

@@ -404,19 +404,19 @@ describe('SummaryScreen', () => {
         return el;
       }) as typeof document.createElement);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Download FIT for Strava' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Download FIT file' }));
       await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
       const withHr = await read(create2.mock.calls[0]![0]);
       expect(String.fromCharCode(...withHr.slice(8, 12))).toBe('.FIT');
       expect(names[0]).toMatch(/^hypercycling-ride-.*\.fit$/);
 
       fireEvent.click(screen.getByRole('switch', { name: 'Heart rate in the FIT file' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Download FIT for Strava' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Download FIT file' }));
       await waitFor(() => expect(click).toHaveBeenCalledTimes(2));
       const withoutHr = await read(create2.mock.calls[1]![0]);
       // One byte less per record (and in the laps and session): the heart rate is really gone.
       expect(withoutHr.length).toBeLessThan(withHr.length);
-      expect(screen.getByRole('link', { name: 'Open the Strava upload page' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Open the upload page' })).toHaveAttribute(
         'href',
         'https://www.strava.com/upload/select',
       );

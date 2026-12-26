@@ -181,6 +181,13 @@ export const en = {
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
       lost: 'Trainer connection lost.',
+      noRider:
+        'Nobody is picked, so there is no FTP: no target watts, and the app cannot set the resistance. Who is riding?',
+      noFtpYet:
+        'Without your FTP there are no target watts and the app cannot set the resistance. Pick one to start with (100 W if you are new):',
+      notConnected: 'Trainer not connected: set the resistance yourself.',
+      connecting: 'Connecting to the trainer…',
+      connectFailed: 'Could not connect the trainer. Turn it on and try again.',
       rideWithout: 'Ride without the trainer',
       without: 'Riding without the trainer. It takes over again when its signal is back.',
       withoutLost: 'Riding without the trainer. Pause the ride to reconnect it later.',
@@ -257,6 +264,8 @@ export const en = {
       stand: 'Stand up',
       sit: 'Sit down',
       inSec: 'in {n} s',
+      /** The share of this block spent in the target band, so far. */
+      score: '{score}% on target',
     },
     live: {
       power: 'Power',
@@ -289,12 +298,11 @@ export const en = {
       zones: 'Time in heart rate zones',
       zone: 'Zone {n}',
       download: 'Download ride (JSON)',
-      downloadFit: 'Download FIT for Strava',
+      downloadFit: 'Download FIT file',
       more: 'More',
       fitHr: 'Heart rate in the FIT file',
-      fitHint:
-        'The .fit file opens in Strava, Garmin Connect (Import Data), intervals.icu and most training apps.',
-      fitStrava: 'Open the Strava upload page',
+      fitHint: 'The .fit file opens in most training apps and sites.',
+      fitStrava: 'Open the upload page',
       privacy: 'Saved on this device only.',
     },
     rhythm: {
@@ -455,7 +463,14 @@ export const en = {
     youtubeNeeded: 'Enter a YouTube video link in the advanced settings.',
     trainerOff: 'Trainer not connected: the app will not set the resistance.',
     trainerConnect: 'Connect',
-    stopBike: 'Say what bike you ride, so the ride suits it.',
+    startAnyway: 'Start anyway',
+    stopTrainer:
+      'Trainer not connected: the app will not set the resistance until you connect it, here or during the ride.',
+    stopRiderSmart:
+      'Nobody is picked: without a rider’s FTP there are no target watts and the app cannot set the resistance.',
+    stopVideo: 'No working video link: the ride will have a plain background.',
+    stopMusic: 'Some of the music will not play on this device: parts of the ride may be silent.',
+    stopBike: 'Your bike is not set, so the targets and tips may not suit it.',
     stopRider: 'Nobody is picked: without a rider’s FTP there are no target watts.',
     stopRiderFix: 'Pick a rider',
     stopBrowser:
@@ -2131,7 +2146,7 @@ export const en = {
       },
       after: {
         title: 'After',
-        body: 'A summary with power, cadence and heart rate, and a FIT file for Strava. Done takes you back where you started; Ride again starts once more.',
+        body: 'A summary with power, cadence and heart rate, and a FIT file for your training apps. Done takes you back where you started; Ride again starts once more.',
       },
     },
     ctaTitle: 'Ready?',
@@ -2535,7 +2550,7 @@ export const en = {
       empty: 'The file is empty.',
       tooMany: 'The file has too many blocks.',
       unsupported: 'This file uses features that are not supported.',
-      notZwo: 'This is not a Zwift workout file.',
+      notZwo: 'This is not a .zwo workout file.',
       generic: 'The file could not be imported.',
     },
     w: {
@@ -2596,7 +2611,7 @@ export const en = {
         noErg:
           'The trainer does not offer a target power (ERG). Rides use the effort scale instead.',
         ergRefused:
-          "The trainer refused control. Close other apps that may hold it (Zwift, the maker's app) and try again.",
+          "The trainer refused control. Close other apps that may hold it (another training app, the maker's app) and try again.",
         ergFailed: 'The ERG command did not get an answer. Reconnect the trainer and try again.',
         ergNever:
           'Power never reached the new target. Pedal a little faster and check that the trainer is in ERG mode.',
@@ -2644,7 +2659,7 @@ export const en = {
       title: 'Device not on the list?',
       wake: 'Turn it on and pedal for a moment so it wakes up.',
       otherApps:
-        'Close other apps that may hold it (Tacx, Zwift Companion, a Garmin watch or bike computer).',
+        "Close other apps that may hold it (the maker's app, another training app, a sports watch or bike computer).",
       ftms: 'The trainer needs Bluetooth FTMS. Most trainers from the last few years have it.',
       keepOpen: 'While you ride, keep this tab open and the screen on.',
     },
