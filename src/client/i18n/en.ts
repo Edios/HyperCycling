@@ -197,6 +197,12 @@ export const en = {
       target: 'target {watts} W',
       on: 'ERG',
       resistance: 'Resistance',
+      free: 'Free resistance',
+      freeAlert: 'Test: set the resistance yourself',
+      freeIntro:
+        'FTP test: the test part has no ERG and no power target. Set the resistance yourself with − and + or your gears, and ride as hard as you can hold evenly.',
+      freeEasier: 'Less resistance',
+      freeHarder: 'More resistance',
       manual: 'ERG off',
       starting: 'ERG…',
       paused: 'ERG paused',
@@ -357,6 +363,7 @@ export const en = {
     ftpTitle: 'FTP test',
     countTooShort: 'Rides shorter than 2 minutes are not counted toward the plan.',
     ftpFormula: 'FTP = {expr} × {factor} = {ftp} W',
+    ftpFromRide: 'Filled in from the recording of this ride. You can change it.',
     ftpWho: 'Rider',
     ftpSave: 'Save FTP',
     ftpOutOfRange:

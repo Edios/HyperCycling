@@ -187,6 +187,12 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
 /** The notes about riding without the trainer leave the ride after this; back on every pause. */
 const WITHOUT_TRAINER_NOTE_MS = 8000;
+/**
+ * The FTP test's note about free resistance comes this long before the block and is gone when it
+ * starts, so it never covers − and + (the chip says it for the whole block).
+ */
+const FREE_TEST_AHEAD_SEC = 15;
+const FREE_TEST_NOTE_MS = 12_000;
 /** Time to answer "who is riding?" from the saddle; it is back on every pause. */
 const TRAINER_RIDER_NOTE_MS = 30_000;
 
@@ -428,8 +434,21 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const trainerMode = showsWatts && trainerPresent;
   const sprint =
     view !== undefined && trainerSettings.sprintMode && isSprint(view.segment) && trainerMode;
+  // The measured part of an FTP test on a trainer: no target, the rider sets the resistance.
+  const freeTest = trainerMode && view?.segment.freeTest === true;
+  // The test block to tell about: the coming one, or this one when the rider skipped into it.
+  const freeNoteFor =
+    trainerMode && view
+      ? freeTest
+        ? view.index
+        : view.next?.freeTest && view.remainingSec <= FREE_TEST_AHEAD_SEC
+          ? view.index + 1
+          : -1
+      : -1;
+  /** Index of the test block whose note was already shown (2 x 8 has two). */
+  const [freeNoteDone, setFreeNoteDone] = useState(-1);
   const targetW =
-    view && riderFtp !== undefined && !sprint
+    view && riderFtp !== undefined && !sprint && !freeTest
       ? ergTargetWatts({ ftp: riderFtp, ftpPct: view.ftpPct, biasPct: ergSnap?.biasPct ?? 0 })
       : null;
   const targetRpm = view?.segment.rpm;
@@ -539,6 +558,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       status: ergSnap.status,
       enabled: ergSnap.enabled,
       biasPct: ergSnap.biasPct,
+      freePct: ergSnap.freePct,
       blockScore,
       onToggle: () => erg.setEnabled(!erg.getSnapshot().enabled),
       onNudge: (steps: number) => erg.nudge(steps),
@@ -1042,7 +1062,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const ergEnabled = ergSnap?.enabled === true;
   const nudgeOk =
     trainerHud !== undefined &&
-    ergEnabled &&
+    (ergEnabled || ergSnap?.freePct != null) &&
     ergStatus !== 'unsupported' &&
     ergStatus !== 'blocked' &&
     ergStatus !== 'ftpInvalid';
@@ -1319,6 +1339,17 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={dismissBlockResult}
           />
         )}
+        {freeNoteFor >= 0 &&
+          freeNoteDone !== freeNoteFor &&
+          ergStatus !== 'unsupported' &&
+          ergStatus !== 'blocked' && (
+            <Toast
+              key={`free-${freeNoteFor}`}
+              message={t('training.erg.freeIntro')}
+              durationMs={FREE_TEST_NOTE_MS}
+              onClose={() => setFreeNoteDone(freeNoteFor)}
+            />
+          )}
         {/* The app gave up reconnecting: retry from here, without leaving the ride. */}
         {trainerLost && !withoutTrainer && (
           <Toast

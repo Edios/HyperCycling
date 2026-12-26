@@ -9,6 +9,7 @@
  *   a message; two timeouts with the link up → one forced reconnect (oss-trainer-pitfalls #2).
  * - Last target wins: at most one command in flight; the next tick computes a fresh target.
  * - Sprint blocks (D2) ride on fixed resistance; the cadence guard (D4) is optional.
+ * - The measured part of an FTP test rides on free resistance the rider sets, never on ERG.
  * - The rider can switch ERG off (free ride, flat road) and adjust ±5 %.
  */
 
@@ -25,8 +26,12 @@ import {
 import {
   BIAS_STEP_PCT,
   clampBias,
+  clampFreeResistance,
   controlModeFor,
   ergTargetWatts,
+  FREE_START_PCT,
+  FREE_STEP_PCT,
+  freeResistanceGrade,
   GUARD_IDLE,
   guardFactor,
   rampValue,
@@ -68,6 +73,8 @@ export type ErgStatus =
   | 'erg'
   /** Sprint block on fixed resistance. */
   | 'resistance'
+  /** FTP test block: no target, the rider sets the resistance. */
+  | 'free'
   | 'paused'
   /** Another app holds the trainer. */
   | 'blocked'
@@ -80,6 +87,8 @@ export interface ErgSnapshot {
   biasPct: number;
   /** Last target written (W), null in resistance / manual / idle. */
   targetW: number | null;
+  /** The rider's resistance (%) in an FTP test block, also while paused there; null elsewhere. */
+  freePct: number | null;
   /** The cadence guard lowered the target. */
   guardActive: boolean;
 }
@@ -88,7 +97,7 @@ export interface ErgDriver {
   getSnapshot(): ErgSnapshot;
   subscribe(listener: () => void): () => void;
   setEnabled(on: boolean): void;
-  /** ±1 step of 5 %. */
+  /** ±1 step of 5 % of the target; in an FTP test block, of the free resistance. */
   nudge(steps: number): void;
   /** After "blocked": try to take control again. */
   retry(): void;
@@ -146,6 +155,7 @@ export function createErgDriver({
     enabled: true,
     biasPct: 0,
     targetW: null,
+    freePct: null,
     guardActive: false,
   };
   let trainer: FtmsTrainer | null = null;
@@ -159,6 +169,8 @@ export function createErgDriver({
   let lastAtMs: number | null = null;
   let lastSegment = -1;
   let lastFtp: number | null = null;
+  let freePct = FREE_START_PCT;
+  let lastFreePct: number | null = null;
   let lastMode: ControlMode | 'manual' | 'paused' | null = null;
   let ramp: Ramp | null = null;
   let guard: GuardState = GUARD_IDLE;
@@ -186,6 +198,7 @@ export function createErgDriver({
       next.enabled === snapshot.enabled &&
       next.biasPct === snapshot.biasPct &&
       next.targetW === snapshot.targetW &&
+      next.freePct === snapshot.freePct &&
       next.guardActive === snapshot.guardActive
     )
       return;
@@ -321,6 +334,36 @@ export function createErgDriver({
     return true;
   }
 
+  /** FTP test block: the rider's resistance; a road grade where the trainer has no levels. */
+  async function rideFree(): Promise<void> {
+    if (lastMode !== 'free' || lastFreePct !== freePct) {
+      const pct = freePct;
+      const hasLevels = trainer?.features()?.supportsResistance !== false;
+      let res = hasLevels ? await send(setTargetResistance(pct)) : null;
+      if (hasLevels && !res) return; // the link failed: the next step takes control again
+      if (res?.result !== 'success' && res?.result !== 'controlNotPermitted') {
+        res = await send(
+          setIndoorBikeSimulation({ ...FLAT_ROAD, gradePct: freeResistanceGrade(pct) }),
+        );
+        if (!res) return;
+      }
+      if (res.result === 'controlNotPermitted') {
+        loseControl();
+        publish({ status: 'starting', targetW: null, guardActive: false });
+        return;
+      }
+      // Even when refused, do not repeat it every second: the next change tries again.
+      if (res.result !== 'success') {
+        store.log.add('trainer', 'state', `ERG: free resistance answered ${res.result}`);
+      }
+      lastMode = 'free';
+      lastFreePct = pct;
+      lastW = null;
+      ramp = null;
+    }
+    publish({ status: 'free', targetW: null, guardActive: false });
+  }
+
   async function decide(): Promise<void> {
     follow();
     const connected = trainer?.connection.status().state === 'connected';
@@ -339,6 +382,8 @@ export function createErgDriver({
     }
     const m = moment();
     const t = now();
+    const free = m?.segment.freeTest === true && !m.finished;
+    publish({ freePct: free ? freePct : null });
 
     // Watchdog: connected but silent while riding. Paused time is not silence (some trainers stop
     // sending when the cranks stop), but the silent riding time adds up across pauses: auto-pause
@@ -375,7 +420,7 @@ export function createErgDriver({
       publish({ status: controlled ? 'paused' : 'idle', targetW: null });
       return;
     }
-    if (m.ftp < FTP_MIN_W || m.ftp > FTP_MAX_W) {
+    if (!free && (m.ftp < FTP_MIN_W || m.ftp > FTP_MAX_W)) {
       publish({ status: 'ftpInvalid', targetW: null });
       return;
     }
@@ -402,7 +447,9 @@ export function createErgDriver({
       nextAttemptMs = 0;
     }
 
-    if (!snapshot.enabled) {
+    // An FTP test block is free resistance whether ERG is on or off.
+    if (!snapshot.enabled && !free) {
+      if (lastMode === 'paused' && m.running) await send(startOrResume());
       if (lastMode !== 'manual') {
         const res = await send(setIndoorBikeSimulation(FLAT_ROAD));
         if (res) lastMode = 'manual';
@@ -429,6 +476,10 @@ export function createErgDriver({
     if (held) return; // chosen while a command was in flight: the next step releases the load
     const boundary = m.segmentIndex !== lastSegment;
     const mode = controlModeFor(m.segment, settings().sprintMode);
+    if (mode === 'free') {
+      await rideFree();
+      return;
+    }
     if (mode === 'resistance') {
       if (lastMode !== 'resistance' || boundary) {
         const res = await send(setTargetResistance(SPRINT_RESISTANCE_PCT));
@@ -529,6 +580,12 @@ export function createErgDriver({
       void step();
     },
     nudge(steps) {
+      if (snapshot.freePct !== null) {
+        freePct = clampFreeResistance(freePct + steps * FREE_STEP_PCT);
+        publish({ freePct });
+        void step();
+        return;
+      }
       publish({ biasPct: clampBias(snapshot.biasPct + steps * BIAS_STEP_PCT) });
       void step();
     },
