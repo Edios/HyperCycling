@@ -656,7 +656,7 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'world',
-      hud: 'cockpit',
+      hud: 'players',
       music: true,
     });
   });

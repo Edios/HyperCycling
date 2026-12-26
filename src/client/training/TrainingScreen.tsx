@@ -37,13 +37,15 @@ import { YouTubeBackground, type YoutubeFailure } from '../youtube/YouTubeBackgr
 import {
   layoutChoices,
   defaultLayout,
-  layoutKindOf,
+  pickedLayout,
+  pickMark,
   nextLayout,
   plainTilesOf,
   storedHud,
   supportsRiders,
   type LayoutKind,
 } from './overlay-layouts';
+import { usePhoneShape } from './usePhoneShape';
 import { ridersHintKey } from '../setup/model';
 import { bikeKindOf, bikeOf, bikeShowsWatts, hasKnob } from '../../domain/bike';
 import {
@@ -232,9 +234,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // An Experience carries its own background; its menus offer only the layout and Lite.
   const isExperience = runtime.options?.experienceId !== undefined;
   // HUD v3: a stored layout v3 no longer offers (Corners, Minimal) opens the background's default.
-  const [kind, setKind] = useState<LayoutKind>(() =>
-    layoutKindOf(runtime.config.hud, runtime.config.background, isExperience),
+  const [picked, setPicked] = useState<LayoutKind | undefined>(() =>
+    pickedLayout(runtime.config, runtime.config.background, isExperience),
   );
+  // With nothing picked the default follows the phone, also when it is turned mid-ride.
+  const phoneShape = usePhoneShape();
+  const kind = picked ?? defaultLayout(runtime.config.background, isExperience, false, phoneShape);
   // Saved Solo means "no riders panel"; every other stored layout shows riders when there are any.
   const [showPlayers, setShowPlayers] = useState(
     hasPlayers && (runtime.config.showRiders ?? runtime.config.hud !== 'solo'),
@@ -916,10 +921,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     }
     // Focus has no riders panel: showing them switches to Klasyczny.
     if (!roomForRiders(kind)) {
-      setKind('classic');
-      rememberInRide(bike, {
-        hud: storedHud('classic', true, plainTilesOf(background, isExperience, v4Group)),
-      });
+      setPicked('classic');
+      const hud = storedHud('classic', true, plainTilesOf(background, isExperience, v4Group));
+      rememberInRide(bike, { hud, ...pickMark(hud) });
     }
     setShowPlayers(true);
     rememberInRide(bike, { showRiders: true });
@@ -933,14 +937,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       return;
     }
     const next = nextLayout(kind, background, isExperience);
-    setKind(next);
-    rememberInRide(bike, {
-      hud: storedHud(
-        next,
-        playersOn && roomForRiders(next),
-        plainTilesOf(background, isExperience, v4Group),
-      ),
-    });
+    setPicked(next);
+    const hud = storedHud(
+      next,
+      playersOn && roomForRiders(next),
+      plainTilesOf(background, isExperience, v4Group),
+    );
+    rememberInRide(bike, { hud, ...pickMark(hud) });
   }, [background, isExperience, v4Group, ownOn, setOwnOff, kind, playersOn, roomForRiders, bike]);
 
   // An Experience's theme for the Scenes world; built once per ride, not per frame.
@@ -997,8 +1000,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   /** Applies a live background / layout choice to this ride only; saved defaults stay untouched. */
   const applyChoice = useCallback(
-    (bg: SessionConfig['background'], hud: SessionConfig['hud'], url: string | undefined) => {
-      useSessionStore.getState().setConfig(withLiveChoice(runtime.config, bg, hud, url));
+    (
+      bg: SessionConfig['background'],
+      hud: SessionConfig['hud'],
+      url: string | undefined,
+      mark: Pick<SessionConfig, 'hudPicked'>,
+    ) => {
+      useSessionStore
+        .getState()
+        .setConfig({ ...withLiveChoice(runtime.config, bg, hud, url), ...mark });
     },
     [runtime.config],
   );
@@ -1014,27 +1024,32 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setYoutubeToastDismissed(false);
     // HUD v3: every layout works on every background, and each background opens with its own
     // default (Basic Classic, World and Experience Cockpit, YouTube Column).
-    const next = defaultLayout(bg, isExperience, v4Group);
-    if (next !== kind) setKind(next);
+    setPicked(undefined);
     if (url) setSessionYoutubeUrl(url);
-    const hud = storedHud(next, playersOn, plainTilesOf(bg, isExperience, v4Group));
-    applyChoice(bg, hud, url);
+    // The World's default is stored as "nothing picked", so it can follow the phone.
+    const hud =
+      bg === 'world' || isExperience
+        ? 'players'
+        : storedHud(defaultLayout(bg, false, v4Group), playersOn, plainTilesOf(bg, false, v4Group));
+    const mark = { hudPicked: undefined };
+    applyChoice(bg, hud, url, mark);
     // An Experience's "Lite" is for this ride: it always opens on its scenes.
     if (!isExperience) {
-      rememberInRide(bike, { background: bg, hud, ...(url ? { youtubeUrl: url } : {}) });
+      rememberInRide(bike, { background: bg, hud, ...mark, ...(url ? { youtubeUrl: url } : {}) });
     }
   };
 
   const changeLayout = (next: LayoutKind): void => {
     setOwnOff(true);
-    setKind(next);
+    setPicked(next);
     const hud = storedHud(
       next,
       playersOn && roomForRiders(next),
       plainTilesOf(background, isExperience, v4Group),
     );
-    rememberInRide(bike, { hud });
-    applyChoice(background, hud, background === 'youtube' ? youtubeUrl : undefined);
+    const mark = pickMark(hud);
+    rememberInRide(bike, { hud, ...mark });
+    applyChoice(background, hud, background === 'youtube' ? youtubeUrl : undefined, mark);
   };
 
   // ± the trainer's load from the keys and remotes: only while the ±5 % buttons show (ERG on).

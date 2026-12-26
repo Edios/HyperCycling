@@ -35,6 +35,8 @@ export interface SessionConfig {
     | 'tunnelTime'
     | 'focus'
     | 'bottom';
+  /** Set when the rider picked Cockpit: without it a World ride's Cockpit is just the default. */
+  hudPicked?: boolean;
   /** Riders panel on or off; undefined = on whenever riders are selected (older saved sessions). */
   showRiders?: boolean;
   playerIds: string[];
@@ -148,6 +150,7 @@ const sessionConfigObject = z.object({
     'focus',
     'bottom',
   ]),
+  hudPicked: z.boolean().optional(),
   showRiders: z.boolean().optional(),
   playerIds: z.array(z.string()).max(10),
   music: z.boolean(),

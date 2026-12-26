@@ -391,12 +391,12 @@ export const pl: Messages = {
     layoutColumn: 'Kolumna',
     layoutCockpit: 'Kokpit',
     layoutTunnel: 'Minimal',
-    layoutFocus: 'Focus',
+    layoutFocus: 'Pasek na górze',
     layoutBottom: 'Pasek na dole (eksperyment)',
     riders: 'Pokaż graczy',
     ridersHint: {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',
-      noRoom: 'Focus to jeden kafel dla całej sali, bez panelu graczy.',
+      noRoom: 'Pasek na górze to jeden kafel dla całej sali, bez panelu graczy.',
       solo: 'Przy jednej osobie układ Klasyczny pokazuje cel pod pierścieniem.',
       phone: 'Na telefonie jedzie jedna osoba; jazda grupowa na laptopie albo telewizorze.',
       trainer: 'Na trenażerze smart jedzie jedna osoba, bez panelu grupy.',
@@ -428,7 +428,7 @@ export const pl: Messages = {
     sourceHelp:
       'Muzyka gra z YouTube i nie wymaga logowania. Spotify możesz połączyć w Ustawieniach, żeby użyć własnego konta jako źródła albo zapasu.',
     layoutHelp:
-      'Jak liczby i wykres są rozłożone na ekranie jazdy. Focus nie ma miejsca na panel graczy.',
+      'Jak liczby i wykres są rozłożone na ekranie jazdy. Pasek na górze nie ma miejsca na panel graczy.',
     coachCuesHelp:
       'Podpowiedzi na ekranie przed zmianą, na przykład „Dodaj opór”. Wyłącz, jeśli prowadzi żywy instruktor.',
     group: {
@@ -1983,9 +1983,9 @@ export const pl: Messages = {
         c3: 'Nic nie wychodzi poza ekran telefonu, w pionie i w poziomie',
       },
       roomGroupTv: {
-        title: 'Sala, grupa 3 osób, telewizor (Focus)',
-        body: 'Rowery z pokrętłem i miernikiem mocy, trzech jeźdźców, układ Focus na dużym ekranie.',
-        c1: 'Focus da się przeczytać z kilku metrów',
+        title: 'Sala, grupa 3 osób, telewizor (Pasek na górze)',
+        body: 'Rowery z pokrętłem i miernikiem mocy, trzech jeźdźców, układ Pasek na górze na dużym ekranie.',
+        c1: 'Pasek na górze da się przeczytać z kilku metrów',
         c2: 'Na wspólnym ekranie nie ma danych tylko jednej osoby (np. jej celu tętna)',
         c3: 'Następny blok i pozostały czas widać bez szukania',
       },
@@ -2136,7 +2136,7 @@ export const pl: Messages = {
       },
       during: {
         title: 'W trakcie',
-        body: 'Pierścień pokazuje wysiłek, obok kadencja, tętno i następna sekcja. Układy: Klasyczny, Kokpit, Kolumna i Focus (klawisz H). Spacja to pauza, Esc kończy.',
+        body: 'Pierścień pokazuje wysiłek, obok kadencja, tętno i następna sekcja. Układy: Klasyczny, Kokpit, Kolumna i Pasek na górze (klawisz H). Spacja to pauza, Esc kończy.',
       },
       after: {
         title: 'Po jeździe',

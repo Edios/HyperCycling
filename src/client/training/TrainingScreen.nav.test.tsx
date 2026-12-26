@@ -210,7 +210,7 @@ describe('quick settings', () => {
     expect(useSessionStore.getState().state.workoutElapsedSec).toBeGreaterThan(9);
     expect(useSessionStore.getState().runtime?.config.background).toBe('world');
     // World opens with its own default layout (HUD v3: Cockpit), stored for this ride only.
-    expect(useSessionStore.getState().runtime?.config.hud).toBe('cockpit');
+    expect(useSessionStore.getState().runtime?.config.hud).toBe('players');
     expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();
     expect(puts).toEqual([]); // this ride only: the saved defaults stay
     // Resuming carries on from the same second.
@@ -234,7 +234,7 @@ describe('quick settings', () => {
       within(screen.getByRole('radiogroup', { name: 'Screen layout' }))
         .getAllByRole('radio')
         .map((r) => (r.parentElement as HTMLElement).textContent);
-    const v3 = ['Classic', 'Cockpit', 'Column', 'Focus', 'Bottom bar (experimental)'];
+    const v3 = ['Classic', 'Cockpit', 'Column', 'Top bar', 'Bottom bar (experimental)'];
     expect(layouts()).toEqual(v3);
     fireEvent.click(screen.getByRole('switch', { name: 'Show riders' }));
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();
