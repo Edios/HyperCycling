@@ -46,7 +46,7 @@ export function sessionsPerWeek(layout: PlanLayout): number {
   return layout === 'plusFreestyle' ? 3 : 2;
 }
 
-/** The week's rhythm in words: the third ride of plusFreestyle is a free ride, not a session. */
+/** The week's rhythm in words: the third ride of plusFreestyle is an optional easy ride, not a session. */
 export function rhythmKey(layout: PlanLayout): MessageKey {
   return layout === 'plusFreestyle' ? 'plan.rhythm.plusFree' : 'plan.rhythm.sessions';
 }

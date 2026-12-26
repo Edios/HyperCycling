@@ -23,7 +23,7 @@ On your first visit the app asks only one thing: **what you ride** (see [Your bi
 
 - session length (stretches warm-up, cool-down and repeats),
 - difficulty: easier -5 %, standard, harder +5 %,
-- sessions per week: Progres + Freestyle, 2 x Progres, or a third Freestyle,
+- sessions per week: Progres + Freestyle, 2 x Progres, or a third, optional easy ride at the length of your sessions (it never holds the plan up),
 - start week and your FTP (skipped for a bike without watts).
 
 The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, **Swap** for an alternative), a missed ride you can still make up, or a rest day. The week ring counts rides and minutes; **Week details** show the week's goal, the hardest ride and the next week. After a ride you choose whether it counts toward the plan. **Leave plan**, under the list of weeks, stops it being your active plan after a confirmation: your ride history and the sessions already ticked off stay, and you can start it again.

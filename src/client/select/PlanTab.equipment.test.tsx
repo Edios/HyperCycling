@@ -86,7 +86,7 @@ describe('PlanTab and the FTP test', () => {
     expect(screen.getByTestId('week-8-progres')).not.toHaveTextContent(/FTP test/i);
     fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     expect((await screen.findByTestId('where')).textContent).toBe(
-      '/setup/sweet-spot-2x10?plan=build-form&week=1&slot=progres',
+      '/setup/sweet-spot-3x8-90?plan=build-form&week=1&slot=progres',
     );
   });
 });

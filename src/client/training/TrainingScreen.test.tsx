@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
@@ -51,11 +51,17 @@ function load(hud: SessionConfig['hud'] = 'solo', withPlayers = false): void {
   });
 }
 
+function SetupPage() {
+  const { pathname, search } = useLocation();
+  return <div data-testid="setup-page">{pathname + search}</div>;
+}
+
 async function renderScreen() {
   const utils = render(
     <MemoryRouter initialEntries={['/train']}>
       <Routes>
         <Route path="/train" element={<TrainingScreen />} />
+        <Route path="/setup/:workoutId" element={<SetupPage />} />
         <Route path="/summary" element={<div data-testid="summary-page" />} />
         <Route path="/" element={<div data-testid="home-page" />} />
       </Routes>
@@ -133,6 +139,24 @@ describe('TrainingScreen', () => {
     const frozen = screen.getByTestId('block-timer').textContent;
     advance(5000);
     expect(screen.getByTestId('block-timer').textContent).toBe(frozen);
+  });
+
+  it("Cancel in the countdown of a plan's easy ride keeps the plan length for setup", async () => {
+    load();
+    const rt = useSessionStore.getState().runtime!;
+    useSessionStore.getState().load({
+      ...rt,
+      options: { ...rt.options, sounds: false, coach: false, setupExtraOf: 'quick-boost' },
+    });
+    await renderScreen();
+    await screen.findByTestId('layout-solo');
+    key('Space');
+    fireEvent.click(
+      within(screen.getByTestId('countdown-card')).getByRole('button', { name: 'Cancel' }),
+    );
+    expect(await screen.findByTestId('setup-page')).toHaveTextContent(
+      '/setup/w1?extra=quick-boost',
+    );
   });
 
   it('Space during the countdown cancels back to idle', async () => {

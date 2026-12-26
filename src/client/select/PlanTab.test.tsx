@@ -369,11 +369,31 @@ describe('PlanTab week calendar', () => {
     expect(screen.getByTestId('plan-day-detail')).toHaveTextContent('before the plan started');
   });
 
-  it('three rides a week: the summary names two sessions and a free ride', async () => {
+  it('three rides a week: the summary names two sessions and an easy ride', async () => {
     db.progress = [progressFor([], plan, { ...DEFAULT_PLAN_SETTINGS, layout: 'plusFreestyle' })];
     renderTab();
-    expect(await screen.findByText(/2 sessions \+ 1 free ride a week/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 sessions \+ 1 easy ride a week/)).toBeInTheDocument();
     expect(screen.getByTestId('week-rides')).toHaveTextContent('0 of 2 rides');
+  });
+
+  it('the third ride is a ready easy ride at the plan length, opened without a plan session', async () => {
+    db.progress = [progressFor([], plan, { ...DEFAULT_PLAN_SETTINGS, layout: 'plusFreestyle' })];
+    renderTab();
+    fireEvent.click(await screen.findByTestId('plan-day-4'));
+    const detail = screen.getByTestId('plan-day-detail');
+    expect(detail).toHaveTextContent('Easy ride (optional)');
+    expect(detail).toHaveTextContent('47 min · Zone 2 with Cadence Blocks');
+    fireEvent.click(within(detail).getByTestId('plan-day-open'));
+    expect((await screen.findByTestId('where')).textContent).toBe(
+      `/setup/zone2-cadence-60?extra=${plan.id}`,
+    );
+  });
+
+  it('a done session shows the workout really ridden, even when the plan has changed since', async () => {
+    db.progress = [progressFor([{ ...entry(1, 'progres'), workoutId: 'forty-twenty' }])];
+    renderTab();
+    expect(await screen.findByTestId('week-1-progres')).toHaveTextContent('40/20');
+    expect(screen.getByTestId('week-1-progres')).toHaveAttribute('data-status', 'done');
   });
 
   it('a skipped slot says skipped and is not counted as missed', async () => {

@@ -20,6 +20,8 @@ export interface LastResult {
   plan?: { planId: string; week: number; slot: PlanSlot; cycle?: number };
   /** Built-in Experience that was ridden (its title and chapters show on the summary). */
   experienceId?: string;
+  /** Plan whose optional easy ride this was; it is not a session of that plan. */
+  extraOf?: string;
   /** Smart trainer execution score (D21): time-weighted total and each block's result. */
   execution?: { total: number; blocks: { segmentIndex: number; score: number; met: boolean }[] };
   /** Id the session log is saved under (the ride record shares it). */

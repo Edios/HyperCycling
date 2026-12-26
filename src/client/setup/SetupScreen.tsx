@@ -21,7 +21,7 @@ import {
   type Settings,
   type WorldSettingId,
 } from '../../domain/settings';
-import { DEFAULT_PLAN_SETTINGS, type PlanSettings } from '../../domain/plan';
+import { DEFAULT_PLAN_SETTINGS, easyRideSettings, type PlanSettings } from '../../domain/plan';
 import { playerSchema, type Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
 import { getRepositories } from '../data/repositories';
@@ -126,14 +126,18 @@ const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
 /** How long the auto ride waits for the songs before it starts without them. */
 const SONGS_WAIT_MS = 8000;
 
-/** Route /setup/:workoutId (query plan, week, slot when launched from a plan). */
+/**
+ * Route /setup/:workoutId (query plan, week, slot when launched from a plan; `extra` with the plan id
+ * for its optional easy ride: the plan's session length, but not one of its sessions).
+ */
 export function SetupScreen() {
   const { workoutId = '' } = useParams();
   const [params] = useSearchParams();
   const { workouts, loaded: libraryLoaded } = useLibrary();
   const { loaded: settingsLoaded } = useSettings();
   const plan = useMemo(() => parsePlanRef(params), [params]);
-  const planId = plan?.planId;
+  const extraOf = plan ? null : params.get('extra');
+  const planId = plan?.planId ?? extraOf ?? undefined;
   const expId = params.get('exp');
   const experience = useMemo(() => (expId ? getExperience(expId) : undefined), [expId]);
 
@@ -177,7 +181,8 @@ export function SetupScreen() {
       workout={workout}
       plan={plan}
       experience={experience}
-      planSettings={plan ? planSettings : DEFAULT_PLAN_SETTINGS}
+      planSettings={extraOf ? easyRideSettings(planSettings) : planSettings}
+      extraOf={extraOf ?? undefined}
       initialPlayers={players}
     />
   );
@@ -188,10 +193,19 @@ interface SetupFormProps {
   plan: ReturnType<typeof parsePlanRef>;
   experience: Experience | undefined;
   planSettings: PlanSettings;
+  /** Plan id when this is the plan's optional easy ride: scaled like a session, but not one. */
+  extraOf: string | undefined;
   initialPlayers: Player[];
 }
 
-function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: SetupFormProps) {
+function SetupForm({
+  workout,
+  plan,
+  experience,
+  planSettings,
+  extraOf,
+  initialPlayers,
+}: SetupFormProps) {
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
@@ -301,8 +315,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   // The plan's session length and difficulty apply to what is shown and to what is ridden.
   const scaledBase = useMemo(
-    () => (plan ? applyPlanSettings(workout, planSettings) : workout),
-    [workout, plan, planSettings],
+    () => (plan || extraOf ? applyPlanSettings(workout, planSettings) : workout),
+    [workout, plan, extraOf, planSettings],
   );
   // The music matched in this visit ("Match music") goes on top; an Experience has its own.
   const soundtrack = useSoundtrackOverlay(scaledBase, chainOpts);
@@ -585,6 +599,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         coach,
         bike: bikeKind,
         ...(experience ? { setupExperienceId: experience.id } : {}),
+        ...(extraOf ? { setupExtraOf: extraOf } : {}),
         ...(background === 'world' ? { world } : {}),
         ...(experience && background === 'world' && world === 'scenes'
           ? { experienceId: experience.id }

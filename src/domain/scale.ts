@@ -42,6 +42,7 @@ function stretch(current: number, deltaSec: number, range: readonly [number, num
  * 3. Otherwise the flex repeat's `times` moves within [minTimes, maxTimes] (defaults: 2 and
  *    the current count) to land closest to the target, then the warm-up (5-15 min) and
  *    cool-down (3-10 min) absorb the rest in 30 s steps, warm-up first.
+ *    From `fullFromMinutes` up, the authored count is the floor, even when the session then runs long.
  * A music cue on a removed repetition moves to the new last one unless that
  * block already has a cue there (then it is dropped).
  */
@@ -76,7 +77,8 @@ export function scaleWorkout(
     if (repeat) {
       const perRep = repeat.blocks.reduce((s, c) => s + c.durationSec, 0);
       const base = totalDurationSec(out) - repeat.times * perRep;
-      const min = sc.minTimes ?? MIN_REPEAT_TIMES;
+      const keepAll = sc.fullFromMinutes !== undefined && opts.targetMinutes >= sc.fullFromMinutes;
+      const min = Math.max(sc.minTimes ?? MIN_REPEAT_TIMES, keepAll ? repeat.times : 0);
       const max = Math.max(min, sc.maxTimes ?? repeat.times);
       let best = min;
       for (let t = min; t <= max; t++) {

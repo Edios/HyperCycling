@@ -27,7 +27,7 @@
           "workoutId": "five-attacks"
         }
       ],
-      "progresAlt": "sweet-spot-2x10"
+      "progresAlt": "sweet-spot-3x8-90"
     },
     {
       "light": false,
@@ -55,7 +55,7 @@
           "workoutId": "music-climbs"
         }
       ],
-      "progresAlt": "sweet-spot-2x12-92"
+      "progresAlt": "sweet-spot-3x8-91"
     },
     {
       "light": true,
@@ -97,7 +97,7 @@
           "workoutId": "sprint-ladder"
         }
       ],
-      "progresAlt": "four-eights"
+      "progresAlt": "sweet-spot-2x12-92"
     },
     {
       "light": false,
