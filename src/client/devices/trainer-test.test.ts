@@ -19,7 +19,7 @@ const t = (key: MessageKey): string =>
 
 const base: TrainerTestResult = {
   durationMs: 30_000,
-  trainerName: 'Tacx Flux S',
+  trainerName: 'Fake Trainer 0001',
   hrName: undefined,
   power: { count: 15, avg: 120, min: 100, max: 140 },
   cadence: { count: 15, avg: 88, min: 85, max: 92 },
@@ -108,7 +108,7 @@ describe('verdict', () => {
 describe('reportText', () => {
   it('one plain block with the numbers and the verdict in words', () => {
     const text = reportText(base, verdict(base, false), t, new Date('2026-11-29T10:00:00Z'));
-    expect(text).toContain('trainer: Tacx Flux S');
+    expect(text).toContain('trainer: Fake Trainer 0001');
     expect(text).toContain('power: avg 120 W');
     expect(text).toContain('ERG: step 100 -> 150 W: reaction 3.0 s, deviation 2 %');
     expect(text).toContain('result: OK · Readings arrive steadily');

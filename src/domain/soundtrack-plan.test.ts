@@ -672,6 +672,18 @@ describe('planSoundtrack', () => {
         ]);
       });
 
+      it('fills from the wider window when the rest would leave a gap over 30 s', () => {
+        // e1 + e2 end 32 s short; e2 + w1 (both resting) fill the part.
+        const songs = [
+          song('e1', { sec: 258 }),
+          song('e2', { sec: 310 }),
+          song('w1', { bpm: 191, sec: 288 }),
+        ];
+        const plan = planSoundtrack(part, songs, p, { history: [['e2', 'w1']] });
+        expect(ids(plan)).toEqual(['e2', 'w1']);
+        expect(plan.sections[0]!.report.gapSec).toBeLessThanOrEqual(10);
+      });
+
       it('still plays a resting song where nothing else fits (no gap instead)', () => {
         const plan = planSoundtrack(part, own, p, { history: [['e1', 'e2', 'e3']] });
         expect(ids(plan)).toEqual(['e1', 'e2', 'e3']);

@@ -84,5 +84,5 @@ export function realisticClassTcx(): string {
     }
   }
   const stopAt = points.findIndex((p) => p.sec >= REALISTIC_STOP.atSec + REALISTIC_STOP.sec);
-  return tcx([points.slice(0, stopAt), points.slice(stopAt)], { creator: 'Garmin Edge 540' });
+  return tcx([points.slice(0, stopAt), points.slice(stopAt)], { creator: 'Example Computer 1' });
 }

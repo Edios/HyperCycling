@@ -29,7 +29,7 @@ describe('readTcxRide', () => {
         ],
         [{ sec: 60, power: 250 }],
       ],
-      { creator: 'Garmin Edge 530' },
+      { creator: 'Example Computer 1' },
     );
     const r = ok(readTcxRide(text));
     expect(r.warnings).toEqual([]);
@@ -52,12 +52,15 @@ describe('readTcxRide', () => {
       { start: START_MS, end: START_MS + 1000 },
       { start: START_MS + 60_000, end: START_MS + 60_000 },
     ]);
-    expect(r.ride.meta).toEqual({ sport: 'cycling', startedAt: START_MS, device: 'Garmin' });
+    expect(r.ride.meta).toEqual({ sport: 'cycling', startedAt: START_MS });
     expect(r.ride.format).toBe('tcx');
   });
 
   it('reads the run cadence of a run, warns that it is not a ride, and orders the points', () => {
-    const text = tcx([[{ sec: 5 }, { sec: 2 }]], { sport: 'Running', creator: 'Polar' }).replace(
+    const text = tcx([[{ sec: 5 }, { sec: 2 }]], {
+      sport: 'Running',
+      creator: 'Example Watch',
+    }).replace(
       '<Trackpoint><Time>2026-11-22T08:00:02.000Z</Time>',
       '<Trackpoint><Time>2026-11-22T08:00:02.000Z</Time><Extensions><TPX><RunCadence>88</RunCadence></TPX></Extensions>',
     );

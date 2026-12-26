@@ -1247,7 +1247,15 @@ function planSection(
     if (candidates.length === 0) continue;
     const queue = buildQueue(candidates, s.durationSec, opts);
     const value = queue.objective - RELAX_COST * i;
-    if (!best || value > bestValue) {
+    // The rest must not leave a gap: where a resting song's cost makes a short queue win over the
+    // wider tempo window that fills the part, the filled one plays.
+    const endsRestGap =
+      step.relax === 'tolerance' &&
+      best !== undefined &&
+      best.queue.gapSec > GAPS_OK_SEC &&
+      withinTolerance(queue) &&
+      queue.picks.some((k) => (candidates[k] as Candidate).resting === true);
+    if (!best || value > bestValue || endsRestGap) {
       const relaxed: Relaxation[] = [];
       for (let k = 1; k <= i; k++) {
         const r = (LADDER[k] as LadderStep).relax;
@@ -1260,6 +1268,8 @@ function planSection(
     // another kind of music (the owner accepts a little off the tempo, not other genres).
     const resting = queue.picks.some((k) => (candidates[k] as Candidate).resting === true);
     const tryWider = resting && (LADDER[i + 1] as LadderStep | undefined)?.relax === 'tolerance';
+    // The filled queue is final: no later step (another genre) may overtake it.
+    if (endsRestGap) break;
     if (withinTolerance(queue) && candidates.length >= MIN_CANDIDATES && !tryWider) break;
   }
   return (

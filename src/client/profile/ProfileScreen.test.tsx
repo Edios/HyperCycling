@@ -323,6 +323,34 @@ describe('Profile: devices, history, month and people', () => {
     expect(within(screen.getByTestId('profile-history')).getAllByRole('listitem')).toHaveLength(1);
   });
 
+  it('does not say the plan session opens again when another ride covers it', async () => {
+    db.logs = [
+      log('a', '2026-11-03T18:00:00.000Z', 2700, w.id),
+      log('b', '2026-11-05T18:00:00.000Z', 2700, w.id),
+    ];
+    const at = '2026-11-05T18:00:00.200Z';
+    db.progress = [
+      {
+        id: 'plan',
+        planId: 'plan',
+        startedAt: '2026-11-01T00:00:00.000Z',
+        settings: DEFAULT_PLAN_SETTINGS,
+        entries: [{ week: 1, slot: 'progres', workoutId: w.id, status: 'done', at, logId: 'b' }],
+      },
+    ];
+    renderScreen();
+    const card = await screen.findByTestId('profile-history');
+    // The newest ride is listed first.
+    fireEvent.click((await within(card).findAllByRole('button', { name: new RegExp(w.name) }))[0]!);
+    const details = await screen.findByRole('dialog');
+    expect(await within(details).findByText('counts toward your plan')).toBeInTheDocument();
+    fireEvent.click(within(details).getByRole('button', { name: 'Delete ride' }));
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('will be open again');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete ride' }));
+    expect(await screen.findByText('Ride deleted.')).toBeInTheDocument();
+    expect(db.progress[0]?.entries).toMatchObject([{ status: 'done', logId: 'a' }]);
+  });
+
   it('keeps the ride listed and says so when deleting fails', async () => {
     twoRides();
     db.failRemove = true;

@@ -658,6 +658,9 @@ function wattsOf(p: Player, ftpPct: number): string {
 }
 
 /** Zone 4 (group rides only): who rides and how many watts each one holds in this block. */
+/** From the next rider on, the rows give way (and may take two columns), so nobody is cut. */
+const ROOMY_RIDERS = 5;
+
 export function RidersZone({
   players,
   ftpPct,
@@ -683,7 +686,14 @@ export function RidersZone({
       className={`${styles.pn} ${styles.zRiders}${row ? ` ${styles.ridersRow}` : ''}${dim ? ` ${styles.ridersDim}` : ''}`}
       data-zone="riders"
       data-dim={dim || undefined}
-      style={kStyle(k)}
+      data-many={(!row && players.length > ROOMY_RIDERS) || undefined}
+      style={
+        {
+          ...kStyle(k),
+          '--count': players.length,
+          '--half': Math.ceil(players.length / 2),
+        } as CSSProperties
+      }
       data-g="R"
       data-testid="players-list"
     >

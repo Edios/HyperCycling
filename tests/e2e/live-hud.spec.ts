@@ -260,10 +260,10 @@ test('ride recording: the summary shows the ride and downloads it as JSON (T6)',
   expect(ride.samples.timeMs).toHaveLength(ride.samples.power.length);
   expect(ride.samples.timeMs.every((t, i, all) => i === 0 || t > all[i - 1]!)).toBe(true);
   expect(ride.events.map((e) => e.kind)).toEqual(expect.arrayContaining(['pause', 'resume']));
-  // The same ride as a FIT file (Strava, Garmin Connect, intervals.icu).
+  // The same ride as a FIT file (for training apps and sites).
   const [fitDownload] = await Promise.all([
     page.waitForEvent('download'),
-    card.getByRole('button', { name: 'Download FIT for Strava' }).click(),
+    card.getByRole('button', { name: 'Download FIT file' }).click(),
   ]);
   expect(fitDownload.suggestedFilename()).toMatch(
     /^hypercycling-ride-\d{4}-\d{2}-\d{2}-\d{4}\.fit$/,

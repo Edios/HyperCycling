@@ -34,7 +34,7 @@ The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, 
 
 ![Workouts](images/guide/freestyle.jpg)
 
-**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again.
+**Me** is your profile: FTP, weight and max heart rate (the only place to change them), your month, ride history and the people you ride with, plus the way to **Bike and devices**, **Music**, **Settings**, **How it works** and **What's new**. Click a ride in the history for its details; **Delete ride** there removes it with its recording, after a confirmation, and opens the plan session it had ticked off again, unless another ride of the same workout covers it.
 
 ![Profile](images/guide/profile.jpg)
 
@@ -64,7 +64,7 @@ You choose your bike first (on your first visit; later at the top of **Start**, 
 
 - **Knob.** Effort is the shared 1-10 scale and you decide where "hard" is on your own knob. At each change a big command says what to do: **Add resistance**, **Ease off** or **Hold**. Watts and % FTP appear only on bikes that measure power.
 - **Power meter.** The same, with target watts from each rider's FTP.
-- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection. When the trainer is not connected, a line above Start says so, with **Connect**; you can still start and set the resistance yourself.
+- **Smart trainer.** Connect it over Bluetooth (FTMS) and the app sets the watts in **ERG** mode; **±5 %** nudges the target for the rest of the ride. A smart trainer is a solo ride. **Test the trainer (1 min)** checks the connection. When the trainer is not connected, a line above Start says so, with **Connect**; you can still start and set the resistance yourself. When **Ride** stops before the ride because something is missing, the screen says what the ride will lack, and **Start anyway** goes on without it. You can connect the trainer during the ride too: press **Connect** on the message shown at the start and on every pause, or open **Quick settings**. The app then takes over the resistance.
 - **Heart rate strap.** Connect it over Bluetooth for live heart rate and your zone.
 
 Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone and iPad browsers cannot use Bluetooth: open HyperCycling in the free Bluefy browser there.
@@ -107,7 +107,7 @@ The control bar hides after a few idle seconds. It repeats the main keys, plus *
 
 **Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**. If a screen breaks, you get a **Something went wrong** screen instead of a blank page, with **Refresh** and **Go to Start**; during a ride the ride is paused and saved first, and **Refresh and resume the ride** brings it back.
 
-The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **How hard was it?** takes one optional tap, from Very easy to All out; the answer is stored with the ride and shown in its details in the history. **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself. If the ride could not be saved, the summary says so and offers **Try again**; the ride is kept on the device and the app tries again the next time it opens.
+The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT file** (it opens in most training apps and sites). **How hard was it?** takes one optional tap, from Very easy to All out; the answer is stored with the ride and shown in its details in the history. **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself. If the ride could not be saved, the summary says so and offers **Try again**; the ride is kept on the device and the app tries again the next time it opens.
 
 ![Summary](images/guide/summary.jpg)
 

@@ -1,5 +1,5 @@
 /**
- * RideRecord (T6) -> FIT activity file, for Strava, Garmin Connect, intervals.icu and friends.
+ * RideRecord (T6) -> FIT activity file, for training apps and sites.
  * A pure function: bytes in, bytes out. Field numbers and enum values are the public FIT profile's.
  *
  * What is in the file: file_id, timer events (a stop for every pause, a start for every resume),

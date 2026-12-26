@@ -1063,6 +1063,47 @@
   overflow-y: auto;
 }
 
+/*
+ * A group of six to ten (audit N1: the list was cut after seven or eight). Two columns, but
+ * one in the narrow, tall side of Kolumna and Pasek, where a name needs the width. The rows give way
+ * with the room left: the list is a size container and its text follows the row. A phone is ridden
+ * alone in this HUD, so it keeps its wrapped line.
+ */
+@container hud (min-height: 501px) {
+  .zRiders[data-many] {
+    --cols: 2;
+    --rows: var(--half);
+  }
+
+  :is(.L-column, .L-bottom) .zRiders[data-many] {
+    --cols: 1;
+    --rows: var(--count);
+  }
+
+  .zRiders[data-many] .rdList {
+    container-type: size;
+    flex: 0 1 calc(var(--rows) * max(28px, var(--hu) * 3.3 * var(--k)));
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    column-gap: calc(var(--hu) * 1.4);
+    overflow: hidden;
+  }
+
+  .zRiders[data-many] .rd {
+    padding: 0;
+    font-size: min(max(14px, calc(var(--hu) * 1.5 * var(--k))), calc(75cqh / var(--rows)));
+  }
+
+  :not(:is(.L-column, .L-bottom)) > .col > .zRiders[data-many] .rd:nth-child(2) {
+    border-top: 0;
+  }
+
+  .zRiders[data-many] .rd b {
+    font-size: min(max(18px, calc(var(--hu) * 2.2 * var(--k))), calc(98cqh / var(--rows)));
+  }
+}
+
 /* ---------------------------------------------------------------- 1 · power / effort */
 .zPower {
   display: flex;

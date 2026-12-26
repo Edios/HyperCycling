@@ -290,8 +290,8 @@ export const RESISTANCE_LEVEL_MAX = 100;
 
 /**
  * Target resistance level with 0.1 resolution as sint16 (5 → 50 → `04 32 00`). FTMS 1.0 printed
- * uint8, but the erratum to section 4.1 changed it to sint16, and Tacx Flux trainers answer the
- * 1-byte form with "Invalid Parameter" (auuki-pitfalls.md 1.1). Clamped to -100..100.
+ * uint8, but the erratum to section 4.1 changed it to sint16, and some trainers answer the
+ * 1-byte form with "Invalid Parameter". Clamped to -100..100.
  * TODO(spec): confirm against the FTMS PDF with errata.
  */
 export function setTargetResistance(level: number): Uint8Array {

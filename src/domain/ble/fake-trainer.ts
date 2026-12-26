@@ -39,7 +39,7 @@ const STATUS = {
 const PARAM_LENGTH: Record<number, number> = {
   [OP.requestControl]: 0,
   [OP.reset]: 0,
-  // sint16 ×0.1 (FTMS erratum); like a Tacx Flux, the 1-byte uint8 form is an invalid parameter.
+  // sint16 ×0.1 (FTMS erratum); like some real trainers, the 1-byte uint8 form is an invalid parameter.
   [OP.setTargetResistance]: 2,
   [OP.setTargetPower]: 2,
   [OP.startOrResume]: 0,

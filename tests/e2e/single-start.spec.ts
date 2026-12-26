@@ -114,7 +114,7 @@ test('"Ride" with a smart trainer that is not connected stays on setup', async (
   await page.getByTestId('home-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(training(page)).toHaveCount(0);
-  await start(page).click();
+  await start(page, 'Start anyway').click();
   await expect(training(page)).toBeVisible();
 });
 
