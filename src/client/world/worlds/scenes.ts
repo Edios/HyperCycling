@@ -1150,7 +1150,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       gate.visible = true;
       gate.position.set(roadX(gd), roadY(gd), -gd);
       gate.rotation.set(0, yawAt(gd), 0);
-      const c = parsed(d?.announceColor ?? frame.colorAtDepth(gd + 0.5));
+      const c = parsed((announce && d?.announceColor) || frame.colorAtDepth(gd + 0.5));
       let fade = Math.min(1, (VIEW - gd) / 100) * Math.min(1, Math.max(0, (gd - 2) / 10));
       if (announce) fade *= announceFade(announce, sec);
       s.gateSolid.color.copy(c);
