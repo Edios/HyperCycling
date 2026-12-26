@@ -6,6 +6,7 @@ import { useSettings } from '../data/useSettings';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { asSessionConfig, editMemories, rememberedRide } from '../setup/ride-memory';
 import { useT, type MessageKey } from '../i18n';
+import { flagEnabled } from '../world/flags';
 import { WORLD_CHOICES } from '../world/world-options';
 import { Segmented } from '../ui/Segmented';
 import { readIntroPref, writeIntroPref, type IntroPref } from '../brand/intro-policy';
@@ -70,6 +71,9 @@ export function TrainingSection() {
     });
   };
   const hasPlayers = last.playerIds.length > 0;
+  // The new HUD opens a group in Kokpit on Basic too (H28).
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const group = newHud && last.playerIds.length > 1;
   // A saved Solo means "riders panel off"; any other saved layout shows riders when there are any.
   const ridersWanted = last.showRiders ?? last.hud !== 'solo';
 
@@ -87,9 +91,10 @@ export function TrainingSection() {
   const setBackground = (background: Background): void => {
     const hud = effectiveHud(
       background,
-      layoutKindOf(last.hud, background),
+      layoutKindOf(last.hud, background, false, group),
       hasPlayers,
       ridersWanted,
+      group,
     );
     saveDefaults({ background, hud });
   };
@@ -183,13 +188,15 @@ export function TrainingSection() {
           <span className={styles.fieldLabel}>{t('settings.training.hud')}</span>
           <Segmented
             label={t('settings.training.hud')}
-            value={layoutKindOf(last.hud, last.background)}
+            value={layoutKindOf(last.hud, last.background, false, group)}
             options={layoutOptions(last.background).map((o) => ({
               value: o.value,
               label: t(o.labelKey),
             }))}
             onChange={(kind) =>
-              saveDefaults({ hud: effectiveHud(last.background, kind, hasPlayers, ridersWanted) })
+              saveDefaults({
+                hud: effectiveHud(last.background, kind, hasPlayers, ridersWanted, group),
+              })
             }
           />
         </div>

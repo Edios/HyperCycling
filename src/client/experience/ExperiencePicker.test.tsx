@@ -200,7 +200,7 @@ describe('ExperienceStage: chapters', () => {
   it('the first one shows with its song; the profile and the arrows turn them', () => {
     open('/experiences/neon-grid-30');
     expect(chapter()).toHaveTextContent('Kavinsky – Nightcall');
-    expect(chapter()).toHaveTextContent('5:00, effort 3–4');
+    expect(chapter()).toHaveTextContent('5:00, effort 3–6');
     fireEvent.click(screen.getByRole('button', { name: /^Chapter 3: / }));
     expect(chapter()).toHaveTextContent('Summit Scan');
     fireEvent.keyDown(window, { key: 'ArrowRight' });

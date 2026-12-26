@@ -48,7 +48,11 @@ describe('new HUD model', () => {
   it('puts the fourth rider of an upright phone in a second column', () => {
     expect(riderColumns(3, 'portrait')).toBe(1);
     expect(riderColumns(4, 'portrait')).toBe(2);
-    expect(riderColumns(10, 'classic')).toBe(1);
+  });
+
+  it('keeps one ladder of names up to five, then a grid', () => {
+    for (const layout of ['classic', 'column'] as const)
+      expect([2, 5, 6, 10, 16].map((n) => riderColumns(n, layout))).toEqual([1, 1, 2, 2, 2]);
   });
 
   it('lists the riders of Focus and Pasek in one row up to five, then two, three for sixteen', () => {

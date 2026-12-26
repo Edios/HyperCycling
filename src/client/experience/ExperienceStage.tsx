@@ -26,6 +26,8 @@ import { chapterShot, clipFeed, lookShots } from './clip-feed';
 import { useClipPolicy, type ClipPolicy } from './clip-policy';
 import { COMING_SOON } from './coming-soon';
 import { doorOf, doorPoints, soonShape, stageClip, type DoorShape } from './doors';
+import { useMusicSource } from '../music/music-source';
+import { YouTubeTerms } from '../youtube/YouTubeTerms';
 import { experienceSetupUrl, experienceUrl, hasPageBehind } from './ExperiencePicker';
 import { LiveClip } from './LiveClip';
 import {
@@ -162,6 +164,7 @@ function RideStage({ e }: { e: Experience }) {
   const { settings } = useSettings();
   const policy = useClipPolicy();
   const navigate = useNavigate();
+  const musicSource = useMusicSource();
   const url = experienceUrl(e.id);
   const goBack = useBack('/experiences');
   // Opened by its address: a ride from here comes back to this screen, not to an older tab (the
@@ -254,6 +257,11 @@ function RideStage({ e }: { e: Experience }) {
           <About e={e} chapters={chapters} workout={workout} />
           <Chapters chapters={chapters} index={index} onPick={pick} />
           <Go e={e} workout={workout} onRide={ride} />
+          {musicSource !== 'spotify' && (
+            <div className={styles.terms}>
+              <YouTubeTerms />
+            </div>
+          )}
         </div>
       </section>
     </Stage>

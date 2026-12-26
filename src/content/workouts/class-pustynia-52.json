@@ -65,7 +65,7 @@
       "intensity": {
         "effort": 3
       },
-      "rpm": 90,
+      "rpm": 95,
       "position": "seated"
     },
     {
@@ -103,7 +103,7 @@
       "id": "p52-2-3",
       "durationSec": 30,
       "intensity": {
-        "effort": 5
+        "effort": 6
       },
       "rpm": 100,
       "position": "seated",
@@ -124,7 +124,7 @@
       "id": "p52-2-5",
       "durationSec": 30,
       "intensity": {
-        "effort": 5
+        "effort": 6
       },
       "rpm": 100,
       "position": "seated",
@@ -235,7 +235,7 @@
       "id": "p52-4-8",
       "durationSec": 30,
       "intensity": {
-        "effort": 5
+        "effort": 4
       },
       "rpm": 90,
       "position": "seated"
@@ -658,7 +658,7 @@
       "intensity": {
         "effort": 8
       },
-      "rpm": 86,
+      "rpm": 85,
       "position": "seated",
       "cue": "@lastOne"
     },
@@ -799,5 +799,5 @@
     "cooldownBlockId": "p52-12-3"
   },
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T00:00:00.000Z"
+  "updatedAt": "2026-12-25T00:00:00.000Z"
 }
