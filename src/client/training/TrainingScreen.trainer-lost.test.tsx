@@ -178,6 +178,67 @@ describe('TrainingScreen: the trainer dies during a ride', () => {
     expect(status()).toBe('paused');
   });
 
+  it('a trainer away longer than the retry window takes over by itself while riding', async () => {
+    await ride();
+    await die();
+    fireEvent.click(without()!);
+    await sec(40); // long after the app gave up the first time (two retries of 0.5 s here)
+    expect(status()).toBe('running');
+    expect(erg()).toBeNull();
+    bluetooth.restoreLink('trainer');
+    await sec(20);
+    expect(status()).toBe('running');
+    expect(erg()).toHaveAttribute('data-status', 'erg');
+  });
+
+  it('a pause keeps the Reconnect note still: no retries take it away', async () => {
+    await ride();
+    await die();
+    fireEvent.click(without()!);
+    await sec(1);
+    space();
+    await sec(3);
+    for (let i = 0; i < 20; i++) {
+      expect(reconnect()).toBeInTheDocument();
+      await sec(1);
+    }
+    expect(status()).toBe('paused');
+  });
+
+  it('a signal back behind the "End workout?" question does not start the ride', async () => {
+    await ride();
+    sending = false;
+    await sec(13);
+    expect(status()).toBe('paused');
+    act(() => void fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' }));
+    sending = true;
+    await sec(5);
+    expect(status()).toBe('paused');
+    // "Back to workout": the signal is back, so the ride goes on as the note promised.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to workout' }));
+    await sec(1);
+    expect(status()).toBe('running');
+    expect(erg()).toBeInTheDocument();
+  });
+
+  it('a signal that came and went behind the question still says why the ride is paused', async () => {
+    await ride();
+    sending = false;
+    await sec(13);
+    act(() => void fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' }));
+    sending = true;
+    await sec(2);
+    sending = false;
+    await sec(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to workout' }));
+    await sec(1);
+    expect(status()).toBe('paused');
+    expect(without()).toBeInTheDocument();
+    sending = true;
+    await sec(2);
+    expect(status()).toBe('running');
+  });
+
   it('without a choice the ride still goes on by itself when the signal is back', async () => {
     await ride();
     sending = false;

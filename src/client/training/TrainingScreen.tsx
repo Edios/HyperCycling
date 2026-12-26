@@ -189,6 +189,8 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 
 /** Plus the 3 s until the link reads "stale": about 10 s of silence before the auto-pause. */
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
+/** Riding without the trainer: this long after the app gave up reconnecting, it tries again. */
+const WITHOUT_TRAINER_RETRY_MS = 15_000;
 /** The notes about riding without the trainer leave the ride after this; back on every pause. */
 const WITHOUT_TRAINER_NOTE_MS = 8000;
 /**
@@ -592,8 +594,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const signalLive = liveSnapshot.trainer === 'live';
   const engineStatus = state.status;
   const trainerLost = liveSnapshot.trainer === 'lost';
-  if (!signalBad && (autoPauseNotice || withoutTrainer || withoutNoteDone)) {
-    // The signal is back: the trainer takes over, and its next failure is a new one.
+  if (!signalBad && !confirmEnd && (autoPauseNotice || withoutTrainer || withoutNoteDone)) {
+    // The signal is back: the trainer takes over, and its next failure is a new one. (Not behind
+    // the exit question: the signal may go again before it is answered.)
     setAutoPauseNotice(false);
     setWithoutTrainer(false);
     setWithoutNoteDone(false);
@@ -602,6 +605,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }
   useEffect(() => {
     if (!signalBad) {
+      // The exit question is open: the ride must not start behind it, it goes on once that closes.
+      if (confirmEnd) return;
       if (autoPausedRef.current) {
         autoPausedRef.current = false;
         const session = useSessionStore.getState();
@@ -623,7 +628,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setAutoPauseNotice(true);
     }, AUTO_PAUSE_AFTER_STALE_MS);
     return () => clearTimeout(id);
-  }, [signalBad, signalLive, engineStatus, withoutTrainer]);
+  }, [signalBad, signalLive, engineStatus, withoutTrainer, confirmEnd]);
+  // The note promises that the trainer takes over when it is back: keep trying for as long as the
+  // ride goes on without it. In a pause the note offers Reconnect instead, and stays still.
+  useEffect(() => {
+    if (!withoutTrainer || !trainerLost || engineStatus !== 'running') return;
+    const id = setTimeout(() => void deviceStore.reconnect('trainer'), WITHOUT_TRAINER_RETRY_MS);
+    return () => clearTimeout(id);
+  }, [withoutTrainer, trainerLost, engineStatus, deviceStore]);
   const rideWithoutTrainer = useCallback(() => {
     setWithoutTrainer(true);
     const session = useSessionStore.getState();
@@ -667,7 +679,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         trainerAutoPaused: autoPausedRef.current || standstillRef.current,
       });
       if (action === 'none') return;
-      if (action === 'pause') session.pause();
+      // Pausing a countdown cancels it back to idle: Start waits for the rider.
+      if (action !== 'takeOver') session.pause();
+      if (action === 'cancelCountdown') return;
       autoPausedRef.current = false;
       releaseStandstill();
       setHiddenPaused(true);

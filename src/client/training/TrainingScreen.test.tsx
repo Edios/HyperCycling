@@ -482,6 +482,27 @@ describe('TrainingScreen: auto-pause when the app leaves the screen (bug #17)', 
     expect(screen.getByTestId('block-timer').textContent).not.toBe(before);
   });
 
+  it('on a phone: locked during the countdown, no time is ridden and Start waits', async () => {
+    phone(true);
+    load();
+    await renderScreen();
+    await screen.findByTestId('layout-solo');
+    key('Space');
+    advance(1000);
+    expect(screen.getByTestId('training-screen').dataset['status']).toBe('countdown');
+    setVisibility('hidden');
+    advance(8000); // locked: past the end of the countdown, into the first block
+    setVisibility('visible');
+    advance(16);
+    expect(screen.getByTestId('training-screen').dataset['status']).toBe('idle');
+    expect(useSessionStore.getState().state.riddenSec).toBe(0);
+    expect(screen.queryByTestId('hidden-pause')).not.toBeInTheDocument();
+    key('Space');
+    advance(3100);
+    expect(screen.getByTestId('training-screen').dataset['status']).toBe('running');
+    expect(useSessionStore.getState().state.riddenSec).toBeLessThan(1);
+  });
+
   it('on a phone: pagehide pauses the ride too', async () => {
     phone(true);
     await rideRunning();
