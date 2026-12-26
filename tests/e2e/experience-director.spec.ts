@@ -37,8 +37,16 @@ test('dev World plays every scene of the script, and the ride without it', async
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
-  // dunes with marks ahead, a canyon gate, the night; then the canyon as every rider sees it
-  for (const q of ['t=530', 't=1025', 't=1800', 't=1025&director=0']) {
+  // dunes with marks ahead, a canyon gate, the night; then the canyon as every rider sees it, and
+  // the marks and the gate in the Scenes world, which follows a script too
+  for (const q of [
+    't=530',
+    't=1025',
+    't=1800',
+    't=1025&director=0',
+    't=530&world=scenes',
+    't=1025&world=scenes',
+  ]) {
     await page.goto(`./#/dev/world?exp=pustynia-30&quality=low&${q}`);
     const canvas = page.getByTestId('world-canvas');
     await expect
