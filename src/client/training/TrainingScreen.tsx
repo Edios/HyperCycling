@@ -412,6 +412,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, []);
   const { driver: erg, snapshot: ergSnap } = useErg(runtime, riderFtp, trainerSettings, {
     onDeviceStop,
+    held: withoutTrainer,
   });
   // Smart trainer mode: a trainer is (or was) connected and the bike shows watts.
   const trainerPresent = liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;

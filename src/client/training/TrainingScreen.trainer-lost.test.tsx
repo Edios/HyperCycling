@@ -155,13 +155,20 @@ describe('TrainingScreen: the trainer dies during a ride', () => {
     sending = false;
     await sec(13);
     expect(status()).toBe('paused');
+    const before = bluetooth.writes.length;
     fireEvent.click(without()!);
     await sec(30);
     expect(status()).toBe('running');
     expect(erg()).toBeNull();
+    // The load is released (Stop, Reset) and nothing sets a new one: no Start, watts, resistance.
+    const codes = bluetooth.writes.slice(before).map((w) => w.bytes[0]);
+    expect(codes).toContain(0x08);
+    expect(codes).toContain(0x01);
+    expect(codes.filter((c) => [0x04, 0x05, 0x07, 0x11].includes(c!))).toEqual([]);
 
     sending = true;
     await sec(8);
+    expect(bluetooth.writes.slice(before).map((w) => w.bytes[0])).toContain(0x05);
     expect(status()).toBe('running');
     expect(erg()).toBeInTheDocument();
 
