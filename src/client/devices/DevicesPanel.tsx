@@ -24,6 +24,8 @@ export interface DevicesPanelProps {
   testLink?: boolean;
   /** The Bluetooth log under the rows (`full` only); Settings shows it under Diagnostics instead. */
   log?: boolean;
+  /** Offer "Disconnect" (not during a ride). */
+  canDisconnect?: boolean;
 }
 
 const ICON: Record<DeviceKind, IconName> = { trainer: 'trainer', hr: 'heart' };
@@ -49,6 +51,7 @@ export function DevicesPanel({
   showWatts,
   testLink = false,
   log = true,
+  canDisconnect = true,
 }: DevicesPanelProps) {
   const t = useT();
   const store = useDeviceStore();
@@ -101,6 +104,7 @@ export function DevicesPanel({
             slot={state[kind]}
             showWatts={showWatts}
             compact={!full}
+            canDisconnect={canDisconnect}
           />
         ))}
       </ul>
@@ -141,12 +145,14 @@ function DeviceRow({
   slot,
   showWatts,
   compact,
+  canDisconnect,
 }: {
   kind: DeviceKind;
   store: DeviceStore;
   slot: DeviceSlot;
   showWatts: boolean;
   compact: boolean;
+  canDisconnect: boolean;
 }) {
   const t = useT();
   const state = useDevicesState(store);
@@ -207,13 +213,15 @@ function DeviceRow({
       </div>
       <div className={styles.actions}>
         {connected || busy ? (
-          <Button
-            className={styles.btn}
-            variant={compact ? 'text' : 'default'}
-            onClick={() => store.disconnect(kind)}
-          >
-            {t('devices.disconnect')}
-          </Button>
+          canDisconnect && (
+            <Button
+              className={styles.btn}
+              variant={compact ? 'text' : 'default'}
+              onClick={() => store.disconnect(kind)}
+            >
+              {t('devices.disconnect')}
+            </Button>
+          )
         ) : lost ? (
           <>
             <Button

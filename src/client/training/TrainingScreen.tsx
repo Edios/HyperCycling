@@ -45,7 +45,7 @@ import {
   type LayoutKind,
 } from './overlay-layouts';
 import { ridersHintKey } from '../setup/model';
-import { bikeKindOf, bikeShowsWatts, hasKnob } from '../../domain/bike';
+import { bikeKindOf, bikeOf, bikeShowsWatts, hasKnob } from '../../domain/bike';
 import {
   resolveResistanceMode,
   resolveTrainerSettings,
@@ -111,7 +111,7 @@ import { useSessionLoop } from './useSessionLoop';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
-import { useDeviceStore, useLiveSnapshot } from '../devices/useDevices';
+import { useDeviceStore, useDevicesState, useLiveSnapshot } from '../devices/useDevices';
 import { liveMetricsFor } from '../devices/live-metrics';
 import { useMePlayer } from '../settings/useMePlayer';
 import { ergTargetWatts, isSprint, powerLevel } from '../../domain/erg';
@@ -184,7 +184,7 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 
 /** Plus the 3 s until the link reads "stale": about 10 s of silence before the auto-pause. */
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
-/** "Riding without the trainer" leaves the ride after this; it is back on every pause. */
+/** The notes about riding without the trainer leave the ride after this; back on every pause. */
 const WITHOUT_TRAINER_NOTE_MS = 8000;
 
 function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
@@ -376,7 +376,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   // Live trainer and strap values. They update from notifications, not from the render loop; the
   // memo rebuilds only when a shown value or the block's target changes.
-  const liveSnapshot = useLiveSnapshot();
+  const linkSnapshot = useLiveSnapshot();
+  // A trainer counts from its first data in this ride. Until then (being connected on this screen,
+  // or already lost when the ride began) the ride is one without it, and nothing pauses it.
+  const [trainerSeen, setTrainerSeen] = useState(
+    linkSnapshot.trainer === 'live' || linkSnapshot.trainer === 'stale',
+  );
+  if (trainerSeen ? linkSnapshot.trainer === 'off' : linkSnapshot.trainer === 'live') {
+    setTrainerSeen(!trainerSeen);
+  }
+  const trainerWaiting = !trainerSeen && linkSnapshot.trainer !== 'live';
+  const liveSnapshot = useMemo(
+    () =>
+      trainerWaiting
+        ? { ...linkSnapshot, trainer: 'off' as const, powerW: null, cadenceRpm: null }
+        : linkSnapshot,
+    [trainerWaiting, linkSnapshot],
+  );
   // The trainer went silent and the rider chose to go on without it: until its signal is back the
   // ride is one on effort 1-10, as if no trainer was there, and nothing pauses it.
   const [withoutTrainer, setWithoutTrainer] = useState(false);
@@ -387,7 +403,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         : liveSnapshot,
     [withoutTrainer, liveSnapshot],
   );
-  const { me } = useMePlayer();
+  const { me, loaded: meLoaded } = useMePlayer();
   // The trainer is the owner's: his FTP ("me"), else the first rider of the session (decision D3).
   const rider = me ?? runtime.players[0];
   const riderFtp = rider && Number.isFinite(rider.ftp) && rider.ftp > 0 ? rider.ftp : undefined;
@@ -403,6 +419,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const { driver: erg, snapshot: ergSnap } = useErg(runtime, riderFtp, trainerSettings, {
     onDeviceStop,
     held: withoutTrainer,
+    waiting: trainerWaiting,
   });
   // Smart trainer mode: a trainer is (or was) connected and the bike shows watts.
   const trainerPresent = liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;
@@ -461,6 +478,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Ride recording (T6): power, cadence and HR every second of riding, with or without a trainer.
   // Power of each second from the raw readings (FIT / Coach), not the HUD's 3 s average.
   const deviceStore = useDeviceStore();
+  const devices = useDevicesState(deviceStore);
   const readPowerW = useCallback(() => liveMetricsFor(deviceStore).secondPowerW(), [deviceStore]);
   const ride = useRideRecorder(
     {
@@ -530,7 +548,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const autoPausedRef = useRef(false);
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const [withoutNoteDone, setWithoutNoteDone] = useState(false);
+  // The last note about a trainer that is not connected that had its time on screen.
+  const [trainerNoteDone, setTrainerNoteDone] = useState<string | null>(null);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
+  const signalLive = liveSnapshot.trainer === 'live';
   const engineStatus = state.status;
   const trainerLost = liveSnapshot.trainer === 'lost';
   if (!signalBad && (autoPauseNotice || withoutTrainer || withoutNoteDone)) {
@@ -546,7 +567,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       if (autoPausedRef.current) {
         autoPausedRef.current = false;
         const session = useSessionStore.getState();
-        if (session.state.status === 'paused') session.resume();
+        // Only data resumes the ride: a trainer that was disconnected leaves it paused.
+        if (signalLive && session.state.status === 'paused') session.resume();
       }
       return;
     }
@@ -563,7 +585,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setAutoPauseNotice(true);
     }, AUTO_PAUSE_AFTER_STALE_MS);
     return () => clearTimeout(id);
-  }, [signalBad, engineStatus, withoutTrainer]);
+  }, [signalBad, signalLive, engineStatus, withoutTrainer]);
   const rideWithoutTrainer = useCallback(() => {
     setWithoutTrainer(true);
     const session = useSessionStore.getState();
@@ -1153,6 +1175,27 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     ...(liveView ? { live: liveView } : {}),
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
+  // A ride on a smart trainer that is not connected ("Start anyway"): it can be connected here. A
+  // browser without Bluetooth cannot, which the setup said; the quick settings repeat it.
+  const smartBike = (bike ?? bikeOf(settings)) === 'smart';
+  const trainerSlot = devices.trainer;
+  const trainerNote =
+    liveSnapshot.trainer === 'live' && meLoaded && riderFtp === undefined
+      ? 'training.erg.noFtp'
+      : !smartBike || !devices.supported || liveSnapshot.trainer !== 'off' || status === 'finished'
+        ? null
+        : trainerSlot.status === 'none' || trainerSlot.status === 'disconnected'
+          ? trainerSlot.reason === 'failed'
+            ? 'training.erg.connectFailed'
+            : 'training.erg.notConnected'
+          : 'training.erg.connecting';
+  const connectAction = {
+    label: t('setup.trainerConnect'),
+    onClick: () =>
+      void (trainerSlot.reason === 'lost'
+        ? deviceStore.reconnect('trainer')
+        : deviceStore.connect('trainer')),
+  };
   const reconnectAction = {
     label: t('devices.reconnect'),
     onClick: () => void deviceStore.reconnect('trainer'),
@@ -1291,6 +1334,20 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             {...(trainerLost ? { action: reconnectAction } : {})}
           />
         )}
+        {/* Not over the countdown: on a phone it would cover "Cancel". */}
+        {trainerNote &&
+          status !== 'countdown' &&
+          (status !== 'running' || trainerNoteDone !== trainerNote) && (
+            <Toast
+              message={t(trainerNote)}
+              durationMs={status === 'running' ? WITHOUT_TRAINER_NOTE_MS : 0}
+              onClose={() => setTrainerNoteDone(trainerNote)}
+              {...(trainerNote === 'training.erg.notConnected' ||
+              trainerNote === 'training.erg.connectFailed'
+                ? { action: connectAction }
+                : {})}
+            />
+          )}
         {wantsWorld && worldFailed && !unavailableDismissed && (
           <Toast
             message={t('world.unavailable')}
@@ -1439,6 +1496,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           layout={kind}
           layoutChoices={layoutChoices(background, isExperience)}
           experience={isExperience}
+          {...(smartBike ? { trainer: devices.supported ? 'connect' : 'unsupported' } : {})}
           riders={playersOn}
           ridersHint={
             solo

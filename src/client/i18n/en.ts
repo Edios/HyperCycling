@@ -181,6 +181,10 @@ export const en = {
     erg: {
       autoPaused: 'No signal from the trainer: paused. The ride goes on when the signal is back.',
       lost: 'Trainer connection lost.',
+      notConnected: 'Trainer not connected: set the resistance yourself.',
+      connecting: 'Connecting to the trainer…',
+      connectFailed: 'Could not connect the trainer. Turn it on and try again.',
+      noFtp: 'Trainer connected, but without your FTP the app cannot set the resistance.',
       rideWithout: 'Ride without the trainer',
       without: 'Riding without the trainer. It takes over again when its signal is back.',
       withoutLost: 'Riding without the trainer. Pause the ride to reconnect it later.',
@@ -448,7 +452,14 @@ export const en = {
     youtubeNeeded: 'Enter a YouTube video link in the advanced settings.',
     trainerOff: 'Trainer not connected: the app will not set the resistance.',
     trainerConnect: 'Connect',
-    stopBike: 'Say what bike you ride, so the ride suits it.',
+    startAnyway: 'Start anyway',
+    stopTrainer:
+      'Trainer not connected: the app will not set the resistance until you connect it, here or during the ride.',
+    stopRiderSmart:
+      'Nobody is picked: without a rider’s FTP there are no target watts and the app cannot set the resistance.',
+    stopVideo: 'No working video link: the ride will have a plain background.',
+    stopMusic: 'Some of the music will not play on this device: parts of the ride may be silent.',
+    stopBike: 'Your bike is not set, so the targets and tips may not suit it.',
     stopRider: 'Nobody is picked: without a rider’s FTP there are no target watts.',
     stopRiderFix: 'Pick a rider',
     stopBrowser:
