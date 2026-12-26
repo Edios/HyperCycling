@@ -1,3 +1,4 @@
+import { SUSPEND_GAP_SEC } from '../../domain/session-engine';
 import {
   emptySamples,
   hasData,
@@ -10,7 +11,6 @@ import {
   type RideRecord,
   type RideSamples,
 } from '../../domain/ride';
-import { SUSPEND_GAP_SEC } from '../../domain/session-engine';
 import { readCompat, removeCompat } from '../data/storage-compat';
 
 /** What the recorder holds during a ride (also the reload buffer in session storage). */
