@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 import styles from './Toast.module.css';
 
 export interface ToastAction {
+  /** Needed only when two labels may be the same (names of riders). */
+  key?: string;
   label: string;
   onClick: () => void;
 }
@@ -15,6 +17,8 @@ export interface ToastProps {
   action?: ToastAction;
   /** A second choice after `action`. */
   secondAction?: ToastAction;
+  /** A whole list to choose from, on a row of its own. */
+  actions?: readonly ToastAction[];
 }
 
 const InStack = createContext(false);
@@ -28,7 +32,14 @@ export function ToastStack({ children }: { children: ReactNode }) {
   );
 }
 
-export function Toast({ message, onClose, durationMs = 4000, action, secondAction }: ToastProps) {
+export function Toast({
+  message,
+  onClose,
+  durationMs = 4000,
+  action,
+  secondAction,
+  actions = [],
+}: ToastProps) {
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -39,17 +50,16 @@ export function Toast({ message, onClose, durationMs = 4000, action, secondActio
     return () => clearTimeout(id);
   }, [durationMs, message]);
   const inStack = useContext(InStack);
+  const button = (a: ToastAction): ReactNode => (
+    <button key={a.key ?? a.label} type="button" className={styles.action} onClick={a.onClick}>
+      {a.label}
+    </button>
+  );
   const body = (
     <div role="status" className={styles.toast}>
       {message}
-      {[action, secondAction].map(
-        (a) =>
-          a && (
-            <button key={a.label} type="button" className={styles.action} onClick={a.onClick}>
-              {a.label}
-            </button>
-          ),
-      )}
+      {[action, secondAction].map((a) => a && button(a))}
+      {actions.length > 0 && <div className={styles.list}>{actions.map(button)}</div>}
     </div>
   );
   return inStack ? body : <ToastStack>{body}</ToastStack>;

@@ -190,7 +190,7 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     await ride([]);
     fireEvent.click(connect()!);
     await sec(3);
-    expect(screen.getByText(/without your FTP/)).toBeInTheDocument();
+    expect(screen.getByText(/Without your FTP/)).toBeInTheDocument();
   });
 
   it('a browser without Bluetooth: nothing to press, the quick settings say why', async () => {

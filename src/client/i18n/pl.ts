@@ -182,10 +182,13 @@ export const pl: Messages = {
     erg: {
       autoPaused: 'Brak sygnału z trenażera: pauza. Jazda ruszy, gdy sygnał wróci.',
       lost: 'Utracono połączenie z trenażerem.',
+      noRider:
+        'Nikt nie jest wybrany, więc brakuje FTP: nie ma docelowych watów, a aplikacja nie ustawi oporu. Kto jedzie?',
+      noFtpYet:
+        'Bez Twojego FTP nie ma docelowych watów, a aplikacja nie ustawi oporu. Wybierz wartość na początek (100 W, jeśli dopiero zaczynasz):',
       notConnected: 'Trenażer niepołączony: ustawiaj opór samodzielnie.',
       connecting: 'Łączę z trenażerem…',
       connectFailed: 'Nie udało się połączyć trenażera. Włącz go i spróbuj ponownie.',
-      noFtp: 'Trenażer połączony, ale bez Twojego FTP aplikacja nie ustawi oporu.',
       rideWithout: 'Jedź bez trenażera',
       without: 'Jedziesz bez trenażera. Gdy sygnał wróci, trenażer znów przejmie opór.',
       withoutLost: 'Jedziesz bez trenażera. Aby połączyć go później, włącz pauzę.',

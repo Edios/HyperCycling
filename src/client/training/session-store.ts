@@ -58,6 +58,8 @@ export interface SessionStore {
   toggleMute(): void;
   /** Swaps the session config live (background, layout...); the engine and its time are untouched. */
   setConfig(config: SessionConfig): void;
+  /** Who rides, picked during the ride; the engine and its time are untouched. */
+  setPlayers(players: Player[]): void;
   /** Merges session-only options (beeps, cues, world); the saved Settings are never written. */
   setOptions(patch: SessionOptions): void;
   tick(): EngineEvent[];
@@ -280,6 +282,15 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       if (!runtime) return;
       set({ runtime: { ...runtime, config } });
       // The stored record carries the config too: keep a later resume on the same background.
+      if (engine?.canResume()) getAutosave().onEvent(get());
+    },
+
+    setPlayers(players) {
+      const runtime = get().runtime;
+      if (!runtime) return;
+      const config = { ...runtime.config, playerIds: players.map((p) => p.id) };
+      set({ runtime: { ...runtime, players, config } });
+      // Kept in the stored record: a resumed ride has the same riders.
       if (engine?.canResume()) getAutosave().onEvent(get());
     },
 
