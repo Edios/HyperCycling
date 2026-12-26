@@ -14,7 +14,8 @@ import {
 } from '../../../domain/desert-world';
 import { createRoadFollower, type DirectorFrame } from '../director-player';
 import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
-import { CINEMA_LOOKS, createCinema, type Cinema } from './desert-cinema';
+import { createCinema, type Cinema } from './cinema-picture';
+import { CINEMA_LOOKS } from './desert-cinema';
 import { createGrass, type Grass } from './desert-grass';
 import {
   bendOf,
@@ -71,7 +72,7 @@ import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
  * With a director script (preview) the sections, the speed and the camera come from it, and an effort
  * is seen before it starts: the rock arch stands exactly where it begins, or the chevrons change there.
  *
- * Quality `cinema` draws the same world and the same script through desert-cinema (glow, haze in
+ * Quality `cinema` draws the same world and the same script through cinema-picture (glow, haze in
  * layers, light shafts, dust, speed streaks); `high` and `low` never touch that code.
  */
 
@@ -481,7 +482,20 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     let cinema: Cinema | undefined;
     if (quality === 'cinema') {
       const samples = wantsAntialias(renderPixelRatio(width, height, true)) ? 4 : 0;
-      cinema = keep(createCinema(renderer, { scene, sun: sunDisc, reduced, samples }));
+      cinema = keep(
+        createCinema(renderer, {
+          scene,
+          sun: sunDisc,
+          reduced,
+          samples,
+          near: cam.near,
+          far: cam.far,
+          // beyond the horizon range (345), up to the sun (380)
+          skyFrom: 365,
+          hazeMax: 0.88,
+          streakSide: 4.6,
+        }),
+      );
     }
 
     const veilScene = new THREE.Scene();
@@ -730,7 +744,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.seam.visible = look.road === 'slabs';
     s.veilMat.color.set(look.horizon);
     if (s.cinema) {
-      s.cinema.setLook(id);
+      s.cinema.setLook(CINEMA_LOOKS[id]);
       // brighter than white, so they glow
       (s.sunDisc.material as THREE.MeshBasicMaterial).color
         .set(look.sun)

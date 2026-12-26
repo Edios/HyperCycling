@@ -994,7 +994,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     return { id: exp.worldTheme.theme, chapters };
   }, [experienceId, runtime.workout, livingRoad]);
   const isDesert = worldTheme?.id === 'desert';
-  const cinemaNow = isDesert && !cinemaLost ? cinema : undefined;
+  // both Experience themes have it (the canvas ignores it in a world that does not)
+  const cinemaNow = worldTheme && !cinemaLost ? cinema : undefined;
   // The world's music clock (flag `musicClock`, off by default): beat and part of a song with a
   // cue sheet. Without the flag the clock is never read and the world runs exactly as before.
   const songClock = useMemo(

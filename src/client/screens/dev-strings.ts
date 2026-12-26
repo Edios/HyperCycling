@@ -61,7 +61,7 @@ const en = {
     'Pick an Experience and one of its chapters (looks) in the panel. Pick a song to drive the music clock: the Scenes pulse then lands on its beat. "No music clock" shows the pulse as in a ride today. "Start the click" plays a metronome and measures how far the pulse peak lands from it.',
   'index.worldMusic': 'Open it with Pjanoo and the music clock',
   'index.worldParams':
-    'Address options: exp=neon-grid-45, t=seconds into the ride, music=0..4 or a title, at=song second, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: Desert only), compare=1 (Desert: Light and Cinematic), rate=2 (faster time).',
+    'Address options: exp=neon-grid-45, t=seconds into the ride, music=0..4 or a title, at=song second, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: Desert and Neon Grid), compare=1 (the same: Light and Cinematic), rate=2 (faster time).',
   'index.clock': 'Music clock in rides',
   'index.clockHow':
     'Experimental: in a ride with a song that has a cue sheet (Neon Grid 30), the Scenes world breathes on the song’s beat. Off by default; it only changes this device.',
@@ -137,7 +137,7 @@ const pl: Record<DevKey, string> = {
     'Wybierz w panelu Experience i jeden z jego rozdziałów (wyglądów). Wybierz utwór, żeby sterował zegarem muzyki: puls Scenes wypada wtedy na jego beat. „Bez zegara muzyki” pokazuje puls tak jak dziś w jeździe. „Włącz klik” gra metronom i mierzy, jak daleko od niego wypada szczyt pulsu.',
   'index.worldMusic': 'Otwórz z Pjanoo i zegarem muzyki',
   'index.worldParams':
-    'Opcje w adresie: exp=neon-grid-45, t=sekunda jazdy, music=0..4 albo tytuł, at=sekunda utworu, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: tylko Pustynia), compare=1 (Pustynia: Lekka i Kinowa), rate=2 (szybszy czas).',
+    'Opcje w adresie: exp=neon-grid-45, t=sekunda jazdy, music=0..4 albo tytuł, at=sekunda utworu, world=scenes|road|neon-tunnel, quality=low|high|cinema (cinema: Pustynia i Neon Grid), compare=1 (tak samo: Lekka i Kinowa), rate=2 (szybszy czas).',
   'index.clock': 'Zegar muzyki w jeździe',
   'index.clockHow':
     'Eksperyment: w jeździe z utworem, który ma arkusz cue (Neon Grid 30), świat Scenes oddycha w rytm beatu utworu. Domyślnie wyłączony; zmienia tylko to urządzenie.',

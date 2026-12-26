@@ -185,6 +185,29 @@ describe('laying a script out on a ride', () => {
     expect(announceAt(plan.announces, 100 + ANNOUNCE_TAIL_SEC)).toBeUndefined();
   });
 
+  it('tells the times of a block in a repeat apart', () => {
+    const again = [...SEGMENTS, seg('b', 140, 40, 5), seg('c', 180, 40, 9)];
+    const { plan, problems } = compile(
+      script(
+        {},
+        {
+          cues: [cue({ block: 'c', rep: 2, bars: -2 }), cue({ block: 'c', rep: 3 })],
+          announce: [
+            { block: 'c', as: 'gate', leadBars: 8 },
+            { block: 'c', rep: 2, as: 'gate', leadBars: 8 },
+          ],
+        },
+      ),
+      again,
+    );
+    expect(plan.cues.map((c) => c.atSec)).toEqual([176]);
+    expect(plan.announces.map((a) => [a.atSec, a.effort])).toEqual([
+      [100, 8],
+      [180, 9],
+    ]);
+    expect(problems).toEqual(['two: coach text points at an unknown block c (time 3)']);
+  });
+
   it('knows the scene of a moment', () => {
     const { scenes } = compile(script()).plan;
     expect([-1, 0, 59.9, 60, 999].map((t) => sceneAt(scenes, t)?.id)).toEqual([

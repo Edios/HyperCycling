@@ -1662,7 +1662,7 @@ export const en = {
       auto: 'Auto',
       cinema: 'Cinematic',
       light: 'Light',
-      help: 'Cinematic adds glow, layered haze, dust and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
+      help: 'Cinematic adds glow, layered haze, light in the air and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
       noAnswer: 'Auto: could not check this device this time. The ride is Light.',
       measuring: 'Auto: checking this device. Until then: Light.',
       autoCinema: 'Auto: Cinematic on this device.',

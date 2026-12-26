@@ -76,7 +76,7 @@ export interface Settings {
   effectsIntensity: number;
   worldQuality: 'high' | 'low' | 'auto';
   worldScene: WorldSettingId;
-  /** Absent = auto. Only Experiences whose world has a Cinematic level use it (the Desert). */
+  /** Absent = auto. Only Experiences whose world has a Cinematic level use it (Desert, Neon Grid). */
   experienceQuality?: ExperienceQuality;
   /**
    * Absent in settings stored before stepped effort existed: those riders keep smooth ramps

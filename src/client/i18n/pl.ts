@@ -1663,7 +1663,7 @@ export const pl: Messages = {
       auto: 'Auto',
       cinema: 'Kinowa',
       light: 'Lekka',
-      help: 'Kinowa dodaje poświatę, warstwy mgły, pył i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
+      help: 'Kinowa dodaje poświatę, warstwy mgły, światło w powietrzu i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
       noAnswer: 'Auto: tym razem nie udało się sprawdzić urządzenia. Jazda będzie Lekka.',
       measuring: 'Auto: sprawdzam to urządzenie. Do tego czasu: Lekka.',
       autoCinema: 'Auto: Kinowa na tym urządzeniu.',

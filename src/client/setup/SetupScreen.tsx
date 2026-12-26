@@ -250,9 +250,12 @@ function SetupForm({
   const [music, setMusic] = useState(musicChosen ?? init.music);
   const [world, setWorld] = useState<WorldSettingId>(init.world);
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
-  // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
+  // The Desert and Neon Grid have two pictures; "Auto" measures this device here, beside the screen, and leaving
   // (Start included) stops that at once.
-  const hasCinema = experience?.worldTheme.theme === 'desert' && background === 'world';
+  const hasCinema =
+    experience !== undefined &&
+    experience.worldTheme.theme !== 'abstract' &&
+    background === 'world';
   const autoQuality = hasCinema && cinemaUndecided(settings);
   const cinemaPick = useCinemaPick(autoQuality);
   // Another bike (the wizard, a trainer connecting) has its own memory: show that one, unless the

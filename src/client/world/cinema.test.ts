@@ -8,7 +8,7 @@ import {
   saveCinemaPick,
 } from './cinema';
 import { judgeCinema, plainlyLight } from './cinema-benchmark';
-import { rushOf } from './worlds/desert-cinema';
+import { rushOf } from './worlds/cinema-picture';
 
 const settings = (s: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, ...s });
 

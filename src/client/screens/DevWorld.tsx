@@ -66,11 +66,11 @@ function scaledClock(rate: number): () => number {
 
 /**
  * Developer page: a World world driven by a running engine over the built-in demo-mixed workout.
- * Query: `t` start second, `rate` time multiplier, `quality` high|low|cinema (Desert only),
- * `compare=1` (Desert) Light and Cinematic in one picture with a divider to drag, `offset` view offset (0..1),
+ * Query: `t` start second, `rate` time multiplier, `quality` high|low|cinema (Desert and Scenes),
+ * `compare=1` (the same worlds) Light and Cinematic in one picture with a divider to drag, `offset` view offset (0..1),
  * `world` world id (default neon-tunnel), `workout` built-in workout id (default demo-mixed),
  * `exp` built-in Experience id (its workout and theme; use with world=scenes).
- * `director=0`: an Experience with a director script (Desert 30) without it, as every rider sees it.
+ * `director=0`: an Experience with a director script (Desert 30, Neon Grid 30) without it.
  * Music clock demo: `music` = a cue sheet (index, or part of its title or artist) drives the
  * world's beat (Scenes pulse, default world=scenes, exp=neon-grid-30); `at` = song second to start
  * from (default 8 s before the first chorus or drop). "Start the click" plays a metronome on the

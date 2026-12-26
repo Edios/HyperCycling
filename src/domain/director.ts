@@ -32,9 +32,10 @@ export const ANNOUNCE_TAIL_SEC = 2;
  * A moment of a scene:
  * - `"9"` or `"9.3"`: bar, or bar.beat, of the scene's song (both counted from 1);
  * - `{ "block": id, "bars": -2 }`: that many bars from the start of a workout block (default 0);
+ *   in a repeat, `"rep": 2` is the block's second time (default the first);
  * - `{ "sec": 12 }`: seconds from the start of the scene, for a song without a steady beat.
  */
-export type Moment = string | { block: string; bars?: number } | { sec: number };
+export type Moment = string | { block: string; rep?: number; bars?: number } | { sec: number };
 
 /** Where the camera is, relative to its place behind the rider. */
 export interface Shot {
@@ -73,7 +74,7 @@ export interface DirectorScene {
   speed: { at: Moment; to: number }[];
   camera?: CameraMove[];
   /** Efforts seen before they start: `leadBars` ahead of `block`. */
-  announce?: { block: string; as: AnnounceKind; leadBars: number }[];
+  announce?: { block: string; rep?: number; as: AnnounceKind; leadBars: number }[];
   /** Coach texts, at most MAX_CUE_WORDS words. */
   cues?: { at: Moment; text: Record<Lang, string> }[];
 }
@@ -85,9 +86,14 @@ export interface DirectorScript {
   scenes: DirectorScene[];
 }
 
+const repSchema = z.number().int().min(1).max(50).optional();
 const momentSchema = z.union([
   z.string().regex(/^[1-9]\d*(\.[1-9])?$/, 'a moment is "bar" or "bar.beat", counted from 1'),
-  z.strictObject({ block: z.string().min(1), bars: z.number().min(-32).max(64).optional() }),
+  z.strictObject({
+    block: z.string().min(1),
+    rep: repSchema,
+    bars: z.number().min(-32).max(64).optional(),
+  }),
   z.strictObject({ sec: z.number().min(0) }),
 ]);
 
@@ -126,6 +132,7 @@ const sceneSchema = z.strictObject({
     .array(
       z.strictObject({
         block: z.string().min(1),
+        rep: repSchema,
         as: z.enum(ANNOUNCE_KINDS),
         leadBars: z.number().min(LEAD_BARS_MIN).max(LEAD_BARS_MAX),
       }),
@@ -272,15 +279,21 @@ export function compileDirector(
   segments: readonly Segment[],
 ): CompiledDirector {
   const problems: string[] = [];
-  const blocks = new Map<string, Segment>();
-  for (const s of segments) if (!blocks.has(s.blockId)) blocks.set(s.blockId, s);
+  /** Every time a block is ridden, in order (more than one inside a repeat). */
+  const blocks = new Map<string, Segment[]>();
+  for (const s of segments) {
+    const times = blocks.get(s.blockId);
+    if (times) times.push(s);
+    else blocks.set(s.blockId, [s]);
+  }
+  const segOf = (block: string, rep = 1): Segment | undefined => blocks.get(block)?.[rep - 1];
   const last = segments[segments.length - 1];
   const totalSec = last ? last.startSec + last.durationSec : 0;
 
   const placed: { scene: DirectorScene; startSec: number }[] = [];
   for (const scene of script.scenes) {
     const song = workout.songs?.[scene.slot];
-    const first = song ? blocks.get(song.firstBlockId) : undefined;
+    const first = song ? segOf(song.firstBlockId) : undefined;
     if (first) placed.push({ scene, startSec: first.startSec });
     else problems.push(`${scene.id}: the ride has no song slot ${scene.slot}`);
   }
@@ -320,9 +333,10 @@ export function compileDirector(
         if (m === '1') t = startSec;
       } else if ('sec' in m) t = startSec + m.sec;
       else {
-        const seg = blocks.get(m.block);
+        const seg = segOf(m.block, m.rep);
         if (!seg) {
-          problems.push(`${scene.id}: ${what} points at an unknown block ${m.block}`);
+          const rep = m.rep ? ` (time ${m.rep})` : '';
+          problems.push(`${scene.id}: ${what} points at an unknown block ${m.block}${rep}`);
           return undefined;
         }
         t = seg.startSec + (m.bars ?? 0) * barSec;
@@ -363,8 +377,9 @@ export function compileDirector(
       });
     }
     for (const a of scene.announce ?? []) {
-      const t = at({ block: a.block }, 'announcement');
-      const seg = blocks.get(a.block);
+      const where = { block: a.block, ...(a.rep ? { rep: a.rep } : {}) };
+      const t = at(where, 'announcement');
+      const seg = segOf(a.block, a.rep);
       if (t === undefined || !seg) continue;
       const fromSec = Math.max(startSec, t - a.leadBars * barSec);
       if (t - fromSec < LEAD_BARS_MIN * barSec) {
