@@ -5,9 +5,6 @@
  * unfinished ride, the last result or the ride's origin tab (sessionStorage, which survives the
  * reload into and out of test mode). Keys without the prefix (the rider's) are invisible to it
  * and `clear()` removes only the test keys.
- *
- * Not covered: `public/intro-boot.js` runs before the app and may write when the brand intro last
- * played (`hypercycling.intro.last`) to the real localStorage. That is cosmetic, not rider data.
  */
 
 export const TEST_STORAGE_PREFIX = 'hypercycling.testProfile:';

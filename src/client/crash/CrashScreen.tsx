@@ -35,9 +35,6 @@ export function CrashScreen({ page = browserPage }: { page?: typeof browserPage 
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // The brand intro lies over the page and may have lost the component that removes it.
-    document.getElementById('boot-intro')?.remove();
-    document.documentElement.removeAttribute('data-intro');
     void keepActiveSession();
     const { result } = useLastResult.getState();
     if (result && !result.restored) void saveSessionLog(result);
