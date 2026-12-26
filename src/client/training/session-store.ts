@@ -61,6 +61,8 @@ export interface SessionStore {
   /** Merges session-only options (beeps, cues, world); the saved Settings are never written. */
   setOptions(patch: SessionOptions): void;
   tick(): EngineEvent[];
+  /** Tells the engine that the app is awake; ticks only when that showed that it had slept. */
+  heartbeat(): void;
 }
 
 const IDLE_STATE: EngineState = {
@@ -295,6 +297,8 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       sync();
       const state = get().state;
       const finished = events.some((e) => e.type === 'finished');
+      const suspended = events.some((e) => e.type === 'suspended');
+      if (suspended || state.status === 'idle') syncWakeLock();
       try {
         for (const e of events) {
           for (const l of [...listeners]) {
@@ -313,10 +317,16 @@ export const useSessionStore = create<SessionStore>((set, get) => {
         }
       }
       if (!finished) {
-        if (events.some((e) => e.type === 'segmentChanged')) getAutosave().onEvent(get());
+        if (suspended || events.some((e) => e.type === 'segmentChanged'))
+          getAutosave().onEvent(get());
         else getAutosave().onTick(get());
       }
       return events;
+    },
+
+    heartbeat() {
+      const known = get().state.status;
+      if (engine && engine.getState().status !== known) get().tick();
     },
   };
 });

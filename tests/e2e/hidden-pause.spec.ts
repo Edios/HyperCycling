@@ -87,3 +87,14 @@ test('computer: hiding the tab keeps the ride going', async ({ page }) => {
   await setVisibility(page, 'visible');
   await expect(page.getByTestId('hidden-pause')).toHaveCount(0);
 });
+
+test('computer: the time it slept is not ridden; Resume goes on from there', async ({ page }) => {
+  await rideRunning(page);
+  const status = page.getByTestId('training-screen');
+  await page.clock.fastForward(20 * 60_000); // the lid was closed
+  await expect(status).toHaveAttribute('data-status', 'paused');
+  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await page.getByTestId('hidden-pause').getByRole('button', { name: 'Resume' }).click();
+  await expect(status).toHaveAttribute('data-status', 'running');
+  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+});

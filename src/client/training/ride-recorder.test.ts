@@ -66,6 +66,29 @@ describe('ride recorder', () => {
     expect(ride.startedAt).toBe('2026-11-21T08:00:00.000Z');
   });
 
+  it('leaves out the time the computer slept; the pause starts where the sleep began', () => {
+    let clock = 0;
+    const r = createRideRecorder(undefined, () => clock);
+    r.run();
+    clock += 2000;
+    r.catchUp(live);
+    clock += 20 * 60_000;
+    r.catchUp(live);
+    r.halt(live);
+    r.event('pause');
+    clock += 5000;
+    r.run();
+    r.event('resume');
+    clock += 1000;
+    r.catchUp(live);
+    const { samples, events } = r.data();
+    expect(samples.power).toEqual([null, 200, 200]);
+    expect(events).toEqual([
+      { atSec: 2, atMs: 2000, kind: 'pause' },
+      { atSec: 2, atMs: 1_207_000, kind: 'resume' },
+    ]);
+  });
+
   it('skipping blocks moves the workout, not the time ridden', () => {
     let clock = 0;
     const r = createRideRecorder(undefined, () => clock);
