@@ -37,6 +37,27 @@ const TEXT_SHADE: Record<string, string> = { '#2f6bff': '#8fb0ff', '#ff4d4d': '#
 /** A zone colour as text on the dark tiles. */
 export const zoneText = (color: string): string => TEXT_SHADE[color.toLowerCase()] ?? color;
 
+/** From this many riders on there is no width for long names. */
+const SHORT_NAMES_FROM = 11;
+const LONG_NAME = 10;
+
+/**
+ * The names as the riders list writes them. In a big group a long name keeps its first word and the
+ * initials of the others ("Aleksandra Kowalska" is "Aleksandra K."), unless two riders would then
+ * read the same.
+ */
+export function riderLabels(names: readonly string[]): string[] {
+  if (names.length < SHORT_NAMES_FROM) return [...names];
+  const short = names.map((name) => {
+    const [first = '', ...rest] = name.trim().split(/[\s-]+/);
+    if (name.length <= LONG_NAME || rest.length === 0) return name;
+    return [first, ...rest.map((w) => (/^\d/.test(w) ? w : `${[...w][0]}.`))].join(' ');
+  });
+  return short.map((label, i) =>
+    short.some((other, j) => j !== i && other === label) ? names[i]! : label,
+  );
+}
+
 /** Rpm from the target to the end of the dial's scale. */
 export const DIAL_SPAN_RPM = 25;
 /** Degrees from the target (12 o'clock) to the end of the scale, each way. */

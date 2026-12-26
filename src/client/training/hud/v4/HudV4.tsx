@@ -33,7 +33,7 @@ import styles from './HudV4.module.css';
 
 export interface HudV4Props extends Omit<
   HudV3Props,
-  'layout' | 'custom' | 'glass' | 'knobCommand' | 'rpmIsTarget'
+  'layout' | 'custom' | 'glass' | 'rpmIsTarget'
 > {
   layout: HudV4Layout;
   /** Focus and Pasek on an upright screen (`portrait` always is). */
@@ -62,6 +62,7 @@ export function HudV4({
   segments,
   players,
   showsWatts,
+  knobCommand = false,
   hideRpmTile,
   reducedMotion,
   workoutName,
@@ -108,6 +109,7 @@ export function HudV4({
     ...(trainer ? { trainer } : {}),
     ...(soloFtp !== undefined ? { soloTargetW: targetWatts(soloFtp, view.ftpPct) } : {}),
     hideCadence: hideRpmTile,
+    knob: knobCommand,
     reducedMotion,
     ...(cadenceSong ? { getSong: cadenceSong } : {}),
   };

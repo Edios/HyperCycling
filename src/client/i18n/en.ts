@@ -240,6 +240,8 @@ export const en = {
       powerW: 'Power W',
       targetW: 'Target, watts',
       targetShort: 'Target, W',
+      /** Over the cadence dial of a bike without a cadence sensor: the number is a target. */
+      targetRpm: 'Target, rpm',
       groupW: 'Watts in this block',
       groupNextW: 'Watts coming up',
       /** The live value is under (up) or over (down) its target. */

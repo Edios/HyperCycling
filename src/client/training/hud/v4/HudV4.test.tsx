@@ -155,6 +155,40 @@ describe('HudV4: the Duet', () => {
     expect(screen.queryByTestId('position-badge')).toBeNull();
   });
 
+  it('names the cadence a target when no sensor measures it, in every layout', () => {
+    for (const [layout, upright] of LAYOUTS) {
+      const { container, unmount } = renderHud({ layout, upright });
+      expect(container.querySelector('[data-duet="cadence"]')).toHaveTextContent('Target, rpm');
+      unmount();
+    }
+    const { container } = renderHud({ trainer: trainer(), live: sensors() });
+    expect(container.querySelector('[data-duet="cadence"]')).not.toHaveTextContent('Target, rpm');
+  });
+
+  it('tells a knob bike when to turn the resistance, in every layout, and never to hold', () => {
+    for (const [layout, upright] of LAYOUTS) {
+      const { unmount } = renderHud({
+        layout,
+        upright,
+        knobCommand: true,
+        view: view({ resistanceCommand: 'add' }),
+      });
+      expect(screen.getByTestId('resistance-command')).toHaveTextContent('Turn up');
+      unmount();
+    }
+    const shown = (over: Partial<HudV4Props>): string | undefined => {
+      const { unmount } = renderHud(over);
+      const text = screen.queryByTestId('resistance-command')?.textContent ?? undefined;
+      unmount();
+      return text;
+    };
+    const ease = view({ resistanceCommand: 'ease' });
+    expect(shown({ knobCommand: true, view: ease })).toBe('Ease off');
+    expect(shown({ knobCommand: true, view: view({ resistanceCommand: 'hold' }) })).toBeUndefined();
+    expect(shown({ view: ease })).toBeUndefined();
+    expect(shown({ knobCommand: true, trainer: trainer(), view: ease })).toBeUndefined();
+  });
+
   it('says which way to go when off target', () => {
     renderHud({ trainer: trainer({ watts: 100 }), live: sensors(110) });
     expect(screen.getByTestId('power-target')).toHaveTextContent('▲ to 140');
