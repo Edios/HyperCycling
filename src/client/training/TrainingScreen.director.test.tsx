@@ -5,7 +5,6 @@ import { flattenWorkout } from '../../domain/segments';
 import { getWorkout } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { readCinemaPick, saveCinemaPick } from '../world/cinema';
-import { setFlag } from '../world/flags';
 import type { FrameInput } from '../world/world';
 import {
   configureSessionSideEffects,
@@ -81,8 +80,7 @@ afterEach(() => {
 });
 
 describe('director script in a ride', () => {
-  it('with the preview on, Desert 30 is directed and its coach texts are said', async () => {
-    setFlag('pustynia', true);
+  it('Desert 30 is directed and its coach texts are said', async () => {
     await ride('pustynia-30', 'class-pustynia-30');
     expect(frameInput().director?.scenes).toHaveLength(7);
     // the same plan every frame
@@ -91,15 +89,7 @@ describe('director script in a ride', () => {
     expect(screen.getByTestId('coach-overlay')).toHaveTextContent('Easy now, find the rhythm');
   });
 
-  it('without the preview the same ride is as before', async () => {
-    await ride('pustynia-30', 'class-pustynia-30');
-    expect(frameInput()).not.toHaveProperty('director');
-    rideTo(6);
-    expect(screen.queryByTestId('coach-overlay')).toBeNull();
-  });
-
-  it('an Experience without a script is as before, also with the preview on', async () => {
-    setFlag('pustynia', true);
+  it('an Experience without a script is as before', async () => {
     await ride('neon-grid-30', 'class-neon-grid-30');
     expect(frameInput()).not.toHaveProperty('director');
   });

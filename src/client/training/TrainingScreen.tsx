@@ -635,7 +635,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // change itself ("Stand up!") stays.
   const directorPlan = useMemo(() => {
     const id = runtime.options?.experienceId;
-    return id && flagEnabled('pustynia')
+    return id
       ? directorPlanFor(id, runtime.workout, runtime.segments)
       : undefined;
   }, [runtime.options?.experienceId, runtime.workout, runtime.segments]);
