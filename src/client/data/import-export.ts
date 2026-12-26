@@ -1,4 +1,9 @@
-import { parseExportBundle, stripSecrets, type ParseExportResult } from '../../domain/export-bundle';
+import {
+  packBundle,
+  parseExportBundle,
+  stripSecrets,
+  type ParseExportResult,
+} from '../../domain/export-bundle';
 import type { Repositories } from '../../domain/repositories';
 import { readDeviceData, writeDeviceData } from './device-data';
 
@@ -32,7 +37,7 @@ export function readBlobText(blob: Blob): Promise<string> {
 }
 
 export async function exportToFile(repos: Repositories): Promise<Blob> {
-  const bundle = stripSecrets(await repos.exportAll());
+  const bundle = packBundle(stripSecrets(await repos.exportAll()));
   const device = readDeviceData();
   const file = device ? { ...bundle, device } : bundle;
   return new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });

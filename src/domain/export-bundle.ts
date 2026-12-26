@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { LEGACY_APP_ID } from './legacy';
 import { planProgressSchema, type PlanProgress } from './plan';
 import { atMostOneMe, playerSchema, type Player } from './player';
+import { rideSchema, type RideRecord } from './ride';
+import { packRide, unpackRide, type PackedRide } from './ride-pack';
 import { sessionLogSchema, type SessionLog } from './session-log';
 import { settingsSchema, type Settings } from './settings';
 import { songFeedbackSchema, type SongFeedbackRecord } from './song-feedback';
@@ -29,7 +31,19 @@ export interface ExportBundle {
   ownTracks?: OwnTrackRecord[];
   /** The owner's per-song thumbs (spec §9 J); absent in a backup of an older build. */
   songFeedback?: SongFeedbackRecord[];
+  /**
+   * Recorded rides (power, cadence, heart rate); absent in a backup of an older build. Written to a
+   * file with packed samples (`packBundle`), and read back in either form.
+   */
+  rides?: RideRecord[];
   settings: Settings | null;
+}
+
+/** The bundle as it is written to a file or sent to the server. */
+export type PackedBundle = Omit<ExportBundle, 'rides'> & { rides?: PackedRide[] };
+
+export function packBundle({ rides, ...rest }: ExportBundle): PackedBundle {
+  return rides ? { ...rest, rides: rides.map(packRide) } : rest;
 }
 
 export type ParseExportResult =
@@ -52,6 +66,7 @@ export const exportBundleSchema: z.ZodType<ExportBundle> = z
     soundtrackPlans: z.array(soundtrackPlanRecordSchema).optional(),
     ownTracks: z.array(ownTrackRecordSchema).optional(),
     songFeedback: z.array(songFeedbackSchema).optional(),
+    rides: z.array(z.preprocess(unpackRide, rideSchema)).optional(),
     settings: settingsSchema.nullable(),
   })
   .superRefine((b, ctx) => {
@@ -70,6 +85,7 @@ export const exportBundleSchema: z.ZodType<ExportBundle> = z
       'soundtrackPlans',
       'ownTracks',
       'songFeedback',
+      'rides',
     ] as const) {
       const seen = new Set<string>();
       (b[key] ?? []).forEach((item, i) => {

@@ -339,7 +339,7 @@ export const en = {
     },
     backup: {
       title: 'Save a copy of your data?',
-      body: 'Your workouts, history, plans and settings are only in this browser. Rides since the last copy: {n}. The file does not include the recordings of power and heart rate.',
+      body: 'Your workouts, history, plans and settings are only in this browser. Rides since the last copy: {n}. The file includes the recordings of power and heart rate, so keep it private.',
       ios: 'Safari can delete the data of a site you have not opened for a week. The installed app keeps its own data, so save a copy first and import it there.',
       save: 'Save a copy',
       later: 'Not now',
@@ -1361,7 +1361,7 @@ export const en = {
       title: 'Data',
       exportTitle: 'Export',
       exportBody:
-        'Download all your workouts, players, plans, history, settings, screen layouts and song library as one file. Music sign-in tokens are left out.',
+        'Download all your workouts, players, plans, history, ride recordings, settings, screen layouts and song library as one file. It includes your heart rate, so keep it private. Music sign-in tokens are left out.',
       exportButton: 'Export data',
       lastExport: 'Last export: {date}',
       exportFailed: 'Could not export the data.',
@@ -1404,7 +1404,7 @@ export const en = {
       wipeLostMine: 'your workouts, songs, music plans and song ratings',
       wipeLostProfile: 'players, FTP, settings, screen layouts and music sign-ins',
       wipeExportHint:
-        'Export first if you may want any of it back. The export file does not include ride recordings, music sign-ins and keys, the play history or small choices such as which tips you have seen.',
+        'Export first if you may want any of it back. The export file does not include music sign-ins and keys, the play history or small choices such as which tips you have seen.',
       wipeOtherTabs: 'Close other tabs with the app first, or they may save the data again.',
       wipeServerBackup:
         'The local server also keeps a backup copy of the database in its data folder.',
