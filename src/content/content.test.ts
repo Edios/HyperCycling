@@ -5,8 +5,17 @@ import { pl } from '../client/i18n/pl';
 import { builtinExperiences, builtinPlans, builtinWorkouts } from '../client/data/builtin';
 import { experienceProblems, experienceText } from '../domain/experience';
 import { THEMES } from '../client/world/worlds/scenes-themes';
-import { planSchema, weeklyLoad, type Plan } from '../domain/plan';
-import { scaleWorkout } from '../domain/scale';
+import {
+  EASY_RIDE_ID,
+  nextSession,
+  planProgressSchemaFor,
+  planSchema,
+  weeklyLoad,
+  weekStatus,
+  workoutOf,
+  type Plan,
+} from '../domain/plan';
+import { scaleForPlan, scaleWorkout } from '../domain/scale';
 import { flattenWorkout } from '../domain/segments';
 import { matchBpm } from '../domain/bpm-match';
 import { doseWarnings, type DoseCode } from '../domain/dose-rules';
@@ -187,6 +196,9 @@ const DURATION_EXCEPTIONS: Record<string, [number, number]> = {
   // 20-minute FTP test: warm-up with a hard opener, long rest, 20 min effort and cool-down.
   // Tests are never scaled to the session length, so they get their own window.
   'ftp-test-20': [3000, 3300],
+  // Easy skill and recovery rides: short as authored, the plan stretches them to its length.
+  'cadence-wave': [1500, 2400],
+  'recovery-30': [1500, 2400],
   // Design: "Tempo z kadencją ... (35 min)".
   'tempo-cadence-3x6': [2000, 2300],
   // Seiler 4 x 8 format is a 55 minute session by design.
@@ -314,6 +326,7 @@ describe('built-in plans', () => {
   });
 
   it('no non-light week adds more than 50 % hard minutes over the previous non-light week', () => {
+    // Up to a minute over is rounding, not a jump.
     for (const p of builtinPlans) {
       const load = weeklyLoad(p, get);
       let prev: number | undefined;
@@ -321,7 +334,9 @@ describe('built-in plans', () => {
         if (week.light) return;
         const cur = load[i] ?? 0;
         if (prev !== undefined) {
-          expect(cur, `${p.id} week ${i + 1}: ${cur} vs ${prev}`).toBeLessThanOrEqual(prev * 1.5);
+          expect(cur, `${p.id} week ${i + 1}: ${cur} vs ${prev}`).toBeLessThanOrEqual(
+            prev * 1.5 + 1,
+          );
         }
         prev = cur;
       });
@@ -330,7 +345,8 @@ describe('built-in plans', () => {
 
   it('weekly hard share fits the plan level', () => {
     const limits: Record<string, [number, number] | undefined> = {
-      beginner: [0.25, 0.45],
+      // The first beginner week is mostly easy on purpose.
+      beginner: [0.2, 0.45],
       intermediate: [0, 0.55],
       short: [0, 0.55],
     };
@@ -347,6 +363,128 @@ describe('built-in plans', () => {
         expect(share, where).toBeLessThanOrEqual(range[1]);
       });
     }
+  });
+
+  it('a session length never makes a week lighter than the one before (light weeks aside)', () => {
+    // Estimated load: an hour at FTP = 100. 5 % is within what a rider on a knob bike can feel.
+    const load = (id: string, sessionMinutes: 30 | 45 | 60): number =>
+      flattenWorkout(scaleForPlan(get(id), { sessionMinutes, difficulty: 0 })).reduce(
+        (acc, s) => acc + (s.durationSec / 36) * ((s.ftpPctStart + s.ftpPctEnd) / 200) ** 2,
+        0,
+      );
+    // Keep Fit is a loop with changing accents, not a progression.
+    for (const p of builtinPlans.filter((x) => !x.loop)) {
+      const layouts = ['progresFreestyle', 'doubleProgres'] as const;
+      for (const [minutes, layout] of ([30, 45, 60] as const).flatMap((m) =>
+        layouts.map((l) => [m, l] as const),
+      )) {
+        let prev = 0;
+        p.weeks.forEach((week, i) => {
+          if (week.light) return;
+          // An FTP test counts as the ride it replaces.
+          const ids = (['progres', 'freestyle'] as const).map((slot) => {
+            const id = workoutOf(p, i + 1, slot, layout) ?? '';
+            return get(id).tags.includes('test') ? (week.progresAlt ?? '') : id;
+          });
+          const cur = sum(ids.map((id) => load(id, minutes)));
+          const where = `${p.id} ${layout} ${minutes} min week ${i + 1}: ${cur.toFixed(1)} vs ${prev.toFixed(1)}`;
+          expect(cur, where).toBeGreaterThanOrEqual(prev * 0.95);
+          prev = cur;
+        });
+      }
+    }
+  });
+
+  it('Build Form at 45 min: week 6 is at least as hard as week 5, with all four eights', () => {
+    const p = builtinPlans.find((x) => x.id === 'build-form') as Plan;
+    const load = (i: number): number =>
+      sum(
+        weekWorkouts(p, i).flatMap((w) =>
+          flattenWorkout(scaleForPlan(w, { sessionMinutes: 45, difficulty: 0 })).map(
+            (s) => s.durationSec * ((s.ftpPctStart + s.ftpPctEnd) / 2) ** 2,
+          ),
+        ),
+      );
+    expect(load(5)).toBeGreaterThanOrEqual(load(4));
+    for (const id of ['four-eights', 'four-eights-102']) {
+      const w = scaleForPlan(get(id), { sessionMinutes: 45, difficulty: 0 });
+      expect(w.blocks.find((b) => b.kind === 'repeat')?.times, id).toBe(4);
+    }
+  });
+
+  it('safe start: no Tabata, 40/20 or sprints in the first week of any plan but the loop', () => {
+    for (const p of builtinPlans.filter((x) => !x.loop)) {
+      for (const minutes of [30, 45, 60] as const) {
+        for (const w of weekWorkouts(p, 0)) {
+          if (w.tags.includes('test')) continue;
+          expect(w.tags, `${p.id}: ${w.id}`).not.toContain('hiit');
+          expect(w.tags, `${p.id}: ${w.id}`).not.toContain('sprint');
+          const scaled = scaleForPlan(w, { sessionMinutes: minutes, difficulty: 0 });
+          const peak = Math.max(...flattenWorkout(scaled).map((s) => s.ftpPctEnd));
+          expect(peak, `${p.id}: ${w.id}`).toBeLessThanOrEqual(115);
+        }
+      }
+    }
+  });
+
+  it('a rider in the middle of the old Quick Boost goes on with the new one, ticks and history kept', () => {
+    const p = builtinPlans.find((x) => x.id === 'quick-boost') as Plan;
+    const at = '2026-12-20T10:00:00.000Z';
+    const entry = (week: number, slot: 'progres' | 'freestyle', workoutId: string) =>
+      ({ week, slot, workoutId, status: 'done', at }) as const;
+    // Week 1 and half of week 2, ridden as the plan was before.
+    const stored = {
+      id: p.id,
+      planId: p.id,
+      startedAt: at,
+      settings: {
+        sessionMinutes: 45,
+        difficulty: 0,
+        layout: 'plusFreestyle',
+        startWeek: 1,
+      } as const,
+      entries: [
+        entry(1, 'progres', 'forty-twenty'),
+        entry(1, 'freestyle', 'tabata-20-10'),
+        entry(2, 'progres', 'four-fours'),
+      ],
+    };
+    const progress = planProgressSchemaFor(p).parse(stored);
+    expect(progress).toEqual(stored);
+    expect(weekStatus(p, progress, 1)).toEqual({ progres: 'done', freestyle: 'done' });
+    expect(nextSession(p, progress)).toMatchObject({
+      week: 2,
+      slot: 'freestyle',
+      workoutId: p.weeks[1]?.sessions.find((s) => s.slot === 'freestyle')?.workoutId,
+    });
+    for (const e of progress.entries) expect(byId.has(e.workoutId), e.workoutId).toBe(true);
+  });
+
+  it('Quick Boost still has its Tabata, two sets, after the first week', () => {
+    const p = builtinPlans.find((x) => x.id === 'quick-boost') as Plan;
+    const weeks = p.weeks.flatMap((w, i) =>
+      w.sessions.some((s) => s.workoutId === 'tabata-20-10') ? [i + 1] : [],
+    );
+    expect(weeks).toEqual([2]);
+    for (const sessionMinutes of [30, 45, 60] as const) {
+      const w = scaleForPlan(get('tabata-20-10'), { sessionMinutes, difficulty: 0 });
+      expect(w.blocks.find((b) => b.kind === 'repeat')?.times).toBe(2);
+    }
+  });
+
+  it('the optional easy ride stays easy and follows the session length', () => {
+    for (const sessionMinutes of [30, 45, 60] as const) {
+      const w = scaleForPlan(get(EASY_RIDE_ID), { sessionMinutes, difficulty: 0 });
+      expect(Math.max(...flattenWorkout(w).map((s) => s.ftpPctStart))).toBeLessThanOrEqual(75);
+      expect(Math.abs(totalDurationSec(w) / 60 - sessionMinutes)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('the 2 x 8 test tells the rider to average both efforts, as the app does', () => {
+    const w = get('ftp-test-2x8');
+    expect(w.localized?.en?.description).toContain('average of the two efforts');
+    expect(w.localized?.pl?.description).toContain('średnią z obu');
+    expect(w.description).toBe(w.localized?.en?.description);
   });
 
   it('hard minutes helper agrees with weeklyLoad', () => {

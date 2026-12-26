@@ -45,7 +45,7 @@ export interface FrameInput {
   /** SK4 PostFX layers (sceneKit flag, or the /dev preview); absent = the picture as before. */
   postFx?: PostFxLayers | undefined;
   /**
-   * The director script of the Experience, laid out on this ride (preview only). The Desert
+   * The director script of the Experience, laid out on this ride. The Desert
    * and Scenes worlds follow it. Absent = the ride as before.
    */
   director?: DirectorPlan | undefined;

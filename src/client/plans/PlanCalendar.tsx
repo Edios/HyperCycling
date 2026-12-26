@@ -48,7 +48,7 @@ export function PlanCalendar({ plan, settings, equipment }: PlanCalendarProps) {
       days.forEach((day, i) => {
         const slot = SLOTS[i];
         if (slot === undefined) {
-          // Third ride of plusFreestyle: never blocking, no fixed workout.
+          // Third ride of plusFreestyle: easy and never blocking.
           cells[day] = { kind: 'free' };
           return;
         }

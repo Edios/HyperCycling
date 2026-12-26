@@ -37,7 +37,7 @@ async function ride(experienceId: string, workoutId: string): Promise<void> {
     segments: flattenWorkout(workout),
     config: { background: 'world', hud: 'cockpit', playerIds: [], music: false },
     players: [],
-    options: { experienceId, coach: true },
+    options: { experienceId, coach: true, world: 'scenes' },
   } as unknown as Parameters<ReturnType<typeof useSessionStore.getState>['load']>[0]);
   render(
     <MemoryRouter initialEntries={['/train']}>
@@ -89,8 +89,15 @@ describe('director script in a ride', () => {
     expect(screen.getByTestId('coach-overlay')).toHaveTextContent('Easy now, find the rhythm');
   });
 
-  it('an Experience without a script is as before', async () => {
+  it('Neon Grid 30 is directed too', async () => {
     await ride('neon-grid-30', 'class-neon-grid-30');
+    expect(frameInput().director?.scenes).toHaveLength(7);
+    rideTo(6);
+    expect(screen.getByTestId('coach-overlay')).toHaveTextContent('The light sleeps. Start easy');
+  });
+
+  it('an Experience without a script is as before', async () => {
+    await ride('neon-grid-45', 'class-neon-grid-45');
     expect(frameInput()).not.toHaveProperty('director');
   });
 });
@@ -108,11 +115,16 @@ describe('Cinematic picture in a ride', () => {
     expect(readCinemaPick()).toEqual({ cinema: false, gpu: 'A' });
   });
 
-  it('Desert on a device not measured yet, and Neon Grid on any device, are as before', async () => {
+  it('Neon Grid is measured and drawn the same way', async () => {
+    saveCinemaPick({ cinema: true, gpu: 'A' });
+    await ride('neon-grid-45', 'class-neon-grid-45');
+    expect(props()).toMatchObject({ cinema: 'auto', world: 'scenes' });
+  });
+
+  it('a device not measured yet rides as before', async () => {
     await ride('pustynia-30', 'class-pustynia-30');
     expect(props().cinema).toBeUndefined();
     cleanup();
-    saveCinemaPick({ cinema: true, gpu: 'A' });
     await ride('neon-grid-30', 'class-neon-grid-30');
     expect(props().cinema).toBeUndefined();
   });

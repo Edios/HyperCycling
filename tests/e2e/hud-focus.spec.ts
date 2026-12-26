@@ -38,8 +38,8 @@ async function rideFocus(page: Page): Promise<void> {
   }
   await page.getByTestId('bar-layout').click();
   const dialog = page.getByRole('dialog', { name: 'Screen layout' });
-  await dialog.getByText('Focus', { exact: true }).click();
-  await expect(page.getByTestId('bar-layout')).toContainText('Focus');
+  await dialog.getByText('Top bar', { exact: true }).click();
+  await expect(page.getByTestId('bar-layout')).toContainText('Top bar');
   await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {

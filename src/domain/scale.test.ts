@@ -76,6 +76,16 @@ describe('scaleWorkout durations', () => {
     expect(dur(out, 'cd')).toBe(180);
     expect(totalDurationSec(out)).toBe(1980);
   });
+  it('fullFromMinutes keeps every authored rep from that length up, and only there', () => {
+    const w = (over = {}) => fixture({ minTimes: 2, ...over });
+    const authored = times(w());
+    const at = (minutes: 30 | 45, over = {}) =>
+      times(scaleWorkout(w(over), { targetMinutes: minutes, difficultyPct: 0 }));
+    expect(at(30)).toBeLessThan(authored);
+    expect(at(30, { fullFromMinutes: 45 })).toBe(at(30));
+    expect(at(30, { fullFromMinutes: 30 })).toBe(authored);
+    expect(at(45, { fullFromMinutes: 45 })).toBeGreaterThanOrEqual(authored);
+  });
   it('45 -> 60 adds reps up to maxTimes', () => {
     const out = scaleWorkout(fixture(), { targetMinutes: 60, difficultyPct: 0 });
     expect(times(out)).toBe(8);

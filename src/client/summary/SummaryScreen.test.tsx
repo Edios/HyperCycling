@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_PLAN_SETTINGS,
+  EASY_RIDE_ID,
   type Plan,
   type PlanProgress,
   type ProgressEntry,
@@ -278,6 +279,14 @@ describe('SummaryScreen', () => {
       renderSummary();
       expect(await toggle()).toBeChecked();
       expect(screen.getByTestId('count-detail')).toHaveTextContent('Freestyle');
+    });
+
+    it('the optional easy ride of the plan never ticks off the Freestyle session by itself', async () => {
+      const easy = builtinWorkouts.find((w) => w.id === EASY_RIDE_ID)!;
+      useLastResult.getState().set(result({ workout: easy }));
+      renderSummary();
+      expect(await toggle()).not.toBeChecked();
+      expect(db.progressPuts).toHaveLength(0);
     });
 
     it('freestyle outside the plan below 80 % defaults off', async () => {

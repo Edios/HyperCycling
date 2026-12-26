@@ -414,12 +414,12 @@ export const en = {
     layoutColumn: 'Column',
     layoutCockpit: 'Cockpit',
     layoutTunnel: 'Minimal',
-    layoutFocus: 'Focus',
+    layoutFocus: 'Top bar',
     layoutBottom: 'Bottom bar (experimental)',
     riders: 'Show riders',
     ridersHint: {
       none: 'Select a rider below to show riders.',
-      noRoom: 'Focus is one tile for the whole room, without the riders panel.',
+      noRoom: 'Top bar is one tile for the whole room, without the riders panel.',
       solo: 'With one rider, Classic shows the target under the ring.',
       phone: 'A phone is for one rider: group rides go on a laptop or a TV.',
       trainer: 'A smart trainer is a solo ride: one rider, no group panel.',
@@ -452,7 +452,7 @@ export const en = {
     sourceHelp:
       'The music plays from YouTube and needs no sign-in. Connect Spotify in Settings to use your own account as the source or as a backup.',
     layoutHelp:
-      'How the numbers and the chart are laid out on the ride screen. Focus has no room for the riders panel.',
+      'How the numbers and the chart are laid out on the ride screen. Top bar has no room for the riders panel.',
     coachCuesHelp:
       'On-screen prompts before a change, such as “Add resistance”. Turn off if a live instructor leads.',
     group: {
@@ -521,7 +521,7 @@ export const en = {
   },
   plan: {
     summary: '{weeks} weeks · {rhythm} · ~{minutes} min',
-    rhythm: { sessions: '2× a week', plusFree: '2 sessions + 1 free ride a week' },
+    rhythm: { sessions: '2× a week', plusFree: '2 sessions + 1 easy ride a week' },
     doneOf: 'of {total} sessions',
     next: 'Next session · week {week}',
     swap: 'Swap',
@@ -562,11 +562,12 @@ export const en = {
       beforeStart: 'before the plan started',
       skipped: 'skipped',
       restBody: 'Recovery is training too. If you feel like riding, pick a light one in Workouts.',
-      freeTitle: 'Free ride',
-      freeBody: 'An extra ride of your choice. It never holds the plan up.',
+      freeTitle: 'Easy ride (optional)',
+      freeBody:
+        'An extra easy ride, at a pace where you can still talk. Skip it if you like: it never holds the plan up.',
       view: 'View',
       doneNote: 'Done · saved in your history',
-      pickFree: 'Pick a ride',
+      pickFree: 'Pick another ride',
     },
     progress: {
       eyebrow: 'Week {week} of {weeks}',
@@ -831,7 +832,7 @@ export const en = {
       title: 'Calendar',
       hint: 'color = intensity',
       test: 'Test',
-      freeRide: 'Free ride',
+      freeRide: 'Easy ride (optional)',
       cell: '{week}, {day}: {name}',
       legendTest: 'FTP test',
       legendLight: 'Light',
@@ -843,7 +844,7 @@ export const en = {
     customize: 'Customize',
     sessionLength: 'Session length',
     sessionLengthHint:
-      'Changes the warm-up, cool-down and number of repeats. The character of the intervals stays.',
+      'Changes the warm-up, cool-down and number of repeats. Some sessions run longer, so that the hard part stays whole.',
     minutes: '{n} min',
     difficulty: 'Difficulty',
     easier: 'Easier −5%',
@@ -852,7 +853,7 @@ export const en = {
     layout: 'Sessions per week',
     layoutProgresFreestyle: 'Progress + Freestyle',
     layoutDoubleProgres: '2 × Progress',
-    layoutPlusFreestyle: '+ 3rd Freestyle',
+    layoutPlusFreestyle: '+ 3rd easy ride',
     trainingDays: 'Training days (optional)',
     trainingDaysNone: 'No fixed days. The calendar spreads the rides ({n}× a week).',
     trainingDaysSet: 'Your rides land on these days.',
@@ -1665,7 +1666,7 @@ export const en = {
       auto: 'Auto',
       cinema: 'Cinematic',
       light: 'Light',
-      help: 'Cinematic adds glow, layered haze, dust and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
+      help: 'Cinematic adds glow, layered haze, light in the air and speed streaks; it needs a strong graphics card. Light is for phones and weaker computers. The ride and the music are the same, and your choice is remembered. Auto measures this device once and goes back to Light if the picture slows down. To measure again, pick another option and then Auto.',
       noAnswer: 'Auto: could not check this device this time. The ride is Light.',
       measuring: 'Auto: checking this device. Until then: Light.',
       autoCinema: 'Auto: Cinematic on this device.',
@@ -2008,9 +2009,9 @@ export const en = {
         c3: 'Nothing spills off the phone screen, upright or sideways',
       },
       roomGroupTv: {
-        title: 'Room, group of 3, TV (Focus)',
-        body: 'Knob bikes with power meters, three riders, the Focus layout on a big screen.',
-        c1: 'Focus can be read from a few metres away',
+        title: 'Room, group of 3, TV (Top bar)',
+        body: 'Knob bikes with power meters, three riders, the Top bar layout on a big screen.',
+        c1: 'Top bar can be read from a few metres away',
         c2: 'The shared screen shows nothing that belongs to one rider only (such as their heart rate target)',
         c3: 'The next block and the time left are easy to spot',
       },
@@ -2160,7 +2161,7 @@ export const en = {
       },
       during: {
         title: 'During',
-        body: 'The ring shows the effort, with cadence, heart rate and the next section beside it. Layouts: Classic, Cockpit, Column and Focus (the H key). Space pauses, Esc ends.',
+        body: 'The ring shows the effort, with cadence, heart rate and the next section beside it. Layouts: Classic, Cockpit, Column and Top bar (the H key). Space pauses, Esc ends.',
       },
       after: {
         title: 'After',

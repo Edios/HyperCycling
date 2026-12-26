@@ -8,6 +8,7 @@ const sparse = looks[0]!;
 
 const frame = (look: ExtraFrame['look'], dist: number): ExtraFrame => ({
   dist,
+  hot: 0,
   time: dist / 10,
   intensity: 0.6,
   beat: 0,

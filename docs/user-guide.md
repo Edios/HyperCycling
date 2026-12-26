@@ -23,7 +23,7 @@ On your first visit the app asks only one thing: **what you ride** (see [Your bi
 
 - session length (stretches warm-up, cool-down and repeats),
 - difficulty: easier -5 %, standard, harder +5 %,
-- sessions per week: Progres + Freestyle, 2 x Progres, or a third Freestyle,
+- sessions per week: Progres + Freestyle, 2 x Progres, or a third, optional easy ride at the length of your sessions (it never holds the plan up),
 - start week and your FTP (skipped for a bike without watts).
 
 The Plan tab shows the week as a calendar: tap a day to see its ride (**Ride**, **Swap** for an alternative), a missed ride you can still make up, or a rest day. The week ring counts rides and minutes; **Week details** show the week's goal, the hardest ride and the next week. After a ride you choose whether it counts toward the plan. **Leave plan**, under the list of weeks, stops it being your active plan after a confirmation: your ride history and the sessions already ticked off stay, and you can start it again.
@@ -79,7 +79,7 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone
 
 - **Who is riding?** Up to 10 riders, or add one on the spot. Target watts come from each rider's FTP. A phone and a smart trainer ride solo: one rider, no group panel. **Show riders** adds each rider's targets on a laptop or TV.
 - **Music**: on by default, with songs matched to the ride by tempo. The **Music** button opens a short sheet: **Automatic**, **Genres** (pick the kinds yourself) or **Off**, and **See and change songs**. Offline, or when the app is opened from an IP address (YouTube does not play there), nothing is matched until you ask.
-- **Layout**: **Classic** (tiles), **Cockpit**, **Column**, **Focus** (one big tile for a room on a TV) or the experimental **Bottom bar**. A phone held upright has one layout of its own.
+- **Layout**: **Classic** (tiles), **Cockpit**, **Column**, **Top bar** (one big tile for a room on a TV; formerly Focus) or the experimental **Bottom bar**. On a phone, World and Experience rides open in **Column** when it is held sideways (on the new ride screen, in **Top bar** when upright), unless you picked a layout. A phone held upright has one layout of its own.
 - **Ride settings**: background (_Basic_, _World_, a 3D scene that needs WebGL, or a _YouTube video_; if a video cannot be embedded, Basic is used), beeps and coach cues.
 
 Choices here apply to that ride only; defaults are in Settings.

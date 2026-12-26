@@ -23,6 +23,8 @@ export interface SessionOptions {
   experienceId?: string;
   /** The Experience this ride was set up as, whatever its background: "Cancel" goes back to it. */
   setupExperienceId?: string;
+  /** Plan whose optional easy ride this is (setup's `extra`), so setup reopens at the plan length. */
+  setupExtraOf?: string;
   /** The bike type ridden: in-ride choices are remembered for it. */
   bike?: ResistanceMode;
 }
@@ -95,6 +97,7 @@ export const activeSessionSchema: z.ZodType<ActiveSession> = z.object({
       world: z.enum(WORLD_SETTING_IDS).optional(),
       experienceId: z.string().min(1).max(100).optional(),
       setupExperienceId: z.string().min(1).max(100).optional(),
+      setupExtraOf: z.string().min(1).max(100).optional(),
       bike: z.enum(RESISTANCE_MODES).optional().catch(undefined),
     })
     .optional(),

@@ -10,7 +10,7 @@ export interface WeekDay {
   date: Date;
   isToday: boolean;
   state: DayState;
-  /** Plan slot ridden on this day; absent on rest days and on the optional free ride. */
+  /** Plan slot ridden on this day; absent on rest days and on the optional easy ride. */
   slot?: PlanSlot;
   /** Workout served on this day (after layout and equipment swaps). */
   workoutId?: string;
@@ -152,7 +152,7 @@ export interface WeekTotals {
 }
 
 /**
- * Rides and minutes of the plan sessions in the week (the optional free ride does not count). A
+ * Rides and minutes of the plan sessions in the week (the optional easy ride does not count). A
  * done session adds the minutes really ridden, at most its own length. A session whose day passed
  * before the plan started counts too: it is still waiting, and Start counts it (home/today.ts).
  */

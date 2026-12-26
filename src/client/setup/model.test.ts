@@ -123,7 +123,7 @@ describe('effectiveHud', () => {
   it('stores Classic off Basic as classic, and the default layout follows the background', () => {
     expect(effectiveHud('world', 'classic', false)).toBe('classic');
     expect(effectiveHud('youtube', 'classic', true)).toBe('classic');
-    expect(effectiveHud('world', undefined, false)).toBe('cockpit');
+    expect(effectiveHud('world', undefined, false)).toBe('players');
     expect(effectiveHud('youtube', undefined, false)).toBe('column');
   });
 

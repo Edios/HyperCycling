@@ -26,6 +26,8 @@ import {
   type SceneScheduleEntry,
 } from './scenes-schedule';
 import { createBloom, type Bloom } from './scenes-bloom';
+import { createCinema, type Cinema } from './cinema-picture';
+import { neonCinemaLook, type NeonCinemaLook } from './scenes-cinema';
 import {
   announceFade,
   directedRoll,
@@ -83,6 +85,8 @@ import {
  * Reduced motion: nothing streams or animates; scenes still change with fades.
  * With a director script (WorldFrame.director) the script sets the speed and moves the camera, the
  * gate stands where an announced effort starts and marks on the road announce the others.
+ * Quality `cinema` draws the same world through cinema-picture (glow, mist, shafts, motes, streaks,
+ * a wet road; looks in scenes-cinema); the other qualities know nothing of it.
  */
 
 const CAM_HEIGHT = 4;
@@ -138,6 +142,16 @@ const GATE_RADIUS = ROAD_HALF * 1.05;
 const GATE_CENTER_Y = GATE_RADIUS * 0.82;
 const GATE_TUBE = 0.16;
 const FOG_NEAR = 40;
+const CAM_NEAR = 0.3;
+const CAM_FAR = 1500;
+/** Cinematic: how much brighter than their colour the edge lines, the marks and the gate shine. */
+const EDGE_POWER = 1.5;
+/** Cinematic: the painted glow beside the edges leaves most of the work to the real one. */
+const GLOW_SHARE = 0.3;
+const MARK_POWER = 1.8;
+const GATE_POWER = 2.2;
+/** Cinematic: how far off the sun of the shafts stands (only its direction counts). */
+const SUN_FAR = 900;
 
 const RIBBON_SEGMENTS_HIGH = 150;
 const RIBBON_SEGMENTS_LOW = 80;
@@ -210,6 +224,10 @@ interface Scene3D {
   streakData: Streak[];
   extras: Map<SceneExtraId, SceneExtra>;
   high: boolean;
+  /** Only at the `cinema` quality. */
+  cinema: Cinema | undefined;
+  /** Where the light shafts come from (an empty object, the sun itself is in the sky picture). */
+  sun: THREE.Object3D;
   /** Owned by the scene for its whole life (geometries, materials, textures). */
   disposables: Disposable[];
   unwatchDpr(): void;
@@ -298,6 +316,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   let hasKit = false;
   /** Made on first use, disposed with the scene. */
   let bloom: Bloom | undefined;
+  let cinemaLook: NeonCinemaLook | undefined;
+  const cinemaFrame = { dtSec: 0, dist: 0, speed: 0, rush: 0 };
   const rigInput: RigInput = {
     rig: undefined,
     chapterSec: 0,
@@ -349,6 +369,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     dist: 0,
     time: 0,
     intensity: 0,
+    hot: 0,
     beat: 0,
     look: lookBuf as unknown as SceneLook,
     roadX,
@@ -404,7 +425,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     return { mesh, pos, strips };
   }
 
-  function build(renderer: THREE.WebGLRenderer, high: boolean, created: Disposable[]): Scene3D {
+  function build(
+    renderer: THREE.WebGLRenderer,
+    quality: WorldQuality,
+    created: Disposable[],
+  ): Scene3D {
+    const high = quality !== 'low';
+    const cinematic = quality === 'cinema';
     renderer.setPixelRatio(renderPixelRatio(width, height, high, undefined, renderScale));
     renderer.setSize(width, height, false);
     renderer.autoClear = false;
@@ -413,7 +440,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const quadGeo = new THREE.PlaneGeometry(2, 2);
     created.push(quadGeo);
     const bgScene = new THREE.Scene();
-    const sky = skyMaterial();
+    const sky = skyMaterial(cinematic);
     sky.uniforms.uDetail.value = high ? 2 : 1;
     created.push(sky);
     const skyQuad = new THREE.Mesh(quadGeo, sky);
@@ -429,7 +456,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const scene = new THREE.Scene();
     const fog = new THREE.Fog(0x000000, FOG_NEAR, 600);
     scene.fog = fog;
-    const cam = new THREE.PerspectiveCamera(BASE_VFOV_DEG, width / height, 0.3, 1500);
+    const cam = new THREE.PerspectiveCamera(BASE_VFOV_DEG, width / height, CAM_NEAR, CAM_FAR);
     cam.position.set(0, CAM_HEIGHT, 0);
 
     // terrain: a height field around the road, columns at fixed offsets from the road centre
@@ -455,7 +482,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     terrainGeo.setAttribute('position', new THREE.BufferAttribute(terrainPos, 3));
     terrainGeo.setAttribute('aGrid', new THREE.BufferAttribute(terrainGrid, 3));
     terrainGeo.setIndex(stripIndex(rows, nCols));
-    const terrainMat = terrainMaterial();
+    const terrainMat = terrainMaterial(cinematic);
     terrainMat.side = THREE.DoubleSide;
     created.push(terrainMat);
     const terrain = new THREE.Mesh(terrainGeo, terrainMat);
@@ -479,6 +506,15 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -4,
     });
+    if (cinematic) {
+      // alpha 0 tells the Cinematic picture that this is the wet road
+      road.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          '#include <dithering_fragment>\n  gl_FragColor.a = 0.0;',
+        );
+      };
+    }
     created.push(road);
     const edge = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -661,6 +697,29 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       });
     }
 
+    const sun = new THREE.Object3D();
+    let cinema: Cinema | undefined;
+    if (cinematic) {
+      const samples = wantsAntialias(renderPixelRatio(width, height, true)) ? 4 : 0;
+      cinema = createCinema(renderer, {
+        scene,
+        sun,
+        reduced,
+        samples,
+        near: CAM_NEAR,
+        far: CAM_FAR,
+        skyFrom: TERRAIN_VIEW + 80,
+        hazeMax: 0.5,
+        streakSide: ROAD_HALF * 1.25,
+        shining: true,
+        wet: true,
+      });
+      created.push(cinema);
+      // after everything solid, see skyMaterial
+      skyQuad.renderOrder = 100;
+      scene.add(skyQuad);
+    }
+
     const out: Scene3D = {
       renderer,
       scene,
@@ -694,6 +753,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       streakData,
       extras: new Map(),
       high,
+      cinema,
+      sun,
       disposables: created,
       unwatchDpr: () => undefined,
     };
@@ -711,7 +772,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     if (!s) return undefined;
     let e = s.extras.get(id);
     if (!e) {
-      e = buildExtra(id, s.high, s.disposables);
+      e = buildExtra(id, s.high, s.disposables, s.cinema !== undefined);
       s.extras.set(id, e);
       s.scene.add(e.object);
     }
@@ -941,6 +1002,17 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const halfFov = (cam.fov * Math.PI) / 360;
     const sky = s.sky.uniforms;
     applySkyLook(sky, look);
+    if (s.cinema) {
+      // changes with the construction, while the change itself is covered
+      const variant = st.variantMix < 0.5 ? st.fromVariant : st.toVariant;
+      const next = neonCinemaLook(activeTheme?.lookNames[variant]);
+      if (next !== cinemaLook) {
+        cinemaLook = next;
+        s.cinema.setLook(next);
+      }
+      sky.uHot.value = next.sunPower;
+      s.terrainMat.uniforms.uHot.value = next.lines;
+    }
     const level = 1 - horizonFraction(width, height);
     sky.uHorizonY.value = level - (0.5 * Math.tan(pitch)) / Math.tan(halfFov);
     sky.uRoll.value = roll;
@@ -990,7 +1062,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       edgeColor.lerp(target, Math.min(1, dt * 3));
     }
     s.edge.color.copy(edgeColor);
-    s.glow?.color.copy(edgeColor).multiplyScalar(0.5 + 0.5 * lit);
+    if (s.cinema) s.edge.color.multiplyScalar(EDGE_POWER);
+    s.glow?.color.copy(edgeColor).multiplyScalar((s.cinema ? GLOW_SHARE : 1) * (0.5 + 0.5 * lit));
     s.dashMat.color.copy(parsed(look.road)).lerp(white, 0.55);
 
     // terrain
@@ -1099,6 +1172,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       } else {
         barColor.copy(parsed(look.line)).lerp(white, 0.35);
       }
+      if (s.cinema) barColor.multiplyScalar(MARK_POWER);
       let n = 0;
       if (roadState) {
         // `chevron`: every bar is a V of two arms (twice the instances), else one straight bar
@@ -1154,6 +1228,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       let fade = Math.min(1, (VIEW - gd) / 100) * Math.min(1, Math.max(0, (gd - 2) / 10));
       if (announce) fade *= announceFade(announce, sec);
       s.gateSolid.color.copy(c);
+      if (s.cinema) s.gateSolid.color.multiplyScalar(GATE_POWER);
       s.gateSolid.opacity = fade;
       s.gateFill.color.copy(c);
       s.gateFill.opacity = 0.45 * fade;
@@ -1165,6 +1240,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       extraFrame.dist = dist;
       extraFrame.time = time;
       extraFrame.intensity = lit;
+      extraFrame.hot = s.cinema ? (cinemaLook?.lines ?? 0) : 0;
       extraFrame.beat = beat;
       extraFrame.look = look;
       extraFor(def.extra)?.update(extraFrame);
@@ -1172,7 +1248,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // sprint streaks
     const streakLevel = Math.max(sprint, reduced ? 0 : look.streak);
-    s.streaks.visible = streakLevel > 0.01;
+    // (the Cinematic picture has its own)
+    s.streaks.visible = streakLevel > 0.01 && !s.cinema;
     if (s.streaks.visible) {
       const len = Math.max(0.5, vspeed * 0.12);
       const sp = s.streakPos;
@@ -1228,19 +1305,31 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const vigBase = fxVig
       ? Math.max(look.vignette, VIGNETTE_MIN) * (0.6 + 0.9 * lit)
       : look.vignette;
-    const vig = s.high && !reduced ? Math.min(vigBase, VIGNETTE_MAX) : 0;
+    const vig = s.high && !reduced && !s.cinema ? Math.min(vigBase, VIGNETTE_MAX) : 0;
     ou.uVig.value = vig;
-    ou.uRays.value = frame.postFx?.rays === true ? look.rays * (0.6 + 0.4 * lit) : 0;
+    ou.uRays.value = frame.postFx?.rays === true && !s.cinema ? look.rays * (0.6 + 0.4 * lit) : 0;
     ou.uSun.value.set(sunX - viewOffsetX, sky.uHorizonY.value + sunY);
 
     const { renderer } = s;
     renderer.info.reset();
     s.gpuTimer?.begin();
-    renderer.clear();
-    renderer.render(s.bgScene, s.flatCam);
-    renderer.render(s.scene, cam);
+    if (s.cinema) {
+      // the sun of the sky picture as a direction in the world
+      cam.updateMatrixWorld();
+      s.sun.position.set(ou.uSun.value.x * 2 - 1, ou.uSun.value.y * 2 - 1, 0.5).unproject(cam);
+      s.sun.position.sub(cam.position).setLength(SUN_FAR).add(cam.position);
+      cinemaFrame.dtSec = dt;
+      cinemaFrame.dist = dist;
+      cinemaFrame.speed = vspeed;
+      cinemaFrame.rush = streakLevel * 0.6;
+      s.cinema.render(s.scene, cam, cinemaFrame);
+    } else {
+      renderer.clear();
+      renderer.render(s.bgScene, s.flatCam);
+      renderer.render(s.scene, cam);
+    }
     // bloom (sceneKit, Standard only) goes on the world, under the washes and transitions
-    if (s.high && frame.postFx?.bloom === true && look.bloom > 0) {
+    if (s.high && !s.cinema && frame.postFx?.bloom === true && look.bloom > 0) {
       if (!bloom) {
         bloom = createBloom(renderer);
         s.disposables.push(bloom);
@@ -1279,11 +1368,14 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       height = Math.max(1, canvas.clientHeight || canvas.height);
       const renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: wantsAntialias(renderPixelRatio(width, height, quality === 'high')),
+        // the cinema picture is smoothed in its own target
+        antialias:
+          quality !== 'cinema' &&
+          wantsAntialias(renderPixelRatio(width, height, quality === 'high')),
       });
       const created: Disposable[] = [];
       try {
-        s = build(renderer, quality === 'high', created);
+        s = build(renderer, quality, created);
         renderer.info.autoReset = false;
         const gl = renderer.getContext();
         const timer = createGpuTimer(gl, gl.getExtension('EXT_disjoint_timer_query_webgl2'));
@@ -1305,8 +1397,9 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       if (!s) return;
       const { renderer, bgScene, scene, overlayScene, flatCam, cam } = s;
       await Promise.all([
-        renderer.compileAsync(bgScene, flatCam),
-        renderer.compileAsync(scene, cam),
+        ...(s.cinema
+          ? [s.cinema.prepare(scene, cam)]
+          : [renderer.compileAsync(bgScene, flatCam), renderer.compileAsync(scene, cam)]),
         renderer.compileAsync(overlayScene, flatCam),
       ]);
     },

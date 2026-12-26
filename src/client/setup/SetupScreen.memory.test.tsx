@@ -122,13 +122,13 @@ describe('the ride memory', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ania/ }));
     fireEvent.click(await musicSwitch());
     fireEvent.click(screen.getByRole('switch', { name: 'Beeps' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Focus' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Top bar' }));
     await rideAndReturn();
 
     renderSetup(`/setup/${withCues.id}`);
     expect(await musicSwitch()).not.toBeChecked();
     expect(screen.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Focus' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Top bar' })).toBeChecked();
     expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
   });
 

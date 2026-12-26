@@ -2,6 +2,8 @@ import { resolveResistanceMode } from '../../domain/settings';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  EASY_RIDE_ID,
+  easyRideSettings,
   nextSession,
   weekStatus,
   type Plan,
@@ -158,6 +160,17 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
     [scaled, settings],
   );
 
+  // A done session shows the workout really ridden (a swap, or an older version of the plan).
+  const cycle = next?.cycle ?? 1;
+  const riddenId = useMemo(() => {
+    const ids = new Map<string, string>();
+    for (const e of progress.entries) {
+      if (e.status === 'done' && (e.cycle ?? 1) === cycle && byId.has(e.workoutId))
+        ids.set(`${e.week}-${e.slot}`, e.workoutId);
+    }
+    return (week: number, slot: PlanSlot) => ids.get(`${week}-${slot}`);
+  }, [progress.entries, cycle, byId]);
+
   // The plan week on this calendar week (a week closed earlier this week stays on screen).
   const shownWeekNo = useMemo(
     () => (next ? shownWeek(progress, next.cycle, next.week, now) : undefined),
@@ -168,6 +181,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
     const week = shownWeekNo;
     const st = weekStatus(plan, progress, week);
     const serve = (slot: PlanSlot) =>
+      riddenId(week, slot) ??
       effectiveSession(
         plan,
         week,
@@ -189,7 +203,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
       now,
       startedAt: new Date(progress.startedAt),
     });
-  }, [next, shownWeekNo, plan, progress, equipment, now]);
+  }, [next, shownWeekNo, plan, progress, equipment, now, riddenId]);
   // The next plan week's sessions (for the week details).
   const nextWeekIds = useMemo<string[]>(() => {
     if (shownWeekNo === undefined || shownWeekNo >= plan.weeks.length) return [];
@@ -212,13 +226,19 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
   const infoById = useMemo(() => {
     const ids = new Set<string>(nextWeekIds);
     for (const d of days ?? []) if (d.workoutId !== undefined) ids.add(d.workoutId);
+    const easy = days?.some((d) => d.free) === true;
+    if (easy) ids.add(EASY_RIDE_ID);
     const out = new Map<string, SessionInfo>();
     for (const id of ids) {
       const w = byId.get(id);
       if (!w) continue;
       let shown = w;
       try {
-        shown = scaleForPlan(w, planSettings);
+        // The optional ride is easy at any difficulty.
+        shown = scaleForPlan(
+          w,
+          easy && id === EASY_RIDE_ID ? easyRideSettings(planSettings) : planSettings,
+        );
       } catch (err) {
         console.warn('Scaling a calendar session failed, showing it unscaled', err);
       }
@@ -341,6 +361,10 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
             onSelect={setPicked}
             info={info}
             onOpen={(d) => {
+              if (d.free) {
+                navigate(`/setup/${EASY_RIDE_ID}?extra=${encodeURIComponent(plan.id)}`);
+                return;
+              }
               if (d.workoutId === undefined || d.slot === undefined || shownWeekNo === undefined)
                 return;
               navigate(setupUrl(d.workoutId, plan.id, shownWeekNo, d.slot, next?.cycle ?? 1));
@@ -388,15 +412,17 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
                 >
                   <span className={styles.weekNo}>{t('plan.weekShort', { n: week })}</span>
                   {SLOTS.map((slot) => {
-                    const id = effectiveSession(
-                      plan,
-                      week,
-                      slot,
-                      equipment,
-                      progress.settings.layout,
-                      progress.settings.skipFirstTest,
-                      next?.cycle,
-                    );
+                    const id =
+                      riddenId(week, slot) ??
+                      effectiveSession(
+                        plan,
+                        week,
+                        slot,
+                        equipment,
+                        progress.settings.layout,
+                        progress.settings.skipFirstTest,
+                        next?.cycle,
+                      );
                     const w = id === undefined ? undefined : byId.get(id);
                     return (
                       <span

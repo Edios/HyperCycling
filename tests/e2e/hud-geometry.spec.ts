@@ -127,7 +127,7 @@ for (const size of VIEWPORTS) {
     // Only the layout (Focus and the experimental bottom bar are two of them), Lite and the music player: no background, world,
     // riders, beeps or cues.
     await expect(panel.getByRole('radio')).toHaveCount(5);
-    await expect(panel.getByRole('radio', { name: 'Focus' })).toBeAttached();
+    await expect(panel.getByRole('radio', { name: 'Top bar' })).toBeAttached();
     const switches = panel.getByRole('switch');
     await expect(switches).toHaveCount(2);
     await expect(panel.getByRole('switch', { name: 'Lite (weaker device)' })).toBeVisible();

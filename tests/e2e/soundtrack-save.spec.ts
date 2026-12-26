@@ -11,6 +11,39 @@ async function toWizard(page: import('@playwright/test').Page): Promise<void> {
   await expect(page.getByTestId('soundtrack-wizard')).toBeVisible();
 }
 
+// The screen changes before the write is done, and a reload in between drops the write: wait for the
+// storage itself before reloading.
+async function expectStoredPlans(
+  page: import('@playwright/test').Page,
+  info: import('@playwright/test').TestInfo,
+  count: number,
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      if (info.project.name.startsWith('local')) {
+        const res = await page.request.get('/api/soundtrack-plans');
+        return ((await res.json()) as unknown[]).length;
+      }
+      return page.evaluate(
+        () =>
+          new Promise<number>((resolve, reject) => {
+            const open = indexedDB.open('spinning-tutor');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const db = open.result;
+              const get = db.transaction('soundtrackPlans').objectStore('soundtrackPlans').count();
+              get.onsuccess = () => {
+                db.close();
+                resolve(get.result);
+              };
+              get.onerror = () => reject(get.error);
+            };
+          }),
+      );
+    })
+    .toBe(count);
+}
+
 // Runs on both builds: the local one reads the plan from the server (/api, SQLite), the pages
 // one from IndexedDB. No saved plan is the normal state and must not log an error.
 test('a ride setup of a workout without a saved music plan logs no error in the console', async ({
@@ -36,7 +69,7 @@ test('a ride setup of a workout without a saved music plan logs no error in the 
 
 test('the matched music is saved on the device: it is there after a reload, until it is removed', async ({
   page,
-}) => {
+}, info) => {
   await toWizard(page);
   await page.getByTestId('soundtrack-next').click();
   await page.getByTestId('soundtrack-next').click();
@@ -46,6 +79,7 @@ test('the matched music is saved on the device: it is there after a reload, unti
   const chosen = (await row.getByRole('button', { name: /^Chosen songs/ }).textContent()) ?? '';
   expect(chosen).toMatch(/Chosen songs \(\d+\)/);
   // A reload forgets the page, not the device: the songs are found again.
+  await expectStoredPlans(page, info, 1);
   await page.reload();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
@@ -57,13 +91,14 @@ test('the matched music is saved on the device: it is there after a reload, unti
   await page.getByRole('button', { name: /^Chosen songs/ }).click();
   await page.getByTestId('setup-match-remove').click();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
+  await expectStoredPlans(page, info, 0);
   await page.reload();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
 });
 
 test('"Music in this ride" switched on without songs matches them, lists them and keeps them', async ({
   page,
-}) => {
+}, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('./#/setup/music-climbs');
@@ -81,6 +116,7 @@ test('"Music in this ride" switched on without songs matches them, lists them an
   expect(count).toBeGreaterThan(0);
   await expect(page.getByTestId('setup-song-list').getByRole('listitem')).toHaveCount(count);
   // Kept on the device like a plan from "Match music".
+  await expectStoredPlans(page, info, 1);
   await page.reload();
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
   // Leave the worker's database as found (the local project shares it between tests).

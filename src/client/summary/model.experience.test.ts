@@ -24,4 +24,9 @@ describe('Experience summary', () => {
     );
     expect(setupPath(base)).toBe('/setup/class-neon-grid-45');
   });
+
+  it('the easy ride of a plan goes back to setup at the length of that plan', () => {
+    const easy = { workout: getWorkout('zone2-cadence-60')!, extraOf: 'quick-boost' };
+    expect(setupPath(easy)).toBe('/setup/zone2-cadence-60?extra=quick-boost');
+  });
 });

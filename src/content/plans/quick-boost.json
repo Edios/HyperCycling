@@ -1,15 +1,15 @@
 {
   "id": "quick-boost",
   "name": "Quick Boost",
-  "description": "Four short and intense weeks for busy times: sessions of 25 to 40 minutes, almost all hard work.",
+  "description": "Four short weeks for busy times: a gentler first week, then hard intervals. Sessions of 25 to 40 minutes.",
   "localized": {
     "en": {
       "name": "Quick Boost",
-      "description": "Four short and intense weeks for busy times: sessions of 25 to 40 minutes, almost all hard work."
+      "description": "Four short weeks for busy times: a gentler first week, then hard intervals. Sessions of 25 to 40 minutes."
     },
     "pl": {
       "name": "Szybki zastrzyk",
-      "description": "Cztery krótkie i intensywne tygodnie na okres, gdy brakuje czasu: sesje po 25 do 40 minut, prawie sama mocna praca."
+      "description": "Cztery krótkie tygodnie na okres, gdy brakuje czasu: łagodniejszy pierwszy tydzień, potem mocne interwały. Sesje po 25 do 40 minut."
     }
   },
   "level": "short",
@@ -20,14 +20,14 @@
       "sessions": [
         {
           "slot": "progres",
-          "workoutId": "forty-twenty"
+          "workoutId": "sweet-spot-3x6"
         },
         {
           "slot": "freestyle",
-          "workoutId": "tabata-20-10"
+          "workoutId": "light-music-30"
         }
       ],
-      "progresAlt": "forty-twenty"
+      "progresAlt": "sweet-spot-3x6"
     },
     {
       "light": false,
@@ -38,7 +38,7 @@
         },
         {
           "slot": "freestyle",
-          "workoutId": "waves"
+          "workoutId": "tabata-20-10"
         }
       ],
       "progresAlt": "four-fours"
@@ -55,7 +55,7 @@
           "workoutId": "ladder-1-2-3"
         }
       ],
-      "progresAlt": "thirty-fifteen"
+      "progresAlt": "ladder-1-2-3"
     },
     {
       "light": true,

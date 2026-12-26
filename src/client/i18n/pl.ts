@@ -415,12 +415,12 @@ export const pl: Messages = {
     layoutColumn: 'Kolumna',
     layoutCockpit: 'Kokpit',
     layoutTunnel: 'Minimal',
-    layoutFocus: 'Focus',
+    layoutFocus: 'Pasek na górze',
     layoutBottom: 'Pasek na dole (eksperyment)',
     riders: 'Pokaż graczy',
     ridersHint: {
       none: 'Wybierz osobę poniżej, aby pokazać graczy.',
-      noRoom: 'Focus to jeden kafel dla całej sali, bez panelu graczy.',
+      noRoom: 'Pasek na górze to jeden kafel dla całej sali, bez panelu graczy.',
       solo: 'Przy jednej osobie układ Klasyczny pokazuje cel pod pierścieniem.',
       phone: 'Na telefonie jedzie jedna osoba; jazda grupowa na laptopie albo telewizorze.',
       trainer: 'Na trenażerze smart jedzie jedna osoba, bez panelu grupy.',
@@ -452,7 +452,7 @@ export const pl: Messages = {
     sourceHelp:
       'Muzyka gra z YouTube i nie wymaga logowania. Spotify możesz połączyć w Ustawieniach, żeby użyć własnego konta jako źródła albo zapasu.',
     layoutHelp:
-      'Jak liczby i wykres są rozłożone na ekranie jazdy. Focus nie ma miejsca na panel graczy.',
+      'Jak liczby i wykres są rozłożone na ekranie jazdy. Pasek na górze nie ma miejsca na panel graczy.',
     coachCuesHelp:
       'Podpowiedzi na ekranie przed zmianą, na przykład „Dodaj opór”. Wyłącz, jeśli prowadzi żywy instruktor.',
     group: {
@@ -522,7 +522,7 @@ export const pl: Messages = {
   },
   plan: {
     summary: '{weeks} tyg. · {rhythm} · ~{minutes} min',
-    rhythm: { sessions: '2× w tygodniu', plusFree: '2 sesje + 1 wolna jazda w tygodniu' },
+    rhythm: { sessions: '2× w tygodniu', plusFree: '2 sesje + 1 spokojna jazda w tygodniu' },
     doneOf: 'z {total} sesji',
     next: 'Następna sesja · tydzień {week}',
     swap: 'Zamień',
@@ -564,11 +564,12 @@ export const pl: Messages = {
       skipped: 'pominięte',
       restBody:
         'Regeneracja też jest treningiem. Jeśli masz ochotę, wybierz lekką jazdę w Treningach.',
-      freeTitle: 'Wolna jazda',
-      freeBody: 'Dodatkowa jazda do wyboru. Nie blokuje planu.',
+      freeTitle: 'Spokojna jazda (opcjonalna)',
+      freeBody:
+        'Dodatkowa spokojna jazda, w tempie, przy którym możesz rozmawiać. Możesz ją pominąć: nie blokuje planu.',
       view: 'Zobacz',
       doneNote: 'Zrobione · zapisane w historii',
-      pickFree: 'Wybierz jazdę',
+      pickFree: 'Wybierz inną jazdę',
     },
     progress: {
       eyebrow: 'Tydzień {week} z {weeks}',
@@ -838,7 +839,7 @@ export const pl: Messages = {
       title: 'Kalendarz',
       hint: 'kolor = intensywność',
       test: 'Test',
-      freeRide: 'Dowolna jazda',
+      freeRide: 'Spokojna jazda (opcjonalna)',
       cell: '{week}, {day}: {name}',
       legendTest: 'Test FTP',
       legendLight: 'Lekko',
@@ -850,7 +851,7 @@ export const pl: Messages = {
     customize: 'Dostosuj',
     sessionLength: 'Długość sesji',
     sessionLengthHint:
-      'Zmienia rozgrzewkę, schłodzenie i liczbę powtórzeń. Charakter interwałów zostaje.',
+      'Zmienia rozgrzewkę, schłodzenie i liczbę powtórzeń. Niektóre sesje trwają dłużej, żeby nie skracać mocnej części.',
     minutes: '{n} min',
     difficulty: 'Trudność',
     easier: 'Łagodniej −5%',
@@ -863,7 +864,7 @@ export const pl: Messages = {
     trainingDaysNone: 'Bez stałych dni. Kalendarz rozłoży jazdy równo ({n}× w tygodniu).',
     trainingDaysSet: 'Jazdy wypadną w te dni.',
     trainingDaysMismatch: 'Jazd w tygodniu: {n}. Nadmiarowe dni pomijamy, brakujące uzupełniamy.',
-    layoutPlusFreestyle: '+ 3. Freestyle',
+    layoutPlusFreestyle: '+ 3. spokojna jazda',
     startFrom: 'Zacznij od',
     startFirst: 'Tygodnia 1',
     startPick: 'Wybierz tydzień',
@@ -1666,7 +1667,7 @@ export const pl: Messages = {
       auto: 'Auto',
       cinema: 'Kinowa',
       light: 'Lekka',
-      help: 'Kinowa dodaje poświatę, warstwy mgły, pył i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
+      help: 'Kinowa dodaje poświatę, warstwy mgły, światło w powietrzu i smugi prędkości; wymaga mocnej karty graficznej. Lekka jest dla telefonów i słabszych komputerów. Trening i muzyka są takie same, a wybór zostaje zapamiętany. Auto raz mierzy to urządzenie i wraca do Lekkiej, gdy obraz zwalnia. Żeby zmierzyć ponownie, wybierz inną opcję, a potem Auto.',
       noAnswer: 'Auto: tym razem nie udało się sprawdzić urządzenia. Jazda będzie Lekka.',
       measuring: 'Auto: sprawdzam to urządzenie. Do tego czasu: Lekka.',
       autoCinema: 'Auto: Kinowa na tym urządzeniu.',
@@ -2008,9 +2009,9 @@ export const pl: Messages = {
         c3: 'Nic nie wychodzi poza ekran telefonu, w pionie i w poziomie',
       },
       roomGroupTv: {
-        title: 'Sala, grupa 3 osób, telewizor (Focus)',
-        body: 'Rowery z pokrętłem i miernikiem mocy, trzech jeźdźców, układ Focus na dużym ekranie.',
-        c1: 'Focus da się przeczytać z kilku metrów',
+        title: 'Sala, grupa 3 osób, telewizor (Pasek na górze)',
+        body: 'Rowery z pokrętłem i miernikiem mocy, trzech jeźdźców, układ Pasek na górze na dużym ekranie.',
+        c1: 'Pasek na górze da się przeczytać z kilku metrów',
         c2: 'Na wspólnym ekranie nie ma danych tylko jednej osoby (np. jej celu tętna)',
         c3: 'Następny blok i pozostały czas widać bez szukania',
       },
@@ -2161,7 +2162,7 @@ export const pl: Messages = {
       },
       during: {
         title: 'W trakcie',
-        body: 'Pierścień pokazuje wysiłek, obok kadencja, tętno i następna sekcja. Układy: Klasyczny, Kokpit, Kolumna i Focus (klawisz H). Spacja to pauza, Esc kończy.',
+        body: 'Pierścień pokazuje wysiłek, obok kadencja, tętno i następna sekcja. Układy: Klasyczny, Kokpit, Kolumna i Pasek na górze (klawisz H). Spacja to pauza, Esc kończy.',
       },
       after: {
         title: 'Po jeździe',

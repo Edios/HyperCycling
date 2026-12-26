@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultLayout,
+  pickedLayout,
   layoutChoices,
   layoutKindOf,
   nextLayout,
@@ -12,6 +13,12 @@ import {
 describe('HUD v3 layouts', () => {
   it('opens each background with its default (Basic Classic, World Cockpit, YouTube Column)', () => {
     expect(defaultLayout('basic')).toBe('classic');
+    expect(defaultLayout('world', false, false, 'portrait')).toBe('focus');
+    expect(defaultLayout('basic', true, false, 'landscape')).toBe('column');
+    expect(defaultLayout('basic', false, false, 'portrait')).toBe('classic');
+    expect(pickedLayout('cockpit', 'world')).toBe('cockpit');
+    expect(pickedLayout('players', 'world')).toBeUndefined();
+    expect(pickedLayout('focus', 'world')).toBe('focus');
     expect(defaultLayout('world')).toBe('cockpit');
     expect(defaultLayout('youtube')).toBe('column');
     // An Experience is Cockpit whatever its background (Lite runs it on Basic).

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { EASY_RIDE_ID } from '../../domain/plan';
 import { Link } from 'react-router-dom';
 import type { Segment } from '../../domain/segments';
 import { EffortRing } from '../brand/EffortRing';
@@ -71,7 +72,7 @@ export function PlanWeek({ days, selected, onSelect, info, onOpen }: PlanWeekPro
       </div>
       <div className={styles.cal} role="group" aria-label={t('plan.week.label')}>
         {days.map((d) => {
-          const s = d.workoutId ? info(d.workoutId) : undefined;
+          const s = d.free ? info(EASY_RIDE_ID) : d.workoutId ? info(d.workoutId) : undefined;
           const name = d.free ? t('plan.week.freeTitle') : s?.name;
           return (
             <button
@@ -114,7 +115,13 @@ export function PlanWeek({ days, selected, onSelect, info, onOpen }: PlanWeekPro
       {current && (
         <DayDetail
           day={current}
-          info={current.workoutId ? info(current.workoutId) : undefined}
+          info={
+            current.free
+              ? info(EASY_RIDE_ID)
+              : current.workoutId
+                ? info(current.workoutId)
+                : undefined
+          }
           onOpen={onOpen}
         />
       )}
@@ -135,12 +142,39 @@ function DayDetail({
   const fmt = useDayFormats();
   const eyebrow = `${fmt.long.format(day.date)}, ${fmt.dayMonth.format(day.date)} · ${t(stateKey(day))}`;
 
+  const openButton = (
+    <Button
+      variant={day.state === 'today' ? 'primary' : 'default'}
+      disabled={!info}
+      data-testid="plan-day-open"
+      aria-label={
+        info
+          ? `${day.state === 'today' ? t('plan.ride') : t('plan.week.view')}: ${info.name}`
+          : undefined
+      }
+      onClick={() => onOpen(day)}
+    >
+      {day.state === 'today' ? t('plan.ride') : t('plan.week.view')}
+    </Button>
+  );
+
   if (day.free) {
     return (
       <Card className={styles.detail} data-testid="plan-day-detail">
         <span className={styles.tag}>{eyebrow}</span>
         <h3 className={styles.title}>{t('plan.week.freeTitle')}</h3>
+        {info && (
+          <>
+            <p className={styles.lead}>
+              {info.minutes} {t('common.min')} · {info.name}
+            </p>
+            <div className={styles.chart}>
+              <ProfileChart segments={info.segments} height="4rem" />
+            </div>
+          </>
+        )}
         <p className={styles.lead}>{t('plan.week.freeBody')}</p>
+        {openButton}
         <Link to="/freestyle" className={styles.link}>
           {t('plan.week.pickFree')} ›
         </Link>
@@ -172,23 +206,7 @@ function DayDetail({
           </div>
         </>
       )}
-      {day.state === 'done' ? (
-        <p className={styles.lead}>{t('plan.week.doneNote')}</p>
-      ) : (
-        <Button
-          variant={day.state === 'today' ? 'primary' : 'default'}
-          disabled={!info}
-          data-testid="plan-day-open"
-          aria-label={
-            info
-              ? `${day.state === 'today' ? t('plan.ride') : t('plan.week.view')}: ${info.name}`
-              : undefined
-          }
-          onClick={() => onOpen(day)}
-        >
-          {day.state === 'today' ? t('plan.ride') : t('plan.week.view')}
-        </Button>
-      )}
+      {day.state === 'done' ? <p className={styles.lead}>{t('plan.week.doneNote')}</p> : openButton}
     </Card>
   );
 }
