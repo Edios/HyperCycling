@@ -774,6 +774,74 @@ describe('SummaryScreen', () => {
       expect(db.playerPuts[0]).toEqual({ ...mirek, ftp: 285 });
     });
 
+    describe('with a recording', () => {
+      /** The whole 20-minute test ridden at 100 W, its measured block at 260 W. */
+      function testRide(cutSec = 0): RideRecord {
+        const samples: RideRecord['samples'] = {
+          timeMs: [],
+          power: [],
+          cadence: [],
+          heartRate: [],
+          targetW: [],
+          segmentIndex: [],
+        };
+        for (const s of flattenWorkout(twenty)) {
+          const main = s.blockId === 'ft2x-main';
+          for (let i = 0; i < s.durationSec - (main ? cutSec : 0); i++) {
+            samples.timeMs.push(samples.timeMs.length * 1000);
+            samples.power.push(main ? 260 : 100);
+            samples.cadence.push(90);
+            samples.heartRate.push(null);
+            samples.targetW.push(null);
+            samples.segmentIndex.push(s.index);
+          }
+        }
+        return buildRideRecord(
+          { originMs: 0, samples, events: [] },
+          {
+            id: 'test-ride',
+            workoutId: twenty.id,
+            startedAt: '2026-03-01T10:00:00.000Z',
+            endedAt: '2026-03-01T11:00:00.000Z',
+            ftp: 270,
+            hrMax: null,
+            blocks: [],
+          },
+        )!;
+      }
+      const average = () => screen.findByLabelText('20-minute average power (W)');
+
+      it('fills in the average of the test block; the rider can change it', async () => {
+        useLastResult.getState().set(result({ workout: twenty, ride: testRide() }));
+        renderSummary();
+        expect(await average()).toHaveValue('260');
+        expect(screen.getByTestId('ftp-from-ride')).toBeInTheDocument();
+        expect(screen.getByTestId('ftp-proposal')).toHaveTextContent('247 W');
+        expect(db.playerPuts).toHaveLength(0);
+        fireEvent.change(await average(), { target: { value: '300' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save FTP' }));
+        await waitFor(() => expect(db.playerPuts).toHaveLength(1));
+        expect(db.playerPuts[0]).toEqual({ ...mirek, ftp: 285 });
+      });
+
+      it('stays empty when the recording does not cover the block', async () => {
+        useLastResult.getState().set(result({ workout: twenty, ride: testRide(300) }));
+        renderSummary();
+        expect(await average()).toHaveValue('');
+        expect(screen.queryByTestId('ftp-from-ride')).not.toBeInTheDocument();
+      });
+
+      it('shows the card for a measured test even without the "shows watts" switch', async () => {
+        db.settings = {
+          ...METERED_SETTINGS,
+          equipment: { ...METERED_SETTINGS.equipment, showsWatts: false },
+        };
+        useLastResult.getState().set(result({ workout: twenty, ride: testRide() }));
+        renderSummary();
+        expect(await average()).toHaveValue('260');
+      });
+    });
+
     it('2 x 8 test: asks for both efforts and proposes 90 % of their mean', async () => {
       useLastResult.getState().set(result({ workout: twoByEight }));
       renderSummary();

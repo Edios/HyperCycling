@@ -190,6 +190,12 @@ export const pl: Messages = {
       target: 'cel {watts} W',
       on: 'ERG',
       resistance: 'Opór',
+      free: 'Swobodny opór',
+      freeAlert: 'Test: opór ustawiasz sam',
+      freeIntro:
+        'Test FTP: w części testowej nie ma ERG ani celu mocy. Ustaw opór przyciskami − i + albo przerzutkami i jedź tak mocno, jak utrzymasz równo.',
+      freeEasier: 'Mniejszy opór',
+      freeHarder: 'Większy opór',
       manual: 'ERG wył.',
       starting: 'ERG…',
       paused: 'ERG pauza',
@@ -349,6 +355,7 @@ export const pl: Messages = {
     ftpTitle: 'Test FTP',
     countTooShort: 'Jazdy krótsze niż 2 minuty nie są zaliczane do planu.',
     ftpFormula: 'FTP = {expr} × {factor} = {ftp} W',
+    ftpFromRide: 'Wpisane z zapisu tej jazdy. Możesz to zmienić.',
     ftpWho: 'Osoba',
     ftpSave: 'Zapisz FTP',
     ftpOutOfRange:

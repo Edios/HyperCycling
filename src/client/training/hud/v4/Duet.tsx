@@ -17,6 +17,7 @@ const dash = '—';
 
 /** ERG states in which the trainer does not hold the target: the rider has to know. */
 const ERG_ALERT: Partial<Record<TrainerHud['status'], MessageKey>> = {
+  free: 'training.erg.freeAlert',
   manual: 'training.erg.manual',
   unsupported: 'training.erg.unsupported',
   blocked: 'training.erg.blocked',

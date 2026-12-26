@@ -4,6 +4,8 @@ import {
   ftpEstimate,
   ftpFromTest,
   ftpTestKindOf,
+  isFreeTestBlock,
+  testAveragesFromRide,
   isValidFtp,
 } from './ftp-test';
 
@@ -57,5 +59,67 @@ describe('ftpTestKindOf', () => {
   it('is undefined for any other workout', () => {
     expect(ftpTestKindOf('sweet-spot-2x10')).toBeUndefined();
     expect(ftpTestKindOf('toString')).toBeUndefined();
+  });
+});
+
+describe('measured test blocks', () => {
+  const twenty = [
+    { index: 0, blockId: 'ft2x-rest', durationSec: 60 },
+    { index: 1, blockId: 'ft2x-main', durationSec: 1200 },
+  ];
+  /** `seconds` samples per segment index, each a watt value or null. */
+  const ride = (...parts: [segmentIndex: number, seconds: number, watts: number | null][]) => ({
+    power: parts.flatMap(([, n, w]) => Array.from({ length: n }, () => w)),
+    segmentIndex: parts.flatMap(([i, n]) => Array.from({ length: n }, () => i)),
+  });
+
+  it('knows the free blocks: the 20 minutes and both 8 minutes, nothing of the ramp test', () => {
+    expect(isFreeTestBlock('ftp-test-20', 'ft2x-main')).toBe(true);
+    expect(isFreeTestBlock('ftp-test-20', 'ft2x-open')).toBe(false);
+    expect(isFreeTestBlock('ftp-test-2x8', 'ft2x-e1')).toBe(true);
+    expect(isFreeTestBlock('ftp-test-2x8', 'ft2x-e2')).toBe(true);
+    expect(isFreeTestBlock('ramp-test', 'ft2x-main')).toBe(false);
+    expect(isFreeTestBlock('my-own-ride', 'ft2x-main')).toBe(false);
+  });
+
+  it('averages only the test block; short gaps are left out, zeros count', () => {
+    expect(
+      testAveragesFromRide('twenty', twenty, ride([0, 60, 90], [1, 600, 260], [1, 600, 240])),
+    ).toEqual([250]);
+    expect(testAveragesFromRide('twenty', twenty, ride([1, 1160, 250], [1, 40, null]))).toEqual([
+      250,
+    ]);
+    expect(testAveragesFromRide('twenty', twenty, ride([1, 1080, 250], [1, 120, 0]))).toEqual([
+      225,
+    ]);
+  });
+
+  it('gives nothing when the data does not cover the block', () => {
+    const none = (...parts: Parameters<typeof ride>) =>
+      expect(testAveragesFromRide('twenty', twenty, ride(...parts))).toBeUndefined();
+    none([0, 60, 90]);
+    none([1, 900, 250]); // cut short
+    none([1, 1100, 250], [1, 100, null]); // too many seconds without a signal
+    none([1, 600, 250], [0, 5, 90], [1, 1200, 250]); // started again
+    none([1, 1200, 0]);
+    expect(testAveragesFromRide('ramp', twenty, ride([1, 1200, 250]))).toBeUndefined();
+  });
+
+  it('2 x 8 needs both efforts', () => {
+    const segments = [
+      { index: 0, blockId: 'ft2x-e1', durationSec: 480 },
+      { index: 1, blockId: 'ft2x-rest', durationSec: 600 },
+      { index: 2, blockId: 'ft2x-e2', durationSec: 480 },
+    ];
+    expect(
+      testAveragesFromRide(
+        'twoByEight',
+        segments,
+        ride([0, 480, 300], [1, 600, 100], [2, 480, 280]),
+      ),
+    ).toEqual([300, 280]);
+    expect(
+      testAveragesFromRide('twoByEight', segments, ride([0, 480, 300], [1, 600, 100])),
+    ).toBeUndefined();
   });
 });

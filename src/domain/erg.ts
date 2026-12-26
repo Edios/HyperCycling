@@ -77,7 +77,23 @@ export const SPRINT_MIN_EFFORT = 8;
 /** Resistance level for sprints, % (proposal R2, owner to confirm). */
 export const SPRINT_RESISTANCE_PCT = 40;
 
-export type ControlMode = 'erg' | 'resistance';
+/**
+ * The measured part of an FTP test: resistance the rider sets, % of the trainer's range. It starts
+ * low, so the first seconds are never a sudden load, and moves in small steps for an even pace.
+ */
+export const FREE_START_PCT = 30;
+export const FREE_STEP_PCT = 2;
+
+export function clampFreeResistance(pct: number): number {
+  return Math.min(100, Math.max(0, Math.round(pct)));
+}
+
+/** The same setting as a road grade, for trainers without resistance levels: the start is flat. */
+export function freeResistanceGrade(pct: number): number {
+  return (clampFreeResistance(pct) - FREE_START_PCT) / 10;
+}
+
+export type ControlMode = 'erg' | 'resistance' | 'free';
 
 export function isSprint(
   segment: Pick<Segment, 'durationSec' | 'effortStart' | 'effortEnd'>,
@@ -89,9 +105,10 @@ export function isSprint(
 }
 
 export function controlModeFor(
-  segment: Pick<Segment, 'durationSec' | 'effortStart' | 'effortEnd'>,
+  segment: Pick<Segment, 'durationSec' | 'effortStart' | 'effortEnd' | 'freeTest'>,
   sprintMode: boolean,
 ): ControlMode {
+  if (segment.freeTest) return 'free';
   return sprintMode && isSprint(segment) ? 'resistance' : 'erg';
 }
 
