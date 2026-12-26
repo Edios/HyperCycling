@@ -37,9 +37,16 @@ test('dev World plays every scene of the script, and the ride without it', async
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
-  // dunes with marks ahead, a canyon gate, the night; then the canyon as every rider sees it
-  for (const q of ['t=530', 't=1025', 't=1800', 't=1025&director=0']) {
-    await page.goto(`./#/dev/world?exp=pustynia-30&quality=low&${q}`);
+  // dunes with marks ahead, a canyon gate, the night; then the canyon as every rider sees it, and
+  // the storm at its worst (only the longer ride has it)
+  for (const q of [
+    'exp=pustynia-30&t=530',
+    'exp=pustynia-30&t=1025',
+    'exp=pustynia-30&t=1800',
+    'exp=pustynia-30&t=1025&director=0',
+    'exp=pustynia-52&t=2420',
+  ]) {
+    await page.goto(`./#/dev/world?quality=low&${q}`);
     const canvas = page.getByTestId('world-canvas');
     await expect
       .poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width), { timeout: 20_000 })

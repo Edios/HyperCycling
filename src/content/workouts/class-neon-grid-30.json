@@ -76,11 +76,11 @@
       "id": "ng1-c",
       "durationSec": 30,
       "intensity": {
-        "effort": 4
+        "effort": 6
       },
-      "rpm": 100,
+      "rpm": 90,
       "position": "seated",
-      "cue": "@ngPickup"
+      "cue": "@ngOneMore"
     },
     {
       "kind": "steady",
@@ -90,18 +90,19 @@
         "effort": 4
       },
       "rpm": 90,
-      "position": "seated"
+      "position": "seated",
+      "cue": "@ngOneOff"
     },
     {
       "kind": "steady",
       "id": "ng1-e",
       "durationSec": 30,
       "intensity": {
-        "effort": 4
+        "effort": 6
       },
-      "rpm": 100,
+      "rpm": 90,
       "position": "seated",
-      "cue": "@ngPickup"
+      "cue": "@ngOneMore"
     },
     {
       "kind": "steady",
@@ -111,7 +112,8 @@
         "effort": 4
       },
       "rpm": 90,
-      "position": "seated"
+      "position": "seated",
+      "cue": "@ngOneOff"
     },
     {
       "kind": "steady",
@@ -120,7 +122,7 @@
       "intensity": {
         "effort": 6
       },
-      "rpm": 82,
+      "rpm": 87,
       "position": "seated",
       "cue": "@ngAddSeated",
       "label": "@interval"
@@ -135,21 +137,22 @@
           "id": "ng3-on",
           "durationSec": 30,
           "intensity": {
-            "effort": 6
+            "effort": 7
           },
           "rpm": 87,
           "position": "seated",
-          "cue": "@ngOnGo"
+          "cue": "@ngOnAddStep"
         },
         {
           "kind": "steady",
           "id": "ng3-off",
           "durationSec": 30,
           "intensity": {
-            "effort": 6
+            "effort": 4
           },
-          "rpm": 82,
-          "position": "seated"
+          "rpm": 87,
+          "position": "seated",
+          "cue": "@ngOffStep"
         }
       ]
     },
@@ -176,7 +179,7 @@
           "intensity": {
             "effort": 6
           },
-          "rpm": 82,
+          "rpm": 87,
           "position": "seated",
           "cue": "@ngOffStep"
         }
@@ -335,7 +338,7 @@
       "id": "ng10-s1",
       "durationSec": 15,
       "intensity": {
-        "effort": 6
+        "effort": 7
       },
       "rpm": 105,
       "position": "seated",
@@ -349,15 +352,16 @@
       "intensity": {
         "effort": 6
       },
-      "rpm": 85,
-      "position": "seated"
+      "rpm": 88,
+      "position": "seated",
+      "cue": "@ngOneOff"
     },
     {
       "kind": "steady",
       "id": "ng10-s2",
       "durationSec": 15,
       "intensity": {
-        "effort": 6
+        "effort": 7
       },
       "rpm": 105,
       "position": "seated",
@@ -371,15 +375,16 @@
       "intensity": {
         "effort": 6
       },
-      "rpm": 85,
-      "position": "seated"
+      "rpm": 88,
+      "position": "seated",
+      "cue": "@ngOneOff"
     },
     {
       "kind": "steady",
       "id": "ng10-s3",
       "durationSec": 15,
       "intensity": {
-        "effort": 6
+        "effort": 7
       },
       "rpm": 105,
       "position": "seated",
@@ -393,15 +398,16 @@
       "intensity": {
         "effort": 6
       },
-      "rpm": 85,
-      "position": "seated"
+      "rpm": 88,
+      "position": "seated",
+      "cue": "@ngOneOff"
     },
     {
       "kind": "steady",
       "id": "ng10-p",
       "durationSec": 5,
       "intensity": {
-        "effort": 7
+        "effort": 6
       },
       "rpm": 88,
       "position": "seated",
@@ -525,5 +531,5 @@
   },
   "silenceLastSec": 60,
   "schemaVersion": 1,
-  "updatedAt": "2026-11-08T00:00:00.000Z"
+  "updatedAt": "2026-12-25T00:00:00.000Z"
 }

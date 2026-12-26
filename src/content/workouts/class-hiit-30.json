@@ -65,9 +65,9 @@
           "intensity": {
             "effort": 6
           },
-          "rpm": 90,
+          "rpm": 88,
           "position": "seated",
-          "cue": "@spinUp"
+          "cue": "@ngOnAddStep"
         },
         {
           "kind": "steady",
@@ -76,8 +76,9 @@
           "intensity": {
             "effort": 5
           },
-          "rpm": 85,
-          "position": "seated"
+          "rpm": 88,
+          "position": "seated",
+          "cue": "@ngOffStep"
         }
       ]
     },
@@ -103,7 +104,7 @@
           "intensity": {
             "effort": 4
           },
-          "rpm": 85,
+          "rpm": 90,
           "position": "seated"
         }
       ]
@@ -130,7 +131,7 @@
           "intensity": {
             "effort": 4
           },
-          "rpm": 85,
+          "rpm": 90,
           "position": "seated"
         }
       ]
@@ -157,7 +158,7 @@
           "intensity": {
             "effort": 4
           },
-          "rpm": 85,
+          "rpm": 90,
           "position": "seated"
         }
       ]
@@ -424,5 +425,5 @@
     "cooldownBlockId": "h-cd"
   },
   "schemaVersion": 1,
-  "updatedAt": "2026-11-07T00:00:00.000Z"
+  "updatedAt": "2026-12-25T00:00:00.000Z"
 }

@@ -1,5 +1,5 @@
 /**
- * Execution score (owner decision, Rouvy style): how well the rider held the block's power target.
+ * Execution score (owner decision): how well the rider held the block's power target.
  *
  * - A second counts as "on target" when the power is within ±TOLERANCE of the target
  *   (±10 %, at least ±10 W so easy blocks are not stricter in watts than hard ones).
