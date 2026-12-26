@@ -40,7 +40,19 @@ import styles from './SoundtrackWizard.module.css';
 
 type Step = 1 | 2 | 3;
 
-/** Route `/soundtrack/:workoutId` (query `from=setup|select`): the "Match music" wizard. */
+/** The setup this screen was opened from, with the rest of its address (plan session, Experience). */
+function setupAddress(workoutId: string, params: URLSearchParams): string {
+  const rest = new URLSearchParams(params);
+  rest.delete('from');
+  rest.delete('view');
+  const query = rest.toString();
+  return `/setup/${encodeURIComponent(workoutId)}${query ? `?${query}` : ''}`;
+}
+
+/**
+ * Route `/soundtrack/:workoutId` (query `from=setup|select`, `view=songs`, and the query of the
+ * setup it was opened from): the "Match music" wizard.
+ */
 export function SoundtrackWizard() {
   const { workoutId = '' } = useParams();
   const [params] = useSearchParams();
@@ -55,6 +67,7 @@ export function SoundtrackWizard() {
       key={workout.id}
       workout={workout}
       from={params.get('from')}
+      setupUrl={setupAddress(workout.id, params)}
       songsView={params.get('view') === 'songs'}
     />
   );
@@ -63,10 +76,12 @@ export function SoundtrackWizard() {
 function Wizard({
   workout,
   from,
+  setupUrl,
   songsView,
 }: {
   workout: Workout;
   from: string | null;
+  setupUrl: string;
   songsView: boolean;
 }) {
   const t = useT();
@@ -130,12 +145,12 @@ function Wizard({
   const leave = useCallback((): void => {
     preview.stop();
     if (from === 'setup')
-      navigate(`/setup/${encodeURIComponent(workout.id)}`, {
+      navigate(setupUrl, {
         ...(musicOn !== undefined ? { state: { musicOn } } : {}),
       });
     else if (from === 'select') navigate(-1);
     else navigate('/');
-  }, [from, musicOn, navigate, preview, workout.id]);
+  }, [from, musicOn, navigate, preview, setupUrl]);
 
   // Escape leaves (nothing is lost: the plan is only taken over by "Done"); the arrows walk the
   // stretches of the ride in step 2.
@@ -267,7 +282,7 @@ function Wizard({
       excluded.size > 0 ||
       plan.sections.some((s) => locked.has(s.sectionId));
     void confirmPlan(handPicked ? { ...plan, handPicked } : plan);
-    navigate(`/setup/${encodeURIComponent(workout.id)}`, { state: { musicOn: true } });
+    navigate(setupUrl, { state: { musicOn: true } });
   };
 
   const back = (): void => {

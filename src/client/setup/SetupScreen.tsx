@@ -732,21 +732,25 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
 
   /**
    * The music screens leave this one, so whether the music is on goes with them, and stays in this
-   * history entry too: the browser's Back (a swipe on a phone) returns through it.
+   * history entry too: the browser's Back (a swipe on a phone) returns through it. The address
+   * goes along whole: the plan session or the Experience the ride belongs to comes back with it.
    */
-  const openMusicScreen = (view: string): void => {
+  const openMusicScreen = (view?: 'songs'): void => {
     const state = { musicOn: music };
+    const query = new URLSearchParams(location.search);
+    query.set('from', 'setup');
+    if (view) query.set('view', view);
     void Promise.resolve(
       navigate(location.pathname + location.search, { replace: true, state }),
     ).then(() =>
-      navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup${view}`, { state }),
+      navigate(`/soundtrack/${encodeURIComponent(workout.id)}?${query.toString()}`, { state }),
     );
   };
 
   /** Opens the wizard on the ride as it is shown here (a plan's length and difficulty included). */
   const openSoundtrack = (): void => {
     useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
-    openMusicScreen('');
+    openMusicScreen();
   };
 
   /** The songs of the ride, to swap, lock or shuffle; the wizard when nothing is matched yet. */
@@ -756,7 +760,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       return;
     }
     useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
-    openMusicScreen('&view=songs');
+    openMusicScreen('songs');
   };
 
   // What this ride will play, in order (the songs a "Match music" plan or the workout brings).
