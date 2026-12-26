@@ -433,6 +433,12 @@ export const pl: Messages = {
     youtubeNeeded: 'Podaj link do filmu z YouTube w ustawieniach zaawansowanych.',
     trainerOff: 'Trenażer niepołączony: aplikacja nie ustawi oporu.',
     trainerConnect: 'Połącz',
+    stopBike: 'Podaj, na jakim rowerze jedziesz, żeby jazda do niego pasowała.',
+    stopRider: 'Nikt nie jest wybrany: bez FTP osoby nie będzie docelowych watów.',
+    stopRiderFix: 'Wybierz osobę',
+    stopBrowser:
+      'Ta przeglądarka nie ma Bluetooth: aplikacja nie połączy się z trenażerem i nie ustawi oporu.',
+    stopBrowserFix: 'Co zrobić',
     fix: 'Uzupełnij',
     startBar: 'Start jazdy',
   },
@@ -442,7 +448,11 @@ export const pl: Messages = {
     progress: 'Blok {n} z {total} · {elapsed} z {duration}',
     paused: 'Wznowi się w pauzie',
     resume: 'Wznów',
+    save: 'Zakończ i zapisz',
     discard: 'Odrzuć',
+    discardNote:
+      '„Zakończ i zapisz” zachowa przejechany czas w historii. „Odrzuć” usunie tę jazdę.',
+    saveFailed: 'Nie zapisano jazdy. Spróbuj ponownie.',
   },
   ui: {
     help: 'Pomoc',
@@ -456,7 +466,8 @@ export const pl: Messages = {
     loading: 'Ładowanie',
   },
   plan: {
-    summary: '{weeks} tyg. · {perWeek}× w tygodniu · ~{minutes} min',
+    summary: '{weeks} tyg. · {rhythm} · ~{minutes} min',
+    rhythm: { sessions: '2× w tygodniu', plusFree: '2 sesje + 1 wolna jazda w tygodniu' },
     doneOf: 'z {total} sesji',
     next: 'Następna sesja · tydzień {week}',
     swap: 'Zamień',
@@ -700,7 +711,7 @@ export const pl: Messages = {
       minutesTitle: 'Długość sesji',
       minutesHint: 'Minuty na jeden trening, z rozgrzewką.',
       fits: '{name} pasuje',
-      fitsBody: '{weeks}, {days}× w tygodniu, po około {minutes} min.',
+      fitsBody: '{weeks}, {rhythm}, po około {minutes} min.',
       better: 'Na {minutes} min lepiej może pasować: {name}.',
       switchTo: 'Przełącz na {name}',
     },
@@ -722,14 +733,14 @@ export const pl: Messages = {
       bikeChange: 'Start planu zmieni „Twój rower” na „{bike}” (Ustawienia → Urządzenia).',
     },
     reason: {
-      test: 'Zaczynasz od testu 20 min, bo nie znasz swojego FTP. Potem {weeks} stopniowej progresji, {days}× w tygodniu po {minutes} min.',
+      test: 'Zaczynasz od testu 20 min, bo nie znasz swojego FTP. Potem {weeks} stopniowej progresji, {rhythm}, po {minutes} min.',
       noWatts:
-        'Twój rower nie pokazuje watów, więc plan jedzie na wysiłku 1–10 zamiast mocy i nie ma testu FTP. {weeks}, {days}× w tygodniu po {minutes} min.',
+        'Twój rower nie pokazuje watów, więc plan jedzie na wysiłku 1–10 zamiast mocy i nie ma testu FTP. {weeks}, {rhythm}, po {minutes} min.',
       known:
-        'Znasz swoje FTP, więc pomijamy pierwszy test. {weeks} stopniowej progresji, {days}× w tygodniu po {minutes} min.',
-      noTest: '{weeks}, {days}× w tygodniu po {minutes} min. Ten plan nie wymaga testu.',
+        'Znasz swoje FTP, więc pomijamy pierwszy test. {weeks} stopniowej progresji, {rhythm}, po {minutes} min.',
+      noTest: '{weeks}, {rhythm}, po {minutes} min. Ten plan nie wymaga testu.',
     },
-    summaryMeta: '{weeks} · {days}× {minutes} min',
+    summaryMeta: '{weeks} · {rhythm} · {minutes} min',
   },
   plans: {
     title: 'Wybierz plan',

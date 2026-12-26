@@ -26,6 +26,7 @@ import { BikeSwitch } from './BikeSwitch';
 import { FirstVisit } from './FirstVisit';
 import { useNewRider } from './new-rider';
 import { Icon } from '../ui/Icon';
+import motion from '../ui/icon-motion.module.css';
 import { ProfileChart } from '../ui/ProfileChart';
 import { CoachMarks } from '../tour/CoachMarks';
 import { useTour } from '../tour/useTour';
@@ -201,11 +202,11 @@ function Start() {
                 <Link
                   key={m.id}
                   to={m.to}
-                  className={styles.mode}
+                  className={`${styles.mode} ${motion.host}`}
                   style={{ '--mc': m.color } as CSSProperties}
                   data-tile={m.id}
                 >
-                  <Icon name={m.icon} size="1.75rem" />
+                  <Icon name={m.icon} size="1.75rem" motion />
                   <b>{t(m.label)}</b>
                   <span>{t(m.body)}</span>
                 </Link>
