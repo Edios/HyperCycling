@@ -3,6 +3,7 @@ import type { MusicProvider, TrackInfo } from './types';
 
 export type FakeCall =
   | { type: 'connect' }
+  | { type: 'preload'; track: TrackRef; offsetSec: number }
   | { type: 'play'; track: TrackRef; offsetSec: number }
   | { type: 'fadeOut'; ms: number }
   | { type: 'pause' }
@@ -15,6 +16,8 @@ export interface FakeMusicProviderOptions {
   ready?: boolean;
   /** When set, `fadeOut` takes this long on the (fake) timer clock instead of resolving at once. */
   fadeDurationMs?: number;
+  /** Gives the provider a `preload` that stays open until `finishPreload` / `failPreload`. */
+  preload?: boolean;
   /** Gives the provider a `describeTrack` that answers with this. */
   describe?: (track: TrackRef) => Promise<TrackInfo | undefined>;
 }
@@ -23,6 +26,9 @@ export interface FakeMusicProvider extends MusicProvider {
   readonly calls: FakeCall[];
   /** Short log such as `play:T1@30`, handy for exact assertions. */
   readonly log: string[];
+  /** Settles the newest open `preload`. */
+  finishPreload(): void;
+  failPreload(): void;
   /** The next `n` calls to `play` reject. */
   failNextPlays(n: number): void;
   /** Makes `connect` reject until cleared. */
@@ -50,6 +56,7 @@ export function createFakeMusicProvider(options: FakeMusicProviderOptions = {}):
   let onFailure: ((err: Error) => void) | undefined;
   let onEnd: (() => void) | undefined;
   let clock: number | undefined;
+  let openPreload: { resolve(): void; reject(err: Error): void } | undefined;
   const calls: FakeCall[] = [];
   const log: string[] = [];
   const record = (call: FakeCall, line: string): void => {
@@ -60,8 +67,24 @@ export function createFakeMusicProvider(options: FakeMusicProviderOptions = {}):
   return {
     kind,
     ...(options.describe ? { describeTrack: options.describe } : {}),
+    ...(options.preload
+      ? {
+          preload: (track: TrackRef, offsetSec: number) => {
+            record({ type: 'preload', track, offsetSec }, `preload:${track.id}@${offsetSec}`);
+            return new Promise<void>((resolve, reject) => {
+              openPreload = { resolve, reject };
+            });
+          },
+        }
+      : {}),
     calls,
     log,
+    finishPreload() {
+      openPreload?.resolve();
+    },
+    failPreload() {
+      openPreload?.reject(new Error('preload failed'));
+    },
     failNextPlays(n) {
       playFailures = n;
     },

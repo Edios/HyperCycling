@@ -86,7 +86,7 @@ Choices here apply to that ride only; defaults are in Settings.
 
 ![Ride screen](images/guide/ride.jpg)
 
-**Start** goes straight into a countdown, 3 seconds on a phone and 10 on a big screen: **Start now** skips it, **Cancel** returns to Before the ride and saves nothing. A group (more than one rider) waits in a waiting room instead and starts at once with its own Start. The screen shows the effort ring (1-10 with its label, target watts and the time in range on a bike with watts), cadence (a ring that pulses once per pedal turn at the target cadence), heart rate, time left in the section, the next section and a chart of the blocks. On a phone the chart follows the ride; the axis switch keeps the whole ride in view.
+**Start** goes straight into a countdown, 3 seconds on a phone and 10 on a big screen: **Start now** skips it, **Cancel** returns to Before the ride and saves nothing. A group (more than one rider) waits in a waiting room instead and starts at once with its own Start. The screen shows the effort ring (1-10 with its label, target watts and the time in range on a bike with watts), cadence (a ring that pulses once per pedal turn at the target cadence), heart rate, time left in the section, the next section and a chart of the blocks. On a phone the chart follows the ride; the axis switch keeps the whole ride in view. The first song loads during the countdown; if it is not ready, the ride waits for it at most 5 more seconds (**Loading music…**), then starts and the song joins in.
 
 ![Ride on a phone](images/guide/ride-phone.jpg)
 

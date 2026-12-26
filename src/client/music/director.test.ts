@@ -1253,3 +1253,118 @@ describe('music director: next song never skips into silence', () => {
     expect(spotify.log.filter((l) => l.startsWith('play:')).at(-1)).toBe('play:F@0');
   });
 });
+
+describe('music director: first song made ready before the ride', () => {
+  const marks = [
+    { t: 0, kind: 'intro' as const },
+    { t: 16, kind: 'verse' as const },
+    { t: 90, kind: 'chorus' as const },
+  ];
+  const withParts = (t: TrackRef): TrackRef => ({
+    ...t,
+    choreo: { bpm: 120, downbeatSec: 0, beatsPerBar: 4, marks },
+  });
+  const plays = () => youtube.log.filter((l) => l.startsWith('play:'));
+
+  beforeEach(() => {
+    youtube = createFakeMusicProvider({ kind: 'youtube', preload: true });
+  });
+
+  async function begin(cues: MusicCue[], fallback: TrackRef[] = []) {
+    const director = make({ cues, fallback });
+    director.start();
+    director.preload();
+    await settle();
+    return director;
+  }
+
+  it('prepares it once and plays it at the start when it is ready', async () => {
+    const director = await begin([cue('a', track('A', 'youtube'))]);
+    director.preload();
+    expect(youtube.log).toEqual(['preload:A@0']);
+    expect(director.preloading()).toBe(true);
+    youtube.finishPreload();
+    await settle();
+    expect(director.preloading()).toBe(false);
+    await runAt(0);
+    expect(youtube.log).toEqual(['preload:A@0', 'play:A@0']);
+  });
+
+  it('a song that is late joins where it should be by now', async () => {
+    await begin([cue('a', track('A', 'youtube'))]);
+    await runAt(0);
+    expect(plays()).toEqual([]);
+    engine.set({ workoutElapsedSec: 7 });
+    youtube.finishPreload();
+    await settle();
+    expect(plays()).toEqual(['play:A@7']);
+  });
+
+  it('a late song with known parts joins at the start of its next part', async () => {
+    await begin([cue('a', withParts(track('A', 'youtube')))]);
+    await runAt(7);
+    youtube.finishPreload();
+    await settle();
+    expect(plays()).toEqual(['play:A@16']);
+  });
+
+  it('leaves a song with too little left to the next one of the queue', async () => {
+    await begin([{ ...cue('a', track('A', 'youtube', 30)), queue: [track('A2', 'youtube', 200)] }]);
+    await runAt(12);
+    youtube.finishPreload();
+    await settle();
+    expect(plays()).toEqual(['play:A2@0']);
+  });
+
+  it('goes to the next song when the late one has no further part', async () => {
+    const song = withParts(track('A', 'youtube', 95));
+    await begin([{ ...cue('a', song), queue: [track('A2', 'youtube', 200)] }]);
+    await runAt(20); // the chorus at 90 leaves 5 s
+    youtube.finishPreload();
+    await settle();
+    expect(plays()).toEqual(['play:A2@0']);
+  });
+
+  it('prepares the next recording when one fails, and starts with that one', async () => {
+    const song = { ...track('A', 'youtube'), alternates: [track('B', 'youtube')] };
+    const director = await begin([cue('a', song)]);
+    youtube.failPreload();
+    await settle();
+    expect(director.preloading()).toBe(true);
+    youtube.finishPreload();
+    await settle();
+    await runAt(0);
+    expect(youtube.log).toEqual(['preload:A@0', 'preload:B@0', 'play:B@0']);
+    expect(warnings).toEqual([]);
+  });
+
+  it('when nothing could be prepared the ride plays it the usual way', async () => {
+    const director = await begin([cue('a', track('A', 'youtube'))]);
+    youtube.failPreload();
+    await settle();
+    expect(director.preloading()).toBe(false);
+    await runAt(0);
+    expect(plays()).toEqual(['play:A@0']);
+  });
+
+  it('has nothing to prepare without a song at the start, on Spotify, or offline', async () => {
+    const later = await begin([cue('b', track('B', 'youtube'))]);
+    expect(later.preloading()).toBe(false);
+    const other = await begin([cue('a', track('S'))]);
+    expect(other.preloading()).toBe(false);
+    youtube = createFakeMusicProvider({ kind: 'youtube', preload: true, ready: false });
+    youtube.failConnect(true);
+    const offline = await begin([cue('a', track('A', 'youtube'))]);
+    expect(offline.preloading()).toBe(false);
+    expect(youtube.log).toEqual(['connect']);
+  });
+
+  it('a skip to another song does not wait for the first one', async () => {
+    await begin([cue('a', track('A', 'youtube')), cue('b', track('B', 'youtube'))]);
+    await runAt(120);
+    expect(plays()).toEqual(['play:B@20']);
+    youtube.finishPreload();
+    await settle();
+    expect(plays()).toEqual(['play:B@20']);
+  });
+});

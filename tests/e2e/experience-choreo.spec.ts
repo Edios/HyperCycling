@@ -20,8 +20,9 @@ window.YT = {
       opts.events.onStateChange({ target: target, data: 1 });
     };
     var target = {
-      playVideo: function () { now.from = target.getCurrentTime(); now.at = Date.now(); now.state = 1; },
+      playVideo: function () { now.from = target.getCurrentTime(); now.at = Date.now(); setTimeout(playing, 20); },
       pauseVideo: function () { now.from = target.getCurrentTime(); now.state = 2; },
+      seekTo: function (t) { now.from = t; now.at = Date.now(); },
       mute: function () {}, unMute: function () {},
       setVolume: function () {},
       destroy: function () {},
@@ -39,7 +40,7 @@ window.YT = {
     window.__yt.calls.push('create:' + opts.videoId + '@' + now.from);
     setTimeout(function () {
       opts.events.onReady({ target: target });
-      setTimeout(playing, 20);
+      if (opts.playerVars.autoplay) setTimeout(playing, 20);
     }, 30);
     return target;
   }

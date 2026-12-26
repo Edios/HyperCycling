@@ -5,6 +5,8 @@ import styles from './Countdown.module.css';
 export interface CountdownProps {
   /** Seconds left; null when no countdown runs. */
   n: number | null;
+  /** What the ride waits for after the countdown; `n` then counts that wait down. */
+  waitingFor?: string | undefined;
   color: string;
   reducedMotion?: boolean;
   /** What is about to start. */
@@ -16,6 +18,7 @@ export interface CountdownProps {
 
 export function Countdown({
   n,
+  waitingFor,
   color,
   reducedMotion = false,
   title,
@@ -27,8 +30,12 @@ export function Countdown({
   if (n === null) return null;
   const style: CSSProperties & Record<'--c', string> = { '--c': color };
   return (
-    <div className={styles.scrim} data-testid="countdown-card">
-      <p className={styles.title}>{title}</p>
+    <div
+      className={styles.scrim}
+      data-testid="countdown-card"
+      data-waiting={waitingFor !== undefined}
+    >
+      <p className={styles.title}>{waitingFor ?? title}</p>
       <div
         key={n}
         data-testid="countdown"
@@ -39,7 +46,7 @@ export function Countdown({
         {n}
       </div>
       <span role="status" aria-live="polite" className={styles.srOnly}>
-        {n}
+        {waitingFor ? `${waitingFor} ${n}` : n}
       </span>
       <p className={styles.detail}>{detail}</p>
       <button type="button" className={styles.now} onClick={onNow}>

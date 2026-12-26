@@ -693,3 +693,73 @@ describe('ridden time (skipped blocks are not ridden)', () => {
     expect(old.getState().riddenSec).toBe(601);
   });
 });
+
+describe('session engine: waiting after the countdown', () => {
+  const held = (wanted: () => boolean) => {
+    const t = setup([10]);
+    t.engine.start(3, { maxSec: 5, wanted });
+    t.at(3000);
+    t.engine.tick();
+    return t;
+  };
+
+  it('starts as soon as the wait is over, and the wait is not ridden', () => {
+    let wait = true;
+    const t = held(() => wait);
+    expect(t.engine.getState()).toMatchObject({ status: 'countdown', startHold: 5 });
+    expect(t.engine.getState().startCountdown).toBeUndefined();
+    t.at(5100);
+    t.engine.tick();
+    expect(t.engine.getState().startHold).toBe(3);
+    wait = false;
+    t.at(5200);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'running', workoutElapsedSec: 0 });
+    t.at(6200);
+    expect(t.engine.getState().workoutElapsedSec).toBe(1);
+  });
+
+  it('never waits longer than its limit', () => {
+    const t = held(() => true);
+    t.at(7999);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'countdown', startHold: 1 });
+    t.at(8100);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'running', workoutElapsedSec: 0.1 });
+  });
+
+  it('adds nothing when there is nothing to wait for', () => {
+    const t = held(() => false);
+    expect(t.engine.getState()).toMatchObject({ status: 'running', workoutElapsedSec: 0 });
+  });
+
+  it('can be cancelled and skipped', () => {
+    const t = held(() => true);
+    t.engine.pause();
+    expect(t.engine.getState().status).toBe('idle');
+    expect(t.engine.getState().startHold).toBeUndefined();
+    const u = held(() => true);
+    u.engine.startNow();
+    u.engine.tick();
+    expect(u.engine.getState().status).toBe('running');
+  });
+
+  it('also works without a countdown (a group)', () => {
+    let wait = true;
+    const t = setup([10]);
+    t.engine.start(0, { maxSec: 5, wanted: () => wait });
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'countdown', startHold: 5 });
+    wait = false;
+    t.at(400);
+    t.engine.tick();
+    expect(t.engine.getState()).toMatchObject({ status: 'running', workoutElapsedSec: 0 });
+  });
+
+  it('a computer that slept while waiting is back at Start', () => {
+    const t = held(() => true);
+    t.at(3000 + 600_000);
+    expect(t.engine.getState().status).toBe('idle');
+  });
+});

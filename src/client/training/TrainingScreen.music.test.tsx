@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
 import { DEFAULT_SETTINGS, type SessionConfig, type Settings } from '../../domain/settings';
 import type { TrackRef, Workout } from '../../domain/workout';
@@ -8,6 +9,7 @@ import { resetSettingsForTests } from '../data/useSettings';
 import { SpotifyError } from '../music/spotify/errors';
 import { createFakeMusicProvider, type FakeMusicProvider } from '../music/fake-provider';
 import { useLastResult } from './last-result';
+import { requestAutostart, resetRideAgainForTests } from './ride-again';
 import {
   configureSessionSideEffects,
   resetSessionClock,
@@ -63,16 +65,14 @@ function workoutWith(extra: Partial<Workout>): Workout {
   } as unknown as Workout;
 }
 
-function load(workout: Workout, musicOn: boolean): void {
+function load(workout: Workout, musicOn: boolean, players: Player[] = []): void {
   const config: SessionConfig = {
     background: 'basic',
     hud: 'solo',
     playerIds: [],
     music: musicOn,
   };
-  useSessionStore
-    .getState()
-    .load({ workout, segments: flattenWorkout(workout), config, players: [] });
+  useSessionStore.getState().load({ workout, segments: flattenWorkout(workout), config, players });
 }
 
 async function renderScreen() {
@@ -377,5 +377,104 @@ describe('now playing, mute and warnings', () => {
     await startRunning();
     const stack = screen.getByTestId('toast-stack');
     expect(stack).toContainElement(screen.getByText(/Cannot play “Warm up jam”/));
+  });
+});
+
+describe('the first song and the start of the ride', () => {
+  const status = () => useSessionStore.getState().state.status;
+  const tickAt = async (ms: number) => {
+    now = ms;
+    await act(async () => {
+      useSessionStore.getState().tick();
+    });
+  };
+  /** The ride screen as Setup's Start opens it: the countdown (10 s here) begins by itself. */
+  async function openFromSetup(musicOn = true) {
+    music.provider = createFakeMusicProvider({ kind: 'youtube', preload: true });
+    load(workoutWith({ fallbackPlaylist: [fallback] }), musicOn);
+    requestAutostart();
+    await renderScreen();
+    await waitFor(() => expect(status()).toBe('countdown'));
+  }
+
+  // The mute switch outlives a ride; an earlier test may have left it on.
+  beforeEach(() => useSessionStore.setState({ muted: false }));
+  afterEach(() => {
+    resetRideAgainForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it('loads during the countdown and plays at once', async () => {
+    await openFromSetup();
+    expect(music.provider.log).toEqual(['preload:abcdefghijk@0']);
+    await act(async () => music.provider.finishPreload());
+    await tickAt(10_000);
+    expect(status()).toBe('running');
+    expect(music.provider.log.at(-1)).toBe('play:abcdefghijk@0');
+  });
+
+  it('waits for a late song, says so, and goes when it is ready', async () => {
+    await openFromSetup();
+    await tickAt(10_000);
+    expect(status()).toBe('countdown');
+    const card = screen.getByTestId('countdown-card');
+    expect(card).toHaveTextContent('Loading music…');
+    expect(within(card).getByRole('status')).toHaveTextContent('Loading music… 5');
+    expect(within(card).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    await act(async () => music.provider.finishPreload());
+    await tickAt(11_000);
+    expect(status()).toBe('running');
+    expect(useSessionStore.getState().state.workoutElapsedSec).toBe(0);
+  });
+
+  it('starts without the song after 5 s, and the song joins later', async () => {
+    await openFromSetup();
+    await tickAt(10_000);
+    await tickAt(14_900);
+    expect(status()).toBe('countdown');
+    await tickAt(15_000);
+    expect(status()).toBe('running');
+    await tickAt(21_000);
+    await act(async () => music.provider.finishPreload());
+    expect(music.provider.log.at(-1)).toBe('play:abcdefghijk@6');
+  });
+
+  it('does not wait with music off, muted or offline', async () => {
+    await openFromSetup(false);
+    await tickAt(10_000);
+    expect(status()).toBe('running');
+    cleanup();
+
+    now = 0;
+    await openFromSetup();
+    act(() => useSessionStore.getState().toggleMute());
+    await tickAt(10_000);
+    expect(status()).toBe('running');
+    act(() => useSessionStore.getState().toggleMute());
+    cleanup();
+
+    now = 0;
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await openFromSetup();
+    expect(music.provider.log).toEqual([]);
+    await tickAt(10_000);
+    expect(status()).toBe('running');
+  });
+
+  it('a group loads in its waiting room; Start waits once for everybody', async () => {
+    music.provider = createFakeMusicProvider({ kind: 'youtube', preload: true });
+    const rider = (id: string): Player => ({ id, name: id, ftp: 200, color: '#fff' }) as Player;
+    load(workoutWith({ fallbackPlaylist: [fallback] }), true, [rider('Ada'), rider('Olek')]);
+    requestAutostart();
+    await renderScreen();
+    await waitFor(() => expect(music.provider.log).toEqual(['preload:abcdefghijk@0']));
+    expect(status()).toBe('idle');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start' }).at(-1)!);
+    await tickAt(100);
+    expect(screen.getByTestId('countdown-card')).toHaveTextContent('Loading music…');
+    await act(async () => music.provider.finishPreload());
+    await tickAt(200);
+    expect(status()).toBe('running');
+    expect(music.provider.log.filter((l) => l.startsWith('preload'))).toHaveLength(1);
   });
 });
