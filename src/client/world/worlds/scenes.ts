@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { segmentAt, type Segment } from '../../../domain/segments';
 import { FOV_NORMAL } from '../frame';
 import type { WorldQuality, WorldRenderer, WorldFrame } from '../world';
+import { createRoadFollower } from '../director-player';
 import { prefersReducedMotion } from './motion';
 import { renderPixelRatio, watchDevicePixelRatio, wantsAntialias } from './pixel-ratio';
 import { buildExtra, type Disposable, type SceneExtra } from './scenes-extras';
@@ -25,6 +26,14 @@ import {
   type SceneScheduleEntry,
 } from './scenes-schedule';
 import { createBloom, type Bloom } from './scenes-bloom';
+import {
+  announceFade,
+  directedRoll,
+  fovShrink,
+  markTilt,
+  MAX_ROAD_MARKS,
+  roadMarkDepths,
+} from './scenes-director';
 import {
   cameraRigAt,
   NO_POSE,
@@ -72,6 +81,8 @@ import {
  * add speed streaks. Scene changes wash the view in light while the rider passes the gate.
  * `low` quality: fewer road sections, coarser terrain, fewer extras, no glow, fewer streaks.
  * Reduced motion: nothing streams or animates; scenes still change with fades.
+ * With a director script (WorldFrame.director) the script sets the speed and moves the camera, the
+ * gate stands where an announced effort starts and marks on the road announce the others.
  */
 
 const CAM_HEIGHT = 4;
@@ -86,6 +97,8 @@ const MAX_BAR_INSTANCES = MAX_LIGHT_BARS * 2;
 const CHEVRON_ANGLE = 0.85;
 const LIGHT_BAR_VIEW = 160;
 const LIGHT_BAR_LENGTH = 1.8;
+/** Marks of an announced effort (director script) fade out toward this depth. */
+const MARK_VIEW = 300;
 /** Scene Kit: how high a `lift` moment or a `rise` transition takes the camera, world units. */
 const LIFT_HEIGHT = 10;
 /** Scene Kit SK3: the grade (slopeTarget) that counts as a full climb, and how fast a rig is eased in. */
@@ -255,6 +268,9 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   let dist = 0;
   let speed = 12;
   let fov = BASE_VFOV_DEG;
+  /** Director script: degrees its shot adds to the field of view, and the script's road. */
+  let shotFov = 0;
+  const follower = createRoadFollower();
   let appliedFov = NaN;
   let bank = 0;
   let seed = 0;
@@ -309,11 +325,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
   };
   const roadOut = roadStateAt(roadInput);
   const barDepths = new Float32Array(MAX_LIGHT_BARS);
+  const markDepths = new Float32Array(MAX_ROAD_MARKS);
   const barColor = new THREE.Color();
   const barTint = new THREE.Color();
   const tintA = new THREE.Color();
   const tintB = new THREE.Color();
   let scheduleTheme: WorldFrame['theme'];
+  let scheduleScenes: readonly { startSec: number; look: string }[] | undefined;
   let activeTheme: ThemeDef | undefined;
   let schedule: SceneScheduleEntry[] = [];
 
@@ -354,12 +372,12 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     if (!s) return;
     const { cam } = s;
     cam.aspect = width / height;
-    cam.fov = baseVerticalFov(width / height) * (fov / BASE_VFOV_DEG);
+    cam.fov = baseVerticalFov(width / height) * (fov / BASE_VFOV_DEG) + shotFov;
     const shiftY = height * (0.5 - horizonFraction(width, height));
     cam.setViewOffset(width, height, width * viewOffsetX, shiftY, width, height);
     s.sky.uniforms.uAspect.value = width / height;
     s.wash.uniforms.uAspect.value = width / height;
-    appliedFov = fov;
+    appliedFov = fov + shotFov;
   }
 
   function makeRibbon(
@@ -568,7 +586,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       polygonOffsetUnits: -16,
     });
     created.push(barMat);
-    const bars = new THREE.InstancedMesh(quad, barMat, MAX_BAR_INSTANCES);
+    const bars = new THREE.InstancedMesh(quad, barMat, MAX_BAR_INSTANCES + MAX_ROAD_MARKS * 2);
     created.push(bars);
     bars.frustumCulled = false;
     bars.renderOrder = 5;
@@ -700,33 +718,71 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     return e;
   }
 
+  /** One light bar at depth `d`, straight or a V of two arms, as instances from `n` on, its far side lifted by `tilt`; returns the next. */
+  function placeBar(n: number, d: number, half: number, chevron: boolean, tilt = 0): number {
+    if (!s) return n;
+    for (let arm = 0; arm < (chevron ? 2 : 1); arm++) {
+      if (chevron) {
+        // the arms meet on the centre line and sweep back toward the edges
+        const side = arm === 0 ? -1 : 1;
+        const y = roadY(d) + 0.06 + LIGHT_BAR_LENGTH * 0.7 * Math.sin(tilt);
+        tmp.position.set(roadX(d) + side * half * 0.42, y, -d - half * 0.35);
+        tmp.rotation.set(tilt, yawAt(d) + side * CHEVRON_ANGLE, 0);
+        tmp.scale.set(half * 1.1, 1, LIGHT_BAR_LENGTH * 1.4);
+      } else {
+        tmp.position.set(roadX(d), roadY(d) + 0.06, -d);
+        tmp.rotation.set(0, yawAt(d), 0);
+        tmp.scale.set(half * 1.84, 1, LIGHT_BAR_LENGTH);
+      }
+      tmp.updateMatrix();
+      s.bars.setMatrixAt(n, tmp.matrix);
+      s.bars.setColorAt(n, barTint);
+      n++;
+    }
+    return n;
+  }
+
   function update(frame: WorldFrame): void {
     if (!s) return;
     const { cam, ribbons, ribbonDepths, dashes, gate } = s;
     const dt = frame.dtSec;
+    const d = frame.director;
+    // with a script the picture runs on its smooth time; reduced motion keeps the usual camera
+    const sec = d ? d.timeSec : frame.workoutSec;
+    const shot = reduced ? undefined : d?.shot;
+    const announce = reduced ? undefined : d?.announce;
 
     // the speed keeps following the effort even when static: colorAtDepth depends on it
-    speed += (frame.speedTarget - speed) * Math.min(1, dt * 1.5);
+    if (d) speed = follower.step(d, dt, speed, dist);
+    else speed += (frame.speedTarget - speed) * Math.min(1, dt * 1.5);
     const intensityTarget = Math.min(1, Math.max(0, (frame.effortGlow - 0.2) / 0.7));
     intensity =
       intensity === undefined ? intensityTarget : approach(intensity, intensityTarget, dt, 0.8);
     const sprinting = frame.fovTarget > FOV_NORMAL || frame.effortGlow >= 0.8;
     if (!reduced) {
       time += dt;
-      fov += (frame.fovTarget - fov) * Math.min(1, dt * 2);
+      // a script widens the view itself
+      fov += ((d ? FOV_NORMAL : frame.fovTarget) - fov) * Math.min(1, dt * 2);
       sprint = approach(sprint, sprinting ? 1 : 0, dt, 1.2);
     }
-    if (Math.abs(fov - appliedFov) > 1e-3) applyProjection();
+    shotFov = shot?.fov ?? 0;
+    if (Math.abs(fov + shotFov - appliedFov) > 1e-3) applyProjection();
 
     // which scene / variant (pure schedule keyed to the workout time)
-    if (scheduleFor !== frame.segments || scheduleTheme !== frame.theme) {
+    if (
+      scheduleFor !== frame.segments ||
+      scheduleTheme !== frame.theme ||
+      scheduleScenes !== d?.scenes
+    ) {
+      scheduleScenes = d?.scenes;
       scheduleFor = frame.segments;
       scheduleTheme = frame.theme;
       const themeDef = frame.theme ? THEMES[frame.theme.id] : undefined;
       activeTheme = themeDef;
       if (themeDef && frame.theme) {
         // an Experience theme: its chapters decide the look, only at song boundaries
-        const chapters = frame.theme.chapters.map((c) => ({
+        // (with a director script its scenes do)
+        const chapters = (d?.scenes ?? frame.theme.chapters).map((c) => ({
           startSec: c.startSec,
           variant: lookVariant(themeDef, c.look),
         }));
@@ -756,27 +812,28 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       );
       fxInput.chapters = fxChapters;
     }
-    const st = sceneStateAt(schedule, frame.workoutSec);
+    const st = sceneStateAt(schedule, sec);
     // (one input and one result object are reused: nothing is allocated per frame)
-    fxInput.workoutSec = frame.workoutSec;
+    fxInput.workoutSec = sec;
     fxInput.music = frame.music;
     const fx: SceneFx = hasKit ? sceneFxAt(fxInput, fxOut) : NO_FX;
     // reduced motion: light only, no fly-overs and no change of pace
-    const camLift = reduced ? 0 : fx.lift;
+    // (with a script the camera is the script's: no lifts and no chapter rigs on top of its shots)
+    const camLift = reduced || shot ? 0 : fx.lift;
     const calm = reduced ? 0 : fx.calm;
     // SK0, the living road (only when the frame asks for it: sceneKit flag or the preview)
-    const seg = frame.segments[segmentAt(frame.segments as Segment[], frame.workoutSec)];
+    const seg = frame.segments[segmentAt(frame.segments as Segment[], sec)];
     // (one input and one state object are reused: nothing is allocated per frame)
     let roadState: RoadState | undefined;
     let chapterRoad: RoadVariant | undefined;
     if (hasKit) {
-      for (const c of fxChapters) if (c.startSec <= frame.workoutSec) chapterRoad = c.road;
+      for (const c of fxChapters) if (c.startSec <= sec) chapterRoad = c.road;
     }
     if (frame.road) {
       roadInput.layers = frame.road;
       roadInput.variant = frame.road.variant ?? chapterRoad ?? 'classic';
       roadInput.music = frame.music;
-      roadInput.workoutSec = frame.workoutSec;
+      roadInput.workoutSec = sec;
       roadInput.rpm = seg?.rpm ?? 85;
       roadInput.effort = frame.effortGlow;
       roadInput.reducedMotion = reduced;
@@ -802,7 +859,8 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     // the look sets how fast the scenery streams (eased, so a chapter change never jerks) and how
     // strongly it pulses; both are off under reduced motion
     speedMul = reduced ? 1 : approach(speedMul, look.speedMul * (1 - 0.8 * calm), dt, 0.6);
-    const vspeed = speed * speedMul;
+    // a script gives the speed of the road itself
+    const vspeed = d ? speed : speed * speedMul;
     if (!reduced) {
       dist += vspeed * dt;
       beatPhase += dt * look.pulseHz;
@@ -819,17 +877,11 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     // (scenes-path: winding bends, rolling crests and dips, block grades integrated ahead;
     // under reduced motion the profile ignores the workout so the scene stays still)
     bendK = look.bend;
-    bendTable(
-      reduced ? [] : frame.segments,
-      reduced ? 0 : frame.workoutSec,
-      vspeed,
-      profileStep,
-      bendT,
-    );
+    bendTable(reduced ? [] : frame.segments, reduced ? 0 : sec, vspeed, profileStep, bendT);
     frameX0 = windX(dist, seed, bendK * (bendT[0] ?? 1));
     elevationTable(
       reduced ? [] : frame.segments,
-      reduced ? 0 : frame.workoutSec,
+      reduced ? 0 : sec,
       vspeed,
       dist,
       seed,
@@ -844,17 +896,17 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     // rig of the chapter (SK3) sits it lower or higher, sways it or tilts it up a climb
     let rig: CameraRig | undefined;
     let rigStart = 0;
-    if (hasKit) {
+    if (hasKit && !shot) {
       for (const c of fxChapters) {
-        if (c.startSec <= frame.workoutSec) {
+        if (c.startSec <= sec) {
           rig = c.camera;
           rigStart = c.startSec;
         }
       }
     }
     rigInput.rig = rig;
-    rigInput.chapterSec = frame.workoutSec - rigStart;
-    rigInput.timeSec = frame.workoutSec;
+    rigInput.chapterSec = sec - rigStart;
+    rigInput.timeSec = sec;
     rigInput.climb = Math.min(1, frame.slopeTarget / CLIMB_FULL);
     rigInput.reducedMotion = reduced;
     cameraRigAt(rigInput, rigTarget);
@@ -864,8 +916,17 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     rigPose.lookUp += (rigTarget.lookUp - rigPose.lookUp) * k;
     rigPose.roll += (rigTarget.roll - rigPose.roll) * k;
     const liftY = LIFT_HEIGHT * camLift + rigPose.height;
-    cam.position.set(rigPose.lateral, CAM_HEIGHT + liftY, 0);
-    cam.lookAt(roadX(LOOK_AHEAD), CAM_HEIGHT + lookY + rigPose.lookUp, -LOOK_AHEAD);
+    // the script's shot moves the camera and the point it looks at together, so the horizon stays;
+    // only its look-up tilts the view
+    const shotX = shot?.side ?? 0;
+    const shotY = shot?.height ?? 0;
+    const shotUp = shot?.lookUp ?? 0;
+    cam.position.set(rigPose.lateral + shotX, CAM_HEIGHT + liftY + shotY, 0);
+    cam.lookAt(
+      roadX(LOOK_AHEAD) + shotX,
+      CAM_HEIGHT + lookY + rigPose.lookUp + shotY + shotUp,
+      -LOOK_AHEAD,
+    );
     if (!reduced) {
       const curvature = (roadX(30) - 2 * roadX(20) + roadX(10)) / 100;
       const bankTarget = Math.max(
@@ -874,16 +935,26 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       );
       bank = approach(bank, bankTarget, dt, 1.5);
     }
-    cam.rotateZ(bank + rigPose.roll);
-    const pitch = Math.atan((lookY + rigPose.lookUp - liftY) / LOOK_AHEAD);
+    const roll = shot ? directedRoll(bank + rigPose.roll, shot.roll) : bank + rigPose.roll;
+    cam.rotateZ(roll);
+    const pitch = Math.atan((lookY + rigPose.lookUp + shotUp - liftY) / LOOK_AHEAD);
     const halfFov = (cam.fov * Math.PI) / 360;
     const sky = s.sky.uniforms;
     applySkyLook(sky, look);
     const level = 1 - horizonFraction(width, height);
     sky.uHorizonY.value = level - (0.5 * Math.tan(pitch)) / Math.tan(halfFov);
-    sky.uRoll.value = bank + rigPose.roll;
+    sky.uRoll.value = roll;
     sky.uPivot.value.set(0.5 - viewOffsetX, level);
-    sky.uSunX.value = look.sunX - viewOffsetX;
+    let { sunX, sunY } = look;
+    if (shot) {
+      // the sun grows and shrinks with the script's field of view like everything else
+      const k = fovShrink(cam.fov - shotFov, cam.fov);
+      sunX = 0.5 + (sunX - 0.5) * k;
+      sunY *= k;
+      sky.uSunSize.value *= k;
+      sky.uSunY.value = sunY;
+    }
+    sky.uSunX.value = sunX - viewOffsetX;
     sky.uTime.value = time;
     sky.uBeat.value = beat;
 
@@ -1011,9 +1082,13 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
 
     // SK0 light bars: each reaches the rider on its beat, fading with distance
     const nBars = roadState ? lightBarDepths(roadState, vspeed, LIGHT_BAR_VIEW, barDepths) : 0;
+    // a script's announcement: the place on the road where its effort starts, as a depth
+    const effortAt = d && announce ? follower.placeOf(d.announceDistance) - dist : 0;
+    const nMarks =
+      announce?.kind === 'road' ? roadMarkDepths(effortAt, announce.effort, markDepths) : 0;
     let barCount = 0;
-    if (nBars > 0 && roadState) {
-      if (roadState.accentMix > 0) {
+    if (nBars > 0 || nMarks > 0) {
+      if (roadState && roadState.accentMix > 0) {
         barColor.setRGB(
           roadState.accentR,
           roadState.accentG,
@@ -1024,31 +1099,27 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
       } else {
         barColor.copy(parsed(look.line)).lerp(white, 0.35);
       }
-      // `chevron`: every bar is a V of two arms (twice the instances), else one straight bar
-      const chevron = roadState.variant === 'chevron';
       let n = 0;
-      for (let i = 0; i < nBars; i++) {
-        const d = Math.max(barDepths[i] ?? 0, NEAR_DEPTH);
-        const half = roadHalfAt(d, roadState, ROAD_HALF, vspeed);
-        const fade = (1 - d / LIGHT_BAR_VIEW) * (0.45 + 0.55 * roadState.energy);
-        barTint.copy(barColor).multiplyScalar(Math.max(0, fade));
-        for (let arm = 0; arm < (chevron ? 2 : 1); arm++) {
-          if (chevron) {
-            // the arms meet on the centre line and sweep back toward the edges
-            const side = arm === 0 ? -1 : 1;
-            tmp.position.set(roadX(d) + side * half * 0.42, roadY(d) + 0.06, -d - half * 0.35);
-            tmp.rotation.set(0, yawAt(d) + side * CHEVRON_ANGLE, 0);
-            tmp.scale.set(half * 1.1, 1, LIGHT_BAR_LENGTH * 1.4);
-          } else {
-            tmp.position.set(roadX(d), roadY(d) + 0.06, -d);
-            tmp.rotation.set(0, yawAt(d), 0);
-            tmp.scale.set(half * 1.84, 1, LIGHT_BAR_LENGTH);
-          }
-          tmp.updateMatrix();
-          s.bars.setMatrixAt(n, tmp.matrix);
-          s.bars.setColorAt(n, barTint);
-          n++;
+      if (roadState) {
+        // `chevron`: every bar is a V of two arms (twice the instances), else one straight bar
+        const chevron = roadState.variant === 'chevron';
+        for (let i = 0; i < nBars; i++) {
+          const depth = Math.max(barDepths[i] ?? 0, NEAR_DEPTH);
+          // the road past an announced start belongs to its marks
+          if (nMarks > 0 && depth >= effortAt) break;
+          const half = roadHalfAt(depth, roadState, ROAD_HALF, vspeed);
+          const fade = (1 - depth / LIGHT_BAR_VIEW) * (0.45 + 0.55 * roadState.energy);
+          barTint.copy(barColor).multiplyScalar(Math.max(0, fade));
+          n = placeBar(n, depth, half, chevron);
         }
+      }
+      for (let i = 0; i < nMarks; i++) {
+        const depth = markDepths[i] ?? 0;
+        // far marks overlap in the picture and their light adds up: dimmer there
+        const far = Math.max(0, 1 - depth / MARK_VIEW);
+        const fade = 0.8 * far * far * announceFade(announce!, sec);
+        barTint.copy(barColor).multiplyScalar(fade);
+        n = placeBar(n, depth, ROAD_HALF * 0.8, true, markTilt(depth));
       }
       barCount = n;
       s.bars.instanceMatrix.needsUpdate = true;
@@ -1057,26 +1128,31 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     s.bars.count = barCount;
 
     // gate at the start of the next block, in that block's colour
-    // (an Experience: only where the chapter changes; otherwise at every block)
+    // (an Experience: only where the chapter changes; otherwise at every block; with a script: only
+    // where an effort it announces with a gate starts)
     let gateIn = frame.nextBlockInSec;
-    if (frame.theme) {
+    if (frame.theme && !shot) {
       gateIn = null;
       for (const c of frame.theme.chapters) {
-        if (c.startSec > frame.workoutSec + 0.01) {
-          gateIn = c.startSec - frame.workoutSec;
+        if (c.startSec > sec + 0.01) {
+          gateIn = c.startSec - sec;
           break;
         }
       }
     }
-    const gd = gateDepth({ speed: vspeed, nextBlockInSec: gateIn, viewDistance: VIEW });
+    let gd = gateDepth({ speed: vspeed, nextBlockInSec: gateIn, viewDistance: VIEW });
+    if (shot) {
+      gd = announce?.kind === 'gate' && effortAt > 0 && effortAt < VIEW ? effortAt : null;
+    }
     if (gd === null) {
       gate.visible = false;
     } else {
       gate.visible = true;
       gate.position.set(roadX(gd), roadY(gd), -gd);
       gate.rotation.set(0, yawAt(gd), 0);
-      const c = parsed(frame.colorAtDepth(gd + 0.5));
-      const fade = Math.min(1, (VIEW - gd) / 100) * Math.min(1, Math.max(0, (gd - 2) / 10));
+      const c = parsed((announce && d?.announceColor) || frame.colorAtDepth(gd + 0.5));
+      let fade = Math.min(1, (VIEW - gd) / 100) * Math.min(1, Math.max(0, (gd - 2) / 10));
+      if (announce) fade *= announceFade(announce, sec);
       s.gateSolid.color.copy(c);
       s.gateSolid.opacity = fade;
       s.gateFill.color.copy(c);
@@ -1155,7 +1231,7 @@ export function createScenes(opts: ScenesOptions = {}): WorldRenderer {
     const vig = s.high && !reduced ? Math.min(vigBase, VIGNETTE_MAX) : 0;
     ou.uVig.value = vig;
     ou.uRays.value = frame.postFx?.rays === true ? look.rays * (0.6 + 0.4 * lit) : 0;
-    ou.uSun.value.set(look.sunX - viewOffsetX, sky.uHorizonY.value + look.sunY);
+    ou.uSun.value.set(sunX - viewOffsetX, sky.uHorizonY.value + sunY);
 
     const { renderer } = s;
     renderer.info.reset();
