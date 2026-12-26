@@ -108,6 +108,7 @@ import { createSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
+import { pausesAtStandstill, useStandstillPause } from './useStandstillPause';
 import { TrainerRiderToast } from './TrainerRiderToast';
 import { useTrainerRider } from './useTrainerRider';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
@@ -620,6 +621,20 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     if (session.state.status === 'paused') session.resume();
   }, []);
 
+  // The rider stopped pedalling (owner decision, K6): pause, and go on when they pedal again. Only
+  // with a measured cadence, and not in a group, where the others are still riding.
+  const {
+    paused: standstill,
+    pausedRef: standstillRef,
+    release: releaseStandstill,
+  } = useStandstillPause({
+    status: engineStatus,
+    cadenceRpm: shownSnapshot.cadenceRpm,
+    allowed: runtime.players.length <= 1 && pausesAtStandstill(view?.segment),
+    hold: confirmEnd,
+    pauseReasonRef: pauseReason,
+  });
+
   // On a phone the ride pauses when the app leaves the screen (bug #17): the phone silences the
   // music then and only a tap plays it again, so the "Resume" card waits for that tap.
   const [hiddenPaused, setHiddenPausedState] = useState(false);
@@ -636,11 +651,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       const action = hiddenPauseAction({
         mobile: isMobileDevice(),
         status: session.state.status,
-        trainerAutoPaused: autoPausedRef.current,
+        trainerAutoPaused: autoPausedRef.current || standstillRef.current,
       });
       if (action === 'none') return;
       if (action === 'pause') session.pause();
       autoPausedRef.current = false;
+      releaseStandstill();
       setHiddenPaused(true);
     });
     // Resumed some other way (controls, Space, the end dialog): the card goes away.
@@ -651,16 +667,17 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       offHidden();
       offStore();
     };
-  }, [setHiddenPaused]);
+  }, [setHiddenPaused, standstillRef, releaseStandstill]);
   // The computer slept during the ride: it is paused where that began, and the same card says so.
   useEffect(
     () =>
       subscribeSessionEvents((e) => {
         if (e.type !== 'suspended') return;
         autoPausedRef.current = false;
+        releaseStandstill();
         setHiddenPaused(true);
       }),
-    [setHiddenPaused],
+    [setHiddenPaused, releaseStandstill],
   );
   const resumeFromHidden = useCallback(() => {
     sound.unlock();
@@ -1568,6 +1585,30 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               onClick={(e) => {
                 e.currentTarget.blur();
                 resumeFromHidden();
+              }}
+            >
+              {t('training.hiddenPause.resume')}
+            </button>
+          </div>
+        </div>
+      )}
+      {/* With the trainer gone, its own message says what to do. */}
+      {status === 'paused' && standstill && !hiddenPaused && !trainerLost && !confirmEnd && (
+        <div
+          className={`${styles.promptSlot} ${styles.promptOverlay}`}
+          data-testid="standstill-pause"
+        >
+          <div className={styles.prompt}>
+            <div role="status" className={styles.standstillText}>
+              <strong className={styles.hiddenTitle}>{t('training.standstill.title')}</strong>
+              <span className={styles.hiddenBody}>{t('training.standstill.body')}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.startButton}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                toggle();
               }}
             >
               {t('training.hiddenPause.resume')}

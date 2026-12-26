@@ -338,6 +338,14 @@
   color: var(--fg);
 }
 
+.standstillText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+  text-align: center;
+}
+
 .hiddenBody {
   max-width: min(36em, 80vw);
   text-align: center;
