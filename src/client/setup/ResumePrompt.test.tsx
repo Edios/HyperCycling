@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanProgress } from '../../domain/plan';
 import type { Player } from '../../domain/player';
 import { scaleWorkout } from '../../domain/scale';
+import type { RideRecord } from '../../domain/ride';
 import type { ActiveSession, SessionLog } from '../../domain/session-log';
 
 interface Db {
@@ -12,12 +13,20 @@ interface Db {
   players: Player[];
   cleared: number;
   logs: Map<string, SessionLog>;
+  rides: Map<string, RideRecord>;
   /** Makes writing to the history fail. */
   logsBroken: boolean;
   /** How many times the component asked for the stored session. */
   reads: number;
 }
-const db: Db = { players: [], cleared: 0, logs: new Map(), logsBroken: false, reads: 0 };
+const db: Db = {
+  players: [],
+  cleared: 0,
+  logs: new Map(),
+  rides: new Map(),
+  logsBroken: false,
+  reads: 0,
+};
 
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
@@ -31,6 +40,12 @@ vi.mock('../data/repositories', () => ({
         put: (log: SessionLog) => {
           if (db.logsBroken) return Promise.reject(new Error('full'));
           db.logs.set(log.id, log);
+          return Promise.resolve();
+        },
+      },
+      rides: {
+        put: (ride: RideRecord) => {
+          db.rides.set(ride.id, ride);
           return Promise.resolve();
         },
       },
@@ -55,6 +70,7 @@ import { DEFAULT_SETTINGS } from '../../domain/settings';
 import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { formatClock } from '../training/format';
+import { createRideRecorder, loadRideBuffer, saveRideBuffer } from '../training/ride-recorder';
 import { useSessionStore } from '../training/session-store';
 import { ResumePrompt } from './ResumePrompt';
 
@@ -95,6 +111,8 @@ beforeEach(() => {
   db.players = [ania];
   db.cleared = 0;
   db.logs.clear();
+  db.rides.clear();
+  localStorage.removeItem('hypercycling.rideBuffer');
   db.logsBroken = false;
   db.reads = 0;
   resetSettingsForTests();
@@ -199,6 +217,100 @@ describe('ResumePrompt', () => {
     await waitFor(() => expect(db.cleared).toBe(1));
     expect([...db.logs.values()]).toMatchObject([{ workoutId: workout.id, completed: false }]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('the recorded power and heart rate', () => {
+    /** Two seconds of riding, as the ride screen leaves them behind when the browser is closed. */
+    const record = (rideId: string): void => {
+      let clock = Date.parse('2026-12-26T08:00:00.000Z');
+      const r = createRideRecorder(undefined, () => clock);
+      r.run();
+      for (const powerW of [200, 220]) {
+        clock += 1000;
+        r.catchUp({ powerW, cadenceRpm: 90, hrBpm: 140, targetW: 210, segmentIndex: 0 });
+      }
+      const block = { segmentIndex: 0, score: 90, met: true, measuredSec: 2 };
+      saveRideBuffer(rideId, r.data(), [block], { ftp: 250, hrMax: 190 });
+      sessionStorage.clear(); // the tab is gone
+    };
+    const endAndSave = async (): Promise<void> => {
+      renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'End and save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    };
+
+    it('"End and save" keeps them with the ride, also after the browser was closed', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      record('ride-1');
+      await endAndSave();
+      expect(db.rides.get('ride-1')).toMatchObject({
+        sessionLogId: 'ride-1',
+        ftp: 250,
+        hrMax: 190,
+        samples: { power: [200, 220], heartRate: [140, 140] },
+        summary: { avgPowerW: 210, avgHr: 140, blocksMet: 1 },
+      });
+      expect(loadRideBuffer('ride-1')).toBeUndefined();
+    });
+
+    it('a ride too old to resume keeps them too', async () => {
+      db.active = active({ rideId: 'ride-1' }, 3 * 3600_000);
+      record('ride-1');
+      renderApp();
+      await waitFor(() => expect(db.cleared).toBe(1));
+      expect(db.rides.get('ride-1')?.summary.avgPowerW).toBe(210);
+    });
+
+    it('never takes those of another ride', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      record('ride-2');
+      await endAndSave();
+      expect(db.logs.has('ride-1')).toBe(true);
+      expect(db.rides.size).toBe(0);
+      expect(loadRideBuffer('ride-2')).toBeDefined();
+    });
+
+    it('a failed save keeps them for the next try', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      db.logsBroken = true;
+      record('ride-1');
+      renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'End and save' }));
+      await screen.findByRole('alert');
+      expect(loadRideBuffer('ride-1')).toBeDefined();
+      db.logsBroken = false;
+      fireEvent.click(screen.getByRole('button', { name: 'End and save' }));
+      await waitFor(() => expect(db.logs.has('ride-1')).toBe(true));
+      expect(db.rides.has('ride-1')).toBe(true);
+    });
+
+    it('a damaged recording does not keep the ride out of the history', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      const samples = { timeMs: [-5], power: [200], cadence: [90], heartRate: [140] };
+      localStorage.setItem(
+        'hypercycling.rideBuffer',
+        JSON.stringify({
+          rideId: 'ride-1',
+          originMs: 0,
+          events: [],
+          samples: { ...samples, targetW: [200], segmentIndex: [0] },
+        }),
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await endAndSave();
+      warn.mockRestore();
+      expect(db.logs.has('ride-1')).toBe(true);
+      expect(db.rides.size).toBe(0);
+    });
+
+    it('Discard deletes them', async () => {
+      db.active = active({ rideId: 'ride-1' });
+      record('ride-1');
+      renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(loadRideBuffer('ride-1')).toBeUndefined());
+      expect(db.rides.size).toBe(0);
+    });
   });
 
   it('"End and save" that fails says so and loses nothing', async () => {

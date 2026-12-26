@@ -442,7 +442,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // block ends, the total goes to the summary.
   // A ride resumed after a reload or from another screen carries on with its kept recording.
   const [resumedRide] = useState(() => state.status !== 'idle' || state.workoutElapsedSec > 0);
-  const [closedBefore] = useState(() => (resumedRide ? loadRideBlocks(runtime.workout.id) : []));
+  const rideId = runtime.rideId ?? runtime.workout.id;
+  const [closedBefore] = useState(() => (resumedRide ? loadRideBlocks(rideId) : []));
   const {
     tracker: execution,
     blockScore,
@@ -474,10 +475,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ergEnabled: trainerMode && ergSnap ? ergSnap.enabled : null,
     },
     {
-      workoutId: runtime.workout.id,
+      rideId,
       resumed: resumedRide,
       pauseReasonRef: pauseReason,
       blocks: () => execution.results(),
+      rider: { ftp: riderFtp ?? null, hrMax: hrMax ?? null },
     },
   );
 
