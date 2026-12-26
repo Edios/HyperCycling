@@ -1,5 +1,5 @@
 <workout_file>
-  <author>Spinning Tutor tests</author>
+  <author>HyperCycling tests</author>
   <name>Test Ladder</name>
   <description>Original fixture: warmup, steady, intervals, ramp, free ride, cooldown.</description>
   <sportType>bike</sportType>

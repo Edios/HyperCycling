@@ -38,13 +38,16 @@ test('dev World plays every scene of the script, and the ride without it', async
     if (msg.type() === 'error') errors.push(msg.text());
   });
   // dunes with marks ahead, a canyon gate, the night; then the canyon as every rider sees it, and
-  // the storm at its worst (only the longer ride has it)
+  // the storm at its worst (only the longer ride has it); last, the marks and the gate in the
+  // Scenes world, which follows a script too
   for (const q of [
     'exp=pustynia-30&t=530',
     'exp=pustynia-30&t=1025',
     'exp=pustynia-30&t=1800',
     'exp=pustynia-30&t=1025&director=0',
     'exp=pustynia-52&t=2420',
+    'exp=pustynia-30&t=530&world=scenes',
+    'exp=pustynia-30&t=1025&world=scenes',
   ]) {
     await page.goto(`./#/dev/world?quality=low&${q}`);
     const canvas = page.getByTestId('world-canvas');

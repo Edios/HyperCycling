@@ -12,7 +12,7 @@ import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
 import { useLibrary } from '../data/useLibrary';
 import { useSettings } from '../data/useSettings';
-import { groupSeries } from '../experience/model';
+import { completedIds, featuredExperience } from '../experience/featured';
 import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
 import { difficultyOf, minutesOf } from '../select/model';
@@ -71,9 +71,6 @@ const MODES = [
     body: 'experience.tagline',
   },
 ] as const;
-
-/** The Experience shown on Start: the shortest ride of the newest world. */
-const FEATURED = groupSeries(visibleExperiences()).at(-1)?.variants[0];
 
 function useSessionLogs(): SessionLog[] {
   const [logs, setLogs] = useState<SessionLog[]>([]);
@@ -163,6 +160,11 @@ function Start() {
     [active, settings.equipment, now],
   );
   const month = useMemo(() => monthSummary(logs, now), [logs, now]);
+  // The newest Experience not completed yet.
+  const featured = useMemo(
+    () => featuredExperience(visibleExperiences(), completedIds(logs)),
+    [logs],
+  );
   const tour = useAppTour();
 
   const dateLine = new Intl.DateTimeFormat(lang, {
@@ -216,11 +218,11 @@ function Start() {
         </div>
 
         <aside className={styles.aside}>
-          {FEATURED && (
+          {featured && (
             <Card className={styles.newExp} data-testid="home-new-experience">
               <span className={styles.tag}>{t('home.newInExperience')}</span>
-              <h2>{experienceText(FEATURED, lang).title}</h2>
-              <p className={styles.lead}>{experienceText(FEATURED, lang).description}</p>
+              <h2>{experienceText(featured, lang).title}</h2>
+              <p className={styles.lead}>{experienceText(featured, lang).description}</p>
               <Link to="/experiences" className={styles.more}>
                 {t('home.see')} ›
               </Link>

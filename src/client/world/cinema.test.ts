@@ -35,7 +35,7 @@ describe('which picture an Experience gets', () => {
 
   it('a rider with World quality Low stays Light on Auto', () => {
     saveCinemaPick({ cinema: true, gpu: 'A' });
-    expect(cinemaMode(settings({ hyperrideQuality: 'low' }))).toBeUndefined();
+    expect(cinemaMode(settings({ worldQuality: 'low' }))).toBeUndefined();
   });
 
   it('a slow ride makes the next one Light, on the same graphics card', () => {

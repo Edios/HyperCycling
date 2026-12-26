@@ -169,7 +169,7 @@ export interface PlanAnnounce {
   fromSec: number;
   atSec: number;
   /** Effort of the announced block, 1..10 (from the workout). */
-  effort: number;
+  effort: Segment['effortStart'];
 }
 
 interface PlanMove {

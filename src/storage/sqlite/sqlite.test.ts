@@ -13,7 +13,7 @@ const track = <T extends { close(): void }>(r: T): T => {
   opened.push(r);
   return r;
 };
-const dir = mkdtempSync(join(tmpdir(), 'spinning-tutor-'));
+const dir = mkdtempSync(join(tmpdir(), 'hypercycling-'));
 
 afterAll(() => {
   for (const r of opened) r.close();

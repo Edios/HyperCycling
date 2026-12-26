@@ -16,7 +16,7 @@ type Background = SessionConfig['background'];
 
 const BACKGROUND_KEY: Record<Background, MessageKey> = {
   basic: 'setup.backgroundBasic',
-  hyperride: 'setup.backgroundWorld',
+  world: 'setup.backgroundWorld',
   youtube: 'setup.backgroundYoutube',
 };
 
@@ -72,7 +72,7 @@ export function QuickSettings(p: QuickSettingsProps) {
       panelRef.current?.querySelector<HTMLElement>('input:not(:disabled)');
     first?.focus();
   }, []);
-  const backgrounds: Background[] = ['basic', 'hyperride', 'youtube'];
+  const backgrounds: Background[] = ['basic', 'world', 'youtube'];
   // The own layouts (R15), in both menus.
   const own =
     p.ownLayouts && p.onOwnLayout && p.ownLayouts.slots.some((x) => x !== null) ? (
@@ -135,7 +135,7 @@ export function QuickSettings(p: QuickSettingsProps) {
         <Toggle
           label={t('experience.lite')}
           checked={p.background === 'basic'}
-          onChange={(on) => p.onBackground(on ? 'basic' : 'hyperride')}
+          onChange={(on) => p.onBackground(on ? 'basic' : 'world')}
         />
         <p className={styles.hint}>{t('experience.liteHint')}</p>
         {player}
@@ -215,7 +215,7 @@ export function QuickSettings(p: QuickSettingsProps) {
           {t(p.ridersHint)}
         </p>
       )}
-      {p.background === 'hyperride' && (
+      {p.background === 'world' && (
         <>
           <span className={styles.label} aria-hidden="true">
             {t('training.quickWorld')}

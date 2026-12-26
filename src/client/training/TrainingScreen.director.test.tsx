@@ -36,7 +36,7 @@ async function ride(experienceId: string, workoutId: string): Promise<void> {
   useSessionStore.getState().load({
     workout,
     segments: flattenWorkout(workout),
-    config: { background: 'hyperride', hud: 'cockpit', playerIds: [], music: false },
+    config: { background: 'world', hud: 'cockpit', playerIds: [], music: false },
     players: [],
     options: { experienceId, coach: true },
   } as unknown as Parameters<ReturnType<typeof useSessionStore.getState>['load']>[0]);

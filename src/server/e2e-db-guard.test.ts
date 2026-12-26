@@ -6,12 +6,12 @@ const root = path.resolve('/repo');
 
 describe('assertSafeE2eDbPath', () => {
   it('accepts a database in the OS temp dir', () => {
-    const p = path.resolve('/tmp/spinning-tutor-e2e-1.db');
+    const p = path.resolve('/tmp/hypercycling-e2e-1.db');
     expect(assertSafeE2eDbPath(p, root)).toBe(p);
   });
   it('rejects the real database', () => {
-    expect(() => assertSafeE2eDbPath('data/spinning-tutor.db', root)).toThrow(/data/);
-    expect(() => assertSafeE2eDbPath(path.join(root, 'data', 'spinning-tutor.db'), root)).toThrow();
+    expect(() => assertSafeE2eDbPath('data/hypercycling.db', root)).toThrow(/data/);
+    expect(() => assertSafeE2eDbPath(path.join(root, 'data', 'hypercycling.db'), root)).toThrow();
   });
   it('rejects anything under data/, including backups and the folder itself', () => {
     expect(() => assertSafeE2eDbPath('./data/backups/x.db', root)).toThrow();

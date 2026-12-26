@@ -60,9 +60,7 @@ export const test = base.extend<
         await use(null);
         return;
       }
-      const dir = mkdtempSync(
-        path.join(tmpdir(), `spinning-tutor-e2e-w${workerInfo.workerIndex}-`),
-      );
+      const dir = mkdtempSync(path.join(tmpdir(), `hypercycling-e2e-w${workerInfo.workerIndex}-`));
       const dbPath = assertSafeE2eDbPath(path.join(dir, 'e2e.db'));
       const port = await freePort();
       const url = `http://127.0.0.1:${port}`;

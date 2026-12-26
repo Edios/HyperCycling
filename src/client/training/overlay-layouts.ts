@@ -44,7 +44,7 @@ export function defaultLayout(
 ): LayoutKind {
   if (experience || (group && background === 'basic')) return 'cockpit';
   if (background === 'youtube') return 'column';
-  if (background === 'hyperride') return 'cockpit';
+  if (background === 'world') return 'cockpit';
   return 'classic';
 }
 

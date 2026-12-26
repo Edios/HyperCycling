@@ -70,7 +70,7 @@ describe('importFromFile', () => {
     const repos = await makeRepos();
     await repos.players.put({ id: 'old', name: 'Old', ftp: 200 });
     const download = vi.fn();
-    const bad: unknown[] = ['not json', { app: 'other' }, { app: 'spinning-tutor', schemaVersion: 9 }];
+    const bad: unknown[] = ['not json', { app: 'other' }, { app: 'hypercycling', schemaVersion: 9 }];
     const reasons = [];
     for (const b of bad) {
       const r = await importFromFile(repos, file(b), { download });

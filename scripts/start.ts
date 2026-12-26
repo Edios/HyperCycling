@@ -56,5 +56,5 @@ if (!healthy) {
   server.kill();
   process.exit(1);
 }
-console.log(`Spinning Tutor running at ${url}`);
+console.log(`HyperCycling running at ${url}`);
 if (process.env.NO_OPEN !== '1') await open(url);
