@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   settings: undefined as Settings | undefined,
   saved: new Map<string, unknown>(),
   removed: [] as string[],
+  progress: undefined as unknown,
   /** Holds the read of a saved plan back until it resolves. */
   gate: undefined as Promise<void> | undefined,
 }));
@@ -38,7 +39,7 @@ vi.mock('../data/repositories', () => ({
         },
       },
       players: { list: () => Promise.resolve([]), put: () => Promise.resolve() },
-      planProgress: { get: () => Promise.resolve(undefined) },
+      planProgress: { get: () => Promise.resolve(db.progress) },
     }),
 }));
 
@@ -93,6 +94,7 @@ beforeEach(() => {
   localStorage.removeItem('hypercycling.soundtrack.prefs');
   db.saved.clear();
   db.removed.length = 0;
+  db.progress = undefined;
   db.gate = undefined;
   resetRideAgainForTests();
   resetSettingsForTests();
@@ -112,6 +114,34 @@ describe('the ride setup with matched music', () => {
       `/soundtrack/${workout.id}?from=setup`,
     );
     expect(useSoundtrackSession.getState().workouts[workout.id]?.id).toBe(workout.id);
+  });
+
+  it('a scaled plan session keeps its plan and its songs through the music screens', async () => {
+    const id = builtinWorkouts.find((w) => w.scaling && w.category === 'progres')!.id;
+    db.progress = {
+      id: 'build-form',
+      planId: 'build-form',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      settings: { sessionMinutes: 30, difficulty: 0, layout: 'progresFreestyle', startWeek: 1 },
+      entries: [],
+    };
+    const address = `/setup/${id}?plan=build-form&week=2&slot=progres`;
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <Where />
+        <Routes>
+          <Route path="/setup/:workoutId" element={<SetupScreen />} />
+          <Route path="/soundtrack/:workoutId" element={<SoundtrackWizard />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const row = await screen.findByTestId('setup-soundtrack');
+    fireEvent.click(within(row).getByTestId('setup-match-music'));
+    await waitFor(() => expect(screen.getByTestId('soundtrack-next')).toBeEnabled());
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByTestId('soundtrack-next'));
+    const back = await screen.findByTestId('setup-soundtrack');
+    expect(screen.getByTestId('where').textContent).toBe(address);
+    await waitFor(() => expect(back).toHaveAttribute('data-state', 'ready'));
   });
 
   it('puts the matched music on the ride: music on, songs counted, cues in the session', async () => {

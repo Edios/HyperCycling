@@ -518,6 +518,39 @@ describe('step 3 and leaving', () => {
     expect(Date.now() - Date.parse(rec.createdAt)).toBeLessThan(60_000);
   });
 
+  it('a ride from a plan goes back to the same plan session, however the screen is left', async () => {
+    const id = 'class-endurance-45';
+    const session = 'plan=build-form&week=2&slot=progres&cycle=2';
+    const open = async (view = '') => {
+      cleanup();
+      render(
+        <MemoryRouter initialEntries={[`/soundtrack/${id}?${session}&from=setup${view}`]}>
+          <Routes>
+            <Route path="/soundtrack/:workoutId" element={<SoundtrackWizard />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(next()).toBeEnabled());
+    };
+    const backInSession = async () =>
+      expect((await screen.findByTestId('where')).textContent).toBe(`/setup/${id}?${session}`);
+
+    await open();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await backInSession();
+    await open();
+    fireEvent.click(screen.getByTestId('soundtrack-back'));
+    await backInSession();
+    const workout = builtinWorkouts.find((w) => w.id === id)!;
+    useSoundtrackSession
+      .getState()
+      .setPlan(id, planSoundtrack(workout, catalog, FIRST_VISIT_PREFS));
+    await open('&view=songs');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await backInSession();
+  });
+
   it('leaves with Escape or the arrow, taking nothing over', async () => {
     renderWizard();
     await waitFor(() => expect(next()).toBeEnabled());
