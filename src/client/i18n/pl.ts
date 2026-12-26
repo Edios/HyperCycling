@@ -251,6 +251,8 @@ export const pl: Messages = {
       stand: 'Wstań',
       sit: 'Usiądź',
       inSec: 'za {n} s',
+      /** The share of this block spent in the target band, so far. */
+      score: '{score}% w zakresie',
     },
     live: {
       power: 'Moc',

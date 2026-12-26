@@ -242,6 +242,15 @@ export function EffortDial({
             testId="power-target"
           />
           <TargetBar value={trainer.watts} band={band} testId="power-bar" />
+          {bare && trainer.blockScore != null && trainer.watts !== null && (
+            <span
+              className={styles.goalScore}
+              role="img"
+              aria-label={t('training.duet.score', { score: trainer.blockScore })}
+            >
+              {`${trainer.blockScore}%`}
+            </span>
+          )}
         </div>
       ) : (
         // A free sprint, or ERG without a target: how hard, in a word.
@@ -422,6 +431,8 @@ export interface DuetFacts {
   watts: WattFact | null;
   /** The heart rate, a dash without a reading; null = not shown on this bike. */
   hr: string | null;
+  /** The strap lost the skin: said in the place of the heart rate. */
+  noContact: boolean;
   /** The trainer does not hold the target. */
   alert: string | null;
 }
@@ -453,18 +464,29 @@ export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): D
           }
         : null,
     hr: hr ? (hr.bpm === null ? dash : String(hr.bpm)) : null,
+    noContact: hr?.noContact === true,
     alert: alertKey ? t(alertKey) : null,
   };
 }
 
+/** "Strap not touching skin", in the place of a number that is not there. */
+export function NoContact() {
+  const t = useT();
+  return (
+    <span className={styles.noContact} role="status" data-testid="hr-no-contact">
+      {t('training.live.noContact')}
+    </span>
+  );
+}
+
 /** The heart rate: a red heart and the number, never a bar (owner, H32). */
-export function HeartRate({ value }: { value: string }) {
+export function HeartRate({ value, noContact }: { value: string; noContact: boolean }) {
   return (
     <span className={styles.heart}>
       <span className={styles.heartIcon}>
         <Icon name="heart" size="0.8em" />
       </span>
-      <b data-testid="live-hr">{value}</b>
+      {noContact ? <NoContact /> : <b data-testid="live-hr">{value}</b>}
     </span>
   );
 }
@@ -485,7 +507,7 @@ export function ErgAlert({ text }: { text: string }) {
 /** `narrow`: Kokpit and Kolumna, where the full "Target, watts" has no room beside the position. */
 export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: boolean }) {
   const { view, hideCadence, reducedMotion } = props;
-  const { measures, position, watts, hr, alert } = useDuetFacts(props);
+  const { measures, position, watts, hr, noContact, alert } = useDuetFacts(props);
   const foot = watts ? 'watts' : position || hr || alert ? 'row' : 'none';
   return (
     <div className={styles.duet} data-foot={foot} data-goal={measures ? 'true' : undefined}>
@@ -507,7 +529,7 @@ export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: bo
               testId={watts.testId}
             />
           )}
-          {hr !== null && <HeartRate value={hr} />}
+          {hr !== null && <HeartRate value={hr} noContact={noContact} />}
         </div>
       )}
     </div>

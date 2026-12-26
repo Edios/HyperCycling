@@ -204,6 +204,25 @@ describe('HudV4: the Duet', () => {
     expect(screen.getByTestId('live-signal')).toBeInTheDocument();
   });
 
+  it.each(['classic', 'cockpit', 'column', 'focus', 'bottom', 'portrait'] as const)(
+    '%s says the strap is off the skin and how much of the block was on target',
+    (layout) => {
+      const live = { ...sensors(), hr: { bpm: null, zone: null, noContact: true } };
+      renderHud({ layout, trainer: trainer({ blockScore: 87 }), live });
+      expect(screen.getByTestId('hr-no-contact')).toHaveTextContent('Strap not touching skin');
+      expect(screen.queryByTestId('live-hr')).toBeNull();
+      expect(screen.getAllByTestId('block-score')[0]).toHaveTextContent('87% on target');
+    },
+  );
+
+  it('shows no block score without one, or without a power reading', () => {
+    const { unmount } = renderHud({ trainer: trainer({ blockScore: null }), live: sensors() });
+    expect(screen.queryByTestId('block-score')).toBeNull();
+    unmount();
+    renderHud({ trainer: trainer({ blockScore: 87, watts: null }), live: sensors(null) });
+    expect(screen.queryByTestId('block-score')).toBeNull();
+  });
+
   it('tells the rider when the trainer does not hold the target', () => {
     renderHud({ trainer: trainer({ status: 'blocked' }), live: sensors() });
     expect(screen.getByTestId('erg-alert')).toBeInTheDocument();

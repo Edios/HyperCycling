@@ -55,7 +55,7 @@ export function worstContent(lang: Lang): WorstContent {
 }
 
 /** Riders straight into the Pages build's storage (adding ten by hand costs ten seconds). */
-async function seedRiders(page: Page, riders: Player[]): Promise<void> {
+export async function seedRiders(page: Page, riders: Player[]): Promise<void> {
   await page.evaluate(
     (list) =>
       new Promise<void>((resolve, reject) => {

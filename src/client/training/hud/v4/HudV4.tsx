@@ -132,12 +132,19 @@ export function HudV4({
     elapsed: formatClock(Math.floor(elapsed)),
     total: formatClock(total),
   });
+  // How much of the block so far was on target (H47); the result itself is the ride's toast.
+  const score = trainer?.blockScore != null && trainer.watts !== null && (
+    <span className={styles.score} data-testid="block-score">
+      {t('training.duet.score', { score: trainer.blockScore })}
+    </span>
+  );
   const caption = (
     <div className={styles.caption} data-testid="ride-caption">
       {!upright && <b className={styles.title}>{workoutName}</b>}
       <span data-testid="block-counter">
         {t('training.blockOf', { n: view.index + 1, total: segments.length })}
       </span>
+      {score}
       <span className={styles.elapsed}>{elapsedText}</span>
       <strong>{left}</strong>
     </div>
@@ -235,6 +242,7 @@ export function HudV4({
         <>
           <div className={styles.tab} data-testid="ride-elapsed">
             {elapsedText}
+            {score}
           </div>
           <FocusStrip {...strip} next={<NextLine {...next} />} />
           {riders}
@@ -273,6 +281,7 @@ export function HudV4({
                       ? t('training.duet.minutes', { n: Math.floor(AXIS_SHORT.span / 60) })
                       : formatClock(total)}
                   </span>
+                  {score}
                   <strong>{left}</strong>
                 </div>
               </>
@@ -292,6 +301,7 @@ export function HudV4({
           </div>
           <div className={styles.axisRow}>
             {axis()}
+            {score}
             <span data-testid="ride-caption">{`−${formatClock(total - elapsed)}`}</span>
           </div>
         </>

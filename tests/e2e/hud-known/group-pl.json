@@ -19,9 +19,7 @@
     "font next-block/nUnit": 16.7,
     "font next-block/nPos": 22.5,
     "font next-block/nLabel": 22.5,
-    "ring rpm-value-number/b": 5.9,
-    "clipped players-list/rdName": 142.6,
-    "clipped players-list/b": 143.1
+    "ring rpm-value-number/b": 5.9
   },
   "1280x720 bottom": {
     "font players-list/lbText": 14,
@@ -51,8 +49,6 @@
     "font block-counter/span": 20.2,
     "font timeline/span": 20.2,
     "ring rpm-value-number/b": 2.5,
-    "clipped players-list/rdName": 111.1,
-    "clipped players-list/b": 111.6,
     "font timeline/title": 20.2
   },
   "1180x820 bottom": {
@@ -312,9 +308,7 @@
     "font hr-zone-panel/small": 21,
     "font live-hr-zone/span": 21,
     "font next-block/nUnit": 21.4,
-    "ring rpm-value-number/b": 3.7,
-    "clipped players-list/rdName": 183.2,
-    "clipped players-list/b": 183.7
+    "ring rpm-value-number/b": 3.7
   },
   "1920x1080 cockpit": {
     "font effort-ring-word/rw": 17,
@@ -334,8 +328,7 @@
     "font players-list/lbText": 21,
     "font players-list/rdName": 22.5,
     "ring rpm-value-number/b": 5.7,
-    "clipped players-list/rdName": 112.8,
-    "clipped players-list/b": 128.4
+    "clipped players-list/rdName": 6.2
   },
   "1920x1080 column": {
     "font effort-ring-word/rw": 19.3,
@@ -385,8 +378,6 @@
     "font block-counter/span": 20.2,
     "font timeline/span": 20.2,
     "ring rpm-value-number/b": 7.3,
-    "clipped players-list/rdName": 135.8,
-    "clipped players-list/b": 136.3,
     "font timeline/title": 20.2
   },
   "1280x720 cockpit": {
@@ -417,9 +408,8 @@
     "font timeline/span": 20.2,
     "ring rpm-value-number/b": 8.7,
     "ring cadence-ring/cap": 2.5,
-    "clipped players-list/b": 100.5,
-    "clipped players-list/rdName": 90.8,
-    "font timeline/title": 20.2
+    "font timeline/title": 20.2,
+    "clipped players-list/rdName": 5.2
   },
   "1280x720 column": {
     "font effort-ring-word/rw": 14,
@@ -481,8 +471,6 @@
     "font next-block/nLabel": 15.2,
     "ring rpm-value-number/b": 8.8,
     "ring cadence-ring/cap": 1.9,
-    "clipped players-list/rdName": 46.4,
-    "clipped players-list/b": 46.4,
     "button controls/Poprzedni blok": 45.1,
     "button controls/Następny blok": 45.1,
     "button controls/Wycisz": 45.1,
@@ -520,7 +508,8 @@
     "button controls/Oś bloków: cała jazda albo podążanie za jazdą: Stała": 45.1,
     "button controls/Pełny ekran": 45.1,
     "button controls/Szybkie ustawienia": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Menu": 45.1,
+    "clipped players-list/rdName": 4.9
   },
   "1180x820 column": {
     "font effort-ring-word/rw": 14.4,

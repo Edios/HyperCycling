@@ -46,7 +46,7 @@ const noop = (): void => undefined;
 /**
  * Developer page: the new ride HUD on sample data, the moment of the ride the approved mock-up
  * draws, so the two can be laid side by side. Query: `bike` knob | power | trainer, `riders`
- * 1..16 (power only), `state` normal | soon | sprint | cue | pause | lost, `rpm` and `w` the trainer's
+ * 1..16 (power only), `state` normal | soon | sprint | cue | pause | lost | strap, `rpm` and `w` the trainer's
  * readings, `scene=1` glass tiles, `block` and `left` another moment (block number, seconds left),
  * `layout` classic | cockpit | column | focus | bottom.
  */
@@ -70,6 +70,7 @@ export function DevHud() {
   const state = params.get('state') ?? 'normal';
   const paused = state === 'pause';
   const lost = state === 'lost';
+  const strapOff = state === 'strap';
   const sprint = state === 'sprint';
   const index = Math.min(segments.length, Math.max(1, number('block', sprint ? 13 : 12))) - 1;
   const segment = segments[index];
@@ -110,6 +111,7 @@ export function DevHud() {
         status: 'erg',
         enabled: true,
         biasPct: 0,
+        blockScore: lost ? null : strapOff ? 100 : 87,
         onToggle: noop,
         onNudge: noop,
         onRetry: noop,
@@ -124,7 +126,9 @@ export function DevHud() {
           judgement: null,
           ...(target === null ? {} : { band: { low: target - 5, high: target + 5 } }),
         },
-        hr: { bpm: 148, zone: 3, noContact: false },
+        hr: strapOff
+          ? { bpm: null, zone: null, noContact: true }
+          : { bpm: 148, zone: 3, noContact: false },
       }
     : undefined;
   const axisMode = kind === 'bottom' ? 'follow' : defaultAxisMode(phone);

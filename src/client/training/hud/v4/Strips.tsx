@@ -8,6 +8,7 @@ import {
   EffortDial,
   ErgAlert,
   HeartRate,
+  NoContact,
   PositionNow,
   PowerReading,
   useDuetFacts,
@@ -38,7 +39,7 @@ function Cell({ id, testId, children }: { id: string; testId?: string; children:
   );
 }
 
-function HeartCell({ value }: { value: string }) {
+function HeartCell({ value, noContact }: { value: string; noContact: boolean }) {
   const t = useT();
   return (
     <Cell id="heart">
@@ -48,9 +49,13 @@ function HeartCell({ value }: { value: string }) {
         </span>
         <span className={styles.heartWord}>{t('training.live.heartRate')}</span>
       </span>
-      <b className={styles.heartNum} data-testid="live-hr">
-        {value}
-      </b>
+      {noContact ? (
+        <NoContact />
+      ) : (
+        <b className={styles.heartNum} data-testid="live-hr">
+          {value}
+        </b>
+      )}
     </Cell>
   );
 }
@@ -62,7 +67,7 @@ function HeartCell({ value }: { value: string }) {
 export function FocusStrip({ duet, view, paused, light, next }: StripProps & { next: ReactNode }) {
   const t = useT();
   const { trainer, live, hideCadence, reducedMotion } = duet;
-  const { position, watts, hr, alert } = useDuetFacts(duet);
+  const { position, watts, hr, noContact, alert } = useDuetFacts(duet);
   const parts = 1 + (hideCadence ? 0 : 1) + (watts ? 1 : 0) + (hr !== null ? 1 : 0);
   const cadence = live?.cadence;
   return (
@@ -95,7 +100,7 @@ export function FocusStrip({ duet, view, paused, light, next }: StripProps & { n
         <div className={styles.cells}>
           {trainer ? (
             <>
-              {hr !== null && <HeartCell value={hr} />}
+              {hr !== null && <HeartCell value={hr} noContact={noContact} />}
               <Cell id="reading">
                 <PowerReading trainer={trainer} {...(live ? { live } : {})} />
               </Cell>
@@ -124,7 +129,7 @@ export function FocusStrip({ duet, view, paused, light, next }: StripProps & { n
                   <CadenceDial {...duet} bare />
                 </Cell>
               )}
-              {hr !== null && <HeartCell value={hr} />}
+              {hr !== null && <HeartCell value={hr} noContact={noContact} />}
             </>
           )}
         </div>
@@ -148,7 +153,7 @@ export function FocusStrip({ duet, view, paused, light, next }: StripProps & { n
  */
 export function BarTile({ duet, view, paused, light, next }: StripProps & { next: ReactNode }) {
   const { trainer, hideCadence, reducedMotion } = duet;
-  const { position, watts, hr, alert } = useDuetFacts(duet);
+  const { position, watts, hr, noContact, alert } = useDuetFacts(duet);
   const { word } = usePosition(view);
   return (
     <Tile id="duet" testId="effort-group" light={light}>
@@ -175,7 +180,7 @@ export function BarTile({ duet, view, paused, light, next }: StripProps & { next
             <ErgAlert text={alert} />
           </Cell>
         ) : (
-          hr !== null && <HeartCell value={hr} />
+          hr !== null && <HeartCell value={hr} noContact={noContact} />
         )}
         {position && (
           <Cell id="position">
@@ -192,7 +197,7 @@ export function BarTile({ duet, view, paused, light, next }: StripProps & { next
 /** Focus and Pasek on an upright screen: dial, time, dial; the watts or the heart rate under them. */
 export function UprightPanel({ duet, view, paused, light }: StripProps) {
   const { hideCadence, reducedMotion } = duet;
-  const { measures, position, watts, hr, alert } = useDuetFacts(duet);
+  const { measures, position, watts, hr, noContact, alert } = useDuetFacts(duet);
   const foot = watts || hr !== null || alert;
   return (
     <Tile id="duet" testId="effort-group" light={light}>
@@ -224,7 +229,7 @@ export function UprightPanel({ duet, view, paused, light }: StripProps) {
               />
             )
           )}
-          {hr !== null && <HeartRate value={hr} />}
+          {hr !== null && <HeartRate value={hr} noContact={noContact} />}
         </div>
       )}
     </Tile>

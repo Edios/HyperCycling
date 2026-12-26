@@ -251,6 +251,8 @@ export const en = {
       stand: 'Stand up',
       sit: 'Sit down',
       inSec: 'in {n} s',
+      /** The share of this block spent in the target band, so far. */
+      score: '{score}% on target',
     },
     live: {
       power: 'Power',

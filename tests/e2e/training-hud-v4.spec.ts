@@ -82,9 +82,9 @@ for (const bike of BIKES) {
 }
 
 // The moments a ride only passes through, on sample data (`/dev/hud`): the coach's cue, the controls
-// woken over it, a pause, a lost signal, and the largest group.
+// woken over it, a pause, a lost signal, a strap off the skin, and the largest group.
 for (const [bike, states] of [
-  ['bike=trainer', ['cue', 'soon', 'pause', 'lost']],
+  ['bike=trainer', ['cue', 'soon', 'pause', 'lost', 'strap']],
   ['bike=trainer&motion=1', ['sprint']],
   ['bike=power', ['cue', 'soon']],
   ['bike=power&riders=5', ['cue']],
