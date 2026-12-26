@@ -56,7 +56,7 @@ function HeartCell({ value }: { value: string }) {
 }
 
 /**
- * Focus (owner, H04): the least a rider needs, in one strip at the top like MyWhoosh's: what to
+ * Focus (owner, H04): the least a rider needs, in one strip at the top: what to
  * hold on the left, the Duet in the middle, the time on the right, the block's progress under them.
  */
 export function FocusStrip({ duet, view, paused, light, next }: StripProps & { next: ReactNode }) {
