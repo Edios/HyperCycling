@@ -133,7 +133,7 @@ export function createControlPointClient({
           onUnexpected?.(data, (error as Error).message);
           return;
         }
-        // Some trainers (e.g. a Kickr Core) answer without the 0x80 header: accept the result
+        // Some trainers answer without the 0x80 header: accept the result
         // code for the pending command instead of waiting for the timeout (oss-trainer-pitfalls #1).
         onUnexpected?.(data, 'response without the 0x80 header, taken as the result code');
         pending.resolve(bare);

@@ -339,7 +339,7 @@ export function createErgDriver({
     const m = moment();
     const t = now();
 
-    // Watchdog: connected but silent while riding. Paused time is not silence (a Tacx Flux stops
+    // Watchdog: connected but silent while riding. Paused time is not silence (some trainers stop
     // sending when the cranks stop), but the silent riding time adds up across pauses: auto-pause
     // comes before the limit, so otherwise a dead data stream would never be reconnected. After a
     // resume the trainer gets a few seconds (less than auto-pause takes) to send again.

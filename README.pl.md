@@ -45,7 +45,7 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 - **Ekran jazdy.** Układy Klasyczny, Kokpit, Kolumna i Focus (jeden duży kafel dla całej sali na telewizorze); odliczanie, które można pominąć lub anulować, pierścień wysiłku, pierścień kadencji pulsujący z Twoim pedałowaniem, tętno, następna sekcja i wykres bloków. Telefon i trenażer smart to jazda solo; laptop albo telewizor pokażą grupę.
 - **Komendy Coacha.** Komunikaty na ekranie przed każdą zmianą: dodaj opór, wstań, usiądź.
 - **Muzyka.** Ekran Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio), na YouTube albo Spotify. Stuknięty w czasie jazdy tytuł utworu otwiera go na YouTube. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
-- **Po jeździe.** Podsumowanie z mocą, kadencją i tętnem, plik FIT do Stravy, Garmin Connect albo intervals.icu i jazda w historii.
+- **Po jeździe.** Podsumowanie z mocą, kadencją i tętnem, plik FIT do Twoich aplikacji i serwisów treningowych i jazda w historii.
 - **Edytor.** Układasz trening z bloków albo importujesz pliki `.zwo`, `.erg` i `.mrc` (patrz [Importing workouts](docs/importing-workouts.md)).
 - **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę, a z pasem także swoją bieżącą strefę.
 - **Instalacja i jazda offline.** Zainstalujesz ją z przeglądarki jak aplikację; raz wczytana działa bez internetu.

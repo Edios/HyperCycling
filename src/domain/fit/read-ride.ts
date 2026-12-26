@@ -40,17 +40,9 @@ const SPORT_CYCLING = 2;
 const SUB_SPORT_INDOOR_CYCLING = 6;
 const SUB_SPORT_VIRTUAL_ACTIVITY = 58;
 
-/** Makers by their FIT manufacturer number; anything else stays unnamed. */
+/** Makers we name, by FIT manufacturer number; every other maker stays unnamed. */
 const MANUFACTURERS: Record<number, string> = {
-  1: 'Garmin',
-  15: 'Garmin', // Dynastream (Garmin's ANT+ company)
-  13: 'Garmin', // Dynastream OEM
-  23: 'Suunto',
-  32: 'Wahoo',
-  69: 'Stages',
-  89: 'Tacx',
   255: 'HyperCycling', // "development": what our own exporter writes
-  260: 'Zwift',
 };
 
 /**

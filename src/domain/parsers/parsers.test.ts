@@ -133,7 +133,7 @@ describe('parseZwo', () => {
     expect(r3).toEqual({ ok: false, error: 'No workout blocks found' });
   });
 
-  it('rejects a non-Zwift XML document', () => {
+  it('rejects an XML document that is not a .zwo workout', () => {
     expect(parseZwo('<html><body/></html>').ok).toBe(false);
   });
 
