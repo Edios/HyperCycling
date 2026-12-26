@@ -64,7 +64,7 @@ function Stat({ label, value, id }: { label: string; value: string; id: string }
 }
 
 /** After a ride with a trainer or a strap: what was recorded, and its JSON file. */
-export function RideCard({ ride }: { ride: RideRecord }) {
+export function RideCard({ ride, saved = true }: { ride: RideRecord; saved?: boolean }) {
   const t = useT();
   const s = ride.summary;
   const paths = useMemo(() => tracePaths(ride), [ride]);
@@ -101,7 +101,7 @@ export function RideCard({ ride }: { ride: RideRecord }) {
           <Button onClick={() => void downloadFit()} data-testid="ride-download-fit">
             {t('summary.ride.downloadFit')}
           </Button>
-          <span className={styles.privacy}>{t('summary.ride.privacy')}</span>
+          {saved && <span className={styles.privacy}>{t('summary.ride.privacy')}</span>}
         </div>
         {hasHr && <Toggle label={t('summary.ride.fitHr')} checked={fitHr} onChange={setFitHr} />}
         <p className={styles.fitHint}>

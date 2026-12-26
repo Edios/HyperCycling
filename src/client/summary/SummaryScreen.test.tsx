@@ -61,6 +61,7 @@ vi.mock('../data/repositories', () => ({
           return Promise.resolve();
         },
       },
+      activeSession: { get: () => Promise.resolve(undefined), clear: () => Promise.resolve() },
       sessionLogs: {
         put: (l: SessionLog) => {
           db.logs.push(l);

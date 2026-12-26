@@ -309,6 +309,18 @@ export const pl: Messages = {
       saved: 'Zapisano: kolejna jazda tego treningu zagra tę kolejność ponownie.',
       failed: 'Nie udało się zapisać kolejności utworów na tym urządzeniu.',
     },
+    save: {
+      failed: 'Tej jazdy nie ma jeszcze w historii',
+      kept: 'Zapis się nie udał. Jazda jest przechowana na tym urządzeniu: spróbuj ponownie teraz albo aplikacja zrobi to przy następnym otwarciu.',
+      keepOpen:
+        'Zapis się nie udał, a w przeglądarce nie ma miejsca na kopię. Nie zamykaj aplikacji i spróbuj ponownie.',
+      planFailed: 'Jazda jest zapisana, ale plan nie został zaktualizowany',
+      retry: 'Spróbuj ponownie',
+      done: 'Jazda zapisana.',
+      laterDone: 'Jazda, której wcześniej nie udało się zapisać, jest już w historii.',
+      laterFailed:
+        'Jedna z jazd nadal nie jest zapisana. Aplikacja spróbuje ponownie przy następnym otwarciu.',
+    },
     backup: {
       title: 'Zapisać kopię danych?',
       body: 'Twoje treningi, historia, plany i ustawienia są tylko w tej przeglądarce. Jazdy od ostatniej kopii: {n}. Plik nie zawiera zapisów mocy i tętna z jazd.',

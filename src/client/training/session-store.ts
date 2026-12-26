@@ -35,6 +35,8 @@ export interface SessionRuntime {
   options?: SessionOptions;
   players: Player[];
   plan?: { planId: string; week: number; slot: PlanSlot; cycle?: number };
+  /** When the interrupted session it was resumed from was stored. */
+  resumedFrom?: string;
 }
 
 export interface SessionStore {
