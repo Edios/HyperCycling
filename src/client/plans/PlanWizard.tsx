@@ -24,7 +24,7 @@ import { activatePlan } from './activate-plan';
 import { LoadBars } from './LoadBars';
 import { DayPicker } from './DayPicker';
 import { PlanCalendar } from './PlanCalendar';
-import { planLoad, typicalMinutes } from './model';
+import { planLoad, rhythmKey, typicalMinutes } from './model';
 import { useWeeksLabel } from './useWeeksLabel';
 import styles from './PlanWizard.module.css';
 
@@ -369,7 +369,7 @@ function Wizard({ me }: { me: Player | undefined }) {
                 <span>
                   {t('wizard.time.fitsBody', {
                     weeks: weeksOf(plan),
-                    days,
+                    rhythm: t(rhythmKey(rec.settings.layout)),
                     minutes,
                   })}
                 </span>
@@ -548,7 +548,7 @@ function Wizard({ me }: { me: Player | undefined }) {
                 <div className={styles.meta}>
                   {t('wizard.summaryMeta', {
                     weeks: weeksOf(plan),
-                    days,
+                    rhythm: t(rhythmKey(rec.settings.layout)),
                     minutes,
                   })}
                 </div>
@@ -556,6 +556,7 @@ function Wizard({ me }: { me: Player | undefined }) {
               <p className={styles.reason} data-testid="wizard-reason">
                 {t(rec.reason.key as MessageKey, {
                   ...rec.reason.params,
+                  rhythm: t(rhythmKey(rec.settings.layout)),
                   weeks: weeksOf(plan),
                 })}
               </p>

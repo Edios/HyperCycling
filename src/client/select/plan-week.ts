@@ -16,7 +16,7 @@ export interface WeekDay {
   workoutId?: string;
   /** The third, never-blocking ride of the `plusFreestyle` layout. */
   free?: boolean;
-  /** A ride day before the plan was started: shown as a rest day, never missed or counted. */
+  /** A ride day before the plan was started: shown as a rest day, never missed. */
   beforeStart?: true;
   /** Time really ridden in a done slot; absent in older entries (the whole session counts). */
   riddenSec?: number;
@@ -153,7 +153,8 @@ export interface WeekTotals {
 
 /**
  * Rides and minutes of the plan sessions in the week (the optional free ride does not count). A
- * done session adds the minutes really ridden, at most its own length.
+ * done session adds the minutes really ridden, at most its own length. A session whose day passed
+ * before the plan started counts too: it is still waiting, and Start counts it (home/today.ts).
  */
 export function weekTotals(
   days: readonly WeekDay[],
@@ -161,7 +162,7 @@ export function weekTotals(
 ): WeekTotals {
   const out: WeekTotals = { rides: 0, ridesDone: 0, minutes: 0, minutesDone: 0, missed: 0 };
   for (const d of days) {
-    if (d.workoutId === undefined || d.beforeStart) continue;
+    if (d.workoutId === undefined) continue;
     const min = minutesOf(d.workoutId);
     out.rides++;
     out.minutes += min;

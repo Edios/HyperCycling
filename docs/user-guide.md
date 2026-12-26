@@ -73,7 +73,7 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone
 
 ![Before the ride](images/guide/setup.jpg)
 
-**Before the ride** shows the workout, **Who is riding?**, your bike and the devices, and a bar with **Music**, the **layout** and **Ride settings**, and **Start**. **Ride** on the Start screen skips this screen when nothing is missing. On a phone it has no tab bar: the back arrow in the top bar returns to where you came from.
+**Before the ride** shows the workout, **Who is riding?**, your bike and the devices, and a bar with **Music**, the **layout** and **Ride settings**, and **Start**. **Ride** on the Start screen skips this screen when nothing is missing. On a phone the tab bar stays at the bottom and the back arrow in the top bar returns to where you came from.
 
 - **Who is riding?** Up to 10 riders, or add one on the spot. Target watts come from each rider's FTP. A phone and a smart trainer ride solo: one rider, no group panel. **Show riders** adds each rider's targets on a laptop or TV.
 - **Music**: on by default, with songs matched to the ride by tempo. The **Music** button opens a short sheet: **Automatic**, **Genres** (pick the kinds yourself) or **Off**, and **See and change songs**. Offline, or when the app is opened from an IP address (YouTube does not play there), nothing is matched until you ask.
