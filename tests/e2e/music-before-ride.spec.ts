@@ -141,3 +141,21 @@ test('on a computer: the player shows, its caption opens the song, hiding it kee
   await expect(page.getByTestId('now-playing').getByRole('link')).toBeVisible();
   expect(await ytCalls(page)).not.toContain('pause');
 });
+
+test('the browser’s Back from the music screens keeps the choice made before', async ({
+  page,
+  baseURL,
+}) => {
+  await openSetup(page, baseURL);
+  const chip = page.getByTestId('bar-music');
+  await expect(chip).toHaveText('Music: auto');
+  await chip.click();
+  await page.getByText('Off', { exact: true }).click();
+  await page.getByTestId('music-sheet-done').click();
+  await expect(chip).toHaveText('Music: off');
+  await page.getByTestId('bar-more').click();
+  await page.getByTestId('setup-match-music').click();
+  await expect(page).toHaveURL(/#\/soundtrack\//);
+  await page.goBack();
+  await expect(chip).toHaveText('Music: off'); // a fresh profile alone would open with it on
+});

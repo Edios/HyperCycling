@@ -26,6 +26,8 @@ interface Props {
   status?: string;
   /** Why Start is off, or what the ride will miss, with the way out if there is one now. */
   notice?: { text: string; action?: { label: string; onClick: () => void } };
+  /** Start was pressed and the ride is about to begin: what it waits for. */
+  waiting?: string;
   disabled: boolean;
   onStart: () => void;
 }
@@ -126,6 +128,7 @@ export function StartBar({
   more,
   status,
   notice,
+  waiting,
   disabled,
   onStart,
 }: Props) {
@@ -140,7 +143,15 @@ export function StartBar({
       data-testid="start-bar"
     >
       <div className={styles.bar} role="group" aria-label={t('setup.startBar')}>
-        {notice && (
+        {/* Always in the page, so screen readers announce the text when it comes. */}
+        <p
+          className={waiting ? styles.notice : styles.silent}
+          role="status"
+          data-testid="start-waiting"
+        >
+          {waiting}
+        </p>
+        {notice && !waiting && (
           <p className={styles.notice} role="status" data-testid="start-notice">
             <span>{notice.text}</span>
             {notice.action && (
@@ -170,6 +181,7 @@ export function StartBar({
           className={styles.start}
           onClick={onStart}
           disabled={disabled}
+          aria-busy={waiting !== undefined}
           data-testid="start"
         >
           <Icon name="play" size={22} />

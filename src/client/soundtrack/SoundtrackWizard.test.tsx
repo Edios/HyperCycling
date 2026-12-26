@@ -122,6 +122,9 @@ describe('the songs view ("See and change songs")', () => {
         .getState()
         .plans[id]!.sections.flatMap((s) => s.picks.map((p) => p.ref.id)),
     ).toEqual(changed);
+    // Marked as the rider's own picks, on the device too, so the app does not swap them unasked.
+    expect(useSoundtrackSession.getState().plans[id]!.handPicked).toBe(true);
+    await waitFor(() => expect(db.saved.get(id)?.plan).toMatchObject({ handPicked: true }));
     // The rider's stored kinds of music are not touched by it.
     expect(localStorage.getItem(SOUNDTRACK_PREFS_KEY)).toBeNull();
   });

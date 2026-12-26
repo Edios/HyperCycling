@@ -439,6 +439,7 @@ export const en = {
     stopBrowserFix: 'What to do',
     fix: 'Fix it',
     startBar: 'Start the ride',
+    startWaits: 'Getting your songs ready. The ride starts by itself in a moment.',
   },
   resume: {
     title: 'Resume your interrupted workout?',
@@ -1024,6 +1025,10 @@ export const en = {
     },
   },
   musicSheet: {
+    pickedStale: 'The ride changed and the songs you picked no longer fit it.',
+    pickedSongGone: 'One of the songs you picked was removed from My songs.',
+    pickedKeep: 'You picked songs by hand, so they stay. Match new ones instead?',
+    matchNew: 'Match new songs',
     title: 'Music',
     auto: 'Automatic',
     genres: 'Genres',

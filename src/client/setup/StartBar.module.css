@@ -99,6 +99,11 @@
   font-size: 0.9375rem;
 }
 
+.silent {
+  position: absolute;
+  margin: 0;
+}
+
 .noticeAction {
   min-height: max(44px, 2.75rem);
   padding: 0 0.75rem;

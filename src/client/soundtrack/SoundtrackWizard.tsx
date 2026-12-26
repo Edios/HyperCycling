@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { resolveResistanceMode } from '../../domain/settings';
 import { flattenWorkout } from '../../domain/segments';
 import { MUSIC_CATEGORIES, sectionsOf } from '../../domain/soundtrack';
@@ -125,12 +125,17 @@ function Wizard({
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
+  // Whether the ride setup had the music on when it opened this screen: leaving gives it back.
+  const musicOn = (useLocation().state as { musicOn?: boolean } | null)?.musicOn;
   const leave = useCallback((): void => {
     preview.stop();
-    if (from === 'setup') navigate(`/setup/${encodeURIComponent(workout.id)}`);
+    if (from === 'setup')
+      navigate(`/setup/${encodeURIComponent(workout.id)}`, {
+        ...(musicOn !== undefined ? { state: { musicOn } } : {}),
+      });
     else if (from === 'select') navigate(-1);
     else navigate('/');
-  }, [from, navigate, preview, workout.id]);
+  }, [from, musicOn, navigate, preview, workout.id]);
 
   // Escape leaves (nothing is lost: the plan is only taken over by "Done"); the arrows walk the
   // stretches of the ride in step 2.
@@ -256,7 +261,12 @@ function Wizard({
     preview.stop();
     // Taken over at once and written to the device meanwhile; the ride setup says if the write
     // failed (a slow or blocked storage never holds the button).
-    void confirmPlan(plan);
+    // Songs replaced or locked here are the rider's own choice: the app will not swap them unasked.
+    const handPicked =
+      songsPlan?.handPicked === true ||
+      excluded.size > 0 ||
+      plan.sections.some((s) => locked.has(s.sectionId));
+    void confirmPlan(handPicked ? { ...plan, handPicked } : plan);
     navigate(`/setup/${encodeURIComponent(workout.id)}`, { state: { musicOn: true } });
   };
 

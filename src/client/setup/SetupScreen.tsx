@@ -224,11 +224,14 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const [beeps, setBeeps] = useState(init.beeps);
   const [coach, setCoach] = useState(init.coach);
   // What the rider wants, which is what is remembered: a ride without songs does not switch it off.
-  const [musicWanted, setMusicWanted] = useState(init.music);
+  const [musicWanted, setMusicWanted] = useState(
+    (location.state as { musicOn?: boolean } | null)?.musicOn ?? init.music,
+  );
   // An Experience is built around its music, so it starts on; the rider can switch it off here.
   // Songs just taken over in "Match music" switch the ride's music on.
-  const musicChosen = (location.state as { musicOn?: boolean } | null)?.musicOn === true;
-  const [music, setMusic] = useState(() => init.music || musicChosen);
+  // Leaving that screen without a change brings back what was on here.
+  const musicChosen = (location.state as { musicOn?: boolean } | null)?.musicOn;
+  const [music, setMusic] = useState(musicChosen ?? init.music);
   const [world, setWorld] = useState<WorldSettingId>(init.world);
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
   // The Desert has two pictures; "Auto" measures this device here, beside the screen, and leaving
@@ -250,8 +253,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       setSelected(next.selected);
       setBeeps(next.beeps);
       setCoach(next.coach);
-      setMusicWanted(next.music);
-      setMusic(next.music || musicChosen);
+      setMusicWanted(musicChosen ?? next.music);
+      setMusic(musicChosen ?? next.music);
       setWorld(next.world);
       setYoutubeUrl(next.youtubeUrl);
     }
@@ -305,6 +308,12 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   // "New order" draws other songs for this ride (kept after the ride only if the rider saves them).
   const hasPlan = useSoundtrackSession((s) => s.plans[workout.id] !== undefined);
   const drawn = useSoundtrackSession((s) => s.drawn[workout.id] === true);
+  // Songs replaced or locked by hand (also under a newly drawn order) are only swapped on request.
+  const handPicked = useSoundtrackSession(
+    (s) =>
+      s.plans[workout.id]?.handPicked === true ||
+      (s.drawn[workout.id] === true && s.saved[workout.id]?.handPicked === true),
+  );
   const orderCatalog = useSoundtrackCatalog(hasPlan);
   const drawOrder = (): void => {
     if (orderCatalog.status === 'ready') drawNewOrder(scaledBase, orderCatalog.catalog);
@@ -355,8 +364,12 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     !matchFailed &&
     (musicAsked || canPlaySongs) &&
     ((soundtrack.state === 'none' && !soundtrack.lookingUp) ||
-      (soundtrack.state === 'stale' && (musicAsked || musicMode === 'auto')));
+      (soundtrack.state === 'stale' && !handPicked && (musicAsked || musicMode === 'auto')));
   const matching = needsMatch || rematching > 0;
+  // The rider's own picks: they no longer fit the ride, or other music was just chosen. Ask first.
+  const [otherWanted, setOtherWanted] = useState(false);
+  const picksStale = music && canMatch && !hasCues && handPicked && soundtrack.state === 'stale';
+  const askNewSongs = music && handPicked && !matching && (picksStale || otherWanted);
   useEffect(() => {
     if (!needsMatch) return undefined;
     let live = true;
@@ -388,15 +401,20 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     setMusic(on);
     setMusicAsked(on);
     setMatchFailed(false);
+    setOtherWanted(false);
   };
   // The workout's own pinned songs, with nothing matched on top: "Automatic" leaves them be.
   const pinnedSongs = effectiveMusicCues(scaledBase).length > 0;
   const ownSongs = pinnedSongs && !hasPlan;
-  const musicChoice: MusicChoice = !(music && (hasCues || matching))
-    ? 'off'
-    : ownSongs
-      ? 'auto'
-      : musicMode;
+  // While the matched songs load too, or everything here would blink to "off" and back.
+  const musicOn = music && (hasCues || matching || picksStale || soundtrack.state === 'loading');
+  const musicChoice: MusicChoice = !musicOn ? 'off' : ownSongs ? 'auto' : musicMode;
+  /** Other songs for this ride, the plan on it given up ("Automatic" leaves pinned songs be). */
+  const newSongs = (mode: MusicMode): void => {
+    setOtherWanted(false);
+    if (mode === 'auto' && pinnedSongs) void forgetPlan(workout.id);
+    else rematch(mode);
+  };
   const chooseMusic = (choice: MusicChoice): void => {
     if (choice === 'off') {
       turnMusic(false);
@@ -407,14 +425,15 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     saveMusicMode(choice);
     setMusicMode(choice);
     if (!other) return;
-    if (choice === 'auto' && pinnedSongs) void forgetPlan(workout.id);
-    else if (hasPlan || pinnedSongs) rematch(choice); // else the effect above matches
+    if (handPicked) setOtherWanted(true);
+    else if (hasPlan || pinnedSongs) newSongs(choice); // else the effect above matches
   };
   const changeTaste = (next: SoundtrackPrefs): void => {
     setTouched(true);
     setTaste(next);
     saveSoundtrackPrefs(next);
-    rematch('genres');
+    if (handPicked) setOtherWanted(true);
+    else rematch('genres');
   };
   const removeSongs = (): void => {
     void forgetPlan(workout.id);
@@ -577,7 +596,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     (bikeKind === 'smart' && !trainerConnected) ||
     (showsWatts && !hasPlayers) ||
     youtubeInvalid ||
-    unplayable.length > 0;
+    unplayable.length > 0 ||
+    (picksStale && canPlaySongs);
   // A smart trainer that is not connected sets no resistance: said above Start, which still rides.
   // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does)
   // unless "Ride" stopped because of it.
@@ -635,6 +655,15 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           : bikeKind === 'smart' && !trainerConnected
             ? browserNotice
             : undefined));
+  // The rider's own songs no longer fit: without an answer the ride would be silent.
+  const songsNotice = {
+    text: t(
+      soundtrack.staleReason === 'ownSongGone'
+        ? 'musicSheet.pickedSongGone'
+        : 'musicSheet.pickedStale',
+    ),
+    action: { label: t('musicSheet.matchNew'), onClick: () => newSongs(musicMode) },
+  };
   useEffect(() => clearRideNow, []);
   // Anything the rider does while the songs load means they want this screen: no auto start.
   useEffect(() => {
@@ -687,7 +716,6 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   }, [rideNow, loadingSongs, songsGaveUp, missing]);
 
   const peak = peakEffort(segments);
-  const musicOn = music && (hasCues || matching);
   const musicAvailable = hasCues || canMatch;
   const mode = experience ? 'world' : plan ? 'plan' : 'free';
   const sourceKey = (['youtube', 'spotify', 'auto'] as const).find((k) => k === musicSource);
@@ -699,10 +727,23 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       : t('setup.musicStatusOff');
   const bikeName = t(BIKE_LABEL[bikeKind]);
 
+  /**
+   * The music screens leave this one, so whether the music is on goes with them, and stays in this
+   * history entry too: the browser's Back (a swipe on a phone) returns through it.
+   */
+  const openMusicScreen = (view: string): void => {
+    const state = { musicOn: music };
+    void Promise.resolve(
+      navigate(location.pathname + location.search, { replace: true, state }),
+    ).then(() =>
+      navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup${view}`, { state }),
+    );
+  };
+
   /** Opens the wizard on the ride as it is shown here (a plan's length and difficulty included). */
   const openSoundtrack = (): void => {
     useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
-    navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup`);
+    openMusicScreen('');
   };
 
   /** The songs of the ride, to swap, lock or shuffle; the wizard when nothing is matched yet. */
@@ -712,7 +753,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       return;
     }
     useSoundtrackSession.getState().setWorkout(workout.id, scaledBase);
-    navigate(`/soundtrack/${encodeURIComponent(workout.id)}?from=setup&view=songs`);
+    openMusicScreen('&view=songs');
   };
 
   // What this ride will play, in order (the songs a "Match music" plan or the workout brings).
@@ -1272,7 +1313,10 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               }
             : stopNotice
               ? { notice: stopNotice }
-              : {})}
+              : picksStale && !matching
+                ? { notice: songsNotice }
+                : {})}
+        {...(startWaits ? { waiting: t('setup.startWaits') } : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
         onStart={pressStart}
       />
@@ -1291,6 +1335,14 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           canMatch={canMatch}
           matching={matching}
           failed={matchFailed}
+          {...(askNewSongs
+            ? {
+                ask: {
+                  text: picksStale ? songsNotice.text : t('musicSheet.pickedKeep'),
+                  onNew: () => newSongs(musicMode),
+                },
+              }
+            : {})}
           onSongs={openSongs}
           onClose={() => setMusicOpen(false)}
         />

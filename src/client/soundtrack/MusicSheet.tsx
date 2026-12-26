@@ -23,6 +23,8 @@ export interface MusicSheetProps {
   canMatch: boolean;
   matching: boolean;
   failed: boolean;
+  /** The rider picked songs by hand: they stay until this is pressed. */
+  ask?: { text: string; onNew(): void };
   onSongs(): void;
   onClose(): void;
 }
@@ -39,6 +41,7 @@ export function MusicSheet({
   canMatch,
   matching,
   failed,
+  ask,
   onSongs,
   onClose,
 }: MusicSheetProps) {
@@ -89,6 +92,14 @@ export function MusicSheet({
           <p className={styles.help} role="status">
             {t(matching ? 'soundtrack.setup.matching' : 'soundtrack.setup.matchFailed')}
           </p>
+        )}
+        {ask && (
+          <div className={styles.ask} data-testid="music-sheet-ask">
+            <p className={styles.help} role="status">
+              {ask.text}
+            </p>
+            <Button onClick={ask.onNew}>{t('musicSheet.matchNew')}</Button>
+          </div>
         )}
         {choice !== 'off' && canMatch && (
           <button

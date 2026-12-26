@@ -439,6 +439,7 @@ export const pl: Messages = {
     stopBrowserFix: 'Co zrobić',
     fix: 'Uzupełnij',
     startBar: 'Start jazdy',
+    startWaits: 'Przygotowuję utwory. Jazda zaraz ruszy sama.',
   },
   resume: {
     title: 'Wrócić do przerwanego treningu?',
@@ -1028,6 +1029,10 @@ export const pl: Messages = {
     },
   },
   musicSheet: {
+    pickedStale: 'Trening się zmienił i wybrane przez Ciebie utwory już do niego nie pasują.',
+    pickedSongGone: 'Jeden z wybranych przez Ciebie utworów został usunięty z listy „Moje utwory”.',
+    pickedKeep: 'Te utwory są wybrane ręcznie, więc zostają. Dobrać nowe?',
+    matchNew: 'Dobierz nowe utwory',
     title: 'Muzyka',
     auto: 'Automatyczna',
     genres: 'Gatunki',
