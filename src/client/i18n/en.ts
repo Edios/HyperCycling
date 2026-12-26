@@ -186,6 +186,7 @@ export const en = {
         'Nobody is picked, so there is no FTP: no target watts, and the app cannot set the resistance. Who is riding?',
       noFtpYet:
         'Without your FTP there are no target watts and the app cannot set the resistance. Pick one to start with (100 W if you are new):',
+      groupRider: 'The trainer is set for {name} (FTP {ftp} W). Is someone else on it?',
       notConnected: 'Trainer not connected: set the resistance yourself.',
       connecting: 'Connecting to the trainer…',
       connectFailed: 'Could not connect the trainer. Turn it on and try again.',

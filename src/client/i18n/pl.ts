@@ -187,6 +187,7 @@ export const pl: Messages = {
         'Nikt nie jest wybrany, więc brakuje FTP: nie ma docelowych watów, a aplikacja nie ustawi oporu. Kto jedzie?',
       noFtpYet:
         'Bez Twojego FTP nie ma docelowych watów, a aplikacja nie ustawi oporu. Wybierz wartość na początek (100 W, jeśli dopiero zaczynasz):',
+      groupRider: 'Trenażer jest ustawiony dla: {name} (FTP {ftp} W). Jedzie na nim ktoś inny?',
       notConnected: 'Trenażer niepołączony: ustawiaj opór samodzielnie.',
       connecting: 'Łączę z trenażerem…',
       connectFailed: 'Nie udało się połączyć trenażera. Włącz go i spróbuj ponownie.',

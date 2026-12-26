@@ -16,6 +16,7 @@ import {
   setSessionClock,
   useSessionStore,
 } from './session-store';
+import { useLastResult } from './last-result';
 import { TrainingScreen } from './TrainingScreen';
 
 let stored: Player[] = [];
@@ -63,7 +64,7 @@ const space = () => act(() => void fireEvent.keyDown(window, { code: 'Space', ke
 const pick = (name: string) => screen.queryByRole('button', { name });
 const erg = () => screen.queryByTestId('erg-controls');
 
-async function ride(players: Player[] = []): Promise<void> {
+async function ride(players: Player[] = [], start = true): Promise<void> {
   bluetooth = new FakeBluetooth({ trainer: new FakeTrainer({ noiseW: 0 }) });
   sending = true;
   const store = createDeviceStore({
@@ -90,6 +91,7 @@ async function ride(players: Player[] = []): Promise<void> {
     </DeviceStoreContext.Provider>,
   );
   await sec(1);
+  if (!start) return;
   space();
   await sec(5);
   expect(status()).toBe('running');
@@ -176,5 +178,69 @@ describe('TrainingScreen: a trainer and nobody picked', () => {
     await ride([tomek]);
     expect(screen.queryByText(/there is no FTP|Without your FTP/)).toBeNull();
     expect(erg()).toBeInTheDocument();
+  });
+});
+
+describe('TrainingScreen: whose FTP the trainer follows', () => {
+  const me: Player = { id: 'me', name: 'Tester', ftp: 250, isMe: true };
+  const watts = (ftp: number) => Math.round(ftp * 0.78);
+  const targets = () =>
+    bluetooth.writes.filter((w) => w.bytes[0] === 0x05).map((w) => w.bytes[1]! + w.bytes[2]! * 256);
+  const riders = () => useSessionStore.getState().runtime?.players.map((p) => p.id);
+
+  it('solo: the rider picked for the ride, never "me", also in the ride record', async () => {
+    stored = [me, ania];
+    await ride([ania]);
+    await sec(15);
+    expect(bluetooth.trainer.targetPowerW).toBe(watts(190));
+    expect(Math.max(...targets())).toBe(watts(190));
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    fireEvent.click(await vi.waitFor(() => screen.getByRole('button', { name: /see summary/i })));
+    const result = useLastResult.getState().result;
+    expect(result?.ride?.ftp).toBe(190);
+    expect(Math.max(...result!.ride!.samples.targetW.map((w) => w ?? 0))).toBe(watts(190));
+  });
+
+  it('nobody picked: "me"', async () => {
+    stored = [ania, me];
+    await ride();
+    await sec(15);
+    expect(bluetooth.trainer.targetPowerW).toBe(watts(250));
+  });
+
+  it('uses an FTP saved since the ride was loaded ("Ride again" after a test)', async () => {
+    stored = [{ ...ania, ftp: 210 }];
+    await ride([ania]);
+    await sec(15);
+    expect(bluetooth.trainer.targetPowerW).toBe(watts(210));
+  });
+
+  it('group: the first rider, named before the start, and another one with a tap', async () => {
+    stored = [me, ania, tomek];
+    await ride([ania, me, tomek], false);
+    expect(screen.getByText(/trainer is set for Ania \(FTP 190 W\)/)).toBeInTheDocument();
+    fireEvent.click(pick('Tomek')!);
+    expect(riders()).toEqual(['t', 'a', 'me']);
+    space();
+    await sec(20);
+    expect(bluetooth.trainer.targetPowerW).toBe(watts(300));
+  });
+
+  it('group: a change in the ride ramps, drops the nudge and keeps control', async () => {
+    const strong = { ...tomek, ftp: 350 };
+    stored = [me, ania, strong];
+    await ride([ania, strong]);
+    await sec(15);
+    fireEvent.click(screen.getByRole('button', { name: 'Harder by 5%' }));
+    await sec(5);
+    expect(bluetooth.trainer.targetPowerW).toBeGreaterThan(watts(190));
+    const before = bluetooth.writes.length;
+    fireEvent.click(pick('Tomek')!);
+    await sec(20);
+    const since = bluetooth.writes.slice(before);
+    expect(since.every((w) => w.bytes[0] === 0x05)).toBe(true);
+    expect(since.length).toBeGreaterThan(1);
+    expect(bluetooth.trainer.targetPowerW).toBe(watts(350));
+    expect(status()).toBe('running');
   });
 });

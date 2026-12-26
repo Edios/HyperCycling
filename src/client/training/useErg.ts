@@ -23,6 +23,7 @@ export function useErg(
   }: { onDeviceStop?: () => void; held?: boolean; waiting?: boolean } = {},
 ): { driver: ErgDriver | null; snapshot: ErgSnapshot | null } {
   const store = useDeviceStore();
+  const { segments } = runtime;
   const ftpRef = useRef(ftp);
   const settingsRef = useRef(trainerSettings);
   const onDeviceStopRef = useRef(onDeviceStop);
@@ -51,7 +52,7 @@ export function useErg(
         session.tick();
         if (waitingRef.current) return null;
         const state = useSessionStore.getState().state;
-        const segment = runtime.segments[state.segmentIndex];
+        const segment = segments[state.segmentIndex];
         const riderFtp = ftpRef.current;
         if (!segment || riderFtp === undefined || !(riderFtp > 0)) return null;
         return {
@@ -70,7 +71,8 @@ export function useErg(
       offPagehide();
       void d.finish().finally(() => d.dispose());
     };
-  }, [store, runtime]);
+    // Only the workout: another rider or background must not let go of the trainer mid-ride.
+  }, [store, segments]);
   useEffect(() => driver?.setHeld(held), [driver, held]);
 
   const snapshot = useSyncExternalStore(
