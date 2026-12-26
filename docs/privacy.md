@@ -4,7 +4,7 @@ HyperCycling keeps your data on your device. This page says what stays there and
 
 ## What stays on your device
 
-Workouts, plans, history, settings, FTP, max heart rate and zones, and any API keys you enter are stored only in your browser (IndexedDB, and localStorage for small items), or, in the local build, in a file on your computer. You can export it in Settings, Data, and remove all of it there with **Clear all data**.
+Workouts, plans, history, settings, FTP, max heart rate and zones, and any API keys you enter are stored only in your browser (IndexedDB, and localStorage for small items), or, in the local build, in a file on your computer. You can export it in Settings, Data (the file includes your ride recordings with heart rate, so keep it private), and remove all of it there with **Clear all data**.
 
 - No accounts and no sign-in to HyperCycling.
 - No analytics, advertising or tracking scripts.

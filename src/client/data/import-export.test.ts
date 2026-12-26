@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../domain/settings';
-import { bundle } from '../../storage/contract';
+import { bundle, ride } from '../../storage/contract';
 import { createIndexedDbRepositories } from '../../storage/indexeddb';
 import { exportFileName, exportToFile, importFromFile, readBlobText } from './import-export';
 
@@ -43,6 +43,30 @@ describe('exportToFile', () => {
     expect(JSON.parse(text).settings.spotify).toEqual({ clientId: 'cid' });
     // the stored copy keeps its tokens: only the file is scrubbed
     expect((await repos.settings.get())?.spotify?.refreshToken).toBe('RT-secret');
+  });
+});
+
+describe('ride recordings in a backup', () => {
+  it('travel to another device in packed form', async () => {
+    const from = await makeRepos();
+    await from.replaceAll({ ...bundle(), rides: [ride('r1'), ride('r2', 300)] });
+    const exported = await exportToFile(from);
+    const written = JSON.parse(await readBlobText(exported)) as {
+      rides: { samples: { heartRate: unknown } }[];
+    };
+    expect(written.rides[0]?.samples.heartRate).toBe('130,131,132');
+    const to = await makeRepos();
+    expect(await importFromFile(to, exported, { download: vi.fn() })).toEqual({ ok: true });
+    expect(await to.rides.list()).toEqual([ride('r1'), ride('r2', 300)]);
+  });
+
+  it('stay on the device when the file is from an older build', async () => {
+    const repos = await makeRepos();
+    await repos.rides.put(ride('mine'));
+    const old = bundle();
+    delete old.rides;
+    expect(await importFromFile(repos, file(old), { download: vi.fn() })).toEqual({ ok: true });
+    expect(await repos.rides.list()).toEqual([ride('mine')]);
   });
 });
 

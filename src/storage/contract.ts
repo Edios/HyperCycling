@@ -210,6 +210,7 @@ export function bundle(): ExportBundle {
     soundtrackPlans: [planRecord('w1')],
     ownTracks: [ownTrack('a')],
     songFeedback: [feedback('f1')],
+    rides: [ride('l1')],
     settings: settings(),
   };
 }
@@ -385,13 +386,27 @@ export function runRepositoryContract(name: string, makeRepos: () => Promise<Rep
     });
 
     describe('exportAll / replaceAll', () => {
-      it('keeps rides out of the export and leaves them alone on replaceAll (health data)', async () => {
-        await repos.rides.put(ride('r1'));
-        const b = await repos.exportAll();
-        expect(b).not.toHaveProperty('rides');
-        expect(JSON.stringify(b)).not.toContain('heartRate');
+      it('keeps the ride recordings when a backup has none, replaces them when it has', async () => {
+        await repos.rides.put(ride('keep'));
+        const old = bundle();
+        delete old.rides;
+        await repos.replaceAll(old);
+        expect(await repos.rides.list()).toEqual([ride('keep')]);
+        await repos.replaceAll({ ...bundle(), rides: [ride('b', 250)] });
+        expect((await repos.exportAll()).rides).toEqual([ride('b', 250)]);
+        await repos.replaceAll({ ...bundle(), rides: [] });
+        expect(await repos.rides.list()).toEqual([]);
+      });
+
+      it('rejects a bundle with a broken ride recording and leaves everything untouched', async () => {
         await repos.replaceAll(bundle());
-        expect(await repos.rides.get('r1')).toEqual(ride('r1'));
+        const before = withoutExportedAt(await repos.exportAll());
+        const bad = ride('l1');
+        bad.samples.power = [200]; // shorter than the other columns
+        await expect(repos.replaceAll({ ...bundle(), rides: [bad] })).rejects.toThrow();
+        const dup = { ...bundle(), rides: [ride('l1'), ride('l1')] };
+        await expect(repos.replaceAll(dup)).rejects.toThrow(/duplicate id "l1" in rides/);
+        expect(withoutExportedAt(await repos.exportAll())).toEqual(before);
       });
 
       it('exports an empty store with null settings', async () => {
@@ -418,6 +433,7 @@ export function runRepositoryContract(name: string, makeRepos: () => Promise<Rep
         for (const p of src.soundtrackPlans ?? []) await repos.soundtrackPlans.put(p);
         for (const t of src.ownTracks ?? []) await repos.ownTracks.put(t);
         for (const f of src.songFeedback ?? []) await repos.songFeedback.put(f);
+        for (const x of src.rides ?? []) await repos.rides.put(x);
         await repos.settings.put(settings());
         await repos.activeSession.put(active());
         const out = await repos.exportAll();
