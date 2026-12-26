@@ -1252,7 +1252,7 @@ function planSection(
     const endsRestGap =
       step.relax === 'tolerance' &&
       best !== undefined &&
-      best.queue.gapSec > SLOT_TOLERANCE_SEC &&
+      best.queue.gapSec > GAPS_OK_SEC &&
       withinTolerance(queue) &&
       queue.picks.some((k) => (candidates[k] as Candidate).resting === true);
     if (!best || value > bestValue || endsRestGap) {
@@ -1268,6 +1268,8 @@ function planSection(
     // another kind of music (the owner accepts a little off the tempo, not other genres).
     const resting = queue.picks.some((k) => (candidates[k] as Candidate).resting === true);
     const tryWider = resting && (LADDER[i + 1] as LadderStep | undefined)?.relax === 'tolerance';
+    // The filled queue is final: no later step (another genre) may overtake it.
+    if (endsRestGap) break;
     if (withinTolerance(queue) && candidates.length >= MIN_CANDIDATES && !tryWider) break;
   }
   return (
