@@ -239,6 +239,7 @@ export const pl: Messages = {
       targetW: 'Cel, waty',
       targetShort: 'Cel, W',
       groupW: 'Waty w tym bloku',
+      groupNextW: 'Waty zaraz',
       /** The live value is under (up) or over (down) its target. */
       up: '▲ do {value}',
       down: '▼ do {value}',
@@ -430,6 +431,12 @@ export const pl: Messages = {
     youtubeNeeded: 'Podaj link do filmu z YouTube w ustawieniach zaawansowanych.',
     trainerOff: 'Trenażer niepołączony: aplikacja nie ustawi oporu.',
     trainerConnect: 'Połącz',
+    stopBike: 'Podaj, na jakim rowerze jedziesz, żeby jazda do niego pasowała.',
+    stopRider: 'Nikt nie jest wybrany: bez FTP osoby nie będzie docelowych watów.',
+    stopRiderFix: 'Wybierz osobę',
+    stopBrowser:
+      'Ta przeglądarka nie ma Bluetooth: aplikacja nie połączy się z trenażerem i nie ustawi oporu.',
+    stopBrowserFix: 'Co zrobić',
     fix: 'Uzupełnij',
     startBar: 'Start jazdy',
   },
@@ -439,7 +446,11 @@ export const pl: Messages = {
     progress: 'Blok {n} z {total} · {elapsed} z {duration}',
     paused: 'Wznowi się w pauzie',
     resume: 'Wznów',
+    save: 'Zakończ i zapisz',
     discard: 'Odrzuć',
+    discardNote:
+      '„Zakończ i zapisz” zachowa przejechany czas w historii. „Odrzuć” usunie tę jazdę.',
+    saveFailed: 'Nie zapisano jazdy. Spróbuj ponownie.',
   },
   ui: {
     help: 'Pomoc',
@@ -1147,6 +1158,7 @@ export const pl: Messages = {
       trademark:
         'Kod jest na licencji GNU AGPL-3.0. Jeśli udostępniasz zmodyfikowaną wersję przez sieć, musisz udostępnić jej użytkownikom kod źródłowy. Nazwa i logo HyperCycling nie są objęte tą licencją.',
       sourceLink: 'Kod źródłowy na GitHubie',
+      noticesLink: 'Licencje bibliotek',
     },
     general: {
       title: 'Ogólne',
@@ -1501,6 +1513,11 @@ export const pl: Messages = {
     offset: 'Początek (s)',
     regionUnknown: 'region niezweryfikowany',
     item: '{name}, {time}',
+  },
+  youtubeTerms: {
+    note: 'Odtwarzanie z YouTube zapisuje ciasteczka Google. Obowiązują:',
+    terms: 'Warunki korzystania z YouTube',
+    privacy: 'Polityka prywatności Google',
   },
   experience: {
     upTo: 'wysiłek do {n}/10',
@@ -2132,7 +2149,7 @@ export const pl: Messages = {
     ngEaseOff: 'Mocno odpuść.',
     ngSprint15: 'Sprint: piętnaście sekund, teraz!',
     ngAddChorus: 'Dodaj opór, refren.',
-    ngReady: 'Dodaj opór, zaraz sprint.',
+    ngReady: 'Przygotuj się, zaraz sprint.',
     ngLastSprint: 'Ostatni sprint: wszystko, co masz!',
     ngBreathe2: 'Odpuść, oddychaj.',
     ngWindDown: 'Zdejmij opór, luźne kręcenie, oddychaj.',

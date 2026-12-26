@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTrainer } from '../../domain/ble/fake-trainer';
+import type { Player } from '../../domain/player';
 import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 
-const db: { settings: Settings } = { settings: DEFAULT_SETTINGS };
+const db: { settings: Settings; players: Player[] } = { settings: DEFAULT_SETTINGS, players: [] };
 
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
@@ -12,7 +13,7 @@ vi.mock('../data/repositories', () => ({
       workouts: { list: () => Promise.resolve([]) },
       activeSession: { clear: () => Promise.resolve() },
       settings: { get: () => Promise.resolve(db.settings), put: () => Promise.resolve() },
-      players: { list: () => Promise.resolve([]), put: () => Promise.resolve() },
+      players: { list: () => Promise.resolve(db.players), put: () => Promise.resolve() },
       planProgress: { get: () => Promise.resolve(undefined) },
     }),
 }));
@@ -25,6 +26,7 @@ import { createDeviceStore, type DeviceStore } from '../devices/device-store';
 import { FakeBluetooth } from '../devices/fake-bluetooth';
 import { DeviceStoreContext } from '../devices/useDevices';
 import { setLang } from '../i18n';
+import { requestRideNow, resetRideAgainForTests } from '../training/ride-again';
 import { SetupScreen } from './SetupScreen';
 
 const supported = (): DeviceStore =>
@@ -40,6 +42,7 @@ async function renderSetup(store: DeviceStore): Promise<void> {
         <Routes>
           <Route path="/setup/:workoutId" element={<SetupScreen />} />
           <Route path="/train" element={<div data-testid="train" />} />
+          <Route path="/settings" element={<div data-testid="settings" />} />
         </Routes>
       </MemoryRouter>
     </DeviceStoreContext.Provider>,
@@ -59,6 +62,8 @@ const ride = (resistanceMode: 'smart' | 'knob' | 'knobPower', showsWatts: boolea
 beforeEach(() => {
   setLang('en');
   resetSettingsForTests();
+  resetRideAgainForTests();
+  db.players = [];
   ride('smart', true);
 });
 
@@ -117,5 +122,54 @@ describe('a smart trainer that is not connected', () => {
     ride(mode, watts);
     await renderSetup(supported());
     expect(screen.queryByTestId('start-notice')).toBeNull();
+  });
+});
+
+describe('"Ride" that stops on the setup says why', () => {
+  const noBluetooth = (): DeviceStore =>
+    createDeviceStore({ support: { supported: false, reason: 'firefox' } });
+  const ania: Player = { id: 'p1', name: 'Ania', ftp: 190 };
+  const pressRide = async (store: DeviceStore): Promise<HTMLElement> => {
+    requestRideNow(builtinWorkouts[0]!.id);
+    await renderSetup(store);
+    return screen.findByTestId('start-notice');
+  };
+
+  it('a smart trainer in a browser without Bluetooth: the way to what works instead', async () => {
+    db.players = [ania];
+    const notice = await pressRide(noBluetooth());
+    expect(screen.queryByTestId('train')).toBeNull();
+    expect(notice).toHaveTextContent('This browser has no Bluetooth');
+    expect(screen.getByTestId('start')).toBeEnabled();
+    fireEvent.click(within(notice).getByRole('button', { name: 'What to do' }));
+    expect(await screen.findByTestId('settings')).toBeInTheDocument();
+  });
+
+  it('a bike with watts and nobody picked: goes to the riders, and picking one is enough', async () => {
+    ride('knobPower', true);
+    db.players = [ania, { id: 'p2', name: 'Ola', ftp: 170 }];
+    const notice = await pressRide(supported());
+    expect(notice).toHaveTextContent('Nobody is picked');
+    fireEvent.click(within(notice).getByRole('button', { name: 'Pick a rider' }));
+    const chip = screen.getByRole('button', { name: /Ania/ });
+    expect(chip).toHaveFocus();
+    fireEvent.click(chip);
+    expect(screen.queryByTestId('start-notice')).toBeNull();
+  });
+
+  it('a bike with watts and no riders at all: opens the form for the first one', async () => {
+    ride('knobPower', true);
+    const notice = await pressRide(supported());
+    fireEvent.click(within(notice).getByRole('button', { name: 'Pick a rider' }));
+    expect(screen.getByTestId('add-player-form')).toBeInTheDocument();
+  });
+
+  it('a bike that was never set: opens the bike question', async () => {
+    ride('knob', false);
+    db.settings = { ...db.settings, bikeSetupDone: false };
+    const notice = await pressRide(supported());
+    expect(notice).toHaveTextContent('bike');
+    fireEvent.click(within(notice).getByRole('button', { name: 'Change bike' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });

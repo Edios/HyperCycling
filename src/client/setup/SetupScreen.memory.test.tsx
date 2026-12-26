@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanProgress } from '../../domain/plan';
 import type { Player } from '../../domain/player';
 import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
@@ -186,5 +186,46 @@ describe('the ride memory', () => {
     };
     renderSetup(`/setup/${withCues.id}`);
     expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled();
+  });
+});
+
+describe('a group that last rode on Basic (H28)', () => {
+  const lastRide = (hud: 'players' | 'solo' | 'classic', playerIds: string[]) => {
+    const ride = { background: 'basic' as const, hud, playerIds, music: false };
+    db.settings = { ...db.settings!, lastSession: ride, rideMemory: { knobPower: ride } };
+  };
+  const layout = async () => (await screen.findByTestId('bar-layout')).textContent;
+  afterEach(() => localStorage.removeItem('hc.flag.tabliczka'));
+
+  it('opens in Cockpit with the new HUD, on the same background', async () => {
+    localStorage.setItem('hc.flag.tabliczka', '1');
+    lastRide('players', ['p1', 'p2']);
+    renderSetup('/setup/with-song');
+    expect(await layout()).toContain('Cockpit');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByTestId('where');
+    expect(useSessionStore.getState().runtime?.config).toMatchObject({
+      background: 'basic',
+      hud: 'cockpit',
+    });
+  });
+
+  it('keeps Classic when the group chose it with the new HUD', async () => {
+    localStorage.setItem('hc.flag.tabliczka', '1');
+    lastRide('classic', ['p1', 'p2']);
+    renderSetup('/setup/with-song');
+    expect(await layout()).toContain('Classic');
+  });
+
+  it('changes nothing for one rider, or without the flag', async () => {
+    lastRide('players', ['p1', 'p2']);
+    renderSetup('/setup/with-song');
+    expect(await layout()).toContain('Classic');
+    cleanup();
+    resetSettingsForTests();
+    localStorage.setItem('hc.flag.tabliczka', '1');
+    lastRide('solo', ['p1']);
+    renderSetup('/setup/with-song');
+    expect(await layout()).toContain('Classic');
   });
 });

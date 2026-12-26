@@ -10,6 +10,7 @@ import type { SongFeedbackRecord } from '../../domain/song-feedback';
 import type { OwnTrackRecord } from '../../domain/soundtrack-own';
 import type { SoundtrackPlanRecord } from '../../domain/soundtrack-store';
 import type { Workout } from '../../domain/workout';
+import { acceptNewNamesOnRead } from '../forward-compat';
 import { byId, schemas, validate, validateBundle } from '../validation';
 
 /**
@@ -110,7 +111,7 @@ export async function createIndexedDbRepositories(
     },
   });
 
-  return {
+  return acceptNewNamesOnRead({
     close: () => db.close(),
     workouts: collection(db, 'workouts', (v) => validate('workout', schemas.workouts, v)),
     players: collection(db, 'players', (v) => validate('player', schemas.players, v)),
@@ -214,5 +215,5 @@ export async function createIndexedDbRepositories(
         throw err;
       }
     },
-  };
+  });
 }

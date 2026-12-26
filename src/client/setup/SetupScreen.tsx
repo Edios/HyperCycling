@@ -28,6 +28,7 @@ import { ExperienceMusic } from '../experience/ExperienceMusic';
 import { MusicSourceSelect } from '../experience/MusicSourceSelect';
 import { loadChoices, type Choices } from '../experience/musicChoices';
 import { chainChoices, withUserMusic } from '../experience/musicMatch';
+import { YouTubeTerms } from '../youtube/YouTubeTerms';
 import { ExperienceMusicCheck, redSlots } from '../experience/ExperienceMusicCheck';
 import { useMusicSource } from '../music/music-source';
 import { ipOriginHost } from '../music/origin';
@@ -190,7 +191,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
     return {
-      ...openingSetup(settings, bike, experience !== undefined, newHud ? 'hyperride' : 'basic'),
+      ...openingSetup(settings, bike, experience !== undefined, newHud),
       selected: initialSelection(players, last?.playerIds),
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
@@ -340,7 +341,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   };
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
-  const layout = effectiveLayout(background, chosenHud, experience !== undefined);
+  const group = newHud && riders.length > 1;
+  const layout = effectiveLayout(background, chosenHud, experience !== undefined, group);
   // No watts on the bike: the riders panel would only list names (audit A2).
   const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
   const ridersHint =
@@ -438,6 +440,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
       {
         background,
         hud: experience ? layout : chosenHud,
+        group,
         showRiders,
         playerIds: riders,
         music,
@@ -485,14 +488,18 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   useEffect(() => {
     startRef.current = start;
   });
+  // It stopped here: the reason is said above Start for as long as it holds.
+  const [rideStopped, setRideStopped] = useState(false);
+  const bikeUnknown = !settings.bikeSetupDone && !trainerConnected;
   const missing =
-    !settings.bikeSetupDone ||
+    bikeUnknown ||
     (bikeKind === 'smart' && !trainerConnected) ||
     (showsWatts && !hasPlayers) ||
     youtubeInvalid ||
     unplayable.length > 0;
   // A smart trainer that is not connected sets no resistance: said above Start, which still rides.
-  // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does).
+  // A browser without Bluetooth has nothing to connect, so it stays quiet (as DevicesPanel does)
+  // unless "Ride" stopped because of it.
   const trainerLink = devices.trainer.status;
   const trainerNotice =
     bikeKind === 'smart' && !trainerConnected && devices.supported
@@ -512,6 +519,41 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
             : {}),
         }
       : undefined;
+  const whoRef = useRef<HTMLElement>(null);
+  const pickRider = (): void => {
+    if (players.length === 0) {
+      setAdding(true); // its name field takes the focus
+      return;
+    }
+    // The focus scrolls the riders into view.
+    whoRef.current?.querySelector<HTMLElement>('button')?.focus();
+  };
+  const bikeNotice = {
+    text: t('setup.stopBike'),
+    action: { label: t('setup.bikeEdit'), onClick: () => setBikeOpen(true) },
+  };
+  const riderNotice = {
+    text: t('setup.stopRider'),
+    action: { label: t('setup.stopRiderFix'), onClick: pickRider },
+  };
+  const browserNotice = {
+    text: t('setup.stopBrowser'),
+    action: {
+      label: t('setup.stopBrowserFix'),
+      onClick: () => navigate('/settings?section=equipment'),
+    },
+  };
+  // The last one cannot be fixed here, so it comes after those that can.
+  const stopNotice = !rideStopped
+    ? trainerNotice
+    : bikeUnknown
+      ? bikeNotice
+      : (trainerNotice ??
+        (showsWatts && !hasPlayers
+          ? riderNotice
+          : bikeKind === 'smart' && !trainerConnected
+            ? browserNotice
+            : undefined));
   useEffect(() => clearRideNow, []);
   // Anything the rider does while the songs load means they want this screen: no auto start.
   useEffect(() => {
@@ -539,7 +581,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const id = setTimeout(() => {
       clearRideNow();
       setRideNow(false);
-      if (!missing) startRef.current(true);
+      if (missing) setRideStopped(true);
+      else startRef.current(true);
     }, 0);
     return () => clearTimeout(id);
   }, [rideNow, loadingSongs, songsGaveUp, missing]);
@@ -590,6 +633,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
           disabled={!musicAvailable}
         />
       </SettingRow>
+      {musicOn && musicAvailable && musicSource !== 'spotify' && <YouTubeTerms />}
       {canMatch && (
         <div
           className={styles.matchRow}
@@ -868,6 +912,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
               />
             )}
           </Field>
+          <YouTubeTerms />
           {settings.recentYoutubeUrls.length > 0 && (
             <div>
               <h5 className={styles.recentTitle}>{t('setup.youtubeRecent')}</h5>
@@ -979,7 +1024,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
         </Card>
 
         <div className={styles.options}>
-          <section aria-labelledby="setup-who" className={styles.whoCard}>
+          <section ref={whoRef} aria-labelledby="setup-who" className={styles.whoCard}>
             <h2 id="setup-who" className={styles.who}>
               {t('setup.who')}
             </h2>
@@ -1117,8 +1162,8 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
                   action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
                 },
               }
-            : trainerNotice
-              ? { notice: trainerNotice }
+            : stopNotice
+              ? { notice: stopNotice }
               : {})}
         disabled={youtubeInvalid || unplayable.length > 0}
         onStart={() => start()}

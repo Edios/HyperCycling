@@ -913,7 +913,7 @@
 }
 
 .ico {
-  --ic: var(--ic-cadence);
+  --ic: var(--tx2);
   display: inline-flex;
   width: max(18px, calc(var(--hu) * 2.2 * var(--k)));
   height: max(18px, calc(var(--hu) * 2.2 * var(--k)));
