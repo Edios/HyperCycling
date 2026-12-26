@@ -146,6 +146,7 @@ export const pl: Messages = {
       resume: 'Wznów',
     },
     countdown: {
+      music: 'Ładuję muzykę…',
       now: 'Ruszam od razu',
       cancel: 'Anuluj',
     },

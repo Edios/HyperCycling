@@ -145,6 +145,7 @@ export const en = {
       resume: 'Resume',
     },
     countdown: {
+      music: 'Loading music…',
       now: 'Start now',
       cancel: 'Cancel',
     },

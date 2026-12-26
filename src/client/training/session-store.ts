@@ -10,6 +10,7 @@ import {
   type EngineSnapshot,
   type EngineState,
   type SessionEngine,
+  type StartHold,
 } from '../../domain/session-engine';
 import type { ActiveSession, SessionOptions } from '../../domain/session-log';
 import type { SessionConfig } from '../../domain/settings';
@@ -46,8 +47,9 @@ export interface SessionStore {
   muted: boolean;
   /** With a snapshot the engine is restored paused. */
   load(r: SessionRuntime, snapshot?: EngineSnapshot): void;
-  start(countdownSec?: number): void;
-  /** Skips what is left of the countdown. */
+  /** `hold` lets the start wait a few seconds after the countdown (see StartHold). */
+  start(countdownSec?: number, hold?: StartHold): void;
+  /** Skips what is left of the countdown and of the wait after it. */
   startNow(): void;
   pause(): void;
   resume(): void;
@@ -228,9 +230,9 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       set({ runtime: { ...r, rideId }, state: engine.getState() });
     },
 
-    start(countdownSec) {
+    start(countdownSec, hold) {
       if (!engine) return;
-      engine.start(countdownSec);
+      engine.start(countdownSec, hold);
       after(false);
     },
 

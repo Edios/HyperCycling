@@ -4,6 +4,7 @@ import type { YTNamespace, YTPlayerEvent, YTPlayerOptions } from '../youtube/loa
 import {
   createYoutubeMusicProvider,
   PLAY_START_TIMEOUT_MS,
+  PRELOAD_TIMEOUT_MS,
   STALL_TIMEOUT_MS,
   type YoutubeMusicProvider,
 } from './youtube-provider';
@@ -45,8 +46,9 @@ function makeApi(): YTNamespace {
           },
           playVideo: () => calls.push('play'),
           pauseVideo: () => calls.push('pause'),
-          mute: () => undefined,
-          unMute: () => undefined,
+          mute: () => calls.push('mute'),
+          unMute: () => calls.push('unmute'),
+          seekTo: (s: number) => calls.push(`seek:${s}`),
           destroy: () => calls.push('destroy'),
           getPlayerState: () => clockState.state,
           getCurrentTime: () => clockState.time,
@@ -474,5 +476,109 @@ describe('YouTube music provider', () => {
     await vi.waitFor(() => expect(players).toHaveLength(1));
     players[0]?.error(code);
     await expect(playing).rejects.toThrow(String(code));
+  });
+});
+
+describe('YouTube music provider: preload', () => {
+  const only = (...names: string[]) =>
+    (players[0]?.calls ?? []).filter((c) => names.some((n) => c.startsWith(n)));
+
+  /** Preloads `id` up to the point where the player has the video running, muted. */
+  async function primed(id = 'abc', offset = 0) {
+    autoPlay = false;
+    await provider.connect();
+    const done = provider.preload?.(track(id), offset);
+    await vi.waitFor(() => expect(only('play')).toHaveLength(1));
+    players[0]?.state(1);
+    players[0]?.state(2);
+    await done;
+  }
+
+  it('starts muted, pauses at the start of the song, then plays with sound and no new load', async () => {
+    await primed('abc', 4);
+    expect(players[0]?.opts.playerVars?.autoplay).toBe(0);
+    expect(only('mute', 'play', 'pause', 'seek', 'load')).toEqual([
+      'mute',
+      'play',
+      'pause',
+      'seek:4',
+    ]);
+    const playing = provider.play(track('abc'), 4.6);
+    await vi.waitFor(() => expect(only('play')).toHaveLength(2));
+    players[0]?.state(1);
+    await playing;
+    expect(only('unmute', 'load', 'seek')).toEqual(['seek:4', 'unmute']);
+    expect(players).toHaveLength(1);
+  });
+
+  it('seeks when the ride is already further on', async () => {
+    await primed();
+    const playing = provider.play(track('abc'), 16);
+    await vi.waitFor(() => expect(only('seek')).toEqual(['seek:0', 'seek:16']));
+    players[0]?.state(1);
+    await playing;
+  });
+
+  it('another song is loaded as usual, with sound', async () => {
+    await primed();
+    const playing = provider.play(track('xyz'), 0);
+    await vi.waitFor(() => expect(only('load')).toEqual(['load:xyz@0']));
+    expect(only('unmute')).toHaveLength(1);
+    players[0]?.state(1);
+    await playing;
+  });
+
+  it('rejects on a player error and when it takes too long', async () => {
+    autoPlay = false;
+    await provider.connect();
+    const broken = provider.preload?.(track('abc'), 0);
+    await vi.waitFor(() => expect(only('play')).toHaveLength(1));
+    players[0]?.error(150);
+    await expect(broken).rejects.toThrow(/150/);
+    vi.useFakeTimers();
+    const slow = expect(provider.preload?.(track('xyz'), 0)).rejects.toThrow(/in time/);
+    await vi.advanceTimersByTimeAsync(PRELOAD_TIMEOUT_MS);
+    await slow;
+  });
+
+  it('a play for a song still loading takes over', async () => {
+    autoPlay = false;
+    await provider.connect();
+    const loading = expect(provider.preload?.(track('abc'), 0)).rejects.toThrow(/Superseded/);
+    await vi.waitFor(() => expect(only('play')).toHaveLength(1));
+    const playing = provider.play(track('abc'), 9);
+    await loading;
+    await vi.waitFor(() => expect(only('load')).toEqual(['load:abc@9']));
+    players[0]?.state(1);
+    await playing;
+  });
+
+  it('asks for a tap when the browser pauses the song as it is unmuted', async () => {
+    const blocked = vi.fn();
+    provider.dispose();
+    players = [];
+    provider = createYoutubeMusicProvider({
+      loadApi: () => Promise.resolve(makeApi()),
+      now,
+      onAutoplayBlocked: blocked,
+    });
+    await primed();
+    const playing = provider.play(track('abc'), 0);
+    await vi.waitFor(() => expect(only('unmute')).toHaveLength(1));
+    players[0]?.state(2);
+    await playing;
+    expect(blocked).toHaveBeenLastCalledWith(true);
+    window.dispatchEvent(new Event('pointerup'));
+    players[0]?.state(1);
+    expect(blocked).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a browser that refuses even a muted start does not hold the ride', async () => {
+    autoPlay = false;
+    await provider.connect();
+    const done = provider.preload?.(track('abc'), 0);
+    await vi.waitFor(() => expect(only('play')).toHaveLength(1));
+    players[0]?.blocked();
+    await expect(done).resolves.toBeUndefined();
   });
 });

@@ -133,6 +133,8 @@ const CONTROLS_HIDE_MS = 3000;
 /** Music warnings carry instructions (open Spotify...), so they stay longer than other toasts. */
 const MUSIC_WARNING_MS = 8000;
 /** The background fell back silently: the toast explaining why must outlast the layout switch. */
+/** The longest a ride waits for its first song once the countdown is over (owner's rule). */
+const MUSIC_HOLD_SEC = 5;
 const FALLBACK_TOAST_MS = 8000;
 
 /**
@@ -818,6 +820,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     });
   }, [runtime, sound, coachOn, giveCue, settings.equipment.showsCadence, leave]);
 
+  // The first song loads from the rider's tap on; the ride waits for it a few seconds at most.
+  const preloadMusic = music.preload;
+  const musicHold = useMemo(
+    () => ({ maxSec: MUSIC_HOLD_SEC, wanted: music.worthWaiting }),
+    [music.worthWaiting],
+  );
   // A group waits in the waiting room for its Start and then goes at once; a solo ride counts down.
   const group = runtime.players.length > 1;
   const toggle = useCallback(() => {
@@ -825,8 +833,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const s = useSessionStore.getState();
     switch (s.state.status) {
       case 'idle':
-        s.start();
-        if (group) s.startNow();
+        preloadMusic();
+        s.start(group ? 0 : undefined, musicHold);
         break;
       case 'paused':
         s.resume();
@@ -838,7 +846,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       case 'finished':
         break;
     }
-  }, [sound, group]);
+  }, [sound, group, preloadMusic, musicHold]);
 
   // The single Start (setup, "Ride again"): straight into the countdown, 3 s on a phone and 10 s
   // on a big screen (once; never after a reload). A group stays in its waiting room.
@@ -848,12 +856,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const id = setTimeout(() => {
       setStarting(false);
       const s = useSessionStore.getState();
-      if (!consumeAutostart() || group || s.state.status !== 'idle') return;
+      if (!consumeAutostart() || s.state.status !== 'idle') return;
+      preloadMusic(); // a group's song loads while it waits in its room
+      if (group) return;
       sound.unlock();
-      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10);
+      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10, musicHold);
     }, 0);
     return () => clearTimeout(id);
-  }, [sound, group]);
+  }, [sound, group, preloadMusic, musicHold]);
 
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();
@@ -1152,7 +1162,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   const status = state.status;
   const hideControls = controlsIdle && status === 'running';
-  const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
+  const holdN = status === 'countdown' ? state.startHold : undefined;
+  // 0 = a group's Start, which has no countdown.
+  const countdownN = holdN ?? (status === 'countdown' ? state.startCountdown || null : null);
   const workoutName = localizedText(runtime.workout, lang).name;
   const first = runtime.segments[0];
   const firstBlock = first
@@ -1462,6 +1474,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       <div className={styles.center}>
         <Countdown
           n={countdownN}
+          waitingFor={holdN === undefined ? undefined : t('training.countdown.music')}
           color={view.color}
           reducedMotion={reducedMotion}
           title={workoutName}

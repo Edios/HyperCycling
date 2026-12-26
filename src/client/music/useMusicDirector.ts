@@ -31,6 +31,10 @@ export function useMusicDirector(
     getPlayerSlot?: () => HTMLElement | null;
   } = {},
 ): {
+  /** Gets the first song ready; call it after the rider's tap (see MusicDirector.preload). */
+  preload(): void;
+  /** The ride may wait a moment for its first song: it is on its way and will be heard. */
+  worthWaiting(): boolean;
   skip(): boolean;
   /** The song clock (see MusicDirector.songPosition); null without music. */
   songPosition(): { track: TrackRef; sec: number } | null;
@@ -94,5 +98,15 @@ export function useMusicDirector(
 
   const skip = useCallback(() => directorRef.current?.skip() ?? false, []);
   const songPosition = useCallback(() => directorRef.current?.songPosition() ?? null, []);
-  return { skip, songPosition };
+  const preload = useCallback(() => {
+    if (navigator.onLine !== false) directorRef.current?.preload();
+  }, []);
+  const worthWaiting = useCallback(
+    () =>
+      volumeRef.current > 0 &&
+      navigator.onLine !== false &&
+      (directorRef.current?.preloading() ?? false),
+    [],
+  );
+  return { preload, worthWaiting, skip, songPosition };
 }
