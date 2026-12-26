@@ -76,7 +76,7 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone
 **Before the ride** shows the workout, **Who is riding?**, your bike and the devices, and a bar with **Music**, the **layout** and **Ride settings**, and **Start**. **Ride** on the Start screen skips this screen when nothing is missing. On a phone the tab bar stays at the bottom and the back arrow in the top bar returns to where you came from.
 
 - **Who is riding?** Up to 10 riders, or add one on the spot. Target watts come from each rider's FTP. A phone and a smart trainer ride solo: one rider, no group panel. **Show riders** adds each rider's targets on a laptop or TV.
-- **Music**: switch it on and the app matches songs to the ride (or use **Match music**, see below).
+- **Music**: on by default, with songs matched to the ride by tempo. The **Music** button opens a short sheet: **Automatic**, **Genres** (pick the kinds yourself) or **Off**, and **See and change songs**. Offline, or when the app is opened from an IP address (YouTube does not play there), nothing is matched until you ask.
 - **Layout**: **Classic** (tiles), **Cockpit**, **Column**, **Focus** (one big tile for a room on a TV) or the experimental **Bottom bar**. A phone held upright has one layout of its own.
 - **Ride settings**: background (_Basic_, _World_, a 3D scene that needs WebGL, or a _YouTube video_; if a video cannot be embedded, Basic is used), beeps and coach cues.
 
@@ -103,11 +103,11 @@ Choices here apply to that ride only; defaults are in Settings.
 | ?                  | show the list of shortcuts                      |
 | Esc                | close quick settings, or ask to end the workout |
 
-The control bar hides after a few idle seconds. It repeats the main keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**. The title of the playing song is a link: it opens the song on YouTube in a new tab (a search for it when it plays from Spotify). If the trainer connection is lost and the app gives up, **Reconnect** retries without leaving the ride.
+The control bar hides after a few idle seconds. It repeats the main keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**. The title of the playing song is a link: it opens the song on YouTube in a new tab (a search for it when it plays from Spotify). If the trainer connection is lost and the app gives up, **Reconnect** retries without leaving the ride. **Ride without the trainer** (or simply resuming) goes on with effort 1-10 and no more automatic pauses; the trainer takes over again when its signal is back. To reconnect later, pause the ride and press **Reconnect**.
 
 **Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**. If a screen breaks, you get a **Something went wrong** screen instead of a blank page, with **Refresh** and **Go to Start**; during a ride the ride is paused and saved first, and **Refresh and resume the ride** brings it back.
 
-The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself.
+The **summary** shows the time ridden (blocks you skipped do not count), how much of it was in the target range, power, cadence and heart rate, and **Download FIT for Strava** (the file also opens in Garmin Connect and intervals.icu). **Done** returns to the tab the ride started from; **Ride again** starts it once more. After an FTP test it proposes a new FTP. A plan session is ticked off by itself when you rode at least 80 % of its time; from 2 minutes up you can switch **Count toward plan** yourself. If the ride could not be saved, the summary says so and offers **Try again**; the ride is kept on the device and the app tries again the next time it opens.
 
 ![Summary](images/guide/summary.jpg)
 
@@ -153,17 +153,21 @@ For `.zwo`, `.erg`, `.mrc` files use **Import file** in Workouts: see [Importing
 
 ![Music tab](images/guide/music.jpg)
 
-The **Music** screen keeps your taste (the kinds of music the app picks from) and **My music**, your own songs. The same settings are used by **Match music** and by the music switch before a ride.
+The **Music** screen keeps your taste (the kinds of music the app picks from) and **My music**, your own songs. The same settings are used by **Match music** and by **Genres** before a ride.
 
-Pin music to blocks in the editor (a Spotify or YouTube link, optionally with a start time). A **fallback playlist** plays when a block has no track. Turn music on in setup.
+Pin music to blocks in the editor (a Spotify or YouTube link, optionally with a start time). A **fallback playlist** plays when a block has no track. They play when music is on.
 
 - **Spotify**: plays through the Spotify app on your device; needs Premium and an active device. See [Spotify setup](spotify-setup.md).
 - **YouTube**: no sign-in, but the video must allow embedding.
 
 **Match music** picks songs for a workout from a built-in catalog of 264 songs (links only: no audio is bundled). Open it from a workout's preview (Workouts) or from the music row of the ride setup. Step 1: the kinds of music and **No gaps** or **Short gaps ok**. Step 2: the songs for each stretch of the ride, each with its tempo (a song ridden 1:1, one beat per pedal turn, or 4× is marked; 2×, two beats per turn, is the usual), a 15-second preview, **Replace** for one song, **Lock** to keep a stretch when you **Shuffle**. Step 3: **To the ride** opens the setup with the songs on it. The match is saved on this device, one per workout, and found again the next time you open the ride setup, where you can **Change** or **Remove** it. If the workout changed since (another length, effort or cadence), the setup says so and offers **Match again**. The saved matches are part of the backup (Settings → Data); a backup made by an older version has none and leaves yours as they are.
 
-**My songs** (step 1 of Match music): add a song of your own with its YouTube link, a title and its tempo in BPM (typed by you: nothing is looked up online); the energy (1 calm to 5 peak) and the length are optional (without a length it counts as 3:30). With **Use my songs** on, your songs join the catalog whatever the kind and play where their tempo fits the cadence, the same rule as the catalog songs (a tempo of twice the cadence or the cadence itself). They are kept on this device and in the backup. **How many of my songs** sets how often your songs win where their tempo fits: **Few**, **Half and half** (the default) or **Mostly mine**; each song still plays at most once in a ride. The choice is remembered on this device.
+**See and change songs** (from the **Music** sheet) opens the songs of this ride at once: **Replace**, **Lock**, **Shuffle** or add **My songs**, then **Done**. Songs you replaced or locked stay yours: if the ride changes, or you choose other music, the app asks before it matches new ones.
+
+**My songs** (step 1 of Match music, or under the songs of a ride): add a song of your own with its YouTube link, a title and its tempo in BPM (typed by you: nothing is looked up online); the energy (1 calm to 5 peak) and the length are optional (without a length it counts as 3:30). With **Use my songs** on, your songs join the catalog whatever the kind and play where their tempo fits the cadence, the same rule as the catalog songs (a tempo of twice the cadence or the cadence itself). They are kept on this device and in the backup. **How many of my songs** sets how often your songs win where their tempo fits: **Few**, **Half and half** (the default) or **Mostly mine**; each song still plays at most once in a ride. The choice is remembered on this device.
 
 **Music player**: YouTube asks apps to show its player (at least 200 × 200 px, with the song title). It is shown during a ride and in the song preview on a computer, and hidden by default on a phone or tablet. Show or hide it with its own button, with the **Music player** switch in the quick settings during a ride, or under Settings → Sound and music; hiding it is your own choice and your own responsibility under YouTube's terms, and the music still plays. The choice is remembered on this device.
+
+**During a ride** there are no music buttons: only the title and the artist, which open the song on YouTube in a new tab. **M** mutes everything. If the browser holds the music back, the ride says so and your next tap starts it.
 
 A track that cannot play gives one warning; the workout carries on. A YouTube _track_ (audio) is not the YouTube _background_ (video).

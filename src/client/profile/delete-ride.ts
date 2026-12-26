@@ -1,3 +1,4 @@
+import { dropUnsavedRide } from '../summary/unsaved-rides';
 import { removeEntry, type PlanProgress, type ProgressEntry } from '../../domain/plan';
 import type { Repositories } from '../../domain/repositories';
 import type { SessionLog } from '../../domain/session-log';
@@ -60,4 +61,6 @@ export async function deleteRide(repos: Repositories, ride: SessionLog): Promise
     await repos.planProgress.put(removeEntry(current, entry));
   }
   await repos.sessionLogs.remove(ride.id);
+  // Saved only in part: the copy that waits for another try must not bring the ride back.
+  dropUnsavedRide(ride.id);
 }

@@ -29,7 +29,17 @@
   gap: 0.375rem;
 }
 
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .day {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;

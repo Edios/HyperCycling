@@ -1,7 +1,8 @@
-import type { ReactNode, RefObject } from 'react';
+import type { RefObject } from 'react';
 import type { TrackRef } from '../../domain/workout';
 import { useT } from '../i18n';
 import { Icon } from '../ui/Icon';
+import { youtubeLink } from './youtube-link';
 import styles from './MusicPlayerDock.module.css';
 
 export interface MusicPlayerDockProps {
@@ -15,8 +16,6 @@ export interface MusicPlayerDockProps {
   onHide?: () => void;
   /** Another look for a small screen (the wizard's preview uses the same dock). */
   variant?: 'ride' | 'inline';
-  /** Shown in the caption next to the title (the ride's song thumbs). */
-  extra?: ReactNode;
 }
 
 /**
@@ -32,9 +31,9 @@ export function MusicPlayerDock({
   slotRef,
   onHide,
   variant = 'ride',
-  extra,
 }: MusicPlayerDockProps) {
   const t = useT();
+  const href = track ? youtubeLink(track) : undefined;
   const visible = shown && track !== null && track.provider === 'youtube';
   return (
     <div
@@ -47,11 +46,19 @@ export function MusicPlayerDock({
     >
       <div ref={slotRef} className={styles.slot} data-testid="music-player-slot" />
       <div className={styles.bar}>
-        <span className={styles.name} data-testid="music-player-name">
-          {track?.title || t('music.unknownTrack')}
+        {/* A new tab, so the ride and its player stay as they are. */}
+        <a
+          className={styles.name}
+          data-testid="music-player-name"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('music.openOnYouTube')}
+          tabIndex={visible ? 0 : -1}
+        >
+          {track?.title || t('music.unknownTrack')}{' '}
           {track?.artist ? <small>{track.artist}</small> : null}
-        </span>
-        {visible && extra ? <span className={styles.extra}>{extra}</span> : null}
+        </a>
         {onHide && (
           <button
             type="button"

@@ -8,7 +8,7 @@ import { startFromSetup } from './start-from-setup';
 // while that player is on screen.
 
 export const FAKE_API = `
-window.__yt = { calls: [], frames: 0 };
+window.__yt = { calls: [], frames: 0, hold: !!window.__ytHold };
 window.YT = {
   Player: function (el, opts) {
     window.__yt.frames++;
@@ -17,7 +17,13 @@ window.YT = {
     frame.style.cssText = 'width:' + opts.width + 'px;height:' + opts.height + 'px;background:#1d3557;';
     el.appendChild(frame);
     var target = {
-      playVideo: function () { window.__yt.calls.push('play'); },
+      playVideo: function () {
+        window.__yt.calls.push('play');
+        if (window.__yt.hold && navigator.userActivation.isActive) {
+          window.__yt.hold = false;
+          setTimeout(function () { opts.events.onStateChange({ target: target, data: 1 }); }, 20);
+        }
+      },
       pauseVideo: function () { window.__yt.calls.push('pause'); },
       mute: function () {}, unMute: function () {},
       setVolume: function (v) { window.__yt.calls.push('volume:' + v); },
@@ -30,7 +36,10 @@ window.YT = {
     window.__yt.calls.push('create:' + opts.videoId + '@' + (opts.playerVars.start || 0));
     setTimeout(function () {
       opts.events.onReady({ target: target });
-      setTimeout(function () { opts.events.onStateChange({ target: target, data: 1 }); }, 20);
+      setTimeout(function () {
+        if (window.__yt.hold) opts.events.onAutoplayBlocked({ target: target });
+        else opts.events.onStateChange({ target: target, data: 1 });
+      }, 20);
     }, 30);
     return target;
   }

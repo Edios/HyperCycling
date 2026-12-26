@@ -121,6 +121,18 @@ export function categoryChips(
   };
 }
 
+/**
+ * The kinds of music of "Automatic": the ones that best fit the ride's tempo, or the first-visit
+ * ones when no kind has songs at that tempo.
+ */
+export function autoCategories(
+  sections: readonly MusicSection[],
+  catalog: readonly CatalogTrack[],
+): MusicCategoryId[] {
+  const { best } = categoryChips(sections, catalog);
+  return best.length > 0 ? best : [...FIRST_VISIT_PREFS.categories];
+}
+
 // ---------------------------------------------------------------------------------------------
 // Step 2 and 3: what the plan adds up to
 // ---------------------------------------------------------------------------------------------

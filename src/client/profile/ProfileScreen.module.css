@@ -259,6 +259,21 @@
   font-weight: 600;
 }
 
+/* A link inside a sentence: a 44px tap area around the word, without moving the text. */
+.inText {
+  /* Above the words next to it, which would take the taps on its sides. */
+  position: relative;
+  margin-inline: -14px;
+  padding: 14px;
+}
+
+/* A link on its own line. */
+.alone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 @media (max-width: 52rem) {
   .split {
     grid-template-columns: minmax(0, 1fr);

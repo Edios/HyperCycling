@@ -20,6 +20,7 @@ import { ResumePrompt } from './setup/ResumePrompt';
 import { SetupScreen } from './setup/SetupScreen';
 import { SoundtrackWizard } from './soundtrack/SoundtrackWizard';
 import { SummaryScreen } from './summary/SummaryScreen';
+import { UnsavedRides } from './summary/UnsavedRides';
 import { PlanDetail } from './plans/PlanDetail';
 import { PlanGallery } from './plans/PlanGallery';
 import { PlanWizard } from './plans/PlanWizard';
@@ -66,6 +67,7 @@ function Root() {
       <RideCurtain />
       <GlobalDiagnostics />
       <UpdateNotice />
+      <UnsavedRides />
       <TestModeBadge />
     </>
   );

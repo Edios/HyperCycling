@@ -8,6 +8,8 @@
   flex-direction: column-reverse;
   align-items: center;
   gap: 0.5rem;
+  /* Without it the centred column gets only half of the screen and the text wraps too early. */
+  width: max-content;
   max-width: min(90vw, 40rem);
   pointer-events: none;
 }
@@ -46,5 +48,13 @@
 @media (max-width: 760px) and (orientation: portrait) {
   :global([data-testid='training-screen']) .stack {
     bottom: 52vw;
+  }
+}
+
+/* A phone in landscape: one line at the very bottom, so the buttons of the ride stay free. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :global([data-testid='training-screen']) .stack {
+    bottom: 0.25rem;
+    max-width: min(96vw, 52rem);
   }
 }

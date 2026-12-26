@@ -49,6 +49,7 @@ vi.setConfig({ testTimeout: 20_000 });
 import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
+import { resetSoundtrackSessionForTests } from '../soundtrack/session';
 import { SetupScreen } from './SetupScreen';
 
 const scalable = builtinWorkouts.find((w) => w.scaling && w.musicCues.length === 0)!;
@@ -83,6 +84,16 @@ function progress(settings: PlanSettings): PlanProgress {
   };
 }
 
+/** The rider's last ride had no music, so none is matched (the workout stays as it is). */
+function lastRideWithoutMusic(): void {
+  db.settings = {
+    ...db.settings!,
+    rideMemory: {
+      knobPower: { background: 'basic', hud: 'solo', playerIds: [], music: false },
+    },
+  };
+}
+
 beforeEach(() => {
   // These tests work with the advanced settings, which start closed.
   localStorage.setItem('hypercycling.setup.advanced', '1');
@@ -98,6 +109,7 @@ beforeEach(() => {
   db.workouts = undefined;
   saved.length = 0;
   resetSettingsForTests();
+  resetSoundtrackSessionForTests(); // songs matched in one test are not the next one's
   useSessionStore.setState({ runtime: undefined });
 });
 
@@ -118,6 +130,7 @@ describe('SetupScreen', () => {
   });
 
   it('Start builds the runtime scaled by the plan settings and saves the choices', async () => {
+    lastRideWithoutMusic();
     const settings: PlanSettings = { ...DEFAULT_PLAN_SETTINGS, sessionMinutes: 30, difficulty: 5 };
     db.progress = [progress(settings)];
     renderSetup(`/setup/${scalable.id}?plan=plan-x&week=2&slot=freestyle`);
@@ -210,11 +223,13 @@ describe('SetupScreen', () => {
   });
 
   it('says the choices are for this ride only', async () => {
+    lastRideWithoutMusic();
     renderSetup(`/setup/${scalable.id}`);
     expect(await screen.findByText(/this ride only/i)).toBeInTheDocument();
   });
 
   it('a freestyle start without plan or players is solo and unscaled', async () => {
+    lastRideWithoutMusic();
     renderSetup(`/setup/${scalable.id}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
@@ -516,11 +531,14 @@ describe('SetupScreen redesign: who rides, advanced settings, sticky Start', () 
     renderSetup(`/setup/${withCues.id}`);
     const bar = await screen.findByTestId('start-bar');
     const music = within(bar).getByTestId('bar-music');
-    expect(music).toHaveAttribute('aria-pressed', 'false');
     expect(music).toHaveTextContent('Music: off');
     fireEvent.click(music);
-    expect(music).toHaveAttribute('aria-pressed', 'true');
-    expect(music).toHaveTextContent('Music: on');
+    const sheet = screen.getByRole('dialog', { name: 'Music' });
+    expect(within(sheet).getByRole('radio', { name: 'Off' })).toBeChecked();
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Automatic' }));
+    expect(sheet).toHaveTextContent('This workout has its own songs.');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(music).toHaveTextContent('Music: auto');
     // One way into the ride settings: the closed accordion line is not shown beside the chip.
     expect(screen.getByTestId('advanced')).toHaveAttribute('data-chip-bar', 'true');
     expect(within(bar).getByTestId('bar-more')).toHaveTextContent('Ride settings');

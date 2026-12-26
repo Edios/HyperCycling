@@ -71,10 +71,7 @@ import { useLang, useT } from '../i18n';
 import { localizedText } from '../data/localized';
 import { ControlsBar } from './ControlsBar';
 import { EndDialog } from './EndDialog';
-import type { Segment } from '../../domain/segments';
 import { NowPlaying } from './NowPlaying';
-import { RateButtons, type RateTap } from './RateButtons';
-import { clearSongFeedback, rateSong, trackKey, useSongFeedback } from './song-feedback';
 import { QuickSettings } from './QuickSettings';
 import { withLiveChoice, youtubeUrlFor } from './quick-settings';
 import { CoachOverlay } from './hud/CoachOverlay';
@@ -187,6 +184,8 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 
 /** Plus the 3 s until the link reads "stale": about 10 s of silence before the auto-pause. */
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
+/** "Riding without the trainer" leaves the ride after this; it is back on every pause. */
+const WITHOUT_TRAINER_NOTE_MS = 8000;
 
 function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const t = useT();
@@ -256,9 +255,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     [t],
   );
   const [nowPlaying, setNowPlaying] = useState<TrackRef | null>(null);
-  const songFeedback = useSongFeedback((s) => s.byTrack);
-  // A new ride screen starts with no thumbs on screen (the earlier ride's stay on the device).
-  useEffect(() => clearSongFeedback(), []);
+  // The browser waits for a tap before it lets the music play (phones, mostly).
+  const [musicBlocked, setMusicBlocked] = useState(false);
   // Beeps, cues and world are per ride (Setup / quick settings); Settings only supplies defaults.
   const soundsOn = runtime.options?.sounds ?? settings.sounds;
   const coachOn = runtime.options?.coach ?? settings.coach;
@@ -316,6 +314,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const music = useMusicDirector(runtime, onMusicWarning, {
     volume: musicAudible ? 1 : 0,
     onPlaying: setNowPlaying,
+    onBlocked: setMusicBlocked,
     getPlayerSlot: () => playerSlot.current,
   });
   // The beat grid of the song playing now, for the cadence ring's phase (review v3).
@@ -353,22 +352,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       startedAt.current = new Date().toISOString();
     }
   }, [state.status]);
-  // The owner's song thumbs (spec §9 J): each tap is written with the song's context.
-  const rate = useCallback(
-    (track: TrackRef, segment: Segment, tap: RateTap): void => {
-      void rateSong(
-        {
-          rideStartedAt: startedAt.current ?? new Date().toISOString(),
-          workoutId: runtime.workout.id,
-          track,
-          segment,
-        },
-        tap,
-      );
-    },
-    [runtime.workout.id],
-  );
-
   // The store is emptied only once the screen is gone, so leaving never bounces through "/".
   useEffect(
     () => () => {
@@ -394,12 +377,23 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Live trainer and strap values. They update from notifications, not from the render loop; the
   // memo rebuilds only when a shown value or the block's target changes.
   const liveSnapshot = useLiveSnapshot();
+  // The trainer went silent and the rider chose to go on without it: until its signal is back the
+  // ride is one on effort 1-10, as if no trainer was there, and nothing pauses it.
+  const [withoutTrainer, setWithoutTrainer] = useState(false);
+  const shownSnapshot = useMemo(
+    () =>
+      withoutTrainer
+        ? { ...liveSnapshot, trainer: 'off' as const, powerW: null, cadenceRpm: null }
+        : liveSnapshot,
+    [withoutTrainer, liveSnapshot],
+  );
   const { me } = useMePlayer();
   // The trainer is the owner's: his FTP ("me"), else the first rider of the session (decision D3).
   const rider = me ?? runtime.players[0];
   const riderFtp = rider && Number.isFinite(rider.ftp) && rider.ftp > 0 ? rider.ftp : undefined;
   // The setup's rule: the switch or a trainer that is connected (a fresh profile has no switch).
-  const showsWatts = bikeShowsWatts(settings.equipment, liveSnapshot.trainer !== 'off');
+  const showsWatts =
+    !withoutTrainer && bikeShowsWatts(settings.equipment, liveSnapshot.trainer !== 'off');
   const trainerSettings = useMemo(() => resolveTrainerSettings(settings), [settings]);
   // Why the next pause happens, for the ride recording (auto-pause, stop on the trainer).
   const pauseReason = useRef<RideEventKind | null>(null);
@@ -408,10 +402,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   }, []);
   const { driver: erg, snapshot: ergSnap } = useErg(runtime, riderFtp, trainerSettings, {
     onDeviceStop,
+    held: withoutTrainer,
   });
   // Smart trainer mode: a trainer is (or was) connected and the bike shows watts.
-  const trainerMode =
-    showsWatts && liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;
+  const trainerPresent = liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;
+  const trainerMode = showsWatts && trainerPresent;
   const sprint =
     view !== undefined && trainerSettings.sprintMode && isSprint(view.segment) && trainerMode;
   const targetW =
@@ -432,7 +427,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   );
   const live = useMemo(
     () =>
-      buildLiveMeasures(liveSnapshot, {
+      buildLiveMeasures(shownSnapshot, {
         showsWatts,
         targetW,
         targetRpm,
@@ -440,7 +435,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         powerInRing: trainerMode,
         ...(hrBand ? { hrBand } : {}),
       }),
-    [liveSnapshot, showsWatts, targetW, targetRpm, hrMax, trainerMode, hrBand],
+    [shownSnapshot, showsWatts, targetW, targetRpm, hrMax, trainerMode, hrBand],
   );
   const effortTable = settings.effortTable;
   // Execution score (D21), sampled every second (see useExecution): a block result shows when the
@@ -531,11 +526,21 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   // Auto-pause (owner decision): the trainer stays silent for ~10 s during a ride → pause with a
   // clear message; resume by itself when the signal is back. (The link reads "stale" after 3 s.)
+  // One failure pauses once: any resume by the rider after that means "ride without the trainer".
   const autoPausedRef = useRef(false);
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
-  const signalBad = trainerMode && liveSnapshot.trainer !== 'live';
+  const [withoutNoteDone, setWithoutNoteDone] = useState(false);
+  const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
   const engineStatus = state.status;
   const trainerLost = liveSnapshot.trainer === 'lost';
+  if (!signalBad && (autoPauseNotice || withoutTrainer || withoutNoteDone)) {
+    // The signal is back: the trainer takes over, and its next failure is a new one.
+    setAutoPauseNotice(false);
+    setWithoutTrainer(false);
+    setWithoutNoteDone(false);
+  } else if (signalBad && autoPauseNotice && !withoutTrainer && engineStatus === 'running') {
+    setWithoutTrainer(true); // resumed by the rider (button, Space, the "Resume" card)
+  }
   useEffect(() => {
     if (!signalBad) {
       if (autoPausedRef.current) {
@@ -546,6 +551,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       return;
     }
     if (engineStatus !== 'running') return;
+    // Riding again: a later pause is the rider's own, the returning signal must not end it.
+    autoPausedRef.current = false;
+    if (withoutTrainer) return;
     const id = setTimeout(() => {
       const session = useSessionStore.getState();
       if (session.state.status !== 'running') return;
@@ -555,7 +563,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       setAutoPauseNotice(true);
     }, AUTO_PAUSE_AFTER_STALE_MS);
     return () => clearTimeout(id);
-  }, [signalBad, engineStatus]);
+  }, [signalBad, engineStatus, withoutTrainer]);
+  const rideWithoutTrainer = useCallback(() => {
+    setWithoutTrainer(true);
+    const session = useSessionStore.getState();
+    if (session.state.status === 'paused') session.resume();
+  }, []);
 
   // On a phone the ride pauses when the app leaves the screen (bug #17): the phone silences the
   // music then and only a tap plays it again, so the "Resume" card waits for that tap.
@@ -687,6 +700,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ...(rt.options?.experienceId ? { experienceId: rt.options.experienceId } : {}),
         ...exec,
         logId,
+        ...(rt.resumedFrom ? { resumedFrom: rt.resumedFrom } : {}),
         ...(rideRecord ? { ride: rideRecord } : {}),
       });
       ended.current = true;
@@ -1083,8 +1097,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   const status = state.status;
   const hideControls = controlsIdle && status === 'running';
-  // The song thumbs come with the controls, so the HUD stays clean while riding.
-  const rateOn = !hideControls && status !== 'idle';
   const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
   const workoutName = localizedText(runtime.workout, lang).name;
   const first = runtime.segments[0];
@@ -1142,22 +1154,17 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     ...(liveView ? { live: liveView } : {}),
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
+  const reconnectAction = {
+    label: t('devices.reconnect'),
+    onClick: () => void deviceStore.reconnect('trainer'),
+  };
+  const withoutAction = { label: t('training.erg.rideWithout'), onClick: rideWithoutTrainer };
   const rootStyle: CSSProperties & Record<'--zone', string> = { '--zone': view.color };
   // Group S, the song label: in the band of the controls (a strip at the top on a phone in
   // portrait).
   const nowPlayingLabel =
     runtime.config.music && nowPlaying ? (
-      <NowPlaying
-        track={nowPlaying}
-        muted={!musicAudible}
-        // The thumbs come with the controls, so the HUD stays clean while riding.
-        {...(rateOn
-          ? {
-              feedback: songFeedback[trackKey(nowPlaying)],
-              onRate: (tap: RateTap) => rate(nowPlaying, view.segment, tap),
-            }
-          : {})}
-      />
+      <NowPlaying track={nowPlaying} muted={!musicAudible} />
     ) : null;
   const backdrop: Backdrop | undefined =
     youtube !== null
@@ -1259,19 +1266,31 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           />
         )}
         {/* The app gave up reconnecting: retry from here, without leaving the ride. */}
-        {trainerLost && (
+        {trainerLost && !withoutTrainer && (
           <Toast
             message={t('training.erg.lost')}
             durationMs={0}
             onClose={() => undefined}
-            action={{
-              label: t('devices.reconnect'),
-              onClick: () => void deviceStore.reconnect('trainer'),
-            }}
+            action={reconnectAction}
+            secondAction={withoutAction}
           />
         )}
-        {autoPauseNotice && signalBad && !trainerLost && (
-          <Toast message={t('training.erg.autoPaused')} onClose={() => setAutoPauseNotice(false)} />
+        {autoPauseNotice && signalBad && !trainerLost && !withoutTrainer && (
+          <Toast
+            message={t('training.erg.autoPaused')}
+            durationMs={0}
+            onClose={() => undefined}
+            action={withoutAction}
+          />
+        )}
+        {/* Riding on without it: said once, then only while paused, so it never covers the ride. */}
+        {withoutTrainer && signalBad && (status === 'paused' || !withoutNoteDone) && (
+          <Toast
+            message={t(trainerLost ? 'training.erg.withoutLost' : 'training.erg.without')}
+            durationMs={status === 'paused' ? 0 : WITHOUT_TRAINER_NOTE_MS}
+            onClose={() => setWithoutNoteDone(true)}
+            {...(trainerLost ? { action: reconnectAction } : {})}
+          />
         )}
         {wantsWorld && worldFailed && !unavailableDismissed && (
           <Toast
@@ -1303,6 +1322,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             onClose={() => setAutoToastDismissed(true)}
           />
         )}
+        {musicBlocked && status === 'running' && (
+          <Toast
+            message={t('music.tapToPlay')}
+            durationMs={0}
+            onClose={() => setMusicBlocked(false)}
+          />
+        )}
         {musicWarning && (
           <Toast
             key={musicWarning.id}
@@ -1318,14 +1344,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           shown={playerShown}
           slotRef={playerSlot}
           onHide={() => setPlayerShown(false)}
-          extra={
-            rateOn && nowPlaying ? (
-              <RateButtons
-                feedback={songFeedback[trackKey(nowPlaying)]}
-                onRate={(tap) => rate(nowPlaying, view.segment, tap)}
-              />
-            ) : undefined
-          }
         />
       )}
       <EdgeFlash trigger={flash} color={view.color} reducedMotion={reducedMotion} />

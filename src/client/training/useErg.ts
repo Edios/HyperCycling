@@ -10,13 +10,13 @@ const none = () => null;
 /**
  * The ERG driver for one ride. Its moment comes from the session engine, ticked by the driver's
  * own interval as well, so the target follows the workout while the tab is hidden and the render
- * loop sleeps. On leaving the ride the trainer gets Stop and Reset.
+ * loop sleeps. `held` (riding on without the trainer) releases it and keeps it free. On leaving the ride the trainer gets Stop and Reset.
  */
 export function useErg(
   runtime: SessionRuntime,
   ftp: number | undefined,
   trainerSettings: TrainerSettings,
-  { onDeviceStop }: { onDeviceStop?: () => void } = {},
+  { onDeviceStop, held = false }: { onDeviceStop?: () => void; held?: boolean } = {},
 ): { driver: ErgDriver | null; snapshot: ErgSnapshot | null } {
   const store = useDeviceStore();
   const ftpRef = useRef(ftp);
@@ -64,6 +64,7 @@ export function useErg(
       void d.finish().finally(() => d.dispose());
     };
   }, [store, runtime]);
+  useEffect(() => driver?.setHeld(held), [driver, held]);
 
   const snapshot = useSyncExternalStore(
     driver ? driver.subscribe : noopSubscribe,

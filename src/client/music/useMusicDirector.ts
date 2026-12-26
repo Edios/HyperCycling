@@ -21,6 +21,8 @@ export function useMusicDirector(
     /** 0..1; 0 while the session is muted. Changes are applied to the running director. */
     volume?: number;
     onPlaying?: (track: TrackRef | null) => void;
+    /** The browser holds the music back until the rider taps (true), or lets it play (false). */
+    onBlocked?: (blocked: boolean) => void;
     /**
      * The element that holds YouTube's player (the music player dock). Without it the player is
      * kept off screen. It is asked for once, when the director starts: the dock only shows or
@@ -36,12 +38,14 @@ export function useMusicDirector(
   const volume = options.volume ?? 1;
   const warningRef = useRef(onWarning);
   const playingRef = useRef(options.onPlaying);
+  const blockedRef = useRef(options.onBlocked);
   const volumeRef = useRef(volume);
   const slotRef = useRef(options.getPlayerSlot);
   const directorRef = useRef<MusicDirector | undefined>(undefined);
   useEffect(() => {
     warningRef.current = onWarning;
     playingRef.current = options.onPlaying;
+    blockedRef.current = options.onBlocked;
     slotRef.current = options.getPlayerSlot;
     volumeRef.current = volume;
     directorRef.current?.setVolume(volume);
@@ -56,7 +60,10 @@ export function useMusicDirector(
   useEffect(() => {
     if (!enabled || (cues.length === 0 && fallback.length === 0)) return undefined;
     const slot = slotRef.current?.();
-    const providers = createMusicProviders(slot ? { parent: slot, visible: true } : undefined);
+    const providers = createMusicProviders(
+      slot ? { parent: slot, visible: true } : undefined,
+      (blocked) => blockedRef.current?.(blocked),
+    );
     const director = createMusicDirector({
       segments,
       cues,

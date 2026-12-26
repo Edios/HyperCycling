@@ -9,7 +9,7 @@ import styles from './SummaryScreen.module.css';
 
 interface BackupReminderProps {
   /** Settles once this ride is in the history, so it is counted. */
-  saved: () => Promise<void>;
+  saved: () => Promise<unknown>;
   /** Test seam. */
   download?: DownloadFn;
 }

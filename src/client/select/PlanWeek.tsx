@@ -72,7 +72,7 @@ export function PlanWeek({ days, selected, onSelect, info, onOpen }: PlanWeekPro
       <div className={styles.cal} role="group" aria-label={t('plan.week.label')}>
         {days.map((d) => {
           const s = d.workoutId ? info(d.workoutId) : undefined;
-          const name = d.free ? t('plan.week.freeTitle') : s ? s.name : t('plan.week.restName');
+          const name = d.free ? t('plan.week.freeTitle') : s?.name;
           return (
             <button
               key={d.index}
@@ -81,37 +81,32 @@ export function PlanWeek({ days, selected, onSelect, info, onOpen }: PlanWeekPro
               data-state={d.state}
               data-today={d.isToday || undefined}
               aria-pressed={d.index === selected}
-              aria-label={t('plan.week.dayLabel', {
-                day: fmt.long.format(d.date),
-                date: fmt.day.format(d.date),
-                name,
-                state: t(stateKey(d)),
-              })}
               className={[styles.day, styles[d.state], d.isToday ? styles.isToday : ''].join(' ')}
               onClick={() => onSelect(d.index)}
             >
-              <span className={styles.dn} aria-hidden="true">
-                {fmt.short.format(d.date)}
-              </span>
-              <span className={styles.dd} aria-hidden="true">
+              {/* Named by its own text, so voice control can say what it sees; the state is added. */}
+              <span className={styles.dn}>{fmt.short.format(d.date)}</span>{' '}
+              <span className={styles.dd}>
                 {fmt.day.format(d.date)}
-                {d.state === 'done' && <span className={styles.tick}> ✓</span>}
-              </span>
-              {(s || d.free) && (
-                <span className={styles.dw} aria-hidden="true">
-                  {name}
-                </span>
-              )}
+                {d.state === 'done' && (
+                  <span className={styles.tick} aria-hidden="true">
+                    {' '}
+                    ✓
+                  </span>
+                )}
+              </span>{' '}
+              {name !== undefined && <span className={styles.dw}>{name}</span>}{' '}
               {s && (
                 <span className={styles.ring} aria-hidden="true">
                   <EffortRing effort={s.level} size={22} />
                 </span>
               )}
               {s && (
-                <span className={styles.dm} aria-hidden="true">
+                <span className={styles.dm}>
                   {s.minutes} {t('common.min')}
                 </span>
               )}
+              <span className={styles.srOnly}>, {t(stateKey(d))}</span>
             </button>
           );
         })}

@@ -17,6 +17,8 @@ interface FakePlayer {
   ready(): void;
   state(data: number): void;
   error(code: number): void;
+  /** The browser refuses to start without a tap. */
+  blocked(): void;
 }
 
 let players: FakePlayer[];
@@ -60,6 +62,7 @@ function makeApi(): YTNamespace {
           volumes,
           ready: () => opts.events?.onReady?.(event()),
           state: (d) => opts.events?.onStateChange?.(event(d)),
+          blocked: () => opts.events?.onAutoplayBlocked?.(event()),
           error: (c) => opts.events?.onError?.(event(c)),
         };
         players.push(fake);
@@ -157,6 +160,45 @@ describe('YouTube music provider', () => {
     expect(slot.querySelectorAll('[data-testid="music-player-frame"]')).toHaveLength(1);
     seen.dispose();
     expect(slot.querySelector('[data-testid="music-player-frame"]')).toBeNull();
+  });
+
+  it('a song the browser holds back waits for a tap instead of failing', async () => {
+    autoPlay = false;
+    const onAutoplayBlocked = vi.fn();
+    const p = createYoutubeMusicProvider({
+      loadApi: () => Promise.resolve(makeApi()),
+      onAutoplayBlocked,
+    });
+    await p.connect();
+    const playing = p.play(track('abc'), 0);
+    await vi.waitFor(() => expect(players[0]?.calls).toContain('volume:100'));
+    players[0]!.blocked();
+    await playing; // not a failure: no other recording is tried
+    expect(onAutoplayBlocked.mock.calls).toEqual([[true]]);
+    // Paused meanwhile: a tap does not start the music.
+    await p.pause();
+    window.dispatchEvent(new Event('pointerup'));
+    expect(players[0]!.calls).not.toContain('play');
+    await p.resume();
+    players[0]!.calls.length = 0;
+    window.dispatchEvent(new Event('pointerup'));
+    expect(players[0]!.calls).toEqual(['play']);
+    players[0]!.state(1);
+    expect(onAutoplayBlocked.mock.calls).toEqual([[true], [false]]);
+    // Once it plays, taps are the ride's alone.
+    window.dispatchEvent(new Event('pointerup'));
+    expect(players[0]!.calls).toEqual(['play']);
+    p.dispose();
+  });
+
+  it('a held back song counts as failed when nobody can ask for a tap', async () => {
+    autoPlay = false;
+    await provider.connect();
+    const playing = provider.play(track('abc'), 0);
+    const failed = expect(playing).rejects.toThrow('blocked YouTube autoplay');
+    await vi.waitFor(() => expect(players[0]?.calls).toContain('volume:100'));
+    players[0]!.blocked();
+    await failed;
   });
 
   it('creates one hidden, off-screen player for the first track and starts at the offset', async () => {

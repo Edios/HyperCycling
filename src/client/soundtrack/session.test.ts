@@ -34,8 +34,10 @@ vi.mock('../data/repositories', () => ({
 
 import { builtinWorkouts } from '../data/builtin';
 import { loadSoundtrackHistory, SOUNDTRACK_HISTORY_KEY } from './history';
+import { saveSoundtrackPrefs, SOUNDTRACK_PREFS_KEY } from './prefs';
 import {
-  autoMatchMusic,
+  keepPlan,
+  matchMusic,
   confirmPlan,
   drawNewOrder,
   forgetPlan,
@@ -56,6 +58,7 @@ const plans = () => useSoundtrackSession.getState().plans;
 
 beforeEach(() => {
   localStorage.removeItem(SOUNDTRACK_HISTORY_KEY);
+  localStorage.removeItem(SOUNDTRACK_PREFS_KEY);
   db.records.clear();
   db.fail = false;
   db.gets = 0;
@@ -225,21 +228,40 @@ describe('the song order of the next ride (play the last one again, or draw a ne
   });
 });
 
-describe('autoMatchMusic (music switched on without songs)', () => {
-  it('matches songs to the ride with the given choices and keeps them like a confirmed plan', async () => {
-    expect(await autoMatchMusic(workout, { ...FIRST_VISIT_PREFS, seed: 5 })).toBe(true);
+describe('matchMusic and keepPlan (music on without songs)', () => {
+  it('matches songs in memory only; keepPlan stores them like a confirmed plan, once', async () => {
+    expect(await matchMusic(workout, 'auto')).toBe(true);
     const made = plans()[workout.id]!;
-    expect(made.prefs.seed).toBe(5);
     expect(made.sections.some((x) => x.picks.length > 0)).toBe(true);
+    expect(db.records.has(workout.id)).toBe(false);
+    expect(loadSoundtrackHistory()).toHaveLength(0);
+    await keepPlan(workout.id);
+    await keepPlan(workout.id);
     expect((db.records.get(workout.id) as SoundtrackPlanRecord).plan).toEqual(made);
     expect(useSoundtrackSession.getState().saved[workout.id]).toBe(made);
-    expect(useSoundtrackSession.getState().drawn[workout.id]).toBeUndefined();
     expect(loadSoundtrackHistory()).toHaveLength(1);
+  });
+
+  it('automatic picks the kinds of music that fit the ride; genres are the rider’s own', async () => {
+    saveSoundtrackPrefs({ ...FIRST_VISIT_PREFS, categories: ['lofi'] });
+    await matchMusic(workout, 'genres');
+    expect(plans()[workout.id]!.prefs.categories).toEqual(['lofi']);
+    await matchMusic(workout, 'auto');
+    expect(plans()[workout.id]!.prefs.categories).not.toEqual(['lofi']);
+  });
+
+  it('of two matches at once the later one counts', async () => {
+    saveSoundtrackPrefs({ ...FIRST_VISIT_PREFS, categories: ['rock'] });
+    const first = matchMusic(workout, 'auto');
+    const second = matchMusic(workout, 'genres');
+    await Promise.all([first, second]);
+    expect(plans()[workout.id]!.prefs.categories).toEqual(['rock']);
   });
 
   it('keeps the songs for this ride when the device refuses to save them', async () => {
     db.fail = true;
-    expect(await autoMatchMusic(workout, { ...FIRST_VISIT_PREFS, seed: 6 })).toBe(true);
+    await matchMusic(workout, 'auto');
+    await keepPlan(workout.id);
     expect(plans()[workout.id]).toBeDefined();
     expect(useSoundtrackSession.getState().saveFailed).toBe(true);
   });

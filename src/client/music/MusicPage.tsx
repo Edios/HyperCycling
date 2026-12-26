@@ -7,7 +7,12 @@ import { EffortRing } from '../brand/EffortRing';
 import { useT } from '../i18n';
 import { OwnTrackForm } from '../soundtrack/OwnTracksPanel';
 import { loadOwnTracks, removeOwnTrack, useOwnTracks } from '../soundtrack/own-tracks';
-import { loadSoundtrackPrefs, saveSoundtrackPrefs } from '../soundtrack/prefs';
+import {
+  loadMusicMode,
+  loadSoundtrackPrefs,
+  saveMusicMode,
+  saveSoundtrackPrefs,
+} from '../soundtrack/prefs';
 import { useSoundtrackCatalog } from '../soundtrack/useCatalog';
 import { Chip } from '../ui/Chip';
 import { Icon } from '../ui/Icon';
@@ -181,11 +186,13 @@ export function MusicPage() {
   const [prefs, setPrefs] = useState<SoundtrackPrefs>(() => loadSoundtrackPrefs());
   const change = (patch: MusicTabPatch): void => {
     const next = musicTabPrefs(prefs, patch);
+    // Picking kinds of music here means they are used; the other switches leave the mode as it was.
+    saveMusicMode(patch.categories || patch.polish !== undefined ? 'genres' : loadMusicMode());
     setPrefs(next);
     saveSoundtrackPrefs(next);
   };
   return (
-    <div className={styles.page} data-testid="music-page">
+    <main className={styles.page} data-testid="music-page">
       <h1 className={styles.title}>{t('nav.music')}</h1>
       <p className={styles.lead}>{t('musicTab.lead')}</p>
       <div className={styles.split}>
@@ -193,7 +200,7 @@ export function MusicPage() {
           <SearchMock />
           <MyMusic onFirstSong={() => change({ firstOwnSong: true })} />
         </div>
-        <aside className={styles.aside}>
+        <div className={styles.aside} data-testid="music-side">
           <section className={styles.card} aria-labelledby="music-taste" data-testid="music-taste">
             <h2 id="music-taste" className={styles.eyebrow}>
               {t('musicTab.taste')}
@@ -238,8 +245,8 @@ export function MusicPage() {
               <span aria-hidden="true">›</span>
             </Link>
           </section>
-        </aside>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
