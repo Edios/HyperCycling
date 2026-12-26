@@ -14,6 +14,8 @@ export interface ThemeDef {
   scene: SceneDef;
   /** Look name (as in the Experience file) → index into scene.variants. */
   looks: Readonly<Record<string, number>>;
+  /** The names by index. */
+  lookNames: readonly string[];
 }
 
 const NEON: SceneLook = {
@@ -303,6 +305,7 @@ const NEON_GRID: ThemeDef = {
     ],
   },
   looks: Object.fromEntries(LOOK_NAMES.map((n, i) => [n, i])),
+  lookNames: LOOK_NAMES,
 };
 
 /** `abstract` has no definition: the plain Scenes rotation stays in charge. */

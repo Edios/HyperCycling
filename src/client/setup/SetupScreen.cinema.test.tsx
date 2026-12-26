@@ -117,10 +117,10 @@ describe('Experience quality on the setup screen', () => {
     expect(runs[1]!.known).toBeUndefined();
   });
 
-  it('Neon Grid has no such choice and measures nothing', async () => {
+  it('Neon Grid has the same choice and the same measurement', async () => {
     await open('neon-grid-30');
-    expect(row()).toBeNull();
-    await act(() => new Promise((r) => setTimeout(r, 900)));
-    expect(runs).toHaveLength(0);
+    await measuring();
+    await act(async () => runs[0]!.end({ cinema: true, gpu: 'A' }));
+    expect(row()).toHaveTextContent('Auto: Cinematic on this device');
   });
 });

@@ -48,6 +48,7 @@ test('dev World plays every scene of the script, and the ride without it', async
     'exp=pustynia-52&t=2420',
     'exp=pustynia-30&t=530&world=scenes',
     'exp=pustynia-30&t=1025&world=scenes',
+    'exp=neon-grid-30&t=800',
   ]) {
     await page.goto(`./#/dev/world?quality=low&${q}`);
     const canvas = page.getByTestId('world-canvas');
@@ -60,7 +61,7 @@ test('dev World plays every scene of the script, and the ride without it', async
 });
 
 test('dev World draws the Cinematic picture, alone and beside the Light one', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   // Software GL pays for every pixel: two worlds at 1280x720 keep the page busy for seconds per
   // frame, and on a CI runner it could not even answer within 20 s. A small window draws the same
   // picture through the same passes.
@@ -78,8 +79,11 @@ test('dev World draws the Cinematic picture, alone and beside the Light one', as
     ['t=530&quality=cinema', ['cinema']],
     ['t=1800&quality=cinema', ['cinema']],
     ['t=1025&compare=1', ['high', 'cinema']],
+    // Neon Grid: a wave of the city, the summit under the moon
+    ['exp=neon-grid-30&t=335&quality=cinema', ['cinema']],
+    ['exp=neon-grid-30&t=940&quality=cinema', ['cinema']],
   ] as const) {
-    await page.goto(`./#/dev/world?exp=pustynia-30&${q}`);
+    await page.goto(`./#/dev/world?${q.startsWith('exp=') ? '' : 'exp=pustynia-30&'}${q}`);
     const canvas = page.getByTestId('world-canvas');
     await expect(canvas).toHaveCount(qualities.length, slow);
     for (const [i, quality] of qualities.entries()) {

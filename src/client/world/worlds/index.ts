@@ -15,5 +15,5 @@ export const WORLDS = {
 
 export type WorldId = keyof typeof WORLDS;
 /** Worlds with a Cinematic (`cinema`) level; the others stop at `high`. */
-export const CINEMA_WORLDS: readonly WorldId[] = ['desert'];
+export const CINEMA_WORLDS: readonly WorldId[] = ['desert', 'scenes'];
 export const DEFAULT_WORLD: WorldId = 'neon-tunnel';

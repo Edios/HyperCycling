@@ -7,7 +7,7 @@ import {
   type Placer,
 } from './scenes-constructs';
 import type { SceneExtraId, SceneLook } from './scenes-registry';
-import { setHex } from './scenes-shaders';
+import { cinemaDefines, setHex, TO_LINEAR } from './scenes-shaders';
 
 /** Scene extras of the Scenes world: things a scene adds beyond the shared sky and terrain. */
 
@@ -22,6 +22,8 @@ export interface ExtraFrame {
   time: number;
   /** Effort intensity 0..1. */
   intensity: number;
+  /** Cinematic: light of the lines above their colour (0 otherwise). */
+  hot: number;
   /** Beat pulse swell 0..~0.6 (0 under reduced motion). */
   beat: number;
   look: SceneLook;
@@ -47,13 +49,15 @@ type CurtainUniforms = {
   uB: { value: THREE.Vector3 };
   uTime: { value: number };
   uIntensity: { value: number };
+  uHot: { value: number };
   uFogNear: { value: number };
   uFogFar: { value: number };
 };
 
-function curtainMaterial(uniforms: CurtainUniforms): THREE.ShaderMaterial {
+function curtainMaterial(uniforms: CurtainUniforms, cinema: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms,
+    ...cinemaDefines(cinema),
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -74,6 +78,7 @@ function curtainMaterial(uniforms: CurtainUniforms): THREE.ShaderMaterial {
       uniform float uTime, uIntensity, uFogNear, uFogFar;
       varying vec2 vUv;
       varying float vDepth;
+      ${TO_LINEAR}
       void main() {
         float v = vUv.y;
         float u = vUv.x;
@@ -84,22 +89,26 @@ function curtainMaterial(uniforms: CurtainUniforms): THREE.ShaderMaterial {
         a *= smoothstep(8.0, 60.0, vDepth) * (1.0 - smoothstep(uFogNear, uFogFar, vDepth));
         vec3 col = mix(uA, uB, smoothstep(0.05, 0.85, v));
         gl_FragColor = vec4(col * a, 1.0);
+        #ifdef CINEMA
+        gl_FragColor.rgb = toLinear(gl_FragColor.rgb) * (1.0 + uHot);
+        #endif
       }
     `,
   });
 }
 
-function aurora(high: boolean, created: Disposable[]): SceneExtra {
+function aurora(high: boolean, created: Disposable[], cinema: boolean): SceneExtra {
   const group = new THREE.Group();
   const uniforms: CurtainUniforms = {
     uA: { value: new THREE.Vector3() },
     uB: { value: new THREE.Vector3() },
     uTime: { value: 0 },
     uIntensity: { value: 0.5 },
+    uHot: { value: 0 },
     uFogNear: { value: 200 },
     uFogFar: { value: 900 },
   };
-  const mat = curtainMaterial(uniforms);
+  const mat = curtainMaterial(uniforms, cinema);
   created.push(mat);
 
   // side walls follow the road: one cross-section (bottom + top vertex) per depth
@@ -165,6 +174,7 @@ function aurora(high: boolean, created: Disposable[]): SceneExtra {
       setHex(uniforms.uA.value, f.look.extraA);
       setHex(uniforms.uB.value, f.look.extraB);
       uniforms.uTime.value = f.time;
+      uniforms.uHot.value = f.hot;
       uniforms.uIntensity.value = f.intensity;
       uniforms.uFogNear.value = f.fogNear * 4;
       uniforms.uFogFar.value = f.look.fogFar * 1.2;
@@ -214,9 +224,10 @@ type TowerUniforms = {
   uFogFar: { value: number };
   uTime: { value: number };
   uIntensity: { value: number };
+  uHot: { value: number };
 };
 
-function towers(high: boolean, created: Disposable[]): SceneExtra {
+function towers(high: boolean, created: Disposable[], cinema: boolean): SceneExtra {
   const uniforms: TowerUniforms = {
     uA: { value: new THREE.Vector3() },
     uB: { value: new THREE.Vector3() },
@@ -226,12 +237,14 @@ function towers(high: boolean, created: Disposable[]): SceneExtra {
     uFogFar: { value: 600 },
     uTime: { value: 0 },
     uIntensity: { value: 0.5 },
+    uHot: { value: 0 },
   };
   const geo = new THREE.BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0);
   created.push(geo);
   const mat = new THREE.ShaderMaterial({
     uniforms,
+    ...cinemaDefines(cinema),
     vertexShader: /* glsl */ `
       varying vec3 vLocal;
       varying vec3 vSize;
@@ -257,6 +270,7 @@ function towers(high: boolean, created: Disposable[]): SceneExtra {
       varying float vUp;
       varying float vSeed;
       varying float vDepth;
+      ${TO_LINEAR}
       float h11(float x) { return fract(sin(x * 91.17 + vSeed * 311.7) * 43758.5453); }
       void main() {
         vec3 col = uFill;
@@ -287,6 +301,9 @@ function towers(high: boolean, created: Disposable[]): SceneExtra {
         }
         float fogK = smoothstep(uFogNear, uFogFar, vDepth);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
+        #ifdef CINEMA
+        gl_FragColor.rgb = toLinear(min(gl_FragColor.rgb, 1.0)) * (1.0 + uHot);
+        #endif
       }
     `,
   });
@@ -311,6 +328,7 @@ function towers(high: boolean, created: Disposable[]): SceneExtra {
       uniforms.uFogNear.value = f.fogNear;
       uniforms.uFogFar.value = f.look.fogFar;
       uniforms.uTime.value = f.time;
+      uniforms.uHot.value = f.hot;
       uniforms.uIntensity.value = f.intensity;
       const phase = dashOffset(f.dist, period);
       const base = Math.floor(f.dist / period);
@@ -349,7 +367,7 @@ function towers(high: boolean, created: Disposable[]): SceneExtra {
 
 type PylonUniforms = TowerUniforms;
 
-function pylons(high: boolean, created: Disposable[]): SceneExtra {
+function pylons(high: boolean, created: Disposable[], cinema: boolean): SceneExtra {
   const uniforms: PylonUniforms = {
     uA: { value: new THREE.Vector3() },
     uB: { value: new THREE.Vector3() },
@@ -359,12 +377,14 @@ function pylons(high: boolean, created: Disposable[]): SceneExtra {
     uFogFar: { value: 600 },
     uTime: { value: 0 },
     uIntensity: { value: 0.5 },
+    uHot: { value: 0 },
   };
   const geo = new THREE.BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0);
   created.push(geo);
   const mat = new THREE.ShaderMaterial({
     uniforms,
+    ...cinemaDefines(cinema),
     vertexShader: /* glsl */ `
       varying vec3 vLocal;
       varying vec3 vSize;
@@ -384,6 +404,7 @@ function pylons(high: boolean, created: Disposable[]): SceneExtra {
       varying vec3 vLocal;
       varying vec3 vSize;
       varying float vDepth;
+      ${TO_LINEAR}
       void main() {
         // distance (world units) to the three face planes; the face itself is the smallest, the
         // middle one is the distance to the nearest edge
@@ -402,6 +423,10 @@ function pylons(high: boolean, created: Disposable[]): SceneExtra {
         col += uB * 0.1;
         float fogK = smoothstep(uFogNear, uFogFar, vDepth);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
+        #ifdef CINEMA
+        gl_FragColor.rgb = toLinear(min(gl_FragColor.rgb, 1.0))
+          + toLinear(uA) * edge * (0.35 + 0.9 * pulse) * (0.55 + 0.45 * uIntensity) * (1.0 - fogK) * uHot;
+        #endif
       }
     `,
   });
@@ -442,6 +467,7 @@ function pylons(high: boolean, created: Disposable[]): SceneExtra {
       uniforms.uFogNear.value = f.fogNear;
       uniforms.uFogFar.value = f.look.fogFar;
       uniforms.uTime.value = f.time;
+      uniforms.uHot.value = f.hot;
       uniforms.uIntensity.value = f.intensity + f.beat * 0.5;
       cf.dist = f.dist;
       cf.time = f.time;
@@ -456,7 +482,12 @@ function pylons(high: boolean, created: Disposable[]): SceneExtra {
   };
 }
 
-export function buildExtra(id: SceneExtraId, high: boolean, created: Disposable[]): SceneExtra {
-  if (id === 'aurora') return aurora(high, created);
-  return id === 'pylons' ? pylons(high, created) : towers(high, created);
+export function buildExtra(
+  id: SceneExtraId,
+  high: boolean,
+  created: Disposable[],
+  cinema = false,
+): SceneExtra {
+  if (id === 'aurora') return aurora(high, created, cinema);
+  return id === 'pylons' ? pylons(high, created, cinema) : towers(high, created, cinema);
 }

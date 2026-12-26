@@ -3,8 +3,25 @@ import type { SceneLook } from './scenes-registry';
 
 /**
  * Shared shaders of the Scenes world. The ShaderMaterials write their colours as given (sRGB `#hex`
- * values, no colour-space conversion), so a look's hex value shows exactly as written.
+ * values, no colour-space conversion), so a look's hex value shows exactly as written. For the
+ * Cinematic picture (`cinemaDefines`) they write linear light instead, with the lines and the sun
+ * brighter than white.
  */
+
+/** Defines of a material that draws into the Cinematic picture; none otherwise. */
+export const cinemaDefines = (cinema: boolean): { defines?: Record<string, string> } =>
+  cinema ? { defines: { CINEMA: '' } } : {};
+
+/** `TO_LINEAR`: light of an sRGB colour (only in the Cinematic picture). */
+export const TO_LINEAR = /* glsl */ `
+  #ifdef CINEMA
+  uniform float uHot;
+  vec3 toLinear(vec3 c) {
+    c = max(c, 0.0);
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+  }
+  #endif
+`;
 
 /** Sets a vec3 uniform to the raw sRGB components of `#rrggbb`. */
 export function setHex(v: THREE.Vector3, hex: string): THREE.Vector3 {
@@ -51,9 +68,11 @@ export type SkyUniforms = {
   uWarp: { value: number };
   uDetail: { value: number };
   uBeat: { value: number };
+  /** Cinematic: light of the sun and the horizon above their colour. */
+  uHot: { value: number };
 };
 
-export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } {
+export function skyMaterial(cinema = false): THREE.ShaderMaterial & { uniforms: SkyUniforms } {
   const uniforms: SkyUniforms = {
     uTop: v3(),
     uMid: v3(),
@@ -76,16 +95,19 @@ export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } 
     uWarp: f(),
     uDetail: f(2),
     uBeat: f(),
+    uHot: f(),
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
-    depthTest: false,
+    ...cinemaDefines(cinema),
+    // the Cinematic picture draws the sky last, only where nothing stands in front of it
+    depthTest: cinema,
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main() {
         vUv = uv;
-        gl_Position = vec4(position.xy, 0.0, 1.0);
+        gl_Position = vec4(position.xy, ${cinema ? '1.0' : '0.0'}, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -95,6 +117,7 @@ export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } 
       uniform vec2 uPivot;
       varying vec2 vUv;
       ${HASH}
+      ${TO_LINEAR}
       float vnoise(vec2 p) {
         vec2 i = floor(p);
         vec2 q = fract(p);
@@ -112,7 +135,14 @@ export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } 
         c.x /= uAspect;
         vec2 uv = c + uPivot;
         float h = uv.y - uHorizonY;
-        if (h < 0.0) { gl_FragColor = vec4(uBelow, 1.0); return; }
+        if (h < 0.0) {
+          gl_FragColor = vec4(uBelow, 1.0);
+          #ifdef CINEMA
+          gl_FragColor.rgb = toLinear(uBelow);
+          #endif
+          return;
+        }
+        vec3 hot = vec3(0.0);
         float t = clamp(h / max(0.05, 1.0 - uHorizonY), 0.0, 1.0);
         vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.42, t));
         col = mix(col, uTop, smoothstep(0.3, 1.0, t));
@@ -140,7 +170,9 @@ export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } 
         if (r > 0.986) {
           float d = length(fract(sp) - 0.5);
           float tw = 0.65 + 0.35 * sin(uTime * (0.6 + r * 2.0) + r * 40.0);
-          col += uStars * tw * smoothstep(0.16, 0.0, d) * smoothstep(0.08, 0.45, t);
+          float star = uStars * tw * smoothstep(0.16, 0.0, d) * smoothstep(0.08, 0.45, t);
+          col += star;
+          hot += star * step(0.996, r);
         }
 
         // sun: gradient disc, optional scanline cuts in its lower half, soft halo, optional ring
@@ -156,8 +188,13 @@ export function skyMaterial(): THREE.ShaderMaterial & { uniforms: SkyUniforms } 
           col += uSunA * 0.32 * exp(-max(d - 1.0, 0.0) * 2.2) * step(1.0, d);
           col += uSunA * uRing * 0.55 * smoothstep(0.035, 0.0, abs(d - 1.55));
           col = mix(col, disc, inside);
+          hot += disc * inside;
         }
         gl_FragColor = vec4(col, 1.0);
+        #ifdef CINEMA
+        hot += uGlow * exp(-h * 60.0) * 0.4;
+        gl_FragColor.rgb = toLinear(min(col, 1.0)) + toLinear(hot) * uHot;
+        #endif
       }
     `,
   });
@@ -206,9 +243,13 @@ export type TerrainUniforms = {
   uTime: { value: number };
   /** World distance travelled (pulse waves travel toward the rider). */
   uDist: { value: number };
+  /** Cinematic: light of the lines above their colour. */
+  uHot: { value: number };
 };
 
-export function terrainMaterial(): THREE.ShaderMaterial & { uniforms: TerrainUniforms } {
+export function terrainMaterial(
+  cinema = false,
+): THREE.ShaderMaterial & { uniforms: TerrainUniforms } {
   const uniforms: TerrainUniforms = {
     uFill: v3(),
     uLine: v3(),
@@ -227,9 +268,11 @@ export function terrainMaterial(): THREE.ShaderMaterial & { uniforms: TerrainUni
     uPeak: f(1),
     uTime: f(),
     uDist: f(),
+    uHot: f(),
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
+    ...cinemaDefines(cinema),
     vertexShader: /* glsl */ `
       attribute vec3 aGrid; // lateral offset from the road, world z, height above the road
       varying vec3 vGrid;
@@ -249,6 +292,7 @@ export function terrainMaterial(): THREE.ShaderMaterial & { uniforms: TerrainUni
       varying vec3 vGrid;
       varying float vDepth;
       ${HASH}
+      ${TO_LINEAR}
 
       float hexDist(vec2 p) {
         p = abs(p);
@@ -300,6 +344,10 @@ export function terrainMaterial(): THREE.ShaderMaterial & { uniforms: TerrainUni
         col += lineCol * 0.09 * peak * (1.0 + 0.6 * uBeat);
         float fogK = smoothstep(uFogNear, uFogFar, vDepth);
         gl_FragColor = vec4(mix(col, uFog, fogK), 1.0);
+        #ifdef CINEMA
+        gl_FragColor.rgb = toLinear(min(gl_FragColor.rgb, 1.0))
+          + toLinear(lineCol) * pat * bright * (0.5 + 0.8 * peak) * (1.0 - fogK) * uHot;
+        #endif
       }
     `,
   });
