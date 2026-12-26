@@ -20,7 +20,7 @@ export function useErg(
     onDeviceStop,
     held = false,
     waiting = false,
-  }: { onDeviceStop?: () => void; held?: boolean; waiting?: boolean } = {},
+  }: { onDeviceStop?: (running: boolean) => void; held?: boolean; waiting?: boolean } = {},
 ): { driver: ErgDriver | null; snapshot: ErgSnapshot | null } {
   const store = useDeviceStore();
   const { segments } = runtime;
@@ -42,9 +42,9 @@ export function useErg(
       // Stopped on the trainer itself: pause the ride; ERG waits for the rider to resume.
       onDeviceStop: () => {
         const session = useSessionStore.getState();
-        if (session.state.status !== 'running') return;
-        onDeviceStopRef.current?.();
-        session.pause();
+        const running = session.state.status === 'running';
+        onDeviceStopRef.current?.(running);
+        if (running) session.pause();
       },
       settings: () => settingsRef.current,
       moment: () => {
