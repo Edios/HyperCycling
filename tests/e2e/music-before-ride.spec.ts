@@ -126,6 +126,28 @@ test.describe('on a phone', () => {
   });
 });
 
+test('a slow song: the ride waits up to 5 s with a visible count, then goes and the song joins', async ({
+  page,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __ytSlowMs: number }).__ytSlowMs = 19_000;
+  });
+  await openSetup(page, baseURL);
+  await page.getByTestId('start').click(); // 10 s countdown on a big screen
+  const card = page.getByTestId('countdown-card');
+  await expect(card).toHaveAttribute('data-waiting', 'true', { timeout: 15_000 });
+  await expect(card).toContainText('Loading music…');
+  await expect(card.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await shot(page, 'music-wait');
+  const screen = page.getByTestId('training-screen');
+  await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 8000 });
+  await expect(page.getByTestId('now-playing')).toBeAttached({ timeout: 20_000 });
+  const calls = await ytCalls(page);
+  expect(calls.filter((c) => /^(create|load):/.test(c))).toHaveLength(1);
+  expect(calls).toContain('play');
+});
+
 test('on a computer: the player shows, its caption opens the song, hiding it keeps the music', async ({
   page,
   baseURL,

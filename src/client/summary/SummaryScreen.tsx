@@ -35,11 +35,11 @@ import {
   countTarget,
   ftpFormulaParts,
   ftpOutOfRange,
-  meOf,
   MIN_COUNT_SEC,
   proposeFtp,
   reachedChapters,
   setupPath,
+  testRiderOf,
   withFtp,
 } from './model';
 import { BackupReminder } from './BackupReminder';
@@ -363,7 +363,12 @@ function Summary({ result }: { result: LastResult }) {
         )}
 
         {showFtp && testKind && (
-          <FtpCard key={testKind} kind={testKind} {...(measured ? { measured } : {})} />
+          <FtpCard
+            key={testKind}
+            kind={testKind}
+            result={result}
+            {...(measured ? { measured } : {})}
+          />
         )}
 
         {/* Only a ride with its music on: an order nobody heard is not offered for saving. */}
@@ -437,7 +442,15 @@ const FTP_MEASURE_KEY: Record<FtpTestKind, MessageKey> = {
  * After an FTP test: the measured power gives a proposed FTP (shared formula) for the rider.
  * `measured`: the averages from the recording, filled in for the rider to check or change.
  */
-function FtpCard({ kind, measured }: { kind: FtpTestKind; measured?: readonly number[] }) {
+function FtpCard({
+  kind,
+  result,
+  measured,
+}: {
+  kind: FtpTestKind;
+  result: LastResult;
+  measured?: readonly number[];
+}) {
   const t = useT();
   const [players, setPlayers] = useState<Player[]>([]);
   const [entries, setEntries] = useState<string[]>(() =>
@@ -462,8 +475,9 @@ function FtpCard({ kind, measured }: { kind: FtpTestKind; measured?: readonly nu
     };
   }, []);
 
-  const me = meOf(players);
-  const rider = me ?? players.find((p) => p.id === riderId);
+  const rider = players.find((p) => p.id === riderId) ?? testRiderOf(result, players);
+  // Said, and open to change, whenever it is not simply "me" who rode alone.
+  const showRider = players.length > 0 && (!rider?.isMe || result.players.length > 1);
   const proposal = proposeFtp(kind, entries);
   const formula = ftpFormulaParts(kind, entries);
   const inputKey = FTP_INPUT_KEY[kind];
@@ -531,11 +545,11 @@ function FtpCard({ kind, measured }: { kind: FtpTestKind; measured?: readonly nu
           {t('summary.ftpOutOfRange', { ftp: formula.ftp })}
         </p>
       )}
-      {!me && players.length > 0 && (
+      {showRider && (
         <Field label={t('summary.ftpWho')}>
           {(id) => (
-            <select id={id} value={riderId} onChange={(e) => setRiderId(e.target.value)}>
-              <option value="" />
+            <select id={id} value={rider?.id ?? ''} onChange={(e) => setRiderId(e.target.value)}>
+              {!rider && <option value="" />}
               {players.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}

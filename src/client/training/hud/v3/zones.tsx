@@ -54,6 +54,8 @@ export interface PowerZoneProps {
    * Default on.
    */
   hrTarget?: boolean;
+  /** Whose HR target it is. */
+  rider?: Player;
   motion: boolean;
   glass: boolean;
   /** Size scale (Dostosuj ekran / Focus). */
@@ -100,6 +102,7 @@ export function PowerZone({
   soloTargetW,
   knobCommand,
   hrTarget = true,
+  rider,
   motion,
   glass,
   k = 1,
@@ -233,7 +236,11 @@ export function PowerZone({
           reducedMotion={!motion}
         />
         {hrTarget && (
-          <HrTarget segment={view.segment} elapsedInSegSec={view.durationSec - view.remainingSec} />
+          <HrTarget
+            segment={view.segment}
+            elapsedInSegSec={view.durationSec - view.remainingSec}
+            {...(rider ? { rider } : {})}
+          />
         )}
         {/* ERG rides a stepped ramp smoothly: no step line in trainer mode. */}
         {!trainer && view.stepCount > 1 && (

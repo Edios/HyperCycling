@@ -8,7 +8,7 @@ import { startFromSetup } from './start-from-setup';
 // while that player is on screen.
 
 export const FAKE_API = `
-window.__yt = { calls: [], frames: 0, hold: !!window.__ytHold };
+window.__yt = { calls: [], frames: 0, hold: !!window.__ytHold, asked: false, slowMs: window.__ytSlowMs || 20 };
 window.YT = {
   Player: function (el, opts) {
     window.__yt.frames++;
@@ -16,16 +16,27 @@ window.YT = {
     frame.setAttribute('data-testid', 'fake-yt-player');
     frame.style.cssText = 'width:' + opts.width + 'px;height:' + opts.height + 'px;background:#1d3557;';
     el.appendChild(frame);
+    var muted = false;
     var target = {
       playVideo: function () {
-        window.__yt.calls.push('play');
-        if (window.__yt.hold && navigator.userActivation.isActive) {
+        window.__yt.calls.push(muted ? 'play-muted' : 'play');
+        // Muted playback is always allowed; the first start with sound is refused while held.
+        if (!muted && window.__yt.hold) {
+          if (!window.__yt.asked || !navigator.userActivation.isActive) {
+            window.__yt.asked = true;
+            setTimeout(function () { opts.events.onAutoplayBlocked({ target: target }); }, 20);
+            return;
+          }
           window.__yt.hold = false;
-          setTimeout(function () { opts.events.onStateChange({ target: target, data: 1 }); }, 20);
         }
+        setTimeout(function () { opts.events.onStateChange({ target: target, data: 1 }); }, muted ? window.__yt.slowMs : 20);
       },
-      pauseVideo: function () { window.__yt.calls.push('pause'); },
-      mute: function () {}, unMute: function () {},
+      pauseVideo: function () {
+        window.__yt.calls.push(muted ? 'pause-muted' : 'pause');
+        setTimeout(function () { opts.events.onStateChange({ target: target, data: 2 }); }, 5);
+      },
+      mute: function () { muted = true; }, unMute: function () { muted = false; },
+      seekTo: function (t) { window.__yt.calls.push('seek:' + t); },
       setVolume: function (v) { window.__yt.calls.push('volume:' + v); },
       destroy: function () { window.__yt.calls.push('destroy'); },
       loadVideoById: function (o) {
@@ -36,6 +47,7 @@ window.YT = {
     window.__yt.calls.push('create:' + opts.videoId + '@' + (opts.playerVars.start || 0));
     setTimeout(function () {
       opts.events.onReady({ target: target });
+      if (!opts.playerVars.autoplay) return;
       setTimeout(function () {
         if (window.__yt.hold) opts.events.onAutoplayBlocked({ target: target });
         else opts.events.onStateChange({ target: target, data: 1 });

@@ -25,7 +25,15 @@ test('a ride opens from the history and is deleted only after the confirmation',
   await page.goto('./#/profile');
   const history = page.getByTestId('profile-history');
   const rows = history.getByRole('listitem');
-  await expect(rows).toHaveCount(1);
+  // The profile reads the rides once, and the summary may still have been saving this one.
+  await expect(async () => {
+    try {
+      await expect(rows).toHaveCount(1, { timeout: 2000 });
+    } catch (err) {
+      await page.reload(); // only after a wait, so it does not cut the saving short
+      throw err;
+    }
+  }).toPass({ timeout: 15_000 });
   await rows.getByRole('button').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('ride-details')).toContainText('Ended early');

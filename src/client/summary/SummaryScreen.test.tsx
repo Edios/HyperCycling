@@ -87,6 +87,7 @@ import { useLastResult, type LastResult } from '../training/last-result';
 import { consumeAutostart, keepForAgain, resetRideAgainForTests } from '../training/ride-again';
 import { RIDE_ORIGIN_KEY } from '../training/ride-origin';
 import { useSessionStore, type SessionRuntime } from '../training/session-store';
+import { testRiderOf } from './model';
 import { SummaryScreen } from './SummaryScreen';
 
 const plan = builtinPlans.find(
@@ -769,6 +770,23 @@ describe('SummaryScreen', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save FTP' }));
       await waitFor(() => expect(db.playerPuts).toHaveLength(1));
       expect(db.playerPuts[0]).toEqual({ ...mirek, ftp: 300 });
+    });
+
+    it('saves it for the rider who rode, not for "me", and says who that is', async () => {
+      useLastResult.getState().set(result({ workout: ramp, players: [ania] }));
+      renderSummary();
+      fireEvent.change(await best(), { target: { value: '280' } });
+      expect(screen.getByLabelText('Rider')).toHaveValue('p2');
+      fireEvent.click(screen.getByRole('button', { name: 'Save FTP' }));
+      await waitFor(() => expect(db.playerPuts).toHaveLength(1));
+      expect(db.playerPuts[0]).toEqual({ ...ania, ftp: 210 });
+    });
+
+    it('in a group it is the rider on the trainer when it measured the power', () => {
+      const ride = { samples: { power: [null, 200] } } as unknown as RideRecord;
+      expect(testRiderOf({ players: [ania, mirek], ride }, db.players)).toBe(ania);
+      expect(testRiderOf({ players: [ania, mirek] }, db.players)).toBe(mirek);
+      expect(testRiderOf({ players: [] }, db.players)).toBe(mirek);
     });
 
     it('20-minute test: asks for the 20-minute average and proposes 95 %', async () => {

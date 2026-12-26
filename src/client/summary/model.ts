@@ -104,9 +104,20 @@ export function ftpOutOfRange(ftp: number): boolean {
   return !isValidFtp(ftp);
 }
 
-/** The rider an FTP result belongs to: the player flagged as me, if any. */
-export function meOf(players: readonly Player[]): Player | undefined {
-  return players.find((p) => p.isMe);
+/**
+ * Whose FTP a test result is: the rider of the ride; in a group the one on the trainer (the first)
+ * when it measured the power, else "me" if they rode; "me" when nobody was picked. Undefined: ask.
+ */
+export function testRiderOf(
+  result: Pick<LastResult, 'players' | 'ride'>,
+  stored: readonly Player[],
+): Player | undefined {
+  const [first, ...others] = result.players;
+  const me = stored.find((p) => p.isMe);
+  if (!first) return me;
+  const measured = result.ride?.samples.power.some((w) => w !== null) ?? false;
+  if (others.length === 0 || measured) return stored.find((p) => p.id === first.id);
+  return me && result.players.some((p) => p.id === me.id) ? me : undefined;
 }
 
 /** The player with the new FTP, or undefined when the schema rejects it (50-600 whole watts). */
