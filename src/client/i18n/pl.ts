@@ -2,7 +2,6 @@ import type { Messages } from './en';
 
 export const pl: Messages = {
   app: { title: 'HyperCycling' },
-  intro: { skip: 'Kliknij lub naciśnij dowolny klawisz, aby pominąć' },
   hudEditor: {
     title: 'Układ HUD',
     open: 'Dostosuj układ',
@@ -1322,11 +1321,6 @@ export const pl: Messages = {
       coach: 'Komendy Coacha',
       effects: 'Intensywność efektów',
       effectsValue: '{pct}%',
-      introPref: 'Pokaż intro',
-      introAlways: 'Zawsze',
-      introRare: 'Raz w tygodniu',
-      introNever: 'Nigdy',
-      introHint: 'Raz w tygodniu: przy pierwszej wizycie, potem najwyżej co 7 dni.',
       worldScene: 'Scena świata',
       quality: 'Jakość świata',
       qualityHigh: 'Wysoka',

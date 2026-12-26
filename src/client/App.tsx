@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { createHashRouter, Outlet, RouterProvider, type RouteObject } from 'react-router-dom';
-import { Intro } from './brand/Intro';
 import { GlobalDiagnostics } from './diagnostics/GlobalDiagnostics';
 import { CrashScreen } from './crash/CrashScreen';
 import { EditorScreen } from './editor/EditorScreen';
@@ -60,7 +59,6 @@ function Root() {
   return (
     <>
       <SettingsEffects />
-      <Intro />
       <ResumePrompt />
       <KnobPrompt />
       <Outlet />

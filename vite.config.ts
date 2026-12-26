@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { fillIntroTicks } from './src/client/brand/intro-markup';
 import { injectCspMeta } from './src/shared/cspMeta';
 import { serviceWorkerPlugin } from './src/shared/service-worker';
 import { thirdPartyNoticesPlugin } from './src/shared/third-party-notices';
@@ -19,14 +18,6 @@ function cspMeta(): Plugin {
   };
 }
 
-/** Fills the logo ticks of index.html (the intro and the still logo), in dev and in builds. */
-function introMarkup(): Plugin {
-  return {
-    name: 'hypercycling:intro-markup',
-    transformIndexHtml: fillIntroTicks,
-  };
-}
-
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as {
@@ -38,7 +29,7 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   // Vite would inline a small modulepreload polyfill; the CSP has no 'unsafe-inline' for scripts.
   build: { modulePreload: { polyfill: false } },
-  plugins: [react(), introMarkup(), cspMeta(), thirdPartyNoticesPlugin(), serviceWorkerPlugin()],
+  plugins: [react(), cspMeta(), thirdPartyNoticesPlugin(), serviceWorkerPlugin()],
   server: {
     host: '127.0.0.1',
     // The API only trusts the dev origin on 5173; silently moving to another port would break it.
