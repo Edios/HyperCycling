@@ -1576,7 +1576,6 @@ export const en = {
       night: 'Night',
       afterglow: 'Afterglow',
     },
-    enter: 'Enter',
     doors: 'Doors',
     motion: 'Motion',
     wholeScript: 'The whole script',

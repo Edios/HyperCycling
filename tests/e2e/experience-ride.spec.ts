@@ -25,14 +25,13 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   // Home: the Experience tile opens the catalogue
   await page.goto('./#/');
   await page.locator('[data-tile="experience"]').click();
-  // A door per world; the poster has the lengths and the whole script.
+  // A door per world; its screen has the lengths and the whole script.
   await page.locator('[data-testid="experience-card"][data-experience="neon-grid"]').click();
   await page.locator('[data-variant="neon-grid-45"]').click();
   await expect(page.getByTestId('experience-facts')).toContainText('11 songs');
   await page.getByTestId('experience-details').click();
   await expect(page.getByTestId('experience-scenario').locator('li')).toHaveCount(11);
   await page.keyboard.press('Escape');
-  await page.getByTestId('experience-enter').click();
   await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');

@@ -49,10 +49,10 @@ async function main(): Promise<void> {
     const page = await context.newPage();
     const encoder = await context.newPage();
     for (const ride of RIDES) {
-      await page.goto(`${ORIGIN}?pustynia=1#/experiences/${ride}?step=chapters`);
+      await page.goto(`${ORIGIN}?pustynia=1#/experiences/${ride}`);
       await page.addStyleTag({ content: ONLY_CLIP });
       await page
-        .locator(`[data-testid='experience-chapters'][data-experience='${ride}']`)
+        .locator(`[data-testid='experience-poster'][data-experience='${ride}']`)
         .waitFor({ state: 'attached' });
       const count = await page.locator('[aria-label] button[style*="flex-grow"]').count();
       for (let i = 0; i < count; i++) {
