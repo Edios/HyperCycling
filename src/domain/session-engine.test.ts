@@ -362,6 +362,74 @@ describe('session engine', () => {
     });
   });
 
+  describe('the computer sleeps', () => {
+    const MIN20 = 20 * 60_000;
+
+    it('pauses the ride where the sleep began, and the time asleep is not ridden', () => {
+      const t = setup([60, 3600]);
+      t.startRunning();
+      t.advance(18_000);
+      t.engine.tick();
+      t.advance(MIN20);
+      expect(t.engine.tick()).toEqual([{ type: 'suspended' }]);
+      expect(t.engine.getState()).toMatchObject({
+        status: 'paused',
+        segmentIndex: 0,
+        workoutElapsedSec: 18,
+        riddenSec: 18,
+      });
+      expect(t.engine.tick()).toEqual([]);
+      t.engine.resume();
+      t.advance(2000);
+      t.engine.tick();
+      expect(t.engine.getState()).toMatchObject({ status: 'running', riddenSec: 20 });
+    });
+
+    it('whatever is called first after waking', () => {
+      for (const call of ['getState', 'snapshot', 'pause', 'next', 'prev'] as const) {
+        const t = setup([3600, 3600]);
+        t.startRunning();
+        t.advance(18_000);
+        t.engine.tick();
+        t.advance(MIN20);
+        t.engine[call]();
+        expect(t.engine.getState()).toMatchObject({ status: 'paused', riddenSec: 18 });
+        expect(t.engine.tick()).toContainEqual({ type: 'suspended' });
+      }
+    });
+
+    it('a hidden tab, read once a minute but never drawn, rides on', () => {
+      const t = setup([3600]);
+      t.startRunning();
+      for (let i = 0; i < 20; i++) {
+        t.advance(60_000);
+        t.engine.getState();
+      }
+      expect(t.engine.tick()).toEqual([]);
+      expect(t.engine.getState()).toMatchObject({ status: 'running', riddenSec: 1200 });
+    });
+
+    it('during the countdown cancels it', () => {
+      const t = setup([3600]);
+      t.engine.start();
+      t.engine.tick();
+      t.advance(MIN20);
+      expect(t.engine.tick()).toEqual([]);
+      expect(t.engine.getState()).toMatchObject({ status: 'idle', riddenSec: 0 });
+    });
+
+    it('a pause is not a sleep', () => {
+      const t = setup([3600]);
+      t.startRunning();
+      t.engine.pause();
+      t.advance(MIN20);
+      expect(t.engine.tick()).toEqual([]);
+      t.engine.resume();
+      expect(t.engine.tick()).toEqual([]);
+      expect(t.engine.getState().status).toBe('running');
+    });
+  });
+
   it('gap during countdown moves silently into the workout', () => {
     const t = setup([10, 10]);
     t.engine.start();

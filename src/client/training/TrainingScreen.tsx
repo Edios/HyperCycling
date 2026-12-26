@@ -108,6 +108,7 @@ import { createSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
+import { TrainerRiderToast } from './TrainerRiderToast';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
@@ -186,6 +187,8 @@ function executionSummary(tracker: ExecutionTracker): Pick<LastResult, 'executio
 const AUTO_PAUSE_AFTER_STALE_MS = 7000;
 /** The notes about riding without the trainer leave the ride after this; back on every pause. */
 const WITHOUT_TRAINER_NOTE_MS = 8000;
+/** Time to answer "who is riding?" from the saddle; it is back on every pause. */
+const TRAINER_RIDER_NOTE_MS = 30_000;
 
 function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const t = useT();
@@ -459,7 +462,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // block ends, the total goes to the summary.
   // A ride resumed after a reload or from another screen carries on with its kept recording.
   const [resumedRide] = useState(() => state.status !== 'idle' || state.workoutElapsedSec > 0);
-  const [closedBefore] = useState(() => (resumedRide ? loadRideBlocks(runtime.workout.id) : []));
+  const rideId = runtime.rideId ?? runtime.workout.id;
+  const [closedBefore] = useState(() => (resumedRide ? loadRideBlocks(rideId) : []));
   const {
     tracker: execution,
     blockScore,
@@ -492,10 +496,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ergEnabled: trainerMode && ergSnap ? ergSnap.enabled : null,
     },
     {
-      workoutId: runtime.workout.id,
+      rideId,
       resumed: resumedRide,
       pauseReasonRef: pauseReason,
       blocks: () => execution.results(),
+      rider: { ftp: riderFtp ?? null, hrMax: hrMax ?? null },
     },
   );
 
@@ -548,6 +553,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const autoPausedRef = useRef(false);
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const [withoutNoteDone, setWithoutNoteDone] = useState(false);
+  const [riderNoteDone, setRiderNoteDone] = useState(false);
   // The last note about a trainer that is not connected that had its time on screen.
   const [trainerNoteDone, setTrainerNoteDone] = useState<string | null>(null);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
@@ -624,6 +630,16 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       offStore();
     };
   }, [setHiddenPaused]);
+  // The computer slept during the ride: it is paused where that began, and the same card says so.
+  useEffect(
+    () =>
+      subscribeSessionEvents((e) => {
+        if (e.type !== 'suspended') return;
+        autoPausedRef.current = false;
+        setHiddenPaused(true);
+      }),
+    [setHiddenPaused],
+  );
   const resumeFromHidden = useCallback(() => {
     sound.unlock();
     setHiddenPaused(false);
@@ -775,7 +791,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
           });
           if (c) giveCue(c);
         }
-      } else {
+      } else if (e.type === 'finished') {
         sound.finish();
         leave(true);
       }
@@ -1178,15 +1194,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const smartBike = (bike ?? bikeOf(settings)) === 'smart';
   const trainerSlot = devices.trainer;
   const trainerNote =
-    liveSnapshot.trainer === 'live' && meLoaded && riderFtp === undefined
-      ? 'training.erg.noFtp'
-      : !smartBike || !devices.supported || liveSnapshot.trainer !== 'off' || status === 'finished'
-        ? null
-        : trainerSlot.status === 'none' || trainerSlot.status === 'disconnected'
-          ? trainerSlot.reason === 'failed'
-            ? 'training.erg.connectFailed'
-            : 'training.erg.notConnected'
-          : 'training.erg.connecting';
+    !smartBike || !devices.supported || liveSnapshot.trainer !== 'off' || status === 'finished'
+      ? null
+      : trainerSlot.status === 'none' || trainerSlot.status === 'disconnected'
+        ? trainerSlot.reason === 'failed'
+          ? 'training.erg.connectFailed'
+          : 'training.erg.notConnected'
+        : 'training.erg.connecting';
   const connectAction = {
     label: t('setup.trainerConnect'),
     onClick: () =>
@@ -1332,6 +1346,19 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
             {...(trainerLost ? { action: reconnectAction } : {})}
           />
         )}
+        {/* No rider means no FTP: no watts and no ERG. Not over the countdown and its "Cancel". */}
+        {liveSnapshot.trainer === 'live' &&
+          meLoaded &&
+          riderFtp === undefined &&
+          (status === 'idle' ||
+            status === 'paused' ||
+            (status === 'running' && !riderNoteDone)) && (
+            <TrainerRiderToast
+              durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
+              onRider={(p) => useSessionStore.getState().setPlayers([p])}
+              onClose={() => setRiderNoteDone(true)}
+            />
+          )}
         {/* Not over the countdown: on a phone it would cover "Cancel". */}
         {trainerNote &&
           status !== 'countdown' &&

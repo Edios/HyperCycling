@@ -1,8 +1,10 @@
+import { SUSPEND_GAP_SEC } from '../../domain/session-engine';
 import {
   emptySamples,
   hasData,
   RIDE_SAMPLE_SEC,
   RIDE_SCHEMA_VERSION,
+  rideSchema,
   summarizeRide,
   type RideBlock,
   type RideEvent,
@@ -10,9 +12,8 @@ import {
   type RideRecord,
   type RideSamples,
 } from '../../domain/ride';
-import { readCompat, removeCompat } from '../data/storage-compat';
 
-/** What the recorder holds during a ride (also the reload buffer in session storage). */
+/** What the recorder holds during a ride (also the copy kept in local storage). */
 export interface RideBuffer {
   /** Wall-clock origin (epoch ms) of `timeMs` / `atMs`: the first sample or event; null before. */
   originMs: number | null;
@@ -53,11 +54,14 @@ function value(v: number | null): number | null {
 }
 
 const SAMPLE_MS = RIDE_SAMPLE_SEC * 1000;
+const SUSPEND_MS = SUSPEND_GAP_SEC * 1000;
+const PAUSES: readonly RideEventKind[] = ['pause', 'autoPause', 'deviceStop'];
 
 /**
  * The riding clock counts wall-clock time while the ride runs, like the session engine's own
  * clock (accumulated running time), but not the engine's workout position: skipping a block
- * forward or back moves the workout, not the time ridden.
+ * forward or back moves the workout, not the time ridden. Like the engine it leaves out the time
+ * the computer slept, and the pause that follows is noted where the sleep began.
  */
 export function createRideRecorder(
   initial?: RideBuffer,
@@ -70,6 +74,9 @@ export function createRideRecorder(
   /** Riding time before the current run (a resumed buffer counts its samples). */
   let accMs = samples.power.length * SAMPLE_MS;
   let runStart: number | null = null;
+  let lastAwake = 0;
+  /** When the sleep began that the next pause belongs to. */
+  let sleptFrom: number | null = null;
 
   /** Ms after the origin, never going back (a clock change must not reorder the record). */
   const stamp = (t: number): number => {
@@ -88,6 +95,12 @@ export function createRideRecorder(
   const catchUp = (live: LiveInput): void => {
     if (runStart === null) return;
     const t = now();
+    if (t - lastAwake > SUSPEND_MS) {
+      accMs += Math.max(0, lastAwake - runStart);
+      runStart = t;
+      sleptFrom = lastAwake;
+    }
+    lastAwake = t;
     const due = Math.floor((accMs + Math.max(0, t - runStart)) / SAMPLE_MS);
     const missing = due - samples.power.length;
     if (missing <= 0) return;
@@ -99,6 +112,8 @@ export function createRideRecorder(
     run() {
       if (runStart !== null) return;
       runStart = now();
+      lastAwake = runStart;
+      sleptFrom = null;
       originMs ??= runStart;
     },
     halt(input) {
@@ -109,7 +124,9 @@ export function createRideRecorder(
     },
     catchUp,
     event(kind, atMs) {
-      const at = atMs !== undefined ? Math.max(0, Math.round(atMs)) : stamp(now());
+      const slept = sleptFrom !== null && PAUSES.includes(kind) ? stamp(sleptFrom) : undefined;
+      if (slept !== undefined) sleptFrom = null;
+      const at = atMs !== undefined ? Math.max(0, Math.round(atMs)) : (slept ?? stamp(now()));
       events.push({ atSec: samples.power.length * RIDE_SAMPLE_SEC, atMs: at, kind });
     },
     data: () => ({ originMs, samples, events }),
@@ -163,21 +180,28 @@ export function buildRideRecord(buffer: RideBuffer, meta: RideMeta): RideRecord 
   };
 }
 
-// ---- reload buffer ------------------------------------------------------------------------------
+// ---- kept copy ----------------------------------------------------------------------------------
 
 const BUFFER_KEY = 'hypercycling.rideBuffer';
 
+/** Whose targets and heart rate zones the ride is measured against. */
+export interface RideRider {
+  ftp: number | null;
+  hrMax: number | null;
+}
+
 interface StoredBuffer extends RideBuffer {
-  workoutId: string;
+  rideId: string;
   /** D21 results of the blocks closed so far, restored into the tracker after a reload. */
   blocks?: RideBlock[];
+  rider?: RideRider;
 }
 
 function isBuffer(v: unknown): v is StoredBuffer {
   if (typeof v !== 'object' || v === null) return false;
   const b = v as Record<string, unknown>;
   const s = b['samples'] as Record<string, unknown> | undefined;
-  if (typeof b['workoutId'] !== 'string' || !Array.isArray(b['events'])) return false;
+  if (typeof b['rideId'] !== 'string' || !Array.isArray(b['events'])) return false;
   if (typeof s !== 'object' || s === null || !Array.isArray(s['power'])) return false;
   if (b['originMs'] !== null && typeof b['originMs'] !== 'number') return false;
   const n = s['power'].length;
@@ -186,59 +210,81 @@ function isBuffer(v: unknown): v is StoredBuffer {
   );
 }
 
-/** Keeps the recording so a reload in the middle of a ride does not lose it. */
+/**
+ * Keeps the recording so a ride cut short does not lose it. In local storage, like the rides that
+ * wait to be saved: it has to outlive a closed tab or browser, not only a reload.
+ */
 export function saveRideBuffer(
-  workoutId: string,
+  rideId: string,
   buffer: RideBuffer,
   blocks: readonly RideBlock[] = [],
+  rider: RideRider = { ftp: null, hrMax: null },
 ): void {
   try {
-    const stored: StoredBuffer = { workoutId, ...buffer, blocks: [...blocks] };
-    sessionStorage.setItem(BUFFER_KEY, JSON.stringify(stored));
+    const stored: StoredBuffer = { rideId, ...buffer, blocks: [...blocks], rider };
+    localStorage.setItem(BUFFER_KEY, JSON.stringify(stored));
   } catch {
     // Storage full or blocked: the ride is still recorded in memory.
   }
 }
 
-/** The buffer of the same workout's ride, if one was kept. */
-export function loadRideBuffer(workoutId: string): RideBuffer | undefined {
+function readStored(rideId: string): StoredBuffer | undefined {
   try {
-    const raw = readCompat(sessionStorage, BUFFER_KEY);
+    const raw = localStorage.getItem(BUFFER_KEY);
     if (!raw) return undefined;
     const parsed: unknown = JSON.parse(raw);
-    if (!isBuffer(parsed) || parsed.workoutId !== workoutId) return undefined;
-    return { originMs: parsed.originMs, samples: parsed.samples, events: parsed.events };
+    return isBuffer(parsed) && parsed.rideId === rideId ? parsed : undefined;
   } catch {
     return undefined;
   }
 }
 
+/** The recording of this ride, if one was kept. */
+export function loadRideBuffer(rideId: string): RideBuffer | undefined {
+  const kept = readStored(rideId);
+  return kept && { originMs: kept.originMs, samples: kept.samples, events: kept.events };
+}
+
 /** The D21 block results kept with the buffer (empty when none or not valid). */
-export function loadRideBlocks(workoutId: string): RideBlock[] {
+export function loadRideBlocks(rideId: string): RideBlock[] {
+  const blocks: unknown = readStored(rideId)?.blocks;
+  if (!Array.isArray(blocks)) return [];
+  return blocks.filter(
+    (b): b is RideBlock =>
+      typeof b === 'object' &&
+      b !== null &&
+      Number.isInteger(b.segmentIndex) &&
+      typeof b.score === 'number' &&
+      typeof b.met === 'boolean' &&
+      typeof b.measuredSec === 'number',
+  );
+}
+
+/** The record of a ride that never reached its end, from what was kept of it; null if nothing. */
+export function keptRideRecord(
+  meta: Pick<RideMeta, 'id' | 'workoutId' | 'startedAt' | 'endedAt'>,
+): RideRecord | null {
+  const kept = readStored(meta.id);
+  if (!kept) return null;
   try {
-    const raw = readCompat(sessionStorage, BUFFER_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!isBuffer(parsed) || parsed.workoutId !== workoutId || !Array.isArray(parsed.blocks)) {
-      return [];
-    }
-    return parsed.blocks.filter(
-      (b): b is RideBlock =>
-        typeof b === 'object' &&
-        b !== null &&
-        Number.isInteger(b.segmentIndex) &&
-        typeof b.score === 'number' &&
-        typeof b.met === 'boolean' &&
-        typeof b.measuredSec === 'number',
-    );
-  } catch {
-    return [];
+    const ride = buildRideRecord(kept, {
+      ...meta,
+      ftp: kept.rider?.ftp ?? null,
+      hrMax: kept.rider?.hrMax ?? null,
+      blocks: loadRideBlocks(meta.id),
+    });
+    // A damaged copy must not keep the ride itself out of the history.
+    return ride && rideSchema.parse(ride);
+  } catch (err) {
+    console.warn('The kept recording cannot be read', err);
+    return null;
   }
 }
 
-export function clearRideBuffer(): void {
+/** Drops the kept recording; with an id, only when it is of that ride. */
+export function clearRideBuffer(rideId?: string): void {
   try {
-    removeCompat(sessionStorage, BUFFER_KEY);
+    if (rideId === undefined || readStored(rideId)) localStorage.removeItem(BUFFER_KEY);
   } catch {
     // Storage blocked: nothing was kept either.
   }

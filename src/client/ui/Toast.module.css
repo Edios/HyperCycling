@@ -41,6 +41,17 @@
   cursor: pointer;
 }
 
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.list .action {
+  margin-left: 0;
+}
+
 /*
  * A ride on a phone in portrait: the controls and the timeline fill the bottom third, so a toast
  * sits above them instead of covering the chart (the axis caption may take two lines there).

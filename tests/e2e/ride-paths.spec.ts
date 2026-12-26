@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
 
 // Redesign R11, the paths after a ride (prototype v3 "Ścieżki"): "Done" goes back to the tab the
@@ -45,7 +46,7 @@ test('from Freestyle: Done returns to Freestyle with "done today"; Ride again co
   await expect(preview.getByRole('heading', { name: 'Demo mix' })).toBeVisible();
   await preview.getByTestId('workout-ride').click();
   await rideFromSetup(page);
-  await page.clock.fastForward(3_600_000);
+  await rideToTheEnd(page);
   await expect(page.getByTestId('summary-screen')).toBeVisible();
   await expect(page.getByTestId('summary-status')).toHaveText('Completed');
 
@@ -55,7 +56,7 @@ test('from Freestyle: Done returns to Freestyle with "done today"; Ride again co
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
   await page.clock.runFor(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');
-  await page.clock.fastForward(3_600_000);
+  await rideToTheEnd(page);
   await expect(page.getByTestId('summary-screen')).toBeVisible();
 
   // Escape on the summary is Done: back to Freestyle, where the workout shows "done today".

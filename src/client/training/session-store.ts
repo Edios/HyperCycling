@@ -58,9 +58,13 @@ export interface SessionStore {
   toggleMute(): void;
   /** Swaps the session config live (background, layout...); the engine and its time are untouched. */
   setConfig(config: SessionConfig): void;
+  /** Who rides, picked during the ride; the engine and its time are untouched. */
+  setPlayers(players: Player[]): void;
   /** Merges session-only options (beeps, cues, world); the saved Settings are never written. */
   setOptions(patch: SessionOptions): void;
   tick(): EngineEvent[];
+  /** Tells the engine that the app is awake; ticks only when that showed that it had slept. */
+  heartbeat(): void;
 }
 
 const IDLE_STATE: EngineState = {
@@ -281,6 +285,15 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       if (engine?.canResume()) getAutosave().onEvent(get());
     },
 
+    setPlayers(players) {
+      const runtime = get().runtime;
+      if (!runtime) return;
+      const config = { ...runtime.config, playerIds: players.map((p) => p.id) };
+      set({ runtime: { ...runtime, players, config } });
+      // Kept in the stored record: a resumed ride has the same riders.
+      if (engine?.canResume()) getAutosave().onEvent(get());
+    },
+
     setOptions(patch) {
       const runtime = get().runtime;
       if (!runtime) return;
@@ -295,6 +308,8 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       sync();
       const state = get().state;
       const finished = events.some((e) => e.type === 'finished');
+      const suspended = events.some((e) => e.type === 'suspended');
+      if (suspended || state.status === 'idle') syncWakeLock();
       try {
         for (const e of events) {
           for (const l of [...listeners]) {
@@ -313,10 +328,16 @@ export const useSessionStore = create<SessionStore>((set, get) => {
         }
       }
       if (!finished) {
-        if (events.some((e) => e.type === 'segmentChanged')) getAutosave().onEvent(get());
+        if (suspended || events.some((e) => e.type === 'segmentChanged'))
+          getAutosave().onEvent(get());
         else getAutosave().onTick(get());
       }
       return events;
+    },
+
+    heartbeat() {
+      const known = get().state.status;
+      if (engine && engine.getState().status !== known) get().tick();
     },
   };
 });
