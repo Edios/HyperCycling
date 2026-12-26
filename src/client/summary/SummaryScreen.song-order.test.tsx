@@ -12,6 +12,7 @@ vi.mock('../data/repositories', () => ({
       planProgress: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
       sessionLogs: { put: () => Promise.resolve() },
       rides: { put: () => Promise.resolve() },
+      activeSession: { get: () => Promise.resolve(undefined), clear: () => Promise.resolve() },
       soundtrackPlans: {
         put: (r: { id: string }) => {
           if (db.fail) return Promise.reject(new Error('disk'));

@@ -11,6 +11,7 @@ import { resolveResistanceMode } from '../../domain/settings';
 import { useSettings } from '../data/useSettings';
 import { useLang, useT } from '../i18n';
 import { formatClock } from '../training/format';
+import { isSessionOf, unsavedRides } from '../summary/unsaved-rides';
 import { useSessionStore, type SessionRuntime } from '../training/session-store';
 import { Button } from '../ui/Button';
 import { ProfileChart } from '../ui/ProfileChart';
@@ -59,11 +60,15 @@ export function ResumePrompt() {
   useEffect(() => {
     if (!loaded) return undefined;
     let live = true;
+    // Finished rides still waiting to be saved, read before anything else can save them.
+    const finished = unsavedRides();
     void (async () => {
       try {
         const repos = await getRepositories();
         const active = await repos.activeSession.get();
         if (!active || !live) return;
+        // Not interrupted: it goes to the history, and this record with it, once saving works.
+        if (finished.some((r) => isSessionOf(r, active))) return;
         const now = new Date();
         const stored =
           builtinWorkouts.find((w) => w.id === active.workoutId) ??
@@ -122,7 +127,8 @@ export function ResumePrompt() {
   if (!pending || sessionOpen) return null;
 
   const resume = (): void => {
-    useSessionStore.getState().load(pending.runtime, pending.active.snapshot);
+    const { runtime, active } = pending;
+    useSessionStore.getState().load({ ...runtime, resumedFrom: active.savedAt }, active.snapshot);
     setPending(undefined);
     navigate('/train');
   };

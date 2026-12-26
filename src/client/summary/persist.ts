@@ -39,6 +39,7 @@ function recordOf(result: LastResult): UnsavedRide {
     record = unsavedRides().find((r) => r.log.id === result.logId) ?? {
       log: buildSessionLog(result, new Date().toISOString()),
       ...(result.ride ? { ride: result.ride } : {}),
+      ...(result.resumedFrom ? { resumedFrom: result.resumedFrom } : {}),
     };
     records.set(result, record);
   }

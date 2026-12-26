@@ -92,7 +92,8 @@ function Summary({ result }: { result: LastResult }) {
   const [attempt, setAttempt] = useState(0);
   const [planFailed, setPlanFailed] = useState(false);
   const progressLoaded = progress !== undefined;
-  const fromPlan = result.plan !== undefined && result.restored !== true;
+  const fromPlan =
+    result.plan !== undefined && result.restored !== true && result.riddenSec >= MIN_COUNT_SEC;
   useEffect(() => {
     if (!plan || progressLoaded) return undefined;
     let live = true;
@@ -100,7 +101,9 @@ function Summary({ result }: { result: LastResult }) {
       try {
         const repos = await getRepositories();
         const p = await repos.planProgress.get(plan.id);
-        if (live) setProgress(p ?? fresh(plan.id));
+        if (!live) return;
+        setProgress(p ?? fresh(plan.id));
+        setPlanFailed(false); // writing the entry, if there is one, has its own say below
       } catch (err) {
         console.warn('Loading plan progress failed', err);
         if (live && fromPlan) setPlanFailed(true);

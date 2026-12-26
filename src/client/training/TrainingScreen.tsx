@@ -677,6 +677,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ...(rt.options?.experienceId ? { experienceId: rt.options.experienceId } : {}),
         ...exec,
         logId,
+        ...(rt.resumedFrom ? { resumedFrom: rt.resumedFrom } : {}),
         ...(rideRecord ? { ride: rideRecord } : {}),
       });
       ended.current = true;
