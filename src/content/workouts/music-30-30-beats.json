@@ -181,10 +181,10 @@
   "fallbackPlaylist": [],
   "musicHints": {
     "m33bx-on": "Chorus or drop, 105-110 BPM, hard for the whole 30 seconds.",
-    "m33bx-off": "Verse or breakdown, about 85 BPM. Pedal easy.",
+    "m33bx-off": "Verse or breakdown, about 85 BPM. Spin easy.",
     "m33bx-mid": "Slow song, 70-85 BPM, about 4 min. Full rest.",
     "m33bx-on2": "Chorus or drop, 105-110 BPM, hard for the whole 30 seconds.",
-    "m33bx-off2": "Verse or breakdown, about 85 BPM. Pedal easy."
+    "m33bx-off2": "Verse or breakdown, about 85 BPM. Spin easy."
   },
   "scaling": {
     "warmupBlockId": "m33bx-wu",

@@ -1,11 +1,11 @@
 {
   "id": "spin-ups-classic",
-  "name": "Leg Speed-Ups",
-  "description": "Each speed-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
+  "name": "Spin-Ups",
+  "description": "Each spin-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
   "localized": {
     "en": {
-      "name": "Leg Speed-Ups",
-      "description": "Each speed-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
+      "name": "Spin-Ups",
+      "description": "Each spin-up is 75 seconds at 105 rpm and 30 seconds at 115 rpm with a little more resistance, then a long easy reset. Stay smooth: no bouncing in the saddle. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
     },
     "pl": {
       "name": "Rozkręcanie kadencji",

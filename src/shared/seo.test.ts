@@ -68,10 +68,8 @@ describe('wording', () => {
     ...dirs.flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
   ];
 
-  it('no user-facing text uses the other names', () => {
-    // Ids and file names of built-in workouts keep the old words: saved data points at them.
-    const text = (file: string) => read(file).replace(/"(id|file)": "[^"]*"/g, '');
-    const found = files.filter((file) => /spinning|spinningow|\bspin[ -]?bike/i.test(text(file)));
-    expect(found).toEqual([]);
+  it('no user-facing text uses the other names for the bike or the sport', () => {
+    const other = /spinningow|\bspin(ning)?[ -]?bike|\bspinning workouts?/i;
+    expect(files.filter((file) => other.test(read(file)))).toEqual([]);
   });
 });

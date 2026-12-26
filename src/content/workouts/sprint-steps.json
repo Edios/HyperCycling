@@ -1,11 +1,11 @@
 {
   "id": "sprint-steps",
   "name": "Sprint Steps",
-  "description": "Five sprints of 10, 15, 20, 25 and 30 seconds, each followed by three minutes of easy pedalling. The 15 and 25-second sprints are ridden standing. Why: short all-out efforts train leg speed and power.",
+  "description": "Five sprints of 10, 15, 20, 25 and 30 seconds, each followed by three minutes of easy spinning. The 15 and 25-second sprints are ridden standing. Why: short all-out efforts train leg speed and power.",
   "localized": {
     "en": {
       "name": "Sprint Steps",
-      "description": "Five sprints of 10, 15, 20, 25 and 30 seconds, each followed by three minutes of easy pedalling. The 15 and 25-second sprints are ridden standing. Why: short all-out efforts train leg speed and power."
+      "description": "Five sprints of 10, 15, 20, 25 and 30 seconds, each followed by three minutes of easy spinning. The 15 and 25-second sprints are ridden standing. Why: short all-out efforts train leg speed and power."
     },
     "pl": {
       "name": "Schodki sprintów",

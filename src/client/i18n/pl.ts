@@ -2634,7 +2634,8 @@ export const pl: Messages = {
           'Moc nie doszła do nowego celu. Pedałuj trochę szybciej i sprawdź, czy trenażer jest w trybie ERG.',
         ergSlow:
           'ERG reaguje wolno (ponad 10 s). Długim blokom to nie przeszkadza; krótkie interwały będą spóźnione.',
-        ergOff: 'Moc odbiega od celu o ponad 10 %. Sprawdź kalibrację w aplikacji producenta.',
+        ergOff:
+          'Moc odbiega od celu o ponad 10 %. Sprawdź kalibrację (spin-down) w aplikacji producenta.',
       },
       copy: 'Kopiuj raport',
       copied: 'Raport skopiowany',

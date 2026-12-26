@@ -908,7 +908,7 @@ export const en = {
       'Rest of {rest} s after {work} s of hard work: rest should be at least as long as the work.',
     'warmup-short':
       'The first hard effort comes after {have} min: warm up for at least {min} min first.',
-    'cooldown-short': 'Cool-down of {have} min: close with at least {min} min of easy pedalling.',
+    'cooldown-short': 'Cool-down of {have} min: close with at least {min} min of easy spinning.',
   },
   card: {
     title: 'Class card',
@@ -1275,7 +1275,7 @@ export const en = {
         steps: {
           warmup: 'Warm up for 10 minutes at an easy pace.',
           test: 'Start the workout. The target rises about 6% of FTP every minute. Stay seated and keep the cadence even.',
-          stop: 'Stop when you cannot hold the target any more, then pedal easy for 5 to 10 minutes.',
+          stop: 'Stop when you cannot hold the target any more, then spin easy for 5 to 10 minutes.',
         },
         measure: 'Best 1-minute power: the highest 1-minute average, usually the last full minute.',
         formula: 'FTP = 75% of best 1-minute power',
@@ -1285,7 +1285,7 @@ export const en = {
         summary: 'The classic. Needs even pacing over a long effort.',
         steps: {
           warmup:
-            'Warm up for 15 minutes, with three 1-minute fast cadence bursts. Then pedal easy for 5 minutes.',
+            'Warm up for 15 minutes, with three 1-minute fast spin-ups. Then spin easy for 5 minutes.',
           test: 'Ride 20 minutes as hard as you can hold evenly. Start a little below that pace and do not fade at the end.',
           stop: 'Cool down for 10 minutes at an easy pace.',
         },
@@ -1296,8 +1296,8 @@ export const en = {
       twoByEight: {
         summary: 'Two shorter efforts. Easier on the head than 20 minutes.',
         steps: {
-          warmup: 'Warm up for 15 minutes, with three 1-minute fast cadence bursts.',
-          test: 'Ride 8 minutes as hard as you can hold evenly. Pedal easy for 10 minutes. Ride a second 8 minutes the same way.',
+          warmup: 'Warm up for 15 minutes, with three 1-minute fast spin-ups.',
+          test: 'Ride 8 minutes as hard as you can hold evenly. Spin easy for 10 minutes. Ride a second 8 minutes the same way.',
           stop: 'Cool down for 10 minutes at an easy pace.',
         },
         measure: 'Average power of each 8-minute effort.',
@@ -2188,7 +2188,7 @@ export const en = {
     sprint: 'Sprint!',
     goUntilFail: 'Go until you can’t!',
     breathe: 'Breathe, recover',
-    spinUp: 'Speed it up!',
+    spinUp: 'Spin it up!',
     holdIt: 'Hold it!',
     lastOne: 'Last one!',
     ngEnter: 'Seated, hands in position two, find your flat road.',
@@ -2218,7 +2218,7 @@ export const en = {
     ngReady: 'Get ready, sprint next.',
     ngLastSprint: 'Last sprint: everything you have got!',
     ngBreathe2: 'Ease off, breathe.',
-    ngWindDown: 'Take it all off, easy pedalling, breathe.',
+    ngWindDown: 'Take it all off, easy spin, breathe.',
     ngSilence: 'Silence. Breathe, loosen your shoulders.',
     ngWelcome: 'Welcome. Settle in, easy legs, we start gently.',
     ngFlatRoad: 'Flat road, seated, find a steady rhythm.',
@@ -2633,7 +2633,7 @@ export const en = {
         ergSlow:
           'ERG reacts slowly (over 10 s). Fine for long blocks; short intervals will feel late.',
         ergOff:
-          "Power stays more than 10 % away from the target. Check calibration in the maker's app.",
+          "Power stays more than 10 % away from the target. Check calibration (spin-down) in the maker's app.",
       },
       copy: 'Copy report',
       copied: 'Report copied',

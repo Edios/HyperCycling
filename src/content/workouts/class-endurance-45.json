@@ -11,7 +11,7 @@
         "class-endurance-45-s2": "Mid-tempo song with a steady groove for a seated tempo. Aim for about 175 BPM.",
         "class-endurance-45-s3": "Mid-tempo song; keep the beat even. Aim for about 179 BPM.",
         "class-endurance-45-s4": "Song with a lift in the second half; push a little harder. Aim for about 175 BPM.",
-        "class-endurance-45-s5": "A light song to recover. Aim for about 185 BPM.",
+        "class-endurance-45-s5": "Light, spinning song to recover. Aim for about 185 BPM.",
         "class-endurance-45-s6": "Rolling song; resistance builds slowly across 6 min. Aim for about 171 BPM.",
         "class-endurance-45-s7": "Familiar song for the last tempo effort. Aim for about 179 BPM.",
         "class-endurance-45-s8": "Slow cool-down song, about 5 min. Aim for about 165 BPM."
@@ -298,7 +298,7 @@
       "firstBlockId": "e-r",
       "lastBlockId": "e-r",
       "bpm": [182, 188],
-      "hint": "A light song to recover. Aim for about 185 BPM."
+      "hint": "Light, spinning song to recover. Aim for about 185 BPM."
     },
     {
       "id": "class-endurance-45-s6",

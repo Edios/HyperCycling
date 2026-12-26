@@ -14,7 +14,7 @@ A `.zwo` workout file is a small XML document. Power is written as a **fraction 
     <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.75"/>
     <IntervalsT Repeat="2" OnDuration="600" OnPower="0.90" OffDuration="300" OffPower="0.55"/>
     <SteadyState Duration="300" Power="0.60" Cadence="90">
-      <textevent timeoffset="0" message="Pedal easy"/>
+      <textevent timeoffset="0" message="Spin easy"/>
     </SteadyState>
     <FreeRide Duration="120"/>
     <Cooldown Duration="300" PowerLow="0.70" PowerHigh="0.40"/>
