@@ -105,7 +105,7 @@ Choices here apply to that ride only; defaults are in Settings.
 | ?                  | show the list of shortcuts                      |
 | Esc                | close quick settings, or ask to end the workout |
 
-The control bar hides after a few idle seconds. It repeats the main keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**. The title of the playing song is a link: it opens the song on YouTube in a new tab (a search for it when it plays from Spotify). If the trainer connection is lost and the app gives up, **Reconnect** retries without leaving the ride. **Ride without the trainer** (or simply resuming) goes on with effort 1-10 and no more automatic pauses; the trainer takes over again when its signal is back. To reconnect later, pause the ride and press **Reconnect**.
+The control bar hides after a few idle seconds. It repeats the main keys, plus **Quick settings** (background, layout, beeps, cues, music player) and **Menu**. The title of the playing song is a link: it opens the song on YouTube in a new tab (a search for it when it plays from Spotify). With a measured cadence (a smart trainer), a solo ride pauses when you stop pedalling for about 10 seconds and goes on when you pedal again; short sprints never pause. If the trainer connection is lost and the app gives up, **Reconnect** retries without leaving the ride. **Ride without the trainer** (or simply resuming) goes on with effort 1-10 and no more automatic pauses; the trainer takes over again when its signal is back. To reconnect later, pause the ride and press **Reconnect**.
 
 **Ending**: Menu or Esc offers _End and see summary_, _Leave without saving_ or _Cancel_. If the tab closes or the device sleeps mid-ride, the next start offers **Resume** or **Discard**. If a screen breaks, you get a **Something went wrong** screen instead of a blank page, with **Refresh** and **Go to Start**; during a ride the ride is paused and saved first, and **Refresh and resume the ride** brings it back.
 
@@ -130,9 +130,9 @@ Your FTP, weight and max heart rate are under **Me**.
 
 ### Data export and import
 
-**Export data** downloads one JSON file with workouts, players, plans, history and settings (Spotify tokens excluded). **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. The local build backs up the database to `data/backups/` first (10 newest kept).
+**Export data** downloads one JSON file with workouts, players, plans, history, the recordings of your rides (power, cadence, heart rate) and settings (Spotify tokens excluded). It holds health data, so keep it private. **Import data** replaces everything with the file's contents, after validation: a file that is not an app export, has a different version or invalid data changes nothing and shows the reason. A file from an older version has no ride recordings; the ones on the device then stay. The local build backs up the database to `data/backups/` first (10 newest kept).
 
-In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more. The file does not include the recordings of power, cadence and heart rate.
+In the browser version the data is only in that browser. After a ride the app asks the browser not to clear it by itself, and the Data section says whether it agreed. When five rides have no copy yet, the summary offers **Save a copy** (the same file as Export data); **Not now** waits for five more.
 
 ### Clear all data
 

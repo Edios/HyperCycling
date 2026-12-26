@@ -5,7 +5,8 @@ import type { CollectionRepo, Repositories, SingletonRepo } from '../../domain/r
 import { backupDb } from '../backup';
 import { schemas } from '../../storage/validation';
 
-const IMPORT_BODY_LIMIT = 10 * 1024 * 1024;
+/** Recorded rides take most of a backup, some 40 kB an hour: this is over a thousand hours. */
+const IMPORT_BODY_LIMIT = 64 * 1024 * 1024;
 const MAX_ID_LENGTH = 200;
 
 export interface DataRoutesOptions {

@@ -159,6 +159,43 @@ test('silent but connected trainer: auto-pause, then Resume reconnects it', asyn
   await expect.poll(controlRequests, { timeout: 12_000 }).toBe(2);
 });
 
+for (const vp of [
+  { name: 'pc', width: 1280, height: 800 },
+  { name: 'phone-portrait', width: 390, height: 844 },
+  { name: 'phone-landscape', width: 844, height: 390 },
+]) {
+  test(`the rider stops pedalling: pause with a card, on again when they pedal (${vp.name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await rideWithSensors(page);
+    await startRide(page);
+    await page.evaluate(() => {
+      // The trainer keeps sending, the cranks stand still.
+      const trainer = (window.__fakeHub as unknown as { trainer: { cadenceAt: () => number } })
+        .trainer;
+      trainer.cadenceAt = () => 0;
+    });
+    const screen = page.getByTestId('training-screen');
+    await page.waitForTimeout(5000);
+    await expect(screen).toHaveAttribute('data-status', 'running');
+    await expect(screen).toHaveAttribute('data-status', 'paused', { timeout: 12_000 });
+    const card = page.getByTestId('standstill-pause');
+    await expect(card).toContainText('Paused: you stopped pedalling');
+    await expect(card.getByRole('button', { name: 'Resume' })).toBeInViewport({ ratio: 1 });
+    const dir = process.env.SHOTS_DIR;
+    if (dir) await page.screenshot({ path: `${dir}/standstill-${vp.name}.png` });
+
+    await page.evaluate(() => {
+      const trainer = (window.__fakeHub as unknown as { trainer: { cadenceAt: () => number } })
+        .trainer;
+      trainer.cadenceAt = () => 80;
+    });
+    await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 5000 });
+    await expect(card).toHaveCount(0);
+  });
+}
+
 test('trainer lost for good: "Reconnect" on the ride screen brings it back', async ({ page }) => {
   test.setTimeout(90_000); // the automatic attempts alone take about 30 s
   await rideWithSensors(page);

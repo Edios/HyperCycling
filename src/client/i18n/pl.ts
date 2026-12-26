@@ -2,7 +2,6 @@ import type { Messages } from './en';
 
 export const pl: Messages = {
   app: { title: 'HyperCycling' },
-  intro: { skip: 'Kliknij lub naciśnij dowolny klawisz, aby pominąć' },
   hudEditor: {
     title: 'Układ HUD',
     open: 'Dostosuj układ',
@@ -140,6 +139,10 @@ export const pl: Messages = {
     pause: 'Pauza',
     resume: 'Wznów',
     paused: 'Pauza',
+    standstill: {
+      title: 'Pauza: nie pedałujesz',
+      body: 'Zacznij pedałować, a jazda sama ruszy dalej.',
+    },
     hiddenPause: {
       title: 'Jazda wstrzymana',
       body: 'HyperCycling zszedł w tło, więc jazda i muzyka zatrzymały się w miejscu, w którym były.',
@@ -340,7 +343,7 @@ export const pl: Messages = {
     },
     backup: {
       title: 'Zapisać kopię danych?',
-      body: 'Twoje treningi, historia, plany i ustawienia są tylko w tej przeglądarce. Jazdy od ostatniej kopii: {n}. Plik nie zawiera zapisów mocy i tętna z jazd.',
+      body: 'Twoje treningi, historia, plany i ustawienia są tylko w tej przeglądarce. Jazdy od ostatniej kopii: {n}. Plik zawiera też zapisy mocy i tętna z jazd, więc trzymaj go w bezpiecznym miejscu.',
       ios: 'Safari może usunąć dane strony nieotwieranej przez tydzień. Zainstalowana aplikacja ma własne dane, więc najpierw zapisz kopię, a potem zaimportuj ją w aplikacji.',
       save: 'Zapisz kopię',
       later: 'Nie teraz',
@@ -1318,11 +1321,6 @@ export const pl: Messages = {
       coach: 'Komendy Coacha',
       effects: 'Intensywność efektów',
       effectsValue: '{pct}%',
-      introPref: 'Pokaż intro',
-      introAlways: 'Zawsze',
-      introRare: 'Raz w tygodniu',
-      introNever: 'Nigdy',
-      introHint: 'Raz w tygodniu: przy pierwszej wizycie, potem najwyżej co 7 dni.',
       worldScene: 'Scena świata',
       quality: 'Jakość świata',
       qualityHigh: 'Wysoka',
@@ -1361,7 +1359,7 @@ export const pl: Messages = {
       title: 'Dane',
       exportTitle: 'Eksport',
       exportBody:
-        'Pobierz wszystkie treningi, graczy, plany, historię, ustawienia, układy ekranu i bibliotekę utworów jako jeden plik. Tokeny logowania do muzyki są pomijane.',
+        'Pobierz wszystkie treningi, graczy, plany, historię, zapisy jazd, ustawienia, układy ekranu i bibliotekę utworów jako jeden plik. Zawiera on Twoje tętno, więc trzymaj go w bezpiecznym miejscu. Tokeny logowania do muzyki są pomijane.',
       exportButton: 'Eksportuj dane',
       lastExport: 'Ostatni eksport: {date}',
       exportFailed: 'Nie udało się wyeksportować danych.',
@@ -1405,7 +1403,7 @@ export const pl: Messages = {
       wipeLostMine: 'własne treningi, utwory, plany muzyczne i oceny utworów',
       wipeLostProfile: 'zawodników, FTP, ustawienia, układy ekranu i logowania do muzyki',
       wipeExportHint:
-        'Jeśli coś może się jeszcze przydać, najpierw wyeksportuj dane. Plik eksportu nie zawiera zapisów jazd, logowań i kluczy do muzyki, historii odtwarzania ani drobnych wyborów, np. obejrzanych podpowiedzi.',
+        'Jeśli coś może się jeszcze przydać, najpierw wyeksportuj dane. Plik eksportu nie zawiera logowań i kluczy do muzyki, historii odtwarzania ani drobnych wyborów, np. obejrzanych podpowiedzi.',
       wipeOtherTabs: 'Najpierw zamknij inne karty z aplikacją, bo mogą zapisać dane ponownie.',
       wipeServerBackup: 'Serwer lokalny zachowuje też kopię zapasową bazy w swoim folderze danych.',
       wipeExport: 'Najpierw eksportuj dane',

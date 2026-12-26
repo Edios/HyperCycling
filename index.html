@@ -16,7 +16,7 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="/src/client/brand/intro-boot.css" />
+    <link rel="stylesheet" href="/src/client/boot.css" />
     <link
       rel="preload"
       as="font"
@@ -31,7 +31,6 @@
       href="/fonts/BarlowCondensed-ExtraBold.woff2"
       crossorigin
     />
-    <script src="/intro-boot.js"></script>
     <meta property="og:site_name" content="HyperCycling" />
     <meta
       property="og:title"
@@ -69,24 +68,8 @@
     </script>
   </head>
   <body>
-    <!-- Brand intro: markup is static so it paints with the first frame; public/intro-boot.js decides
-         whether it shows, src/client/brand/Intro.tsx removes it. Decorative, hidden from assistive tech. -->
-    <div id="boot-intro" aria-hidden="true" data-nosnippet>
-      <div class="row">
-        <svg class="mark" viewBox="0 0 100 100" focusable="false"><!--INTRO_TICKS--></svg>
-        <div class="name"><span class="w1">Hyper</span><span class="w2">Cycling</span></div>
-      </div>
-      <span class="hint"></span>
-    </div>
     <div id="root">
-      <!-- Until React starts (it replaces all of #root): the still logo while public/intro-boot.js
-           runs, the text below for crawlers and without JavaScript (src/client/brand/intro-boot.css). -->
-      <div id="boot-logo" aria-hidden="true" data-nosnippet>
-        <div class="row">
-          <svg class="mark" viewBox="0 0 100 100" focusable="false"><!--INTRO_TICKS--></svg>
-          <div class="name"><span class="w1">Hyper</span><span class="w2">Cycling</span></div>
-        </div>
-      </div>
+      <!-- Without JavaScript only (src/client/boot.css); React replaces all of #root. -->
       <div class="boot-seo">
         <h1>HyperCycling</h1>
         <p>

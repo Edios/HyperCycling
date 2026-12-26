@@ -1,0 +1,14 @@
+/*
+ * The page before React starts: a plain screen in the app background (the manifest's
+ * background_color, so an installed app goes from the system icon to it without a flash). The text
+ * in #root is for crawlers and visitors without JavaScript, so it stays hidden while scripts run.
+ */
+html {
+  background: #05070c;
+}
+
+@media (scripting: enabled) {
+  #root > .boot-seo {
+    display: none;
+  }
+}

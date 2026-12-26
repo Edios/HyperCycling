@@ -15,11 +15,10 @@ const PLAN_TABLE = 'soundtrackPlans' as const;
 /** Same rule as the plans: replaced only when the bundle has them. */
 const OWN_TABLE = 'ownTracks' as const;
 const FEEDBACK_TABLE = 'songFeedback' as const;
-/** Kept out of export and replace (health data, see Repositories.rides). */
-const PRIVATE_TABLES = ['rides'] as const;
+const RIDE_TABLE = 'rides' as const;
 type Table =
   | (typeof TABLES)[number]
-  | (typeof PRIVATE_TABLES)[number]
+  | typeof RIDE_TABLE
   | typeof PLAN_TABLE
   | typeof OWN_TABLE
   | typeof FEEDBACK_TABLE;
@@ -41,7 +40,7 @@ export function createSqliteRepositories(dbPath: string): SqliteRepositories {
   }
 
   const stmts = Object.fromEntries(
-    [...TABLES, ...PRIVATE_TABLES, PLAN_TABLE, OWN_TABLE, FEEDBACK_TABLE].map((t) => [
+    [...TABLES, RIDE_TABLE, PLAN_TABLE, OWN_TABLE, FEEDBACK_TABLE].map((t) => [
       t,
       {
         all: db.prepare(`SELECT json FROM ${t} ORDER BY id`),
@@ -160,6 +159,12 @@ export function createSqliteRepositories(dbPath: string): SqliteRepositories {
         stmts[FEEDBACK_TABLE].upsert.run(item.id, JSON.stringify(item), now());
       }
     }
+    if (b.rides) {
+      stmts[RIDE_TABLE].clear.run();
+      for (const item of b.rides) {
+        stmts[RIDE_TABLE].upsert.run(item.id, JSON.stringify(item), now());
+      }
+    }
     if (b.settings) singletonPut.run('settings', JSON.stringify(b.settings));
     else singletonDel.run('settings');
     // a saved session may point at data that no longer exists
@@ -189,6 +194,7 @@ export function createSqliteRepositories(dbPath: string): SqliteRepositories {
         soundtrackPlans: db.prepare('SELECT json FROM soundtrackPlans').all(),
         ownTracks: db.prepare('SELECT json FROM ownTracks').all(),
         songFeedback: db.prepare('SELECT json FROM songFeedback').all(),
+        rides: db.prepare('SELECT json FROM rides').all(),
         settings: singletonGet.get('settings'),
       }));
       const r = read();
@@ -205,6 +211,7 @@ export function createSqliteRepositories(dbPath: string): SqliteRepositories {
         soundtrackPlans: rows(r.soundtrackPlans),
         ownTracks: rows(r.ownTracks),
         songFeedback: rows(r.songFeedback),
+        rides: rows(r.rides),
         settings: r.settings === undefined ? null : parseRow<Settings>(r.settings),
       };
     },

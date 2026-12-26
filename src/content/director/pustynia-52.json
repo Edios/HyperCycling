@@ -1,0 +1,1110 @@
+{
+  "format": "hc-director/1",
+  "experience": "pustynia-52",
+  "scenes": [
+    {
+      "id": "first-light",
+      "slot": 0,
+      "look": "dawn",
+      "bpm": 95,
+      "speed": [
+        { "at": "1", "to": 11 },
+        { "at": { "block": "p52-1-2" }, "to": 15 },
+        { "at": { "block": "p52-1-3" }, "to": 19 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 0, "height": -1.2, "lookUp": 2 },
+        { "at": "1", "bars": 7, "height": -1.2, "lookUp": 1.5 },
+        { "at": { "block": "p52-1-1", "bars": 7 }, "bars": 7, "side": 0.8, "lookUp": 1 },
+        {
+          "at": { "block": "p52-1-1", "bars": 15 },
+          "bars": 7,
+          "height": 1.5,
+          "side": 0.8,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-1-2", "bars": -1 }, "bars": 7, "height": 3 },
+        { "at": { "block": "p52-1-2", "bars": 6 }, "bars": 7, "height": 5, "lookUp": -1 },
+        {
+          "at": { "block": "p52-1-2", "bars": 14 },
+          "bars": 7,
+          "height": 5,
+          "side": -1,
+          "lookUp": -1
+        },
+        {
+          "at": { "block": "p52-1-3", "bars": -1 },
+          "bars": 7,
+          "height": 2.5,
+          "side": -1,
+          "lookUp": -0.5
+        },
+        { "at": { "block": "p52-1-3", "bars": 6 }, "bars": 7, "height": 1 },
+        { "at": { "block": "p52-1-3", "bars": 13 }, "bars": 7, "fov": 2 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-1-1", "bars": 2 },
+          "text": { "pl": "Dzień wstaje, ruszaj lekko", "en": "Day is breaking, start easy" }
+        },
+        {
+          "at": { "block": "p52-1-2", "bars": -3 },
+          "text": { "pl": "Ten sam opór, szybsze nogi", "en": "Same resistance, quicker legs" }
+        },
+        {
+          "at": { "block": "p52-1-3", "bars": -3 },
+          "text": { "pl": "Zaraz dołóż odrobinę", "en": "Add a touch soon" }
+        }
+      ]
+    },
+    {
+      "id": "morning",
+      "slot": 1,
+      "look": "dawn",
+      "bpm": 90,
+      "speed": [
+        { "at": "1", "to": 18 },
+        { "at": { "block": "p52-2-1", "bars": 24 }, "to": 21 },
+        { "at": { "block": "p52-2-2" }, "to": 23 },
+        { "at": { "block": "p52-2-3" }, "to": 31 },
+        { "at": { "block": "p52-2-4" }, "to": 18 },
+        { "at": { "block": "p52-2-5" }, "to": 33 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 6, "height": 0.5, "side": 1 },
+        { "at": { "block": "p52-2-1", "bars": 8 }, "bars": 6, "height": 1.5, "side": 1.2 },
+        { "at": { "block": "p52-2-1", "bars": 16 }, "bars": 6, "height": 3, "lookUp": -0.5 },
+        { "at": { "block": "p52-2-1", "bars": 24 }, "bars": 6, "height": 1.5, "side": -1.2 },
+        { "at": { "block": "p52-2-1", "bars": 32 }, "bars": 6, "height": 0.5, "side": -0.6 },
+        { "at": { "block": "p52-2-2", "bars": -1 }, "bars": 6, "fov": 2 },
+        {
+          "at": { "block": "p52-2-2", "bars": 6 },
+          "bars": 6,
+          "height": -0.6,
+          "lookUp": 0.5,
+          "fov": 3
+        },
+        { "at": { "block": "p52-2-2", "bars": 14 }, "bars": 6, "height": 0.8 },
+        {
+          "at": { "block": "p52-2-3", "bars": -1 },
+          "bars": 2,
+          "height": -1.2,
+          "fov": 8,
+          "roll": 1.5
+        },
+        { "at": { "block": "p52-2-3", "bars": 4 }, "bars": 6, "height": -1, "fov": 7, "roll": -1 },
+        { "at": { "block": "p52-2-4", "bars": -1 }, "bars": 5, "height": 2.5, "lookUp": -0.5 },
+        { "at": { "block": "p52-2-4", "bars": 4 }, "bars": 6, "height": 2, "side": 0.8 },
+        {
+          "at": { "block": "p52-2-5", "bars": -1 },
+          "bars": 2,
+          "height": -1.3,
+          "fov": 9,
+          "roll": -1.5
+        },
+        { "at": { "block": "p52-2-5", "bars": 5 }, "bars": 6, "height": -1, "fov": 8, "roll": 1 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-2-1", "bars": 5 },
+          "text": { "pl": "Ramiona luźno, patrz daleko", "en": "Loose shoulders, look far ahead" }
+        },
+        {
+          "at": { "block": "p52-2-2", "bars": -3 },
+          "text": { "pl": "Trochę mocniej, równy oddech", "en": "A little harder, breathe evenly" }
+        },
+        {
+          "at": { "block": "p52-2-3", "bars": -3 },
+          "text": { "pl": "Rozpędź nogi na pół minuty", "en": "Spin up for half a minute" }
+        },
+        {
+          "at": { "block": "p52-2-4", "bars": -3 },
+          "text": { "pl": "Zaraz zwolnij i odpuść", "en": "Slow down and ease soon" }
+        },
+        {
+          "at": { "block": "p52-2-5", "bars": -3 },
+          "text": { "pl": "Jeszcze raz, szybkie nogi", "en": "Once more, quick legs" }
+        },
+        {
+          "at": { "block": "p52-3-1", "bars": -3 },
+          "text": { "pl": "Teraz równy, długi szlak", "en": "Now a long, steady trail" }
+        }
+      ]
+    },
+    {
+      "id": "trail",
+      "slot": 2,
+      "look": "caravan",
+      "bpm": 88,
+      "speed": [
+        { "at": "1", "to": 21 },
+        { "at": { "block": "p52-3-2" }, "to": 26 },
+        { "at": { "block": "p52-3-2", "bars": 17 }, "to": 28 },
+        { "at": { "block": "p52-3-3" }, "to": 22 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 6, "height": 2, "lookUp": -0.5 },
+        { "at": { "block": "p52-3-1", "bars": 7 }, "bars": 6, "height": 1, "side": 1.2 },
+        { "at": { "block": "p52-3-1", "bars": 14 }, "bars": 6, "side": 1.5, "fov": 2 },
+        {
+          "at": { "block": "p52-3-2", "bars": -1 },
+          "bars": 6,
+          "height": -0.6,
+          "side": 0.6,
+          "lookUp": 0.5,
+          "fov": 4
+        },
+        {
+          "at": { "block": "p52-3-2", "bars": 7 },
+          "bars": 6,
+          "height": -0.8,
+          "side": -0.8,
+          "lookUp": 0.5,
+          "fov": 4
+        },
+        {
+          "at": { "block": "p52-3-2", "bars": 15 },
+          "bars": 6,
+          "height": 0.5,
+          "side": -1.4,
+          "fov": 3
+        },
+        { "at": { "block": "p52-3-2", "bars": 23 }, "bars": 6, "height": 1.5, "fov": 3 },
+        { "at": { "block": "p52-3-3", "bars": -1 }, "bars": 6, "height": 3, "lookUp": -0.5 },
+        {
+          "at": { "block": "p52-3-3", "bars": 6 },
+          "bars": 6,
+          "height": 4,
+          "side": 1,
+          "lookUp": -1
+        },
+        { "at": { "block": "p52-3-3", "bars": 13 }, "bars": 6, "height": 2, "lookUp": -0.5 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-3-2", "bars": -3 },
+          "text": { "pl": "Dołóż trochę, trzymaj rytm", "en": "Add a little, hold the rhythm" }
+        },
+        {
+          "at": { "block": "p52-3-2", "bars": 16 },
+          "text": { "pl": "Połowa szlaku, nie zwalniaj", "en": "Halfway along, keep rolling" }
+        },
+        {
+          "at": { "block": "p52-3-3", "bars": -3 },
+          "text": { "pl": "Odrobinę lżej, złap oddech", "en": "Slightly easier, catch your breath" }
+        }
+      ]
+    },
+    {
+      "id": "markers",
+      "slot": 3,
+      "look": "caravan",
+      "bpm": 91,
+      "speed": [
+        { "at": "1", "to": 23 },
+        { "at": { "block": "p52-4-2" }, "to": 18 },
+        { "at": { "block": "p52-4-3" }, "to": 29 },
+        { "at": { "block": "p52-4-4" }, "to": 18 },
+        { "at": { "block": "p52-4-5" }, "to": 31 },
+        { "at": { "block": "p52-4-6" }, "to": 18 },
+        { "at": { "block": "p52-4-7" }, "to": 33 },
+        { "at": { "block": "p52-4-8" }, "to": 17 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 5, "height": 0.5, "side": -1 },
+        { "at": { "block": "p52-4-1", "bars": 5 }, "bars": 5, "side": -1.4, "fov": 2 },
+        { "at": { "block": "p52-4-2", "bars": -1 }, "bars": 6, "height": 2, "side": -0.6 },
+        {
+          "at": { "block": "p52-4-2", "bars": 7 },
+          "bars": 6,
+          "height": 3,
+          "side": 0.6,
+          "lookUp": -0.5
+        },
+        {
+          "at": { "block": "p52-4-3", "bars": -1 },
+          "bars": 2,
+          "height": -0.8,
+          "side": 0.8,
+          "fov": 6
+        },
+        {
+          "at": { "block": "p52-4-3", "bars": 4 },
+          "bars": 6,
+          "height": -1,
+          "side": -0.6,
+          "fov": 7
+        },
+        {
+          "at": { "block": "p52-4-4", "bars": -1 },
+          "bars": 6,
+          "height": 1.5,
+          "side": -1,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-4-4", "bars": 7 }, "bars": 6, "height": 2.5, "side": -1.2 },
+        {
+          "at": { "block": "p52-4-5", "bars": -1 },
+          "bars": 2,
+          "height": -1,
+          "side": -0.8,
+          "fov": 7
+        },
+        {
+          "at": { "block": "p52-4-5", "bars": 4 },
+          "bars": 6,
+          "height": -1.2,
+          "side": 0.6,
+          "fov": 8
+        },
+        { "at": { "block": "p52-4-6", "bars": -1 }, "bars": 6, "height": 3.5, "lookUp": -0.5 },
+        { "at": { "block": "p52-4-6", "bars": 6 }, "bars": 6, "height": 3, "side": 1.2 },
+        {
+          "at": { "block": "p52-4-7", "bars": -1 },
+          "bars": 2,
+          "height": -1.2,
+          "fov": 9,
+          "roll": 1
+        },
+        {
+          "at": { "block": "p52-4-7", "bars": 4 },
+          "bars": 6,
+          "height": -1.2,
+          "fov": 9,
+          "roll": -1
+        },
+        { "at": { "block": "p52-4-8", "bars": -1 }, "bars": 6, "height": 2 },
+        { "at": { "block": "p52-4-8", "bars": 5 }, "bars": 6, "height": 4, "lookUp": -0.5 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-4-2", "bars": -3 },
+          "text": { "pl": "Zaraz krótki luz", "en": "A short easy spell next" }
+        },
+        {
+          "at": { "block": "p52-4-3", "bars": -3 },
+          "text": { "pl": "Pierwszy zryw, pół minuty", "en": "First push, half a minute" }
+        },
+        {
+          "at": { "block": "p52-4-4", "bars": -3 },
+          "text": { "pl": "Zaraz odpuść, kręć dalej", "en": "Ease soon, keep spinning" }
+        },
+        {
+          "at": { "block": "p52-4-5", "bars": -3 },
+          "text": { "pl": "Drugi zryw, dołóż", "en": "Second push, add some" }
+        },
+        {
+          "at": { "block": "p52-4-6", "bars": -3 },
+          "text": { "pl": "Zaraz znów luźniej", "en": "Looser again soon" }
+        },
+        {
+          "at": { "block": "p52-4-7", "bars": -3 },
+          "text": { "pl": "Ostatni zryw na szlaku", "en": "Last push on the trail" }
+        },
+        {
+          "at": { "block": "p52-4-8", "bars": -3 },
+          "text": { "pl": "Odpuść, wydmy już blisko", "en": "Ease off, dunes are close" }
+        },
+        {
+          "at": { "block": "p52-5-1", "bars": -3 },
+          "text": { "pl": "Piach przed tobą, trochę mocniej", "en": "Sand ahead, a little harder" }
+        }
+      ]
+    },
+    {
+      "id": "first-dunes",
+      "slot": 4,
+      "look": "dunes",
+      "bpm": 120,
+      "speed": [
+        { "at": "1", "to": 24 },
+        { "at": { "block": "p52-5-2" }, "to": 17 },
+        { "at": { "block": "p52-5-3" }, "to": 19 },
+        { "at": { "block": "p52-5-4" }, "to": 18 },
+        { "at": { "block": "p52-5-5" }, "to": 20 },
+        { "at": { "block": "p52-5-6" }, "to": 17 },
+        { "at": { "block": "p52-5-7" }, "to": 26 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 9, "height": -1 },
+        {
+          "at": { "block": "p52-5-1", "bars": 10 },
+          "bars": 9,
+          "height": -1.2,
+          "side": 0.8,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-5-2", "bars": -2 }, "bars": 9, "height": 0.5, "lookUp": -0.5 },
+        {
+          "at": { "block": "p52-5-2", "bars": 8 },
+          "bars": 9,
+          "height": 1.5,
+          "side": 1,
+          "lookUp": -0.5
+        },
+        { "at": { "block": "p52-5-2", "bars": 18 }, "bars": 9, "height": 2, "lookUp": -1 },
+        {
+          "at": { "block": "p52-5-3", "bars": -2 },
+          "bars": 3,
+          "height": 3,
+          "lookUp": -1,
+          "fov": 4
+        },
+        {
+          "at": { "block": "p52-5-3", "bars": 8 },
+          "bars": 9,
+          "height": 3.5,
+          "side": -0.8,
+          "lookUp": -1,
+          "fov": 5
+        },
+        { "at": { "block": "p52-5-4", "bars": -2 }, "bars": 9, "height": -0.6, "fov": 2 },
+        {
+          "at": { "block": "p52-5-4", "bars": 8 },
+          "bars": 9,
+          "height": -1.2,
+          "side": -1,
+          "lookUp": 0.5,
+          "fov": 2
+        },
+        { "at": { "block": "p52-5-4", "bars": 18 }, "bars": 9, "side": -0.5 },
+        {
+          "at": { "block": "p52-5-5", "bars": -2 },
+          "bars": 3,
+          "height": 3,
+          "lookUp": -1,
+          "fov": 4
+        },
+        {
+          "at": { "block": "p52-5-5", "bars": 8 },
+          "bars": 9,
+          "height": 4,
+          "side": 0.8,
+          "lookUp": -1.5,
+          "fov": 5
+        },
+        { "at": { "block": "p52-5-6", "bars": -2 }, "bars": 9, "height": 1, "side": 0.8 },
+        {
+          "at": { "block": "p52-5-6", "bars": 9 },
+          "bars": 9,
+          "height": -0.8,
+          "side": 0.8,
+          "lookUp": 0.5,
+          "fov": 2
+        },
+        { "at": { "block": "p52-5-6", "bars": 20 }, "bars": 9, "height": -1.2, "lookUp": 1 },
+        { "at": { "block": "p52-5-7", "bars": -2 }, "bars": 8, "height": 2 },
+        { "at": { "block": "p52-5-7", "bars": 6 }, "bars": 9, "height": 5, "lookUp": -1 }
+      ],
+      "announce": [
+        { "block": "p52-5-2", "as": "road", "leadBars": 7 },
+        { "block": "p52-5-3", "as": "road", "leadBars": 7 },
+        { "block": "p52-5-5", "as": "road", "leadBars": 7 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-5-2", "bars": -4 },
+          "text": { "pl": "Ciężki piach, wolniejsze nogi", "en": "Heavy sand, slower legs" }
+        },
+        {
+          "at": { "block": "p52-5-3", "bars": -4 },
+          "text": { "pl": "Grzbiet wydmy, zaraz wstajesz", "en": "Dune crest, ready to stand" }
+        },
+        {
+          "at": { "block": "p52-5-4", "bars": -4 },
+          "text": { "pl": "Zaraz siadasz, odrobinę lżej", "en": "Sit soon, slightly easier" }
+        },
+        {
+          "at": { "block": "p52-5-5", "bars": -4 },
+          "text": { "pl": "Drugi grzbiet, zaraz wstajesz", "en": "Second crest, ready to stand" }
+        },
+        {
+          "at": { "block": "p52-5-6", "bars": -4 },
+          "text": { "pl": "Zaraz siadasz, ciężko i równo", "en": "Sit soon, heavy and even" }
+        },
+        {
+          "at": { "block": "p52-5-7", "bars": -4 },
+          "text": { "pl": "Zjazd z wydmy, odpuść", "en": "Off the dune, ease up" }
+        }
+      ]
+    },
+    {
+      "id": "high-dunes",
+      "slot": 5,
+      "look": "dunes",
+      "bpm": 117,
+      "speed": [
+        { "at": "1", "to": 22 },
+        { "at": { "block": "p52-6-2" }, "to": 17 },
+        { "at": { "block": "p52-6-3" }, "to": 19 },
+        { "at": { "block": "p52-6-4" }, "to": 24 },
+        { "at": { "block": "p52-6-5" }, "to": 16 },
+        { "at": { "block": "p52-6-6" }, "to": 23 },
+        { "at": { "block": "p52-6-7" }, "to": 18 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 6, "height": 4, "side": 1, "lookUp": -1 },
+        { "at": { "block": "p52-6-1", "bars": 6 }, "bars": 7, "height": 2, "lookUp": -0.5 },
+        { "at": { "block": "p52-6-2", "bars": -1 }, "bars": 8, "side": -0.8 },
+        { "at": { "block": "p52-6-2", "bars": 8 }, "bars": 8, "height": -0.8, "lookUp": 0.5 },
+        {
+          "at": { "block": "p52-6-3", "bars": -1 },
+          "bars": 3,
+          "height": 2.5,
+          "lookUp": -0.5,
+          "fov": 5
+        },
+        {
+          "at": { "block": "p52-6-3", "bars": 8 },
+          "bars": 8,
+          "height": 4,
+          "lookUp": -1.5,
+          "fov": 5
+        },
+        { "at": { "block": "p52-6-4", "bars": -1 }, "bars": 8, "height": -1, "side": 1 },
+        {
+          "at": { "block": "p52-6-4", "bars": 7 },
+          "bars": 8,
+          "height": -1.2,
+          "side": -0.8,
+          "lookUp": 0.5,
+          "fov": 3
+        },
+        { "at": { "block": "p52-6-4", "bars": 15 }, "bars": 8 },
+        {
+          "at": { "block": "p52-6-5", "bars": -1 },
+          "bars": 3,
+          "height": -1.2,
+          "lookUp": 1,
+          "fov": 5
+        },
+        {
+          "at": { "block": "p52-6-5", "bars": 10 },
+          "bars": 8,
+          "height": 0.5,
+          "side": 0.8,
+          "fov": 4
+        },
+        { "at": { "block": "p52-6-6", "bars": -1 }, "bars": 7, "height": 3, "lookUp": -0.5 },
+        {
+          "at": { "block": "p52-6-6", "bars": 6 },
+          "bars": 7,
+          "height": 2,
+          "side": -0.8,
+          "lookUp": -0.5
+        },
+        {
+          "at": { "block": "p52-6-7", "bars": -1 },
+          "bars": 3,
+          "height": -1.2,
+          "lookUp": 1,
+          "fov": 6
+        },
+        {
+          "at": { "block": "p52-6-7", "bars": 9 },
+          "bars": 8,
+          "height": 4.5,
+          "lookUp": -1.5,
+          "fov": 4
+        }
+      ],
+      "announce": [
+        { "block": "p52-6-2", "as": "road", "leadBars": 6 },
+        { "block": "p52-6-3", "as": "road", "leadBars": 6 },
+        { "block": "p52-6-5", "as": "road", "leadBars": 6 },
+        { "block": "p52-6-7", "as": "road", "leadBars": 6 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-6-1", "bars": 4 },
+          "text": { "pl": "Łyk wody i jedziemy dalej", "en": "A sip, then onward" }
+        },
+        {
+          "at": { "block": "p52-6-2", "bars": -3 },
+          "text": { "pl": "Znowu pod górę, zwolnij nogi", "en": "Uphill again, slow the legs" }
+        },
+        {
+          "at": { "block": "p52-6-3", "bars": -3 },
+          "text": { "pl": "Wielka wydma, zaraz wstajesz", "en": "Great dune, ready to stand" }
+        },
+        {
+          "at": { "block": "p52-6-4", "bars": -3 },
+          "text": { "pl": "Zaraz siadasz, będzie luźniej", "en": "Sit soon, it gets looser" }
+        },
+        {
+          "at": { "block": "p52-6-5", "bars": -3 },
+          "text": { "pl": "Teraz mocno, ale w siodle", "en": "Hard now, but seated" }
+        },
+        {
+          "at": { "block": "p52-6-6", "bars": -3 },
+          "text": { "pl": "Krótki oddech przed ostatnią", "en": "Short breath before the last" }
+        },
+        {
+          "at": { "block": "p52-6-7", "bars": -3 },
+          "text": { "pl": "Ostatnia wydma, zostań w siodle", "en": "Last dune, stay seated" }
+        },
+        {
+          "at": { "block": "p52-7-1", "bars": -3 },
+          "text": { "pl": "Widać zieleń, zaraz odpoczniesz", "en": "Green ahead, rest is near" }
+        }
+      ]
+    },
+    {
+      "id": "shade",
+      "slot": 6,
+      "look": "oasis",
+      "bpm": 93,
+      "speed": [
+        { "at": "1", "to": 15 },
+        { "at": { "block": "p52-7-2" }, "to": 11 },
+        { "at": { "block": "p52-7-2", "bars": 31 }, "to": 13 },
+        { "at": { "block": "p52-7-3" }, "to": 17 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 7, "height": 3, "lookUp": -0.5 },
+        { "at": { "block": "p52-7-1", "bars": 7 }, "bars": 7, "height": 1.5, "side": 1 },
+        { "at": { "block": "p52-7-1", "bars": 14 }, "bars": 7, "height": 0.5, "side": 1.2 },
+        { "at": { "block": "p52-7-2", "bars": -1 }, "bars": 7, "height": -0.5, "side": 1 },
+        {
+          "at": { "block": "p52-7-2", "bars": 7 },
+          "bars": 7,
+          "height": -0.8,
+          "side": 0.4,
+          "lookUp": 0.5
+        },
+        {
+          "at": { "block": "p52-7-2", "bars": 15 },
+          "bars": 7,
+          "height": -0.8,
+          "side": -0.8,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-7-2", "bars": 24 }, "bars": 7, "height": 0.5, "side": -1.2 },
+        {
+          "at": { "block": "p52-7-2", "bars": 32 },
+          "bars": 7,
+          "height": 2,
+          "side": -0.6,
+          "lookUp": -0.5
+        },
+        { "at": { "block": "p52-7-2", "bars": 40 }, "bars": 7, "height": 3.5, "lookUp": -1 },
+        {
+          "at": { "block": "p52-7-2", "bars": 49 },
+          "bars": 7,
+          "height": 4,
+          "side": 0.8,
+          "lookUp": -1
+        },
+        {
+          "at": { "block": "p52-7-3", "bars": -1 },
+          "bars": 7,
+          "height": 2,
+          "side": 0.5,
+          "lookUp": -0.5
+        },
+        { "at": { "block": "p52-7-3", "bars": 7 }, "bars": 7, "height": 0.8 },
+        { "at": { "block": "p52-7-3", "bars": 15 }, "bars": 7, "height": -0.4, "fov": 2 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-7-2", "bars": 3 },
+          "text": { "pl": "Pij powoli, oddychaj", "en": "Drink slowly, just breathe" }
+        },
+        {
+          "at": { "block": "p52-7-2", "bars": 30 },
+          "text": { "pl": "Rozluźnij dłonie i kark", "en": "Relax your hands and neck" }
+        },
+        {
+          "at": { "block": "p52-7-3", "bars": 2 },
+          "text": { "pl": "Obudź nogi, opór bez zmian", "en": "Wake the legs, same resistance" }
+        },
+        {
+          "at": { "block": "p52-8-1", "bars": -3 },
+          "text": {
+            "pl": "Skały blisko, wyraźnie mocniej",
+            "en": "Rock walls near, clearly harder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "narrows",
+      "slot": 7,
+      "look": "canyon",
+      "bpm": 146,
+      "speed": [
+        { "at": "1", "to": 21 },
+        { "at": { "block": "p52-8-2" }, "to": 40 },
+        { "at": { "block": "p52-8-3" }, "to": 20 },
+        { "at": { "block": "p52-8-4" }, "to": 42 },
+        { "at": { "block": "p52-8-5" }, "to": 20 },
+        { "at": { "block": "p52-8-6" }, "to": 45 },
+        { "at": { "block": "p52-8-7" }, "to": 19 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 5, "height": 1.5, "lookUp": -0.5 },
+        { "at": { "block": "p52-8-1", "bars": 8 }, "bars": 8, "height": -0.6 },
+        {
+          "at": { "block": "p52-8-2", "bars": -1 },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 9,
+          "roll": 2.5
+        },
+        {
+          "at": { "block": "p52-8-2", "bars": 7 },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -1.5
+        },
+        { "at": { "block": "p52-8-3", "bars": -2 }, "bars": 10, "lookUp": 0.5 },
+        { "at": { "block": "p52-8-3", "bars": 10 }, "bars": 10, "height": 1.5, "lookUp": 1 },
+        { "at": { "block": "p52-8-3", "bars": 23 }, "bars": 10, "height": -0.8 },
+        {
+          "at": { "block": "p52-8-4", "bars": -1 },
+          "bars": 4,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -2.5
+        },
+        {
+          "at": { "block": "p52-8-4", "bars": 7 },
+          "bars": 4,
+          "height": -1.4,
+          "lookUp": 0.5,
+          "fov": 10,
+          "roll": 1.5
+        },
+        { "at": { "block": "p52-8-5", "bars": -2 }, "bars": 10, "height": 2.5, "lookUp": -0.5 },
+        { "at": { "block": "p52-8-5", "bars": 10 }, "bars": 10, "height": 1, "lookUp": 1 },
+        { "at": { "block": "p52-8-5", "bars": 23 }, "bars": 10, "height": -0.8 },
+        { "at": { "block": "p52-8-6", "bars": -1 }, "bars": 4, "height": -1.5, "fov": 12 },
+        {
+          "at": { "block": "p52-8-6", "bars": 7 },
+          "bars": 4,
+          "height": -1.2,
+          "fov": 12,
+          "roll": 1.5
+        },
+        { "at": { "block": "p52-8-7", "bars": -2 }, "bars": 10, "height": 3, "lookUp": -1 },
+        { "at": { "block": "p52-8-7", "bars": 10 }, "bars": 10, "height": 1.5, "lookUp": 1.5 },
+        { "at": { "block": "p52-8-7", "bars": 23 }, "bars": 10, "height": -0.8, "lookUp": 0.5 }
+      ],
+      "announce": [
+        { "block": "p52-8-2", "as": "gate", "leadBars": 8 },
+        { "block": "p52-8-4", "as": "gate", "leadBars": 8 },
+        { "block": "p52-8-6", "as": "gate", "leadBars": 8 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-8-2", "bars": -4 },
+          "text": { "pl": "Pierwszy łuk, zaraz wstajesz", "en": "First arch, ready to stand" }
+        },
+        {
+          "at": { "block": "p52-8-3", "bars": -4 },
+          "text": { "pl": "Za chwilę siad i luz", "en": "Sit and ease in a moment" }
+        },
+        {
+          "at": { "block": "p52-8-4", "bars": -4 },
+          "text": { "pl": "Drugi łuk, znowu wstajesz", "en": "Second arch, stand once more" }
+        },
+        {
+          "at": { "block": "p52-8-5", "bars": -4 },
+          "text": { "pl": "Wytrzymaj, zaraz usiądziesz", "en": "Hold on, you sit soon" }
+        },
+        {
+          "at": { "block": "p52-8-6", "bars": -4 },
+          "text": { "pl": "Za łukiem sprint w siodle", "en": "Seated sprint past the arch" }
+        },
+        {
+          "at": { "block": "p52-8-7", "bars": -4 },
+          "text": { "pl": "Zaraz wolniej, zbierz siły", "en": "Slower soon, gather your strength" }
+        },
+        {
+          "at": { "block": "p52-9-1", "bars": -4 },
+          "text": { "pl": "Wąwóz! Zaraz wstajesz", "en": "The gorge! Ready to stand" }
+        }
+      ]
+    },
+    {
+      "id": "gorge",
+      "slot": 8,
+      "look": "canyon",
+      "bpm": 184,
+      "speed": [
+        { "at": "1", "to": 42 },
+        { "at": { "block": "p52-9-2" }, "to": 20 },
+        { "at": { "block": "p52-9-3" }, "to": 42 },
+        { "at": { "block": "p52-9-4" }, "to": 46 },
+        { "at": { "block": "p52-9-5" }, "to": 22 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 5, "height": -1.4, "fov": 10, "roll": 3 },
+        {
+          "at": { "block": "p52-9-1", "bars": 10 },
+          "bars": 5,
+          "height": -1.4,
+          "fov": 11,
+          "roll": -2
+        },
+        { "at": { "block": "p52-9-2", "bars": -2 }, "bars": 13, "height": 0.5, "lookUp": 1 },
+        { "at": { "block": "p52-9-2", "bars": 13 }, "bars": 13, "height": 2.5, "lookUp": -0.5 },
+        { "at": { "block": "p52-9-2", "bars": 28 }, "bars": 13, "height": -0.6 },
+        {
+          "at": { "block": "p52-9-3", "bars": -2 },
+          "bars": 5,
+          "height": -1.4,
+          "fov": 10,
+          "roll": -3
+        },
+        {
+          "at": { "block": "p52-9-3", "bars": 9 },
+          "bars": 5,
+          "height": -1.4,
+          "fov": 10,
+          "roll": 2
+        },
+        {
+          "at": { "block": "p52-9-4", "bars": -2 },
+          "bars": 5,
+          "height": -1.5,
+          "lookUp": 0.5,
+          "fov": 13
+        },
+        {
+          "at": { "block": "p52-9-4", "bars": 9 },
+          "bars": 5,
+          "height": -1.2,
+          "fov": 13,
+          "roll": -1.5
+        },
+        { "at": { "block": "p52-9-5", "bars": -2 }, "bars": 6, "height": 3, "lookUp": -0.5 }
+      ],
+      "announce": [
+        { "block": "p52-9-3", "as": "gate", "leadBars": 10 },
+        { "block": "p52-9-4", "as": "gate", "leadBars": 8 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-9-2", "bars": -5 },
+          "text": { "pl": "Zaraz siadasz, łap powietrze", "en": "Sit soon, catch some air" }
+        },
+        {
+          "at": { "block": "p52-9-3", "bars": -5 },
+          "text": { "pl": "Łuk! Wstań, potem sprint", "en": "Arch! Stand, then sprint" }
+        },
+        {
+          "at": { "block": "p52-9-4", "bars": -5 },
+          "text": { "pl": "Siadasz i pełna szybkość", "en": "Sit down, full speed" }
+        },
+        {
+          "at": { "block": "p52-9-5", "bars": -5 },
+          "text": { "pl": "Zaraz koniec wąwozu", "en": "The gorge ends soon" }
+        },
+        {
+          "at": { "block": "p52-10-1", "bars": -4 },
+          "text": { "pl": "Wiatr rośnie, jedź lekko", "en": "Wind is rising, ride easy" }
+        }
+      ]
+    },
+    {
+      "id": "storm",
+      "slot": 9,
+      "look": "storm",
+      "bpm": 120,
+      "speed": [
+        { "at": "1", "to": 14 },
+        { "at": { "block": "p52-10-1", "bars": 30 }, "to": 17 },
+        { "at": { "block": "p52-10-2" }, "to": 16 },
+        { "at": { "block": "p52-10-3" }, "to": 22 },
+        { "at": { "block": "p52-10-4" }, "to": 18 },
+        { "at": { "block": "p52-10-5" }, "to": 24 },
+        { "at": { "block": "p52-10-6" }, "to": 17 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 9, "height": 4, "lookUp": -0.5 },
+        { "at": { "block": "p52-10-1", "bars": 10 }, "bars": 9, "height": 3, "side": 1 },
+        {
+          "at": { "block": "p52-10-1", "bars": 21 },
+          "bars": 9,
+          "height": 1.5,
+          "side": 1,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-10-1", "bars": 32 }, "bars": 9, "height": 0.5, "lookUp": 1 },
+        {
+          "at": { "block": "p52-10-2", "bars": -2 },
+          "bars": 8,
+          "height": -0.6,
+          "lookUp": 1,
+          "fov": 2
+        },
+        {
+          "at": { "block": "p52-10-2", "bars": 6 },
+          "bars": 9,
+          "height": -1,
+          "lookUp": 1.5,
+          "fov": 3
+        },
+        {
+          "at": { "block": "p52-10-3", "bars": -2 },
+          "bars": 3,
+          "height": -1.3,
+          "lookUp": 1,
+          "fov": 7,
+          "roll": 1.5
+        },
+        {
+          "at": { "block": "p52-10-3", "bars": 8 },
+          "bars": 9,
+          "height": -1.4,
+          "lookUp": 1.5,
+          "fov": 8,
+          "roll": -1.5
+        },
+        {
+          "at": { "block": "p52-10-3", "bars": 18 },
+          "bars": 9,
+          "height": -1.2,
+          "lookUp": 1,
+          "fov": 9
+        },
+        { "at": { "block": "p52-10-4", "bars": -2 }, "bars": 9, "height": 2 },
+        {
+          "at": { "block": "p52-10-4", "bars": 9 },
+          "bars": 9,
+          "height": 3,
+          "side": -1,
+          "lookUp": -0.5
+        },
+        {
+          "at": { "block": "p52-10-5", "bars": -2 },
+          "bars": 3,
+          "height": -1.3,
+          "lookUp": 1,
+          "fov": 8,
+          "roll": -1.5
+        },
+        {
+          "at": { "block": "p52-10-5", "bars": 8 },
+          "bars": 9,
+          "height": -1.4,
+          "lookUp": 1.5,
+          "fov": 9,
+          "roll": 1.5
+        },
+        {
+          "at": { "block": "p52-10-5", "bars": 18 },
+          "bars": 9,
+          "height": -0.8,
+          "lookUp": 0.5,
+          "fov": 9
+        },
+        { "at": { "block": "p52-10-6", "bars": -2 }, "bars": 9, "height": 1.5, "lookUp": 0.5 },
+        { "at": { "block": "p52-10-6", "bars": 7 }, "bars": 9, "height": 4 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-10-1", "bars": 15 },
+          "text": { "pl": "Cisza przed burzą, oddychaj", "en": "Calm before the storm, breathe" }
+        },
+        {
+          "at": { "block": "p52-10-2", "bars": -4 },
+          "text": { "pl": "Burza blisko, dołóż opór", "en": "Storm is close, add resistance" }
+        },
+        {
+          "at": { "block": "p52-10-3", "bars": -4 },
+          "text": { "pl": "Prosto w burzę, wstajesz", "en": "Into the storm, stand up" }
+        },
+        {
+          "at": { "block": "p52-10-3", "bars": 14 },
+          "text": { "pl": "Trwaj, wiatr nie wygra", "en": "Hold, the wind won't win" }
+        },
+        {
+          "at": { "block": "p52-10-4", "bars": -4 },
+          "text": { "pl": "Zaraz siad, burza słabnie", "en": "Sit soon, the storm fades" }
+        },
+        {
+          "at": { "block": "p52-10-5", "bars": -4 },
+          "text": { "pl": "Druga ściana wiatru, wstajesz", "en": "Second wall of wind, stand" }
+        },
+        {
+          "at": { "block": "p52-10-5", "bars": 18 },
+          "text": { "pl": "Już widać jasne niebo", "en": "Bright sky is showing" }
+        },
+        {
+          "at": { "block": "p52-10-6", "bars": -4 },
+          "text": { "pl": "Zaraz siadasz, najgorsze za tobą", "en": "Sit soon, the worst is over" }
+        },
+        {
+          "at": { "block": "p52-11-1", "bars": -4 },
+          "text": { "pl": "Po burzy cisza, odpocznij", "en": "Calm after the storm, rest" }
+        }
+      ]
+    },
+    {
+      "id": "golden-road",
+      "slot": 10,
+      "look": "sunset",
+      "bpm": 169,
+      "speed": [
+        { "at": "1", "to": 21 },
+        { "at": { "block": "p52-11-2" }, "to": 30 },
+        { "at": { "block": "p52-11-3" }, "to": 34 },
+        { "at": { "block": "p52-11-4" }, "to": 42 },
+        { "at": { "block": "p52-11-5" }, "to": 34 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 12, "height": 5 },
+        {
+          "at": { "block": "p52-11-1", "bars": 14 },
+          "bars": 12,
+          "height": 3,
+          "side": -1,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-11-2", "bars": -2 }, "bars": 6, "fov": 5 },
+        {
+          "at": { "block": "p52-11-2", "bars": 12 },
+          "bars": 12,
+          "height": -0.8,
+          "side": 1,
+          "lookUp": 0.5,
+          "fov": 5
+        },
+        {
+          "at": { "block": "p52-11-2", "bars": 26 },
+          "bars": 12,
+          "height": -0.6,
+          "side": -1,
+          "fov": 6
+        },
+        { "at": { "block": "p52-11-3", "bars": -2 }, "bars": 12, "height": 1.5, "fov": 6 },
+        {
+          "at": { "block": "p52-11-3", "bars": 12 },
+          "bars": 12,
+          "height": -0.8,
+          "side": -0.8,
+          "lookUp": 0.5,
+          "fov": 7
+        },
+        {
+          "at": { "block": "p52-11-3", "bars": 26 },
+          "bars": 12,
+          "height": -1,
+          "side": 0.8,
+          "lookUp": 0.5,
+          "fov": 8
+        },
+        {
+          "at": { "block": "p52-11-4", "bars": -2 },
+          "bars": 6,
+          "height": -1.4,
+          "lookUp": 0.5,
+          "fov": 10,
+          "roll": 1
+        },
+        {
+          "at": { "block": "p52-11-4", "bars": 15 },
+          "bars": 12,
+          "height": -1.4,
+          "fov": 12,
+          "roll": -1
+        },
+        {
+          "at": { "block": "p52-11-5", "bars": -2 },
+          "bars": 11,
+          "height": 1,
+          "lookUp": 0.5,
+          "fov": 8
+        },
+        {
+          "at": { "block": "p52-11-5", "bars": 9 },
+          "bars": 12,
+          "height": 4,
+          "lookUp": 0.5,
+          "fov": 5
+        }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-11-2", "bars": -5 },
+          "text": { "pl": "Złota droga, wyraźnie mocniej", "en": "Golden road, clearly harder" }
+        },
+        {
+          "at": { "block": "p52-11-3", "bars": -5 },
+          "text": { "pl": "Trzymaj tempo, słońce prowadzi", "en": "Hold the pace, follow the sun" }
+        },
+        {
+          "at": { "block": "p52-11-4", "bars": -5 },
+          "text": { "pl": "Ostatni raz: daj wszystko", "en": "One last time: give everything" }
+        },
+        {
+          "at": { "block": "p52-11-4", "bars": 18 },
+          "text": { "pl": "Jeszcze chwila, nie puszczaj", "en": "Nearly there, keep pushing" }
+        },
+        {
+          "at": { "block": "p52-11-5", "bars": -5 },
+          "text": { "pl": "Dojedź pewnie do horyzontu", "en": "Ride strong to the horizon" }
+        },
+        {
+          "at": { "block": "p52-12-1", "bars": -5 },
+          "text": { "pl": "Koniec wysiłku, zaraz lekko", "en": "Work is done, easy next" }
+        }
+      ]
+    },
+    {
+      "id": "stars",
+      "slot": 11,
+      "look": "night",
+      "bpm": 74,
+      "speed": [
+        { "at": "1", "to": 18 },
+        { "at": { "block": "p52-12-2" }, "to": 13 },
+        { "at": { "block": "p52-12-3" }, "to": 9 }
+      ],
+      "camera": [
+        { "at": "1", "bars": 5, "height": 2, "lookUp": 0.5 },
+        {
+          "at": { "block": "p52-12-1", "bars": 6 },
+          "bars": 5,
+          "height": 1,
+          "side": 1,
+          "lookUp": 0.5
+        },
+        { "at": { "block": "p52-12-1", "bars": 13 }, "bars": 5, "height": 0.5, "lookUp": 1 },
+        { "at": { "block": "p52-12-1", "bars": 20 }, "bars": 5, "side": -0.8, "lookUp": 1 },
+        { "at": { "block": "p52-12-2", "bars": -1 }, "bars": 5, "height": -0.6, "lookUp": 1.5 },
+        {
+          "at": { "block": "p52-12-2", "bars": 5 },
+          "bars": 5,
+          "height": -0.8,
+          "side": 0.6,
+          "lookUp": 2
+        },
+        { "at": { "block": "p52-12-2", "bars": 12 }, "bars": 5, "side": 1, "lookUp": 1.5 },
+        { "at": { "block": "p52-12-2", "bars": 19 }, "bars": 5, "height": 1.5, "lookUp": 1 },
+        { "at": { "block": "p52-12-2", "bars": 26 }, "bars": 5, "height": 3, "lookUp": 0.5 },
+        { "at": { "block": "p52-12-3", "bars": -1 }, "bars": 5, "height": 4.5, "lookUp": 0.5 },
+        { "at": { "block": "p52-12-3", "bars": 6 }, "bars": 5, "height": 6, "lookUp": 1 },
+        { "at": { "block": "p52-12-3", "bars": 13 }, "bars": 5, "height": 7.5, "lookUp": 1.5 },
+        { "at": { "block": "p52-12-3", "bars": 20 }, "bars": 5, "height": 8, "lookUp": 2 }
+      ],
+      "cues": [
+        {
+          "at": { "block": "p52-12-1", "bars": 11 },
+          "text": { "pl": "Cały dzień za tobą", "en": "A whole day behind you" }
+        },
+        {
+          "at": { "block": "p52-12-2", "bars": -2 },
+          "text": { "pl": "Jeszcze lżej, wolny oddech", "en": "Easier still, slow breath" }
+        },
+        {
+          "at": { "block": "p52-12-3", "bars": -2 },
+          "text": { "pl": "Zostały gwiazdy i spokój", "en": "Only stars and calm remain" }
+        }
+      ]
+    }
+  ]
+}

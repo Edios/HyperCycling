@@ -28,7 +28,7 @@ describe('ClearAllData', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('ride history and ride recordings');
     expect(dialog).toHaveTextContent('plan progress');
-    expect(dialog).toHaveTextContent('does not include ride recordings');
+    expect(dialog).toHaveTextContent('does not include music sign-ins');
     expect(dialog).toHaveTextContent('Close other tabs');
     click('Export data first');
     expect(onExport).toHaveBeenCalledTimes(1);

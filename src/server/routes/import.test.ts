@@ -103,12 +103,12 @@ describe('POST /api/import', () => {
     await mem.close();
   });
 
-  it('413 for a body over 10 MB', async () => {
+  it('413 for a body over 64 MB', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/import',
       headers: { 'content-type': 'application/json' },
-      payload: JSON.stringify({ pad: 'x'.repeat(10 * 1024 * 1024 + 10) }),
+      payload: JSON.stringify({ pad: 'x'.repeat(64 * 1024 * 1024 + 10) }),
     });
     expect(res.statusCode).toBe(413);
     expect(await playerIds()).toEqual(['old']);

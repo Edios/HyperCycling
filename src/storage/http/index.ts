@@ -1,4 +1,4 @@
-import type { ExportBundle } from '../../domain/export-bundle';
+import { packBundle, type ExportBundle } from '../../domain/export-bundle';
 import type { CollectionRepo, Repositories, SingletonRepo } from '../../domain/repositories';
 import { upgradeOnRead } from '../upgrade';
 
@@ -85,7 +85,7 @@ export function createHttpRepositories(
       return (await (await orThrow('/api/export', 'GET')).json()) as ExportBundle;
     },
     async replaceAll(b) {
-      await orThrow('/api/import', 'POST', b);
+      await orThrow('/api/import', 'POST', packBundle(b));
     },
   });
 }
