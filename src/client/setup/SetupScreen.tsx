@@ -181,7 +181,7 @@ export function SetupScreen() {
       plan={plan}
       experience={experience}
       planSettings={extraOf ? easyRideSettings(planSettings) : planSettings}
-      scaled={planId !== undefined}
+      extraOf={extraOf ?? undefined}
       initialPlayers={players}
     />
   );
@@ -192,8 +192,8 @@ interface SetupFormProps {
   plan: ReturnType<typeof parsePlanRef>;
   experience: Experience | undefined;
   planSettings: PlanSettings;
-  /** Apply the plan's session length and difficulty to the workout. */
-  scaled: boolean;
+  /** Plan id when this is the plan's optional easy ride: scaled like a session, but not one. */
+  extraOf: string | undefined;
   initialPlayers: Player[];
 }
 
@@ -202,7 +202,7 @@ function SetupForm({
   plan,
   experience,
   planSettings,
-  scaled: fromPlan,
+  extraOf,
   initialPlayers,
 }: SetupFormProps) {
   const t = useT();
@@ -314,8 +314,8 @@ function SetupForm({
 
   // The plan's session length and difficulty apply to what is shown and to what is ridden.
   const scaledBase = useMemo(
-    () => (fromPlan ? applyPlanSettings(workout, planSettings) : workout),
-    [workout, fromPlan, planSettings],
+    () => (plan || extraOf ? applyPlanSettings(workout, planSettings) : workout),
+    [workout, plan, extraOf, planSettings],
   );
   // The music matched in this visit ("Match music") goes on top; an Experience has its own.
   const soundtrack = useSoundtrackOverlay(scaledBase, chainOpts);
@@ -591,6 +591,7 @@ function SetupForm({
         coach,
         bike: bikeKind,
         ...(experience ? { setupExperienceId: experience.id } : {}),
+        ...(extraOf ? { setupExtraOf: extraOf } : {}),
         ...(background === 'world' ? { world } : {}),
         ...(experience && background === 'world' && world === 'scenes'
           ? { experienceId: experience.id }

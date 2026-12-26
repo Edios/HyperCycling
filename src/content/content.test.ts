@@ -12,6 +12,7 @@ import {
   planSchema,
   weeklyLoad,
   weekStatus,
+  workoutOf,
   type Plan,
 } from '../domain/plan';
 import { scaleForPlan, scaleWorkout } from '../domain/scale';
@@ -373,16 +374,20 @@ describe('built-in plans', () => {
       );
     // Keep Fit is a loop with changing accents, not a progression.
     for (const p of builtinPlans.filter((x) => !x.loop)) {
-      for (const minutes of [30, 45, 60] as const) {
+      const layouts = ['progresFreestyle', 'doubleProgres'] as const;
+      for (const [minutes, layout] of ([30, 45, 60] as const).flatMap((m) =>
+        layouts.map((l) => [m, l] as const),
+      )) {
         let prev = 0;
         p.weeks.forEach((week, i) => {
           if (week.light) return;
           // An FTP test counts as the ride it replaces.
-          const ids = week.sessions.map((s) =>
-            get(s.workoutId).tags.includes('test') ? (week.progresAlt ?? '') : s.workoutId,
-          );
+          const ids = (['progres', 'freestyle'] as const).map((slot) => {
+            const id = workoutOf(p, i + 1, slot, layout) ?? '';
+            return get(id).tags.includes('test') ? (week.progresAlt ?? '') : id;
+          });
           const cur = sum(ids.map((id) => load(id, minutes)));
-          const where = `${p.id} ${minutes} min week ${i + 1}: ${cur.toFixed(1)} vs ${prev.toFixed(1)}`;
+          const where = `${p.id} ${layout} ${minutes} min week ${i + 1}: ${cur.toFixed(1)} vs ${prev.toFixed(1)}`;
           expect(cur, where).toBeGreaterThanOrEqual(prev * 0.95);
           prev = cur;
         });

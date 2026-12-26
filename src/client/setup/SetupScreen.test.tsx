@@ -133,6 +133,7 @@ describe('SetupScreen', () => {
     const runtime = useSessionStore.getState().runtime!;
     expect(runtime.workout).toEqual(scaleWorkout(easy, { targetMinutes: 30, difficultyPct: 0 }));
     expect(runtime.plan).toBeUndefined();
+    expect(runtime.options?.setupExtraOf).toBe('plan-x');
   });
 
   it('without a plan there is no badge', async () => {

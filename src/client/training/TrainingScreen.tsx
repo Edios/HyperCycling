@@ -756,6 +756,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         startedAt: started,
         ...(rt.plan ? { plan: rt.plan } : {}),
         ...(rt.options?.experienceId ? { experienceId: rt.options.experienceId } : {}),
+        ...(rt.options?.setupExtraOf ? { extraOf: rt.options.setupExtraOf } : {}),
         ...exec,
         logId,
         ...(rideRecord ? { ride: rideRecord } : {}),
@@ -792,6 +793,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         workout: rt.workout,
         ...(rt.plan ? { plan: rt.plan } : {}),
         ...(experienceId ? { experienceId } : {}),
+        ...(rt.options?.setupExtraOf ? { extraOf: rt.options.setupExtraOf } : {}),
       }),
       { replace: true },
     );

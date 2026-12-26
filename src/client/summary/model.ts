@@ -126,10 +126,13 @@ export function withFtp(player: Player, ftp: number): Player | undefined {
   return r.success ? r.data : undefined;
 }
 
-export function setupPath(result: Pick<LastResult, 'workout' | 'plan' | 'experienceId'>): string {
+export function setupPath(
+  result: Pick<LastResult, 'workout' | 'plan' | 'experienceId' | 'extraOf'>,
+): string {
   const base = `/setup/${encodeURIComponent(result.workout.id)}`;
   const p = result.plan;
   if (!p) {
+    if (result.extraOf) return `${base}?extra=${encodeURIComponent(result.extraOf)}`;
     return result.experienceId ? `${base}?exp=${encodeURIComponent(result.experienceId)}` : base;
   }
   const cycle = p.cycle !== undefined && p.cycle > 1 ? `&cycle=${p.cycle}` : '';
