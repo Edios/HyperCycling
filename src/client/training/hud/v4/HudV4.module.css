@@ -27,6 +27,8 @@
 .root {
   position: absolute;
   inset: 0;
+  /* A layer of its own: the controls' z-index must not rise over the lobby and its "Back" (N2). */
+  z-index: 2;
   container: hud / size;
   color: #f2f5fa;
   font-family: var(--font-body);
@@ -874,6 +876,37 @@
 
 .heart b {
   font-weight: inherit;
+}
+
+/* The strap lost the skin: the words stand in the place of the number, beside the red heart. */
+.noContact {
+  max-width: 7.6em;
+  font: 600 max(14px, calc(var(--f-heart) * 0.42)) / 1 var(--font-display);
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--v4-warn);
+}
+
+.heart .noContact {
+  max-width: 10em;
+}
+
+.score {
+  white-space: nowrap;
+  color: #f2f5fa;
+}
+
+/* Under the target in Pasek on a phone held sideways, where the line under the axis is too short. */
+.goalScore {
+  display: none;
+  font: 600 20px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Upright the line has room for three facts, not four. */
+.root[data-upright].free .score ~ .elapsed {
+  display: none;
 }
 
 .alert {
@@ -1772,9 +1805,14 @@
 .tab {
   flex: none;
   align-self: center;
-  display: grid;
-  place-items: center;
-  width: calc(var(--v4-q) * 460);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: calc(var(--v4-q) * 460);
+  padding-inline: 3em;
   height: var(--tab-h);
   margin-bottom: calc(var(--gap-y) * -1);
   clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
@@ -2242,7 +2280,7 @@
   }
 
   .tab {
-    width: calc(var(--v4-q) * 300);
+    min-width: calc(var(--v4-q) * 300);
   }
 
   .root[data-layout='bottom'] .lay {
@@ -3036,6 +3074,26 @@
   text-shadow:
     0 0 4px #000,
     0 1px 3px #000;
+}
+
+/* The block's score on a phone held sideways: beside the axis there is no width for it. */
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-layout='bottom']:not([data-upright]) .goalScore {
+    display: block;
+  }
+
+  .aheadFoot .score {
+    display: none;
+  }
+
+  .root[data-layout='column'] .caption:has(.score) {
+    justify-content: flex-end;
+  }
+
+  .root[data-layout='column'] .caption:has(.score) .title,
+  .root[data-layout='column'] .chip + .caption:has(.score) [data-testid='block-counter'] {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
