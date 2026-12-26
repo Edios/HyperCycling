@@ -1263,6 +1263,10 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       const cur = s;
       s = undefined;
       shownLook = undefined;
+      // pieces still waiting belong to the scene that goes away
+      queue = [];
+      queuedFor = undefined;
+      age = -1;
       cur.unwatchDpr();
       cur.scene.background = null;
       cur.scene.clear();
