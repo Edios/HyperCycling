@@ -2,7 +2,12 @@ import { resolveResistanceMode } from '../../domain/settings';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PLAN_SETTINGS, type Plan, type PlanProgress } from '../../domain/plan';
-import { FTP_TESTS, ftpTestKindOf, type FtpTestKind } from '../../domain/ftp-test';
+import {
+  FTP_TESTS,
+  ftpTestKindOf,
+  testAveragesFromRide,
+  type FtpTestKind,
+} from '../../domain/ftp-test';
 import type { Player } from '../../domain/player';
 import { isCadenceCoach, rhythmOfRide } from '../../domain/cadence-coach';
 import { flattenWorkout } from '../../domain/segments';
@@ -38,6 +43,7 @@ import {
   withFtp,
 } from './model';
 import { BackupReminder } from './BackupReminder';
+import { FeltEffortCard } from './FeltEffort';
 import { saveSessionLog, syncPlanEntry } from './persist';
 import { survivesClosing, unsavedRides } from './unsaved-rides';
 import { RideCard } from './RideCard';
@@ -154,6 +160,12 @@ function Summary({ result }: { result: LastResult }) {
       live = false;
     };
   }, [result, target, counted, restored, attempt]);
+  // The answer about the effort goes with the ride: a tap also tries a failed save again.
+  const saveRideAgain = useCallback(async (): Promise<boolean> => {
+    const ok = await saveRide();
+    if (ok) setSaveState((was) => (was === 'failed' ? 'recovered' : was));
+    return ok;
+  }, [saveRide]);
   const retrySave = (): void => {
     setRetrying(true);
     setAttempt((n) => n + 1);
@@ -226,7 +238,19 @@ function Summary({ result }: { result: LastResult }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const testKind = ftpTestKindOf(result.workout.id);
-  const showFtp = testKind !== undefined && settings.equipment.showsWatts && !restored;
+  // The averages of the test blocks, when the recording covers them (undefined: typed by hand).
+  const measured = useMemo(
+    () =>
+      testKind && result.ride
+        ? testAveragesFromRide(testKind, segments, result.ride.samples)
+        : undefined,
+    [testKind, result.ride, segments],
+  );
+  // A connected trainer measured the test even when the equipment has no "shows watts" switch on.
+  const showFtp =
+    testKind !== undefined &&
+    (settings.equipment.showsWatts || measured !== undefined) &&
+    !restored;
 
   return (
     <main data-testid="summary-screen" className={styles.page}>
@@ -285,6 +309,10 @@ function Summary({ result }: { result: LastResult }) {
             })}
           </p>
         )}
+        {/* A ride kept by an older version without an id cannot be found in the history. */}
+        {(!restored || result.logId !== undefined) && (
+          <FeltEffortCard result={result} saveRide={saveRideAgain} />
+        )}
         {coach && <RhythmCard rhythm={rhythm} />}
         {result.ride && <RideCard ride={result.ride} saved={saveState !== 'failed'} />}
         {result.players.length > 0 && (
@@ -334,7 +362,9 @@ function Summary({ result }: { result: LastResult }) {
           </Card>
         )}
 
-        {showFtp && testKind && <FtpCard key={testKind} kind={testKind} />}
+        {showFtp && testKind && (
+          <FtpCard key={testKind} kind={testKind} {...(measured ? { measured } : {})} />
+        )}
 
         {/* Only a ride with its music on: an order nobody heard is not offered for saving. */}
         {result.config.music && <SongOrderCard workoutId={result.workout.id} />}
@@ -403,12 +433,15 @@ const FTP_MEASURE_KEY: Record<FtpTestKind, MessageKey> = {
   twoByEight: 'settings.equipment.twoByEight.measure',
 };
 
-/** After an FTP test: the measured power gives a proposed FTP (shared formula) for the rider. */
-function FtpCard({ kind }: { kind: FtpTestKind }) {
+/**
+ * After an FTP test: the measured power gives a proposed FTP (shared formula) for the rider.
+ * `measured`: the averages from the recording, filled in for the rider to check or change.
+ */
+function FtpCard({ kind, measured }: { kind: FtpTestKind; measured?: readonly number[] }) {
   const t = useT();
   const [players, setPlayers] = useState<Player[]>([]);
   const [entries, setEntries] = useState<string[]>(() =>
-    Array.from({ length: FTP_TESTS[kind].inputs }, () => ''),
+    Array.from({ length: FTP_TESTS[kind].inputs }, (_, i) => String(measured?.[i] ?? '')),
   );
   const [riderId, setRiderId] = useState('');
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | undefined>();
@@ -464,6 +497,11 @@ function FtpCard({ kind }: { kind: FtpTestKind }) {
   return (
     <Card className={styles.ftp} data-testid="ftp-card">
       <h2>{t('summary.ftpTitle')}</h2>
+      {measured && (
+        <p className={styles.detail} data-testid="ftp-from-ride">
+          {t('summary.ftpFromRide')}
+        </p>
+      )}
       {entries.map((value, i) => (
         <Field key={i} label={t(inputKey, { n: i + 1 })} hint={t(measureKey)}>
           {(id) => (
