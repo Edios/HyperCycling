@@ -9,11 +9,12 @@ import type { MessageKey } from '../i18n';
 import {
   defaultLayout,
   layoutChoices,
-  layoutKindOf,
+  pickedLayout,
   plainTilesOf,
   storedHud,
   supportsRiders,
   type LayoutKind,
+  type PhoneShape,
 } from '../training/overlay-layouts';
 import type { SessionOptions, SessionRuntime } from '../training/session-store';
 import { parseYoutubeUrl } from '../youtube/parseYoutubeUrl';
@@ -134,8 +135,9 @@ export function effectiveLayout(
   chosen: LayoutKind | undefined,
   experience = false,
   group = false,
+  phone?: PhoneShape,
 ): LayoutKind {
-  const fallback = defaultLayout(background, experience, group);
+  const fallback = defaultLayout(background, experience, group, phone);
   return chosen !== undefined && layoutChoices(background, experience).includes(chosen)
     ? chosen
     : fallback;
@@ -149,6 +151,8 @@ export function effectiveHud(
   showRiders = true,
   group = false,
 ): Hud {
+  // Nothing picked for the World: stored as such, so the ride's default can follow the phone.
+  if (chosen === undefined && background === 'world') return 'players';
   const kind = effectiveLayout(background, chosen, false, group);
   return storedHud(
     kind,
@@ -183,13 +187,12 @@ export function initialSetup(
   experience: boolean,
   firstBackground: Background = 'basic',
 ): InitialSetup {
-  const hud = last ? layoutKindOf(last.hud, last.background) : undefined;
   if (experience) {
     // Solo / Players are Basic's tiles of a Plan or Freestyle ride: not a choice made for this.
-    const own = last !== undefined && last.hud !== 'solo' && last.hud !== 'players';
+    const own = last ? pickedLayout(last.hud, 'world', true) : undefined;
     return {
       background: 'world',
-      hud: own && hud !== undefined && layoutChoices('world', true).includes(hud) ? hud : undefined,
+      hud: own !== undefined && layoutChoices('world', true).includes(own) ? own : undefined,
       showRiders: true,
       music: true,
       world: 'scenes',
@@ -197,7 +200,7 @@ export function initialSetup(
   }
   return {
     background: last?.background ?? firstBackground,
-    hud,
+    hud: last ? pickedLayout(last.hud, last.background) : undefined,
     showRiders: last?.showRiders ?? (last !== undefined && last.hud !== 'solo'),
     // On unless the rider switched it off: it only plays when the workout has music.
     music: last?.music ?? true,
@@ -232,7 +235,9 @@ export function openingSetup(
     init.background === 'youtube' && !parseYoutubeUrl(memory.youtubeUrl ?? '')
       ? 'basic'
       : init.background;
-  const hud = init.hud === defaultLayout(background, false) ? undefined : init.hud;
+  // In the World a stored pick is always a pick: its default is not stored as a layout.
+  const hud =
+    background !== 'world' && init.hud === defaultLayout(background) ? undefined : init.hud;
   return { ...init, background, hud };
 }
 

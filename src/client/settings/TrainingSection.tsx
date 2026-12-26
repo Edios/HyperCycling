@@ -12,7 +12,8 @@ import { Segmented } from '../ui/Segmented';
 import { readIntroPref, writeIntroPref, type IntroPref } from '../brand/intro-policy';
 import { Toggle } from '../ui/Toggle';
 import { effectiveHud, layoutOptions, type Background } from '../setup/model';
-import { layoutKindOf } from '../training/overlay-layouts';
+import { defaultLayout, pickedLayout } from '../training/overlay-layouts';
+import { usePhoneShape } from '../training/usePhoneShape';
 import { useSave } from './save';
 import { Button } from '../ui/Button';
 import { useMediaQuery } from '../training/useMediaQuery';
@@ -88,14 +89,10 @@ export function TrainingSection() {
       .then(() => setDraft((d) => (d === value ? undefined : d)));
   };
 
+  const phoneShape = usePhoneShape();
   const setBackground = (background: Background): void => {
-    const hud = effectiveHud(
-      background,
-      layoutKindOf(last.hud, background, false, group),
-      hasPlayers,
-      ridersWanted,
-      group,
-    );
+    const picked = pickedLayout(last.hud, background, false, group);
+    const hud = effectiveHud(background, picked, hasPlayers, ridersWanted, group);
     saveDefaults({ background, hud });
   };
 
@@ -188,16 +185,18 @@ export function TrainingSection() {
           <span className={styles.fieldLabel}>{t('settings.training.hud')}</span>
           <Segmented
             label={t('settings.training.hud')}
-            value={layoutKindOf(last.hud, last.background, false, group)}
+            value={
+              pickedLayout(last.hud, last.background, false, group) ??
+              defaultLayout(last.background, false, group, phoneShape)
+            }
             options={layoutOptions(last.background).map((o) => ({
               value: o.value,
               label: t(o.labelKey),
             }))}
-            onChange={(kind) =>
-              saveDefaults({
-                hud: effectiveHud(last.background, kind, hasPlayers, ridersWanted, group),
-              })
-            }
+            onChange={(kind) => {
+              const hud = effectiveHud(last.background, kind, hasPlayers, ridersWanted, group);
+              saveDefaults({ hud });
+            }}
           />
         </div>
         {HUD_LAYOUT_EDITOR && (

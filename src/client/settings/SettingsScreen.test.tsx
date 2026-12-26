@@ -255,7 +255,7 @@ describe('Training', () => {
     const tr = await section('training');
     fireEvent.click(within(tr).getByRole('radio', { name: 'World' }));
     await waitFor(() => expect(db.settings?.lastSession?.background).toBe('world'));
-    expect(db.settings?.lastSession?.hud).toBe('cockpit');
+    expect(db.settings?.lastSession?.hud).toBe('players');
     expect(db.settings?.lastSession?.playerIds).toEqual([]);
     fireEvent.click(within(tr).getByRole('radio', { name: 'Column' }));
     await waitFor(() => expect(db.settings?.lastSession?.hud).toBe('column'));

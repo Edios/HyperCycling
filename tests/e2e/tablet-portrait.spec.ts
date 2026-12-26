@@ -50,7 +50,7 @@ test('tablet upright: a chosen Focus stays Focus', async ({ page }) => {
   await page.goto('./#/setup/demo-mixed');
   await page.getByTestId('bar-layout').click();
   const dialog = page.getByRole('dialog', { name: 'Screen layout' });
-  await dialog.getByText('Focus', { exact: true }).click();
+  await dialog.getByText('Top bar', { exact: true }).click();
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.locator('[data-hud="v3"]')).toHaveAttribute('data-layout', 'focus');

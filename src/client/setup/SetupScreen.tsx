@@ -107,6 +107,7 @@ import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ri
 import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { useMediaQuery } from '../training/useMediaQuery';
+import { usePhoneShape } from '../training/usePhoneShape';
 import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
 import { flagEnabled } from '../world/flags';
 
@@ -444,7 +445,14 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
   const text = localizedText(workout, lang);
   const hasPlayers = riders.length > 0;
   const group = newHud && riders.length > 1;
-  const layout = effectiveLayout(background, chosenHud, experience !== undefined, group);
+  const phoneShape = usePhoneShape();
+  const layout = effectiveLayout(
+    background,
+    chosenHud,
+    experience !== undefined,
+    group,
+    phoneShape,
+  );
   // No watts on the bike: the riders panel would only list names (audit A2).
   const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
   const ridersHint =
@@ -546,7 +554,7 @@ function SetupForm({ workout, plan, experience, planSettings, initialPlayers }: 
     const config = buildConfig(
       {
         background: youtubeInvalid ? 'basic' : background,
-        hud: experience ? layout : chosenHud,
+        hud: chosenHud,
         group,
         showRiders,
         playerIds: riders,

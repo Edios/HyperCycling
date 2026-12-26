@@ -31,17 +31,25 @@ export function supportsRiders(kind: LayoutKind): boolean {
   return !WITHOUT_RIDERS.includes(kind);
 }
 
+/** How a phone is held; undefined on anything bigger. */
+export type PhoneShape = 'portrait' | 'landscape';
+
 /**
  * The layout a ride opens with when nothing else was chosen (owner review 28.11):
  * Basic → Klasyczny, World → Kokpit (the perspective meets in the middle), Experience → Kokpit,
  * YouTube → Kolumna (the video keeps the middle). `group`: two riders or more with the new HUD,
- * who ride in Kokpit on Basic too (owner, H28).
+ * who ride in Kokpit on Basic too (owner, H28). On a `phone` the World and an Experience open where
+ * the world shows best (owner, 26.12): Top bar ('focus') upright, Column sideways.
  */
 export function defaultLayout(
   background: Background,
   experience = false,
   group = false,
+  phone?: PhoneShape,
 ): LayoutKind {
+  if (phone && (experience || background === 'world')) {
+    return phone === 'portrait' ? 'focus' : 'column';
+  }
   if (experience || (group && background === 'basic')) return 'cockpit';
   if (background === 'youtube') return 'column';
   if (background === 'world') return 'cockpit';
@@ -63,6 +71,23 @@ export function layoutKindOf(
     return 'classic';
   }
   return defaultLayout(background, experience, group);
+}
+
+/**
+ * The layout the rider picked, or undefined when the World or an Experience should open with its
+ * default, which on a phone follows the way it is held. Solo / players say "nothing picked" there.
+ * A stored Cockpit is kept: a rider may have chosen it by hand.
+ */
+export function pickedLayout(
+  hud: Hud,
+  background: Background,
+  experience = false,
+  group = false,
+): LayoutKind | undefined {
+  const untouched =
+    hud === 'solo' || hud === 'players' || hud === 'immersive' || hud === 'tunnelTime';
+  if (untouched && (experience || background === 'world')) return undefined;
+  return layoutKindOf(hud, background, experience, group);
 }
 
 /** Layouts the rider may pick (and H cycles through); the same on every background. */

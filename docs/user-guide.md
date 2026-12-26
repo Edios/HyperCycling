@@ -79,7 +79,7 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. iPhone
 
 - **Who is riding?** Up to 10 riders, or add one on the spot. Target watts come from each rider's FTP. A phone and a smart trainer ride solo: one rider, no group panel. **Show riders** adds each rider's targets on a laptop or TV.
 - **Music**: on by default, with songs matched to the ride by tempo. The **Music** button opens a short sheet: **Automatic**, **Genres** (pick the kinds yourself) or **Off**, and **See and change songs**. Offline, or when the app is opened from an IP address (YouTube does not play there), nothing is matched until you ask.
-- **Layout**: **Classic** (tiles), **Cockpit**, **Column**, **Focus** (one big tile for a room on a TV) or the experimental **Bottom bar**. A phone held upright has one layout of its own.
+- **Layout**: **Classic** (tiles), **Cockpit**, **Column**, **Top bar** (one big tile for a room on a TV; formerly Focus) or the experimental **Bottom bar**. On a phone, World and Experience rides open in **Column** when it is held sideways (on the new ride screen, in **Top bar** when upright), unless you picked a layout. A phone held upright has one layout of its own.
 - **Ride settings**: background (_Basic_, _World_, a 3D scene that needs WebGL, or a _YouTube video_; if a video cannot be embedded, Basic is used), beeps and coach cues.
 
 Choices here apply to that ride only; defaults are in Settings.
