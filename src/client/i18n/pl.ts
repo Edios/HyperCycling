@@ -1531,7 +1531,6 @@ export const pl: Messages = {
       night: 'Noc',
       afterglow: 'Poświata',
     },
-    enter: 'Wejdź',
     doors: 'Drzwi',
     motion: 'Ruch',
     wholeScript: 'Cały scenariusz',

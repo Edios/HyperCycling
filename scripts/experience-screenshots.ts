@@ -83,9 +83,6 @@ async function main(): Promise<void> {
       await page.goto(`${ORIGIN}#/experiences/${EXPERIENCE}`);
       await page.getByTestId('experience-poster').waitFor();
       await shot(page, `experience-poster-${size.tag}`);
-      await page.getByTestId('experience-enter').click();
-      await page.getByTestId('experience-chapters').waitFor();
-      await shot(page, `experience-chapters-${size.tag}`);
       await context.close();
     }
   } finally {

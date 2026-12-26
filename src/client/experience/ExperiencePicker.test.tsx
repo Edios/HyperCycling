@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinWorkouts } from '../data/builtin';
@@ -11,6 +11,18 @@ import { RideCurtain } from './RideCurtain';
 
 vi.mock('../data/useLibrary', () => ({
   useLibrary: () => ({ workouts: builtinWorkouts, loaded: true }),
+}));
+const history = vi.hoisted(() => ({ logs: [] as { workoutId: string; completed: boolean }[] }));
+vi.mock('../data/repositories', () => ({
+  getRepositories: () =>
+    Promise.resolve({
+      sessionLogs: {
+        list: () =>
+          Promise.resolve(
+            history.logs.map((l) => ({ ...l, endedAt: '2026-01-01T00:00:00Z', riddenSec: 0 })),
+          ),
+      },
+    }),
 }));
 vi.mock('../training/sound', async (original) => ({
   ...(await original<object>()),
@@ -53,6 +65,7 @@ afterEach(() => {
     dropCurtain();
   });
   clearRideNow();
+  history.logs = [];
 });
 
 describe('ExperiencePicker', () => {
@@ -71,7 +84,37 @@ describe('ExperiencePicker', () => {
     expect(door('storm')).toHaveTextContent('coming soon');
   });
 
-  it('a door opens the full-screen poster of its world', async () => {
+  it('a door leads to the newest ride of its world that is not completed yet', async () => {
+    const href = () => door('neon-grid').getAttribute('href');
+    const done = (...ids: string[]) =>
+      (history.logs = ids.map((id) => ({ workoutId: `class-${id}`, completed: true })));
+    history.logs = [{ workoutId: 'class-neon-grid-30', completed: false }];
+    open();
+    await act(async () => {});
+    expect(href()).toBe('/experiences/neon-grid-30');
+    cleanup();
+    done('neon-grid-30');
+    open();
+    await vi.waitFor(() => expect(href()).toBe('/experiences/neon-grid-45-light'));
+    cleanup();
+    done('neon-grid-30', 'neon-grid-45-light');
+    open();
+    await vi.waitFor(() => expect(href()).toBe('/experiences/neon-grid-45'));
+    cleanup();
+    done('neon-grid-30', 'neon-grid-45-light', 'neon-grid-45');
+    open();
+    await act(async () => {});
+    expect(href()).toBe('/experiences/neon-grid-30');
+  });
+
+  it('a link to a ride wins over the default, also when that ride is completed', async () => {
+    history.logs = [{ workoutId: 'class-neon-grid-30', completed: true }];
+    open('/experiences?e=neon-grid-30');
+    await act(async () => {});
+    expect(screen.getByTestId('experience-poster').dataset.experience).toBe('neon-grid-30');
+  });
+
+  it('a door opens the full screen of its world', async () => {
     const router = open();
     fireEvent.click(door('neon-grid'));
     expect(await screen.findByTestId('experience-poster')).toBeInTheDocument();
@@ -86,10 +129,11 @@ describe('ExperiencePicker', () => {
   });
 });
 
-describe('ExperienceStage: poster', () => {
+describe('ExperienceStage: the ride', () => {
   it('says what the ride is and lets the rider choose its length', async () => {
     open('/experiences/neon-grid-30');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neon Grid');
+    expect(screen.getByTestId('experience-ride')).toHaveFocus();
     expect(screen.getByTestId('experience-facts')).toHaveTextContent(
       '5 chapters, 7 songs, effort up to 9/10. The music is part of the script.',
     );
@@ -98,6 +142,7 @@ describe('ExperienceStage: poster', () => {
     fireEvent.click(lengths.querySelector('[data-variant="neon-grid-45"]')!);
     expect(await screen.findByText(/7 chapters, 11 songs/)).toBeInTheDocument();
     expect(lengths.querySelector('[aria-pressed="true"]')).toHaveTextContent('45 min');
+    expect(screen.getAllByRole('button', { name: /^Chapter \d: / })).toHaveLength(7);
   });
 
   it('the whole script lists chapter, song, coach cue, effort and time of every song', () => {
@@ -119,16 +164,16 @@ describe('ExperienceStage: poster', () => {
       return sum + m! * 60 + s!;
     }, 0);
     expect(total).toBe(45 * 60);
-    // Escape closes the list, not the poster under it
+    // Escape closes the list, not the screen under it
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('experience-poster')).toBeInTheDocument();
   });
 
-  it('a world in the making has a note and nothing to enter', () => {
+  it('a world in the making has a note and nothing to ride', () => {
     open('/experiences/dawn');
     expect(screen.getByTestId('experience-soon-note')).toHaveTextContent('in the making');
-    expect(screen.queryByTestId('experience-enter')).toBeNull();
+    expect(screen.queryByTestId('experience-ride')).toBeNull();
   });
 
   it('an unknown ride and a hidden world lead back to the doors', () => {
@@ -152,15 +197,8 @@ describe('ExperienceStage: poster', () => {
 });
 
 describe('ExperienceStage: chapters', () => {
-  const chapters = async () => {
-    const router = open('/experiences', '/experiences/neon-grid-30');
-    fireEvent.click(screen.getByTestId('experience-enter'));
-    await screen.findByTestId('experience-chapters');
-    return router;
-  };
-
-  it('"Enter" shows the first chapter with its song; the profile and the arrows turn them', async () => {
-    await chapters();
+  it('the first one shows with its song; the profile and the arrows turn them', () => {
+    open('/experiences/neon-grid-30');
     expect(chapter()).toHaveTextContent('Kavinsky – Nightcall');
     expect(chapter()).toHaveTextContent('5:00, effort 3–4');
     fireEvent.click(screen.getByRole('button', { name: /^Chapter 3: / }));
@@ -175,16 +213,23 @@ describe('ExperienceStage: chapters', () => {
     expect(chapter()).toHaveTextContent('Summit Scan');
   });
 
-  it('back returns to the poster of the same ride', async () => {
-    await chapters();
+  it('an older link to the chapters step opens the same screen, one step from the doors', async () => {
+    open('/experiences/neon-grid-45?step=chapters');
+    expect(screen.getByTestId('experience-poster').dataset.experience).toBe('neon-grid-45');
+    expect(chapter()).toHaveTextContent('Grid Wake');
     fireEvent.click(screen.getByTestId('experience-back'));
-    expect((await screen.findByTestId('experience-poster')).dataset.experience).toBe(
-      'neon-grid-30',
-    );
+    expect(await screen.findByTestId('experience-picker')).toBeInTheDocument();
+  });
+
+  it('Enter still held down from the door does not start the ride', () => {
+    open('/experiences/neon-grid-30');
+    const ride = screen.getByTestId('experience-ride');
+    expect(fireEvent.keyDown(ride, { key: 'Enter', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(ride, { key: 'Enter' })).toBe(true);
   });
 
   it('"Ride" asks for the ride at once and goes the usual way, under a picture that lets go', async () => {
-    await chapters();
+    open('/experiences/neon-grid-30');
     fireEvent.click(screen.getByTestId('experience-ride'));
     expect(rideNowRequested('class-neon-grid-30')).toBe(true);
     expect(await screen.findByTestId('where')).toHaveTextContent(
@@ -197,7 +242,7 @@ describe('ExperienceStage: chapters', () => {
   });
 
   it('"Ride settings" only opens the setup', async () => {
-    await chapters();
+    open('/experiences/neon-grid-30');
     fireEvent.click(screen.getByTestId('experience-settings'));
     expect(await screen.findByTestId('where')).toHaveTextContent('exp=neon-grid-30');
     expect(rideNowRequested('class-neon-grid-30')).toBe(false);
@@ -210,7 +255,7 @@ describe('ExperienceStage: time', () => {
   afterEach(() => vi.useRealTimers());
 
   it('chapters turn by themselves until the rider touches them, and stop at the last', () => {
-    open('/experiences/neon-grid-30?step=chapters');
+    open('/experiences/neon-grid-30');
     act(() => vi.advanceTimersByTime(4600));
     expect(chapter()).toHaveTextContent('Light Lanes');
     fireEvent.keyDown(window, { key: 'ArrowRight' });
@@ -219,14 +264,14 @@ describe('ExperienceStage: time', () => {
   });
 
   it('with motion switched off nothing turns by itself', () => {
-    open('/experiences/neon-grid-30?step=chapters');
+    open('/experiences/neon-grid-30');
     fireEvent.click(screen.getByTestId('experience-motion'));
     act(() => vi.advanceTimersByTime(30_000));
     expect(chapter()).toHaveTextContent('Kavinsky – Nightcall');
   });
 
   it('the picture over the ride goes away even if nothing ever opens', () => {
-    open('/experiences/neon-grid-30?step=chapters');
+    open('/experiences/neon-grid-30');
     fireEvent.click(screen.getByTestId('experience-ride'));
     act(() => vi.advanceTimersByTime(0));
     expect(screen.getByTestId('ride-curtain')).toBeInTheDocument();

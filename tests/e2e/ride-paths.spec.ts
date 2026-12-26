@@ -91,7 +91,7 @@ test('from Plan: Escape pauses; "End and see summary" saves it as ended early; D
   expect(errors).toEqual([]);
 });
 
-test('from an Experience link: Escape pauses, "Leave without saving" returns to its poster', async ({
+test('from an Experience link: Escape pauses, "Leave without saving" returns to its screen', async ({
   page,
 }) => {
   // The World background renders on the CPU in CI; under parallel workers this ride alone can take
@@ -110,7 +110,6 @@ test('from an Experience link: Escape pauses, "Leave without saving" returns to 
     'neon-grid-45',
   );
   await expect(training(page)).toHaveCount(0);
-  await page.getByTestId('experience-enter').click();
   await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);

@@ -3,8 +3,8 @@ import { groupSeries, type ExperienceSeries, type SoonScenario } from './model';
 
 /**
  * The Experience tab is a corridor of doors, one per world (redesign v3, mockup "experience").
- * The door's outline is the world's own; the same outline frames the full-screen poster and opens
- * when the rider presses "Enter".
+ * The door's outline is the world's own; the same outline then opens onto the ride's full
+ * screen, or frames the poster of a world in the making.
  */
 export type DoorShape = 'arch' | 'octagon' | 'round' | 'trapezoid' | 'plain';
 
@@ -16,9 +16,9 @@ interface WorldDoor {
   shape: DoorShape;
   /** Light spilling out of the door. */
   glow: string;
-  /** Scenes shown behind the door, the first one also on the poster. */
+  /** Scenes shown behind the door on the tab. */
   front: readonly string[];
-  /** The dark place the door stands in on the poster. */
+  /** The dark place around the door while it opens. */
   outside?: string;
 }
 
