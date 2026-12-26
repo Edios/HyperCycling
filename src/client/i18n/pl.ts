@@ -516,7 +516,7 @@ export const pl: Messages = {
   },
   plan: {
     summary: '{weeks} tyg. · {rhythm} · ~{minutes} min',
-    rhythm: { sessions: '2× w tygodniu', plusFree: '2 sesje + 1 wolna jazda w tygodniu' },
+    rhythm: { sessions: '2× w tygodniu', plusFree: '2 sesje + 1 spokojna jazda w tygodniu' },
     doneOf: 'z {total} sesji',
     next: 'Następna sesja · tydzień {week}',
     swap: 'Zamień',
@@ -558,11 +558,12 @@ export const pl: Messages = {
       skipped: 'pominięte',
       restBody:
         'Regeneracja też jest treningiem. Jeśli masz ochotę, wybierz lekką jazdę w Treningach.',
-      freeTitle: 'Wolna jazda',
-      freeBody: 'Dodatkowa jazda do wyboru. Nie blokuje planu.',
+      freeTitle: 'Spokojna jazda (opcjonalna)',
+      freeBody:
+        'Dodatkowa spokojna jazda, w tempie, przy którym możesz rozmawiać. Możesz ją pominąć: nie blokuje planu.',
       view: 'Zobacz',
       doneNote: 'Zrobione · zapisane w historii',
-      pickFree: 'Wybierz jazdę',
+      pickFree: 'Wybierz inną jazdę',
     },
     progress: {
       eyebrow: 'Tydzień {week} z {weeks}',
@@ -832,7 +833,7 @@ export const pl: Messages = {
       title: 'Kalendarz',
       hint: 'kolor = intensywność',
       test: 'Test',
-      freeRide: 'Dowolna jazda',
+      freeRide: 'Spokojna jazda (opcjonalna)',
       cell: '{week}, {day}: {name}',
       legendTest: 'Test FTP',
       legendLight: 'Lekko',
@@ -844,7 +845,7 @@ export const pl: Messages = {
     customize: 'Dostosuj',
     sessionLength: 'Długość sesji',
     sessionLengthHint:
-      'Zmienia rozgrzewkę, schłodzenie i liczbę powtórzeń. Charakter interwałów zostaje.',
+      'Zmienia rozgrzewkę, schłodzenie i liczbę powtórzeń. Niektóre sesje trwają dłużej, żeby nie skracać mocnej części.',
     minutes: '{n} min',
     difficulty: 'Trudność',
     easier: 'Łagodniej −5%',
@@ -857,7 +858,7 @@ export const pl: Messages = {
     trainingDaysNone: 'Bez stałych dni. Kalendarz rozłoży jazdy równo ({n}× w tygodniu).',
     trainingDaysSet: 'Jazdy wypadną w te dni.',
     trainingDaysMismatch: 'Jazd w tygodniu: {n}. Nadmiarowe dni pomijamy, brakujące uzupełniamy.',
-    layoutPlusFreestyle: '+ 3. Freestyle',
+    layoutPlusFreestyle: '+ 3. spokojna jazda',
     startFrom: 'Zacznij od',
     startFirst: 'Tygodnia 1',
     startPick: 'Wybierz tydzień',

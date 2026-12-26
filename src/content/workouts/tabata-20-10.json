@@ -292,7 +292,7 @@
     "cooldownBlockId": "t21-cd",
     "flexRepeatId": "t21-1",
     "minTimes": 2,
-    "maxTimes": 3
+    "maxTimes": 2
   },
   "schemaVersion": 1,
   "updatedAt": "2026-10-30T00:00:00.000Z"

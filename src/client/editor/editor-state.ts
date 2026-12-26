@@ -225,6 +225,7 @@ function pruneRemoved(w: Workout, removed: Set<string>, topLevel: boolean): void
     delete sc.flexRepeatId;
     delete sc.minTimes;
     delete sc.maxTimes;
+    delete sc.fullFromMinutes;
   }
 }
 

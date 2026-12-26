@@ -123,6 +123,18 @@ describe('SetupScreen', () => {
     expect(screen.getByTestId('setup-time')).toBeInTheDocument();
   });
 
+  it('the optional easy ride takes the plan length, not its difficulty, and is no plan session', async () => {
+    lastRideWithoutMusic();
+    db.progress = [progress({ ...DEFAULT_PLAN_SETTINGS, sessionMinutes: 30, difficulty: 5 })];
+    renderSetup('/setup/zone2-cadence-60?extra=plan-x');
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await screen.findByTestId('where');
+    const easy = builtinWorkouts.find((w) => w.id === 'zone2-cadence-60')!;
+    const runtime = useSessionStore.getState().runtime!;
+    expect(runtime.workout).toEqual(scaleWorkout(easy, { targetMinutes: 30, difficultyPct: 0 }));
+    expect(runtime.plan).toBeUndefined();
+  });
+
   it('without a plan there is no badge', async () => {
     renderSetup(`/setup/${scalable.id}`);
     await screen.findByRole('heading', { level: 1 });

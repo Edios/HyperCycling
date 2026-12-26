@@ -66,6 +66,17 @@ export interface PlanProgress {
 
 type SlotStatus = 'open' | 'done' | 'skipped';
 
+/**
+ * Third ride of the `plusFreestyle` layout: endurance with no hard minute, in every session length.
+ * Optional: it is not a plan session and never ticks one off by itself.
+ */
+export const EASY_RIDE_ID = 'zone2-cadence-60';
+
+/** The easy ride takes the plan's session length but never its difficulty: it stays easy. */
+export function easyRideSettings(s: PlanSettings): PlanSettings {
+  return { ...s, difficulty: 0 };
+}
+
 const SLOT_ORDER: readonly PlanSlot[] = ['progres', 'freestyle'];
 const HARD_FTP_PCT = 85;
 

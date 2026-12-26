@@ -1,6 +1,7 @@
 import {
   canCountFreestyle,
   nextSession,
+  EASY_RIDE_ID,
   suggestCountTowardPlan,
   type Plan,
   type PlanProgress,
@@ -29,7 +30,8 @@ export function totalOf(result: LastResult, table?: EffortTable): number {
 /**
  * Plan slot this ride can count toward, or undefined (toggle hidden). A ride started from a plan
  * always can; a freestyle workout ridden on its own only when the open week has a free freestyle
- * slot. Progres workouts count only when started from the plan.
+ * slot. Progres workouts count only when started from the plan. The plan's optional easy ride does
+ * not tick the freestyle session off by itself: the rider can still switch it on.
  */
 export function countTarget(
   result: LastResult,
@@ -47,7 +49,14 @@ export function countTarget(
   }
   if (result.workout.category !== 'freestyle') return undefined;
   const open = canCountFreestyle(plan, progress);
-  return open ? { plan, week: open.week, slot: 'freestyle', defaultOn } : undefined;
+  return open
+    ? {
+        plan,
+        week: open.week,
+        slot: 'freestyle',
+        defaultOn: defaultOn && result.workout.id !== EASY_RIDE_ID,
+      }
+    : undefined;
 }
 
 /**

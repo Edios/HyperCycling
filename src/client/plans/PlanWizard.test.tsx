@@ -255,7 +255,7 @@ describe('PlanWizard recommendation', () => {
 
   it.each([
     ['2 days', '2× a week'],
-    ['3 days', '2 sessions + 1 free ride a week'],
+    ['3 days', '2 sessions + 1 easy ride a week'],
   ])('%s: the fit line and the reason say "%s", as the plan does later', async (days, rhythm) => {
     renderWizard();
     fireEvent.click(await screen.findByRole('radio', { name: /Build Form/ }));

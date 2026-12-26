@@ -142,7 +142,8 @@
     "cooldownBlockId": "fe1-cd",
     "flexRepeatId": "fe1-1",
     "minTimes": 2,
-    "maxTimes": 5
+    "maxTimes": 5,
+    "fullFromMinutes": 45
   },
   "schemaVersion": 1,
   "updatedAt": "2026-10-30T00:00:00.000Z"

@@ -117,6 +117,8 @@ export interface WorkoutScaling {
   flexRepeatId?: string;
   minTimes?: number;
   maxTimes?: number;
+  /** For sessions of at least this many minutes the repeats never drop below the authored count. */
+  fullFromMinutes?: number;
 }
 
 export interface Workout {
@@ -287,6 +289,7 @@ export const workoutSchema: z.ZodType<Workout> = z
         flexRepeatId: z.string().min(1).optional(),
         minTimes: z.number().int().min(2).max(50).optional(),
         maxTimes: z.number().int().min(2).max(50).optional(),
+        fullFromMinutes: z.number().int().min(1).max(240).optional(),
       })
       .optional(),
     schemaVersion: z.literal(1),

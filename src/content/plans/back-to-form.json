@@ -24,7 +24,7 @@
         },
         {
           "slot": "freestyle",
-          "workoutId": "cadence-warmup"
+          "workoutId": "cadence-wave"
         }
       ],
       "progresAlt": "first-rhythm"
@@ -52,7 +52,7 @@
         },
         {
           "slot": "freestyle",
-          "workoutId": "micro-attacks"
+          "workoutId": "music-mayday"
         }
       ],
       "progresAlt": "sweet-spot-2x8"
@@ -66,7 +66,7 @@
         },
         {
           "slot": "freestyle",
-          "workoutId": "music-mayday"
+          "workoutId": "recovery-30"
         }
       ],
       "progresAlt": "tempo-cadence-3x6"
