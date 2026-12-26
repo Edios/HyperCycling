@@ -182,6 +182,9 @@ export const pl: Messages = {
     erg: {
       autoPaused: 'Brak sygnału z trenażera: pauza. Jazda ruszy, gdy sygnał wróci.',
       lost: 'Utracono połączenie z trenażerem.',
+      rideWithout: 'Jedź bez trenażera',
+      without: 'Jedziesz bez trenażera. Gdy sygnał wróci, trenażer znów przejmie opór.',
+      withoutLost: 'Jedziesz bez trenażera. Aby połączyć go później, włącz pauzę.',
       power: 'Moc',
       effortShort: '{label} (E{effort})',
       target: 'cel {watts} W',

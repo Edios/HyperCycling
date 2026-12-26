@@ -1,13 +1,20 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import styles from './Toast.module.css';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastProps {
   message: string;
   onClose: () => void;
   /** Auto-dismiss delay; 0 keeps it until the owner removes it. */
   durationMs?: number;
   /** One button next to the message (e.g. "Try again"). */
-  action?: { label: string; onClick: () => void };
+  action?: ToastAction;
+  /** A second choice after `action`. */
+  secondAction?: ToastAction;
 }
 
 const InStack = createContext(false);
@@ -21,7 +28,7 @@ export function ToastStack({ children }: { children: ReactNode }) {
   );
 }
 
-export function Toast({ message, onClose, durationMs = 4000, action }: ToastProps) {
+export function Toast({ message, onClose, durationMs = 4000, action, secondAction }: ToastProps) {
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -35,10 +42,13 @@ export function Toast({ message, onClose, durationMs = 4000, action }: ToastProp
   const body = (
     <div role="status" className={styles.toast}>
       {message}
-      {action && (
-        <button type="button" className={styles.action} onClick={action.onClick}>
-          {action.label}
-        </button>
+      {[action, secondAction].map(
+        (a) =>
+          a && (
+            <button key={a.label} type="button" className={styles.action} onClick={a.onClick}>
+              {a.label}
+            </button>
+          ),
       )}
     </div>
   );

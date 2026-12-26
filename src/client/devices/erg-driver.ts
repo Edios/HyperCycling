@@ -92,6 +92,11 @@ export interface ErgDriver {
   nudge(steps: number): void;
   /** After "blocked": try to take control again. */
   retry(): void;
+  /**
+   * The rider goes on without the trainer: Stop and Reset release its load, and nothing takes
+   * control or sets a load until this is off again.
+   */
+  setHeld(on: boolean): void;
   /** Runs one decision step now (also called by the interval and on trainer data). */
   step(): Promise<void>;
   /** End of the ride: Stop and Reset so the trainer is not left on a high load (pitfall 1.10). */
@@ -157,6 +162,9 @@ export function createErgDriver({
   let ramp: Ramp | null = null;
   let guard: GuardState = GUARD_IDLE;
   let unsupported = false;
+  let held = false;
+  /** While held: this link got its Stop and Reset. */
+  let released = false;
   // Stopped on the device: wait for the ride to be paused and resumed by the rider.
   let deviceStopped = false;
   let pausedSinceStop = false;
@@ -206,7 +214,10 @@ export function createErgDriver({
     offTrainer.push(
       trainer.connection.subscribe((s) => {
         // A new link: the trainer forgot who controls it and the target (pitfall 1.8).
-        if (s.state !== 'connected') loseControl();
+        if (s.state !== 'connected') {
+          loseControl();
+          released = false;
+        }
         void step();
       }),
       trainer.onStatus((s) => {
@@ -262,11 +273,27 @@ export function createErgDriver({
   }
 
   /** Stop, then Reset: the trainer drops the ERG load and gives control back (pitfall 1.10). */
-  async function stopAndReset(): Promise<void> {
+  async function stopAndReset(): Promise<boolean> {
     ownStopUntil = now() + OWN_STOP_MS;
     await send(stopOrPause('stop'));
-    await send(reset());
+    const res = await send(reset());
     loseControl();
+    return res?.result === 'success';
+  }
+
+  /** Riding without the trainer: once per link, repeated (more and more rarely) until it worked. */
+  async function release(t: number): Promise<void> {
+    publish({ status: 'idle', targetW: null, guardActive: false });
+    if (released || t < nextAttemptMs) return;
+    // Only who has control may stop it; Start is left out, so the trainer stays free.
+    const allowed = controlled || (await send(requestControl()))?.result === 'success';
+    if (allowed && (await stopAndReset())) {
+      released = true;
+      failures = 0;
+      return;
+    }
+    failures += 1;
+    nextAttemptMs = now() + Math.min(RETRY_MAX_MS, 1000 * 2 ** (failures - 1));
   }
 
   async function takeControl(): Promise<boolean> {
@@ -333,6 +360,10 @@ export function createErgDriver({
       }
     }
 
+    if (held) {
+      await release(t);
+      return;
+    }
     if (m?.finished) {
       // End of the ride: leave the trainer free, not on the last ERG load (review #113 B1).
       if (controlled) await stopAndReset();
@@ -390,6 +421,7 @@ export function createErgDriver({
       lastMode = null;
     }
 
+    if (held) return; // chosen while a command was in flight: the next step releases the load
     const boundary = m.segmentIndex !== lastSegment;
     const mode = controlModeFor(m.segment, settings().sprintMode);
     if (mode === 'resistance') {
@@ -493,6 +525,14 @@ export function createErgDriver({
     },
     nudge(steps) {
       publish({ biasPct: clampBias(snapshot.biasPct + steps * BIAS_STEP_PCT) });
+      void step();
+    },
+    setHeld(on) {
+      if (held === on) return;
+      held = on;
+      released = false;
+      failures = 0;
+      nextAttemptMs = 0;
       void step();
     },
     retry() {

@@ -167,6 +167,50 @@ describe('ERG driver', () => {
     b.driver.dispose();
   });
 
+  it('held (ride without the trainer): Stop and Reset, then no targets until it is let go', async () => {
+    const { driver, writes, settle, warm, setMoment } = await setup();
+    await warm();
+    const before = writes().length;
+    driver.setHeld(true);
+    await settle(1000);
+    expect(writes().slice(before)).toEqual(['08 01', '01']);
+    expect(driver.getSnapshot()).toMatchObject({ status: 'idle', targetW: null });
+    setMoment({ segment: seg(1, 300, 90), segmentIndex: 1 });
+    await warm();
+    expect(writes()).toHaveLength(before + 2);
+
+    driver.setHeld(false);
+    await warm();
+    // Control again, with the entry ramp instead of the full load at once.
+    expect(writes().slice(before + 2, before + 4)).toEqual(['00', '07']);
+    expect(writes().at(-1)).toBe('05 B4 00');
+    driver.dispose();
+  });
+
+  it('held on a new link: the load is released there too, without a target', async () => {
+    const { bluetooth, driver, writes, warm } = await setup();
+    await warm();
+    bluetooth.dropLink('trainer');
+    driver.setHeld(true);
+    const before = writes().length;
+    await warm();
+    expect(writes().slice(before)).toEqual(['00', '08 01', '01']);
+    driver.dispose();
+  });
+
+  it('held while a release fails: tries again until the trainer took it', async () => {
+    const { bluetooth, driver, writes, settle, warm } = await setup();
+    await warm();
+    const before = writes().length;
+    bluetooth.hangWrites = 4; // Stop and Reset are lost, with the retry of each
+    driver.setHeld(true);
+    for (let i = 0; i < 40; i++) await settle(1000);
+    const after = writes().slice(before);
+    expect(after.slice(-3)).toEqual(['00', '08 01', '01']);
+    expect(after.filter((w) => /^(04|05|07|11)/.test(w))).toEqual([]);
+    driver.dispose();
+  });
+
   it('ERG off by hand: flat road (full Crr/Cw, never zeros); back on resends the target', async () => {
     const { driver, writes, settle, warm } = await setup();
     await warm();
