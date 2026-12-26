@@ -43,6 +43,7 @@ import {
   withFtp,
 } from './model';
 import { BackupReminder } from './BackupReminder';
+import { FeltEffortCard } from './FeltEffort';
 import { saveSessionLog, syncPlanEntry } from './persist';
 import { survivesClosing, unsavedRides } from './unsaved-rides';
 import { RideCard } from './RideCard';
@@ -159,6 +160,12 @@ function Summary({ result }: { result: LastResult }) {
       live = false;
     };
   }, [result, target, counted, restored, attempt]);
+  // The answer about the effort goes with the ride: a tap also tries a failed save again.
+  const saveRideAgain = useCallback(async (): Promise<boolean> => {
+    const ok = await saveRide();
+    if (ok) setSaveState((was) => (was === 'failed' ? 'recovered' : was));
+    return ok;
+  }, [saveRide]);
   const retrySave = (): void => {
     setRetrying(true);
     setAttempt((n) => n + 1);
@@ -301,6 +308,10 @@ function Summary({ result }: { result: LastResult }) {
               total: result.execution.blocks.length,
             })}
           </p>
+        )}
+        {/* A ride kept by an older version without an id cannot be found in the history. */}
+        {(!restored || result.logId !== undefined) && (
+          <FeltEffortCard result={result} saveRide={saveRideAgain} />
         )}
         {coach && <RhythmCard rhythm={rhythm} />}
         {result.ride && <RideCard ride={result.ride} saved={saveState !== 'failed'} />}
