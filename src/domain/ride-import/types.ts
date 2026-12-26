@@ -50,7 +50,7 @@ export interface RideMeta {
   indoor?: boolean;
   /** Unix ms of the start (the file's own value, or the first sample). */
   startedAt?: number;
-  /** The maker in general terms ("Garmin", "Wahoo"), never a model or serial. */
+  /** The maker in general terms (never a third-party brand), never a model or serial. */
   device?: string;
   /** The activity's name, when the file has one. */
   name?: string;

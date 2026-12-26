@@ -74,7 +74,7 @@ export function RideCard({ ride, saved = true }: { ride: RideRecord; saved?: boo
     const blob = new Blob([JSON.stringify(ride, null, 2)], { type: 'application/json' });
     triggerDownload(blob, rideFileName(ride));
   };
-  // The FIT file for Strava, Garmin Connect, intervals.icu...: built only when asked for, so the
+  // The FIT file for training apps and sites: built only when asked for, so the
   // encoder is a separate chunk that does not weigh on the start of the app.
   const [fitHr, setFitHr] = useState(true);
   const hasHr = ride.samples.heartRate.some((v) => v !== null);
@@ -95,7 +95,7 @@ export function RideCard({ ride, saved = true }: { ride: RideRecord; saved?: boo
   return (
     <Card className={styles.card} data-testid="summary-ride">
       <h2 className={styles.title}>{t('summary.ride.title')}</h2>
-      {/* The usual next step after a ride: the file for Strava, Garmin Connect, intervals.icu. */}
+      {/* The usual next step after a ride: the FIT file. */}
       <div className={styles.fit} data-testid="ride-fit">
         <div className={styles.actions}>
           <Button onClick={() => void downloadFit()} data-testid="ride-download-fit">

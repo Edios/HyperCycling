@@ -283,12 +283,11 @@ export const pl: Messages = {
       zones: 'Czas w strefach tętna',
       zone: 'Strefa {n}',
       download: 'Pobierz jazdę (JSON)',
-      downloadFit: 'Pobierz FIT do Stravy',
+      downloadFit: 'Pobierz plik FIT',
       more: 'Więcej',
       fitHr: 'Tętno w pliku FIT',
-      fitHint:
-        'Plik .fit wgrasz do Stravy, Garmin Connect (Importuj dane), intervals.icu i większości aplikacji treningowych.',
-      fitStrava: 'Otwórz stronę wgrywania na Stravie',
+      fitHint: 'Plik .fit wgrasz do większości aplikacji i serwisów treningowych.',
+      fitStrava: 'Otwórz stronę wgrywania',
       privacy: 'Zapisane tylko na tym urządzeniu.',
     },
     rhythm: {
@@ -2125,7 +2124,7 @@ export const pl: Messages = {
       },
       after: {
         title: 'Po jeździe',
-        body: 'Podsumowanie z mocą, kadencją i tętnem, plik FIT do Stravy. Gotowe wraca tam, skąd ruszyłeś; Jedź ponownie startuje jeszcze raz.',
+        body: 'Podsumowanie z mocą, kadencją i tętnem, plik FIT dla aplikacji treningowych. Gotowe wraca tam, skąd ruszyłeś; Jedź ponownie startuje jeszcze raz.',
       },
     },
     ctaTitle: 'Gotowy?',
@@ -2530,7 +2529,7 @@ export const pl: Messages = {
       empty: 'Plik jest pusty.',
       tooMany: 'Plik ma zbyt wiele bloków.',
       unsupported: 'Ten plik używa nieobsługiwanych funkcji.',
-      notZwo: 'To nie jest plik treningu Zwift.',
+      notZwo: 'To nie jest plik treningu .zwo.',
       generic: 'Nie udało się zaimportować pliku.',
     },
     w: {
@@ -2590,7 +2589,7 @@ export const pl: Messages = {
         noHr: 'Nie przyszło tętno. Zwilż styki pasa i sprawdź baterię.',
         noErg: 'Trenażer nie przyjmuje zadanej mocy (ERG). Jazdy pójdą w skali wysiłku.',
         ergRefused:
-          'Trenażer odmówił sterowania. Zamknij inne aplikacje, które mogą go trzymać (Zwift, aplikacja producenta), i spróbuj ponownie.',
+          'Trenażer odmówił sterowania. Zamknij inne aplikacje, które mogą go trzymać (inna aplikacja treningowa, aplikacja producenta), i spróbuj ponownie.',
         ergFailed:
           'Polecenie ERG zostało bez odpowiedzi. Połącz trenażer ponownie i spróbuj jeszcze raz.',
         ergNever:
@@ -2640,7 +2639,7 @@ export const pl: Messages = {
       title: 'Nie widzisz urządzenia na liście?',
       wake: 'Włącz je i pokręć chwilę korbą, żeby się obudziło.',
       otherApps:
-        'Zamknij inne aplikacje, które mogą je trzymać (Tacx, Zwift Companion, zegarek lub licznik Garmin).',
+        'Zamknij inne aplikacje, które mogą je trzymać (aplikacja producenta, inna aplikacja treningowa, zegarek sportowy lub licznik rowerowy).',
       ftms: 'Trenażer musi obsługiwać Bluetooth FTMS. Ma go większość trenażerów z ostatnich lat.',
       keepOpen: 'Podczas jazdy trzymaj tę kartę otwartą i ekran włączony.',
     },

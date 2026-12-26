@@ -1,5 +1,5 @@
 /**
- * TCX (Garmin Training Center Database v2) -> RawRide: every Trackpoint's time, position,
+ * TCX (Training Center Database v2) -> RawRide: every Trackpoint's time, position,
  * altitude, distance, heart rate and cadence, plus speed and watts from the ActivityExtension
  * (`TPX`), the laps and the sport. Pauses show as gaps in time; the normalisation finds them.
  */
@@ -83,7 +83,6 @@ export function readTcxRide(text: string): RideReadResult {
   samples.sort((a, b) => a.t - b.t);
 
   const sport = sportOf(attr(activity, 'Sport'));
-  const device = textOf(child(child(activity, 'Creator'), 'Name'));
   const ride: RawRide = {
     format: 'tcx',
     samples,
@@ -92,7 +91,6 @@ export function readTcxRide(text: string): RideReadResult {
     meta: {
       ...(sport ? { sport } : {}),
       startedAt: timeOf(textOf(child(activity, 'Id'))) ?? samples[0]?.t ?? 0,
-      ...(device && /garmin|edge|forerunner|fenix/i.test(device) ? { device: 'Garmin' } : {}),
     },
     hints: {},
   };

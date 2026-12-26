@@ -4,7 +4,7 @@ HyperCycling imports `.zwo`, `.erg` and `.mrc` files. Open **Workouts**, press *
 
 ## What a .zwo file is
 
-A `.zwo` file is a small XML document used by Zwift. Power is written as a **fraction of FTP**: `0.75` means 75 % of FTP. Times are in seconds.
+A `.zwo` workout file is a small XML document. Power is written as a **fraction of FTP**: `0.75` means 75 % of FTP. Times are in seconds.
 
 ```xml
 <workout_file>
@@ -66,7 +66,6 @@ The importer never crashes on a well-formed file; it drops what it cannot use an
 
 Open-source examples you can download and try:
 
-- [robiningelbrecht/zwift-workouts](https://github.com/robiningelbrecht/zwift-workouts): a large collection of `.zwo` files (MIT).
 - [breiko83/zwo-editor](https://github.com/breiko83/zwo-editor): a browser editor that creates `.zwo` files (MIT).
 - [tare/zwog](https://github.com/tare/zwog): generates `.zwo` files from a text description (BSD-3-Clause).
 

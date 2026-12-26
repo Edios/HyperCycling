@@ -128,7 +128,8 @@ describe('readFitRide: other devices', () => {
       .data(1, [TS + 1, null, null, 3000, null, null, null, 8500, null, null, 9000, 3100]);
     const { ride: r, warnings } = read(b.file());
     expect(warnings).toEqual([]);
-    expect(r.meta).toMatchObject({ device: 'Garmin', startedAt: START_MS });
+    expect(r.meta).toMatchObject({ startedAt: START_MS });
+    expect(r.meta.device).toBeUndefined();
     const [first, second] = r.samples;
     expect(first?.lat).toBeCloseTo(52.2297, 6);
     expect(first?.lon).toBeCloseTo(21.0122, 6);

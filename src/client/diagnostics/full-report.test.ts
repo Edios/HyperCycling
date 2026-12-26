@@ -30,7 +30,7 @@ const base = {
   settings: { lang: 'en', spotify: { clientId: 'CLIENT42', accessToken: 'SECRETTOK' } },
   devices: {
     supported: true,
-    trainer: { status: 'connected' as const, name: 'Flux S' },
+    trainer: { status: 'connected' as const, name: 'Fake Trainer 0001' },
     hr: { status: 'none' as const },
   },
   bleLog: '2026-11-26T09:59:00.000Z trainer rx 0A 1B',
@@ -51,7 +51,7 @@ describe('buildFullReport', () => {
       '== Viewport ==',
       '== Settings (no secrets) ==',
       '== Bluetooth ==',
-      'Trainer: connected (Flux S)',
+      'Trainer: connected (Fake Trainer 0001)',
       'Heart-rate strap: none',
       'trainer rx 0A 1B',
       'Music: recent attempts',

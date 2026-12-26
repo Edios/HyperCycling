@@ -1,5 +1,5 @@
 /**
- * GPX 1.1 -> RawRide: every track point's time, position and elevation, the Garmin
+ * GPX 1.1 -> RawRide: every track point's time, position and elevation, the
  * TrackPointExtension's heart rate and cadence, and power or speed from the extensions that carry
  * them (found by local name, whatever the prefix). GPX has no distance: it is added up from the
  * positions (haversine). Pauses show as gaps in time; the normalisation finds them.

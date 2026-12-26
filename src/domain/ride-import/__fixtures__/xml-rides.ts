@@ -44,7 +44,7 @@ export function tcx(laps: Point[][], opts: { sport?: string; creator?: string } 
     .join('');
   const creator = opts.creator ? `<Creator><Name>${opts.creator}</Name></Creator>` : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+<TrainingCenterDatabase xmlns="urn:test:TrainingCenterDatabase/v2" xmlns:ns3="urn:test:ActivityExtension/v2">
 <Activities><Activity Sport="${opts.sport ?? 'Biking'}"><Id>${iso(0)}</Id>${body}${creator}</Activity></Activities>
 </TrainingCenterDatabase>`;
 }
@@ -61,7 +61,7 @@ function trkpt(p: Point): string {
 export function gpx(segments: Point[][], opts: { name?: string; type?: string } = {}): string {
   const segs = segments.map((pts) => `<trkseg>${pts.map(trkpt).join('')}</trkseg>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="StravaGPX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+<gpx version="1.1" creator="ExampleGPX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="urn:test:TrackPointExtension/v1">
 <metadata><time>${iso(0)}</time></metadata>
 <trk>${opts.name ? `<name>${opts.name}</name>` : ''}${opts.type ? `<type>${opts.type}</type>` : ''}${segs}</trk>
 </gpx>`;

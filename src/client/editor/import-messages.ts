@@ -13,7 +13,7 @@ export function translateImportError(reason: string): Translated {
   if (reason === 'File too large') return { key: 'importer.tooBig' };
   if (reason === 'Too many blocks') return { key: 'importer.e.tooMany' };
   if (reason.startsWith('DOCTYPE')) return { key: 'importer.e.unsupported' };
-  if (reason.startsWith('Not a Zwift')) return { key: 'importer.e.notZwo' };
+  if (reason.startsWith('Not a .zwo')) return { key: 'importer.e.notZwo' };
   return { key: 'importer.e.generic' };
 }
 

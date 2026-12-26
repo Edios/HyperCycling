@@ -9,7 +9,7 @@ const now = new Date('2026-11-28T10:00:00Z');
 describe('rideToWorkout', () => {
   it('makes an imported workout named after the activity, with the date and the maker', () => {
     const series = ride([{ sec: 600, from: 70 }]);
-    series.meta = { ...series.meta, name: ' Morning Ride ', device: 'Garmin' };
+    series.meta = { ...series.meta, name: ' Morning Ride ', device: 'HyperCycling' };
     const w = rideToWorkout(series, blocks, ['climb', 'climb'], {
       fileName: 'a.fit',
       now,
@@ -17,7 +17,7 @@ describe('rideToWorkout', () => {
     });
     expect(w).toMatchObject({
       name: 'Morning Ride',
-      description: 'Jazda z 2026-11-22 · Garmin',
+      description: 'Jazda z 2026-11-22 · HyperCycling',
       category: 'freestyle',
       tags: ['climb'],
       source: { kind: 'import', file: 'a.fit' },
