@@ -111,12 +111,12 @@ import { useIdleHide } from './useIdleHide';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
 import { TrainerRiderToast } from './TrainerRiderToast';
+import { useTrainerRider } from './useTrainerRider';
 import { hiddenPauseAction, isMobileDevice, watchPageHidden } from './hidden-pause';
 import { buildTrainingView } from './view';
 import { buildLiveMeasures } from './live-measures';
 import { useDeviceStore, useDevicesState, useLiveSnapshot } from '../devices/useDevices';
 import { liveMetricsFor } from '../devices/live-metrics';
-import { useMePlayer } from '../settings/useMePlayer';
 import { ergTargetWatts, isSprint, powerLevel } from '../../domain/erg';
 import { useErg } from './useErg';
 import type { ExecutionTracker } from '../../domain/execution';
@@ -135,6 +135,8 @@ const CONTROLS_HIDE_MS = 3000;
 /** Music warnings carry instructions (open Spotify...), so they stay longer than other toasts. */
 const MUSIC_WARNING_MS = 8000;
 /** The background fell back silently: the toast explaining why must outlast the layout switch. */
+/** The longest a ride waits for its first song once the countdown is over (owner's rule). */
+const MUSIC_HOLD_SEC = 5;
 const FALLBACK_TOAST_MS = 8000;
 
 /**
@@ -417,9 +419,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         : liveSnapshot,
     [withoutTrainer, liveSnapshot],
   );
-  const { me, loaded: meLoaded } = useMePlayer();
-  // The trainer is the owner's: his FTP ("me"), else the first rider of the session (decision D3).
-  const rider = me ?? runtime.players[0];
+  // The trainer follows the rider picked for this ride, not the "me" profile (decision D3, 26.12).
+  const { rider, loaded: ridersLoaded } = useTrainerRider(runtime.players);
   const riderFtp = rider && Number.isFinite(rider.ftp) && rider.ftp > 0 ? rider.ftp : undefined;
   // The setup's rule: the switch or a trainer that is connected (a fresh profile has no switch).
   const showsWatts =
@@ -458,7 +459,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       ? ergTargetWatts({ ftp: riderFtp, ftpPct: view.ftpPct, biasPct: ergSnap?.biasPct ?? 0 })
       : null;
   const targetRpm = view?.segment.rpm;
-  const hrMax = rider?.hrMax ?? me?.hrMax;
+  const hrMax = rider?.hrMax;
   // The block's HR zone in bpm for the range bar (D22); primitives keep the memo stable.
   const hrZoneBpm = view
     ? hrTargetFor(view.segment, view.durationSec - view.remainingSec, hrMax)?.bpm
@@ -579,6 +580,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [autoPauseNotice, setAutoPauseNotice] = useState(false);
   const [withoutNoteDone, setWithoutNoteDone] = useState(false);
   const [riderNoteDone, setRiderNoteDone] = useState(false);
+  const [groupNoteDone, setGroupNoteDone] = useState(false);
   // The last note about a trainer that is not connected that had its time on screen.
   const [trainerNoteDone, setTrainerNoteDone] = useState<string | null>(null);
   const signalBad = trainerPresent && liveSnapshot.trainer !== 'live';
@@ -823,6 +825,12 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     });
   }, [runtime, sound, coachOn, giveCue, settings.equipment.showsCadence, leave]);
 
+  // The first song loads from the rider's tap on; the ride waits for it a few seconds at most.
+  const preloadMusic = music.preload;
+  const musicHold = useMemo(
+    () => ({ maxSec: MUSIC_HOLD_SEC, wanted: music.worthWaiting }),
+    [music.worthWaiting],
+  );
   // A group waits in the waiting room for its Start and then goes at once; a solo ride counts down.
   const group = runtime.players.length > 1;
   const toggle = useCallback(() => {
@@ -830,8 +838,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const s = useSessionStore.getState();
     switch (s.state.status) {
       case 'idle':
-        s.start();
-        if (group) s.startNow();
+        preloadMusic();
+        s.start(group ? 0 : undefined, musicHold);
         break;
       case 'paused':
         s.resume();
@@ -843,7 +851,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       case 'finished':
         break;
     }
-  }, [sound, group]);
+  }, [sound, group, preloadMusic, musicHold]);
 
   // The single Start (setup, "Ride again"): straight into the countdown, 3 s on a phone and 10 s
   // on a big screen (once; never after a reload). A group stays in its waiting room.
@@ -853,12 +861,14 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     const id = setTimeout(() => {
       setStarting(false);
       const s = useSessionStore.getState();
-      if (!consumeAutostart() || group || s.state.status !== 'idle') return;
+      if (!consumeAutostart() || s.state.status !== 'idle') return;
+      preloadMusic(); // a group's song loads while it waits in its room
+      if (group) return;
       sound.unlock();
-      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10);
+      s.start(window.matchMedia?.(PHONE_QUERY).matches ? 3 : 10, musicHold);
     }, 0);
     return () => clearTimeout(id);
-  }, [sound, group]);
+  }, [sound, group, preloadMusic, musicHold]);
 
   const openEnd = useCallback(() => {
     const s = useSessionStore.getState();
@@ -1167,7 +1177,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
 
   const status = state.status;
   const hideControls = controlsIdle && status === 'running';
-  const countdownN = status === 'countdown' ? (state.startCountdown ?? null) : null;
+  const holdN = status === 'countdown' ? state.startHold : undefined;
+  // 0 = a group's Start, which has no countdown.
+  const countdownN = holdN ?? (status === 'countdown' ? state.startCountdown || null : null);
   const workoutName = localizedText(runtime.workout, lang).name;
   const first = runtime.segments[0];
   const firstBlock = first
@@ -1394,7 +1406,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         )}
         {/* No rider means no FTP: no watts and no ERG. Not over the countdown and its "Cancel". */}
         {liveSnapshot.trainer === 'live' &&
-          meLoaded &&
+          ridersLoaded &&
           riderFtp === undefined &&
           (status === 'idle' ||
             status === 'paused' ||
@@ -1403,6 +1415,31 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
               durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
               onRider={(p) => useSessionStore.getState().setPlayers([p])}
               onClose={() => setRiderNoteDone(true)}
+            />
+          )}
+        {/* A group and one trainer: whose watts it holds, and one tap to change that. */}
+        {trainerMode &&
+          group &&
+          rider &&
+          riderFtp !== undefined &&
+          (status === 'idle' ||
+            status === 'paused' ||
+            (status === 'running' && !groupNoteDone)) && (
+            <Toast
+              message={t('training.erg.groupRider', { name: rider.name, ftp: riderFtp })}
+              durationMs={status === 'running' ? TRAINER_RIDER_NOTE_MS : 0}
+              onClose={() => setGroupNoteDone(true)}
+              actions={runtime.players
+                .filter((p) => p.id !== rider.id)
+                .map((p) => ({
+                  key: p.id,
+                  label: p.name,
+                  // The first rider is the one on the trainer; a resumed ride keeps the order.
+                  onClick: () =>
+                    useSessionStore
+                      .getState()
+                      .setPlayers([p, ...runtime.players.filter((x) => x.id !== p.id)]),
+                }))}
             />
           )}
         {/* Not over the countdown: on a phone it would cover "Cancel". */}
@@ -1477,6 +1514,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       <div className={styles.center}>
         <Countdown
           n={countdownN}
+          waitingFor={holdN === undefined ? undefined : t('training.countdown.music')}
           color={view.color}
           reducedMotion={reducedMotion}
           title={workoutName}

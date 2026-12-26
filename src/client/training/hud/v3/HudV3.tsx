@@ -97,6 +97,7 @@ export function HudV3({
       knobCommand={knobCommand}
       // A group shares the screen: one rider's HR zone would mislead the rest (audit A6).
       hrTarget={players.length <= 1}
+      {...(solo ? { rider: solo } : {})}
       motion={motion}
       glass={glass}
     />

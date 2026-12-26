@@ -8,6 +8,12 @@ export interface MusicProvider {
   readonly kind: 'spotify' | 'youtube';
   /** Prepares the provider (auth, player, device). Safe to call again once ready. */
   connect(): Promise<void>;
+  /**
+   * Optional: gets `track` ready at `offsetSec` without a sound, so that `play` of the same track
+   * starts at once. Resolves when it is ready, rejects when the track cannot be prepared. Called
+   * after the rider's own tap; any `play` or a newer `preload` replaces it.
+   */
+  preload?(track: TrackRef, offsetSec: number): Promise<void>;
   /** Starts `track` at `offsetSec`, at the volume last set. Resolves once playback has started. */
   play(track: TrackRef, offsetSec: number): Promise<void>;
   /** Lowers the volume to silence over `ms` and pauses. The volume set before is kept for `play`. */

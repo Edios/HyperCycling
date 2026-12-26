@@ -16,6 +16,16 @@ export interface EngineState {
   segmentRemainingSec: number;
   /** Seconds left while status === 'countdown'. */
   startCountdown?: number;
+  /** The countdown is over, but the start waits (see `StartHold`): seconds left at most. */
+  startHold?: number;
+}
+
+/** Lets the start wait a little after the countdown, for something worth waiting for (music). */
+export interface StartHold {
+  /** The ride starts after this many seconds of waiting whatever happens. */
+  maxSec: number;
+  /** Asked on every tick from the end of the countdown; the first `false` starts the ride. */
+  wanted(): boolean;
 }
 
 export type EngineEvent =
@@ -36,8 +46,8 @@ export interface EngineSnapshot {
 
 export interface SessionEngine {
   /** Counts down (`countdownSec` overrides the default for this start), then runs. */
-  start(countdownSec?: number): void;
-  /** Ends a running countdown: the next tick starts the workout. */
+  start(countdownSec?: number, hold?: StartHold): void;
+  /** Ends a running countdown (and its hold): the next tick starts the workout. */
   startNow(): void;
   pause(): void;
   resume(): void;
@@ -106,6 +116,9 @@ function build(
   /** Clock value at which the current running interval began (null unless running). */
   let runStart: number | null = null;
   let countdownStart = 0;
+  let hold: StartHold | undefined;
+  /** The countdown is over and the start waits for `hold`. */
+  let holding = false;
   let lastCountdownN: number | null = null;
   let lastTickNow = 0;
   let lastIndex = indexAtMs(accMs);
@@ -126,8 +139,9 @@ function build(
 
   function suspendAt(at: number): void {
     if (status === 'countdown') {
-      if (at < countdownStart + countdownMs) {
+      if (holding || at < countdownStart + countdownMs) {
         status = 'idle'; // like a cancelled countdown
+        holding = false;
         lastCountdownN = null;
         return;
       }
@@ -206,8 +220,10 @@ function build(
   }
 
   return {
-    start(seconds = defaultCountdownSec) {
+    start(seconds = defaultCountdownSec, startHold) {
       if (status !== 'idle') return;
+      hold = startHold;
+      holding = false;
       countdownSec = seconds;
       countdownMs = seconds * 1000;
       const now = currentMs();
@@ -219,12 +235,16 @@ function build(
 
     startNow() {
       const now = currentMs();
-      if (status === 'countdown') countdownStart = now - countdownMs;
+      if (status !== 'countdown') return;
+      countdownStart = now - countdownMs;
+      hold = undefined;
+      holding = false;
     },
 
     pause() {
       if (status === 'countdown') {
         status = 'idle';
+        holding = false;
         lastCountdownN = null;
         return;
       }
@@ -289,9 +309,17 @@ function build(
           }
           return events;
         }
+        const maxHoldMs = hold ? hold.maxSec * 1000 : 0;
+        if (into < countdownMs + maxHoldMs && hold?.wanted()) {
+          holding = true;
+          return events;
+        }
         status = 'running';
         accMs = 0;
-        runStart = countdownStart + countdownMs;
+        // Waiting is not riding: the clock starts when the wait ends, at the latest at its limit.
+        runStart =
+          countdownStart + (holding ? Math.min(into, countdownMs + maxHoldMs) : countdownMs);
+        holding = false;
         resetEndTracking(0, 0);
       }
 
@@ -344,7 +372,10 @@ function build(
           segmentElapsedSec: 0,
           segmentRemainingSec: first ? first.durationSec : 0,
         };
-        if (status === 'countdown') {
+        if (holding && hold) {
+          const left = countdownStart + countdownMs + hold.maxSec * 1000 - now;
+          state.startHold = Math.min(Math.max(Math.ceil(left / 1000), 1), hold.maxSec);
+        } else if (status === 'countdown') {
           const n = countdownSec - Math.floor(Math.max(now - countdownStart, 0) / 1000);
           state.startCountdown = Math.min(Math.max(n, 1), countdownSec);
         }

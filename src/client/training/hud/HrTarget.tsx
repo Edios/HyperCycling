@@ -1,4 +1,5 @@
 import { HR_ZONES, hrTargetFor, type HrZone } from '../../../domain/hr-zones';
+import type { Player } from '../../../domain/player';
 import type { Segment } from '../../../domain/segments';
 import { useT } from '../../i18n';
 import { useMePlayer } from '../../settings/useMePlayer';
@@ -10,6 +11,8 @@ export interface HrTargetProps {
   segment: Segment;
   /** Seconds elapsed inside the current block. */
   elapsedInSegSec: number;
+  /** Who rides: their max heart rate counts; without a rider it is the "me" profile's. */
+  rider?: Pick<Player, 'hrMax'>;
   className?: string;
 }
 
@@ -18,12 +21,12 @@ export interface HrTargetProps {
  * "target", so it never reads as a second measured zone beside the heart rate's "zone 3 of 5"
  * (audit A6).
  */
-export function HrTarget({ segment, elapsedInSegSec, className }: HrTargetProps) {
+export function HrTarget({ segment, elapsedInSegSec, rider, className }: HrTargetProps) {
   const t = useT();
   const show = useShowHrZones();
   const { me } = useMePlayer();
   if (!show) return null;
-  const target = hrTargetFor(segment, elapsedInSegSec, me?.hrMax);
+  const target = hrTargetFor(segment, elapsedInSegSec, (rider ?? me)?.hrMax);
   if (!target) return null;
   const { zone, bpm } = target;
   return (

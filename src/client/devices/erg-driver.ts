@@ -168,6 +168,7 @@ export function createErgDriver({
   let lastW: number | null = null;
   let lastAtMs: number | null = null;
   let lastSegment = -1;
+  let lastFtp: number | null = null;
   let freePct = FREE_START_PCT;
   let lastFreePct: number | null = null;
   let lastMode: ControlMode | 'manual' | 'paused' | null = null;
@@ -423,6 +424,10 @@ export function createErgDriver({
       publish({ status: 'ftpInvalid', targetW: null });
       return;
     }
+    // Another rider on the trainer: without the last one's ±5 % steps, and with a soft ramp.
+    const newRider = lastFtp !== null && lastFtp !== m.ftp;
+    lastFtp = m.ftp;
+    if (newRider) publish({ biasPct: 0 });
     if (deviceStopped) {
       if (!m.running) pausedSinceStop = true;
       if (!(m.running && pausedSinceStop)) {
@@ -505,7 +510,7 @@ export function createErgDriver({
         range: sanePowerRange(trainer.powerRange()),
       }) * guardFactor(guard, t),
     );
-    if (boundary || lastMode !== 'erg') {
+    if (boundary || newRider || lastMode !== 'erg') {
       // No previous target (new control, after a pause, a reconnect or ERG back on): an entry
       // ramp from the measured power, never the full target at once (review #113 B3).
       const fresh = latest && t - latest.atMs <= 3000 ? (latest.data.powerW ?? null) : null;

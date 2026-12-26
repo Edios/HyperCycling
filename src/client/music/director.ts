@@ -21,6 +21,10 @@ export const FADE_SLACK_MS = 2_000;
  * fallback for a second or two.
  */
 export const EARLY_END_MIN_SEC = 2;
+/** The first song starts this late or later: it joins on a part of the song, not just anywhere. */
+export const LATE_JOIN_SEC = 2;
+/** A late song needs at least this much left of its time, else the next song takes over. */
+export const LATE_JOIN_MIN_LEFT_SEC = 20;
 
 export interface MusicDirectorOptions {
   segments: Segment[];
@@ -67,6 +71,15 @@ export interface CandidateEvent {
 }
 
 export interface MusicDirector {
+  /**
+   * Gets the ride's first song ready before the ride (after the rider's tap, during the
+   * countdown). Does nothing when it is under way already, when the ride has begun, when no song
+   * plays at its start, or when that song's service cannot prepare one. Never warns: a song that
+   * fails here gets its usual tries in the ride.
+   */
+  preload(): void;
+  /** The first song is still on its way: worth a short wait before the ride starts. */
+  preloading(): boolean;
   /** Mute/unmute: 0..1. Applies to the current track and to those that follow. */
   setVolume(v: number): void;
   /**
@@ -185,6 +198,9 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
    */
   const ended = new Map<string, number>();
 
+  /** The song made ready before the ride, until something plays. */
+  let first: { key: string; loading: boolean } | undefined;
+
   const silenceFromSec = (() => {
     const quiet = options.silenceLastSec ?? 0;
     if (!(quiet > 0)) return Infinity;
@@ -294,6 +310,62 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       .map(({ cand, index }) => ({ cand, index }));
   };
 
+  /** Tries the recordings of the first song, best first, until one is ready. */
+  async function runPreload(
+    mine: { key: string; loading: boolean },
+    desired: ScheduledTrack,
+  ): Promise<void> {
+    const songPos = desired.offsetSec - desired.track.startAtSec;
+    const skip = failedCandidates.get(mine.key) ?? new Set<number>();
+    let ready = false;
+    for (const { cand, index } of chainOf(desired.track, songPos)) {
+      const provider = options.getProvider(cand.provider);
+      if (!provider?.preload) break;
+      try {
+        if (!provider.isReady()) {
+          await bounded(() => provider.connect(), CONNECT_TIMEOUT_MS, 'connect');
+        }
+        if (disposed || first !== mine) return;
+        await provider.preload(cand, Math.max(0, cand.startAtSec + songPos));
+        ready = true;
+        break;
+      } catch (err) {
+        if (disposed || first !== mine) return;
+        console.warn('Music recording could not be preloaded', err);
+        if (!provider.isReady()) break; // the service is out of reach, not this recording
+        skip.add(index);
+      }
+    }
+    if (disposed || first !== mine) return;
+    // The recordings that failed are not tried again before the one that is ready; when all
+    // failed, the ride gives them their usual tries (and its warning).
+    if (ready && skip.size > 0) failedCandidates.set(mine.key, skip);
+    mine.loading = false;
+    void reconcile();
+  }
+
+  /**
+   * Where the first song joins a ride that is already on its way: `join` seconds past its planned
+   * place, so that it comes in on the next part of the song (a song without known parts joins at
+   * its planned place). 'next' = too little of the song is left.
+   */
+  function lateJoin(desired: ScheduledTrack, cand: TrackRef): number | 'next' {
+    const state = options.getState();
+    const change = nextTrackChange({
+      segments: options.segments,
+      cues: options.cues,
+      fallback: options.fallback,
+      tSec: state.workoutElapsedSec,
+      ended,
+    });
+    const left = change ? change.atSec - state.workoutElapsedSec : Infinity;
+    const at = cand.startAtSec + (desired.offsetSec - desired.track.startAtSec);
+    const marks = cand.choreo?.marks;
+    const target = marks?.length ? marks.find((m) => m.t >= at)?.t : at;
+    if (target === undefined || left - (target - at) < LATE_JOIN_MIN_LEFT_SEC) return 'next';
+    return target - at;
+  }
+
   const emit = (event: CandidateEvent): void => {
     try {
       options.onCandidate?.(event);
@@ -309,7 +381,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
   async function tryCandidate(
     desired: ScheduledTrack,
     cand: TrackRef,
-  ): Promise<{ stale: true } | { error: unknown } | { provider: MusicProvider }> {
+  ): Promise<{ stale: true; wait?: boolean } | { error: unknown } | { provider: MusicProvider }> {
     const provider = options.getProvider(cand.provider);
     try {
       if (!provider) throw new Error(`No ${cand.provider} music provider available`);
@@ -322,7 +394,20 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       // The same place of the song in this recording, whatever time the failures took.
       const fresh = desiredNow(options.getState());
       if (fresh?.key !== desired.key) return { stale: true };
-      const offsetSec = Math.max(0, cand.startAtSec + (fresh.offsetSec - desired.track.startAtSec));
+      let join = 0;
+      if (first?.key === desired.key && fresh.offsetSec - fresh.track.startAtSec >= LATE_JOIN_SEC) {
+        const late = lateJoin(fresh, cand);
+        if (late === 'next') {
+          first = undefined;
+          // Within 2 s of its end the schedule moves on by itself.
+          return { stale: true, wait: !endEarly(desired.key, fresh.offsetSec) };
+        }
+        join = late;
+      }
+      const offsetSec = Math.max(
+        0,
+        cand.startAtSec + (fresh.offsetSec - desired.track.startAtSec) + join,
+      );
       // A muted session must not start audible: set the level before the track begins.
       if (volume !== 1) await quietly('volume', () => provider.setVolume(volume));
       const playId = ++playCounter;
@@ -353,6 +438,10 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     const record = failures.get(desired.key);
     if (record && !(record.count === 1 && record.retryReady)) return false; // waiting or given up
     if (disposed) return false;
+    // Still on its way since before the ride: `runPreload` looks here again when it is done.
+    if (first?.key === desired.key && first.loading) return false;
+    // The ride moved on to another song before the first one was ready.
+    if (first && first.key !== desired.key) first = undefined;
     const chain = chainOf(desired.track, desired.offsetSec - desired.track.startAtSec);
     // No recording reaches this position: the song is over here. The next song of the queue (or
     // the fallback) plays instead of silence.
@@ -363,7 +452,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     for (const { cand, index } of chain) {
       if (skip.has(index)) continue;
       const result = await tryCandidate(desired, cand);
-      if ('stale' in result) return !disposed;
+      if ('stale' in result) return !disposed && !result.wait;
       if ('error' in result) {
         if (disposed) return false;
         skip.add(index);
@@ -388,6 +477,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
         halted: false,
       };
       current = playing;
+      first = undefined;
       provider.setFailureHandler?.((err) => onPlaybackFailure(playing, err));
       provider.setEndHandler?.(() => onPlaybackEnded(playing));
       emit({ track: cand, index, total: chain.length, outcome: 'played' });
@@ -574,6 +664,18 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
   }
 
   return {
+    preload() {
+      if (!started || disposed || first || current) return;
+      const state = options.getState();
+      if (state.status !== 'idle' && state.status !== 'countdown') return;
+      const desired = desiredNow({ ...state, status: 'running' });
+      if (!desired || !options.getProvider(desired.track.provider)?.preload) return;
+      first = { key: desired.key, loading: true };
+      void runPreload(first, desired);
+    },
+
+    preloading: () => !disposed && first?.loading === true,
+
     setVolume(v) {
       const next = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
       if (next === volume) return;
