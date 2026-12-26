@@ -26,6 +26,21 @@ describe('ducking', () => {
     expect(seen.at(-1)).toBe(1);
   });
 
+  it('follows the clock when timers come late (a throttled tab)', () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const seen: number[] = [];
+    const duck = createDuck((s) => seen.push(s));
+    duck.down();
+    now = 1000;
+    vi.advanceTimersByTime(60);
+    expect(seen).toEqual([DUCK_SHARE]);
+    duck.up();
+    now = 1300;
+    vi.advanceTimersByTime(60);
+    expect(seen.at(-1)).toBeCloseTo(0.7);
+  });
+
   it('comes back at once when the ride screen closes; unused, it never touches the music', () => {
     const seen: number[] = [];
     const duck = createDuck((s) => seen.push(s));

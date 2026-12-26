@@ -256,6 +256,13 @@ describe('voice gate', () => {
     expect(go(gate, 0, 10, 52)).toEqual([]);
   });
 
+  it('a restarted block gets its announcement again', () => {
+    const gate = createVoiceGate(seconds);
+    expect(go(gate, 0, 52)).toHaveLength(2);
+    // "Back" inside a block restarts it: the engine sends no event, the clock just goes back.
+    expect(go(gate, 0, 60, 52)).toEqual([[50, 'pre-add']]);
+  });
+
   it('says nothing at the end when the last block was skipped', () => {
     const gate = createVoiceGate(seconds);
     go(gate, 0, 80);

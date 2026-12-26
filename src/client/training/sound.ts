@@ -81,6 +81,7 @@ export function createSound(ctx?: AudioContext): Sound {
       enabled = b;
     },
     unlock() {
+      primeVoice();
       context();
     },
     dispose() {

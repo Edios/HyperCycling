@@ -361,10 +361,15 @@ export function finishLine(segments: Segment[]): VoiceLineId {
   return last && last.effortEnd > START_EASY_EFFORT ? 'finish-2' : 'finish-1';
 }
 
+/** The ride's clock was set back: the rider restarted a block (the engine sends no event). */
+export function wentBack(beforeSec: number, nowSec: number): boolean {
+  return nowSec < beforeSec - 0.05;
+}
+
 export interface VoiceGate {
   /** The line to say now, if any. Call it with every state of the ride. */
   tick(state: EngineState, plan: VoiceLine[]): VoiceLineId | null;
-  /** The rider jumped to another block. */
+  /** The rider jumped to another block, or back to the start of this one. */
   skipped(): void;
   /** The ride is over; the closing line, or null when the end was not ridden to. */
   finish(segments: Segment[]): VoiceLineId | null;
@@ -408,6 +413,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
       // A ride opened again after a reload is paused at first, so it is quiet here too. More than
       // 2 s between two states is a throttled tab or a skip: what was due meanwhile is gone.
       const resumed = status === 'paused' || (status === undefined && t > 1);
+      if (wentBack(elapsed, t)) lastKey = undefined; // the same block again: so are its lines
       if (resumed || jumped || t < elapsed || t - elapsed > 2) quietUntil = t + VOICE_QUIET_SEC;
       status = 'running';
       jumped = false;

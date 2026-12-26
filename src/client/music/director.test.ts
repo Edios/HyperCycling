@@ -795,6 +795,61 @@ describe('music director: volume and now playing', () => {
     expect(spotify.log).toEqual(['play:F@0']);
   });
 
+  describe('the level changes while a slow song is starting', () => {
+    /** `play` of the provider stays open until the returned function is called. */
+    function slowPlay(provider: FakeMusicProvider): () => void {
+      let open: () => void = () => undefined;
+      const play = provider.play.bind(provider);
+      provider.play = async (t, at) => {
+        await play(t, at);
+        await new Promise<void>((resolve) => (open = resolve));
+      };
+      return () => open();
+    }
+
+    it('the voice ended meanwhile: the new song is back at full volume', async () => {
+      const director = make({
+        cues: [cue('a', track('A', 'youtube')), cue('b', track('B', 'youtube'))],
+      });
+      director.start();
+      await runAt(0);
+      director.duck(0.4);
+      const finish = slowPlay(youtube);
+      await runAt(150);
+      expect(youtube.log.at(-1)).toMatch(/^play:B/);
+      director.duck(1);
+      finish();
+      await settle();
+      expect(youtube.log.filter((l) => l.startsWith('setVolume')).at(-1)).toBe('setVolume:1');
+      expect(youtube.log.at(-1)).toBe('setVolume:1');
+    });
+
+    it('muted meanwhile: the new song is silent, on either service', async () => {
+      for (const kind of ['youtube', 'spotify'] as const) {
+        const provider = kind === 'youtube' ? youtube : spotify;
+        const director = make({ fallback: [track('F', kind)] });
+        const finish = slowPlay(provider);
+        director.start();
+        await runAt(0);
+        director.duck(0.4);
+        director.setVolume(0);
+        finish();
+        await settle();
+        expect(provider.log.at(-1), kind).toBe('setVolume:0');
+        director.dispose();
+      }
+    });
+
+    it('nothing changed: no extra call', async () => {
+      const finish = slowPlay(youtube);
+      make({ fallback: [track('F', 'youtube')] }).start();
+      await runAt(0);
+      finish();
+      await settle();
+      expect(youtube.log).toEqual(['play:F@0']);
+    });
+  });
+
   it('hands the failure to the warning callback', async () => {
     spotify.failPlaysWhen(() => true);
     const errors: unknown[] = [];

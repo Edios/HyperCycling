@@ -22,13 +22,14 @@ export function createDuck(apply: (share: number) => void): Duck {
   const ramp = (to: number, ms: number): void => {
     stop();
     if (share === to) return;
-    const step = ((1 - DUCK_SHARE) * STEP_MS) / ms;
+    // By the clock, not by counting steps: a throttled tab runs its timers late.
+    const from = share;
+    const startedAt = performance.now();
+    const full = (ms * Math.abs(to - from)) / (1 - DUCK_SHARE);
     timer = setInterval(() => {
-      share = to < share ? Math.max(to, share - step) : Math.min(to, share + step);
-      if (Math.abs(share - to) < 0.001) {
-        share = to;
-        stop();
-      }
+      const done = Math.min(1, (performance.now() - startedAt) / full);
+      share = done > 0.999 ? to : from + (to - from) * done;
+      if (share === to) stop();
       apply(share);
     }, STEP_MS);
   };

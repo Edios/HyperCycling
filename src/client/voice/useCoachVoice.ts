@@ -3,6 +3,7 @@ import { bikeOf, hasKnob } from '../../domain/bike';
 import {
   buildVoicePlan,
   createVoiceGate,
+  wentBack,
   type VoiceLine,
   type VoiceLineId,
 } from '../../domain/coach-voice';
@@ -88,13 +89,15 @@ export function useCoachVoice({ runtime, active, trainerMode, musicHeard, music 
       // No song clock = no song: silence, or an advert, whose volume is not ours to change.
       if (songPosition() !== null) duck.down();
     };
-    let status = useSessionStore.getState().state.status;
+    let { status, workoutElapsedSec: elapsed } = useSessionStore.getState().state;
     const offState = useSessionStore.subscribe(({ state }) => {
       if (status === 'finished') return; // the store is emptied while the closing line is said
       if (state.status !== status) {
         status = state.status;
         if (status !== 'running' && status !== 'finished') stopVoice();
       }
+      if (wentBack(elapsed, state.workoutElapsedSec)) stopVoice();
+      elapsed = state.workoutElapsedSec;
       say(gate.tick(state, now.current.plan));
     });
     const offEvents = subscribeSessionEvents((e) => {

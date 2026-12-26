@@ -391,7 +391,11 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
   async function tryCandidate(
     desired: ScheduledTrack,
     cand: TrackRef,
-  ): Promise<{ stale: true; wait?: boolean } | { error: unknown } | { provider: MusicProvider }> {
+  ): Promise<
+    | { stale: true; wait?: boolean }
+    | { error: unknown }
+    | { provider: MusicProvider; level: number }
+  > {
     const provider = options.getProvider(cand.provider);
     try {
       if (!provider) throw new Error(`No ${cand.provider} music provider available`);
@@ -420,8 +424,9 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       );
       // A muted session must not start audible: set the level before the track begins.
       // (After ducking, a provider may still hold the lowered level of the previous song.)
-      if (levelFor(provider) !== 1 || (ducked && provider.kind === 'youtube')) {
-        await quietly('volume', () => provider.setVolume(levelFor(provider)));
+      const level = levelFor(provider);
+      if (level !== 1 || (ducked && provider.kind === 'youtube')) {
+        await quietly('volume', () => provider.setVolume(level));
       }
       const playId = ++playCounter;
       latestPlay.set(provider, playId);
@@ -437,7 +442,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
           }
         },
       );
-      return { provider };
+      return { provider, level };
     } catch (err) {
       return { error: err };
     }
@@ -474,7 +479,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
         emit({ track: cand, index, total: chain.length, outcome: 'failed', error: result.error });
         continue;
       }
-      const { provider } = result;
+      const { provider, level } = result;
       failures.delete(desired.key);
       // `failedCandidates` stays: if this recording breaks later, the ones that already failed
       // are not tried again (it is cleared only when the whole chain failed and is retried).
@@ -491,6 +496,10 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       };
       current = playing;
       first = undefined;
+      // Muted, unmuted or ducked while the song was starting: nobody told this provider yet.
+      if (levelFor(provider) !== level) {
+        void quietly('volume', () => provider.setVolume(levelFor(provider)));
+      }
       provider.setFailureHandler?.((err) => onPlaybackFailure(playing, err));
       provider.setEndHandler?.(() => onPlaybackEnded(playing));
       emit({ track: cand, index, total: chain.length, outcome: 'played' });
