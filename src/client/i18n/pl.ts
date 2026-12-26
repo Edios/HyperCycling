@@ -2143,7 +2143,7 @@ export const pl: Messages = {
     ngEaseOff: 'Mocno odpuść.',
     ngSprint15: 'Sprint: piętnaście sekund, teraz!',
     ngAddChorus: 'Dodaj opór, refren.',
-    ngReady: 'Dodaj opór, zaraz sprint.',
+    ngReady: 'Przygotuj się, zaraz sprint.',
     ngLastSprint: 'Ostatni sprint: wszystko, co masz!',
     ngBreathe2: 'Odpuść, oddychaj.',
     ngWindDown: 'Zdejmij opór, luźne kręcenie, oddychaj.',
