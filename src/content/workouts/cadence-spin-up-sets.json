@@ -1,11 +1,11 @@
 {
   "id": "cadence-spin-up-sets",
-  "name": "Spin-Up Sets",
-  "description": "Eight rounds: 30 seconds spun up to 108 rpm, then 90 seconds settled at 88. The pulse shows both beats. Why: short fast bursts teach your legs to spin up quickly and then settle without bouncing.",
+  "name": "Leg Speed Sets",
+  "description": "Eight rounds: 30 seconds raised to 108 rpm, then 90 seconds settled at 88. The pulse shows both beats. Why: short fast bursts teach your legs to speed up quickly and then settle without bouncing.",
   "localized": {
     "en": {
-      "name": "Spin-Up Sets",
-      "description": "Eight rounds: 30 seconds spun up to 108 rpm, then 90 seconds settled at 88. The pulse shows both beats. Why: short fast bursts teach your legs to spin up quickly and then settle without bouncing."
+      "name": "Leg Speed Sets",
+      "description": "Eight rounds: 30 seconds raised to 108 rpm, then 90 seconds settled at 88. The pulse shows both beats. Why: short fast bursts teach your legs to speed up quickly and then settle without bouncing."
     },
     "pl": {
       "name": "Seria rozkręceń",

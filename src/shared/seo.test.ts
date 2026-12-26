@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import catalog from '../content/soundtrack/catalog.json';
 
@@ -54,5 +54,24 @@ describe('pages for search engines', () => {
     expect(meta('meta[property="og:description"]')).toBe(description);
     expect(jsonLd(doc).description).toBe(description);
     expect(read('public/robots.txt')).toContain('Sitemap: https://hypercycling.app/sitemap.xml');
+  });
+});
+
+// Owner decision: the bike is an "indoor bike" / "rower stacjonarny", the sport "indoor cycling".
+describe('wording', () => {
+  const dirs = ['src/client/i18n', 'src/content/workouts', 'public/about', 'public/o-aplikacji'];
+  const files = [
+    'index.html',
+    'README.md',
+    'README.pl.md',
+    'public/manifest.webmanifest',
+    ...dirs.flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`)),
+  ];
+
+  it('no user-facing text uses the other names', () => {
+    // Ids and file names of built-in workouts keep the old words: saved data points at them.
+    const text = (file: string) => read(file).replace(/"(id|file)": "[^"]*"/g, '');
+    const found = files.filter((file) => /spinning|spinningow|\bspin[ -]?bike/i.test(text(file)));
+    expect(found).toEqual([]);
   });
 });

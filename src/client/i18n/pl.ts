@@ -62,8 +62,8 @@ export const pl: Messages = {
     title: 'Twój rower',
     kindTitle: 'Na czym jeździsz?',
     kindHint: 'Zmienisz to później w Ustawieniach.',
-    kindKnob: 'Rower spinningowy',
-    kindKnobHint: 'Rower spinningowy z pokrętłem oporu lub skalą z numerami.',
+    kindKnob: 'Rower stacjonarny',
+    kindKnobHint: 'Rower stacjonarny z pokrętłem oporu lub skalą z numerami.',
     kindKnobPower: 'Rower z pomiarem mocy',
     kindKnobPowerHint: 'Pokrętło plus wyświetlacz watów.',
     kindSmart: 'Trenażer smart',
@@ -1748,7 +1748,7 @@ export const pl: Messages = {
     bikeQuestion: 'Na czym jedziesz?',
     bikeLater: 'Zmienisz to zawsze na górze ekranu.',
     bikeSwitch: 'Rower: {bike}. Zmień',
-    short: { knob: 'Spinningowy', knobPower: 'Pomiar mocy', smart: 'Trenażer' },
+    short: { knob: 'Stacjonarny', knobPower: 'Pomiar mocy', smart: 'Trenażer' },
     desc: {
       knob: 'Opór ustawiasz pokrętłem',
       knobPower: 'Licznik roweru pokazuje moc',
@@ -2123,7 +2123,7 @@ export const pl: Messages = {
     },
     music: {
       title: 'Muzyka',
-      body: 'Twój gust i Twoje piosenki na ekranie Muzyka; aplikacja dobiera utwory do każdej jazdy po tempie, z YouTube albo Spotify. W czasie jazdy stuknij tytuł utworu, żeby otworzyć go na YouTube. Muzyki nie dołączamy.',
+      body: 'Twój gust i Twoje piosenki na ekranie Muzyka; aplikacja dobiera z katalogu utwory do każdej jazdy po tempie i odtwarza je z YouTube. Mając Spotify Premium i własną aplikację deweloperską Spotify (Client ID), możesz odtwarzać z niego utwory dopasowane lub przypięte przez Ciebie. W czasie jazdy stuknij tytuł utworu, żeby otworzyć go na YouTube. Muzyki nie dołączamy.',
     },
     bike: {
       title: 'Rowery i urządzenia',
@@ -2634,8 +2634,7 @@ export const pl: Messages = {
           'Moc nie doszła do nowego celu. Pedałuj trochę szybciej i sprawdź, czy trenażer jest w trybie ERG.',
         ergSlow:
           'ERG reaguje wolno (ponad 10 s). Długim blokom to nie przeszkadza; krótkie interwały będą spóźnione.',
-        ergOff:
-          'Moc odbiega od celu o ponad 10 %. Sprawdź kalibrację (spin-down) w aplikacji producenta.',
+        ergOff: 'Moc odbiega od celu o ponad 10 %. Sprawdź kalibrację w aplikacji producenta.',
       },
       copy: 'Kopiuj raport',
       copied: 'Raport skopiowany',

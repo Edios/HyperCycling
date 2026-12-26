@@ -1,11 +1,11 @@
 {
   "id": "high-cadence-drills",
-  "name": "Spin Drills",
-  "description": "Six rounds of one minute of very fast spinning and one minute slower. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
+  "name": "Cadence Drills",
+  "description": "Six rounds of one minute of very fast pedalling and one minute slower. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable.",
   "localized": {
     "en": {
-      "name": "Spin Drills",
-      "description": "Six rounds of one minute of very fast spinning and one minute slower. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
+      "name": "Cadence Drills",
+      "description": "Six rounds of one minute of very fast pedalling and one minute slower. Why: cadence work makes pedalling smoother and shows you the range where you feel comfortable."
     },
     "pl": {
       "name": "Młynek",
