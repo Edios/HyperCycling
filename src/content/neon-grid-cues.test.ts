@@ -18,7 +18,6 @@ const SAID: Record<string, ResistanceCommand> = {
   ngSummitClose: 'add',
   ngSummit: 'add',
   ngAddChorus: 'add',
-  ngReady: 'add',
   ngOneOff: 'ease',
   ngOffStep: 'ease',
   ngTakeTwoOff: 'ease',

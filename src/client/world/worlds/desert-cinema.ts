@@ -53,8 +53,9 @@ export const CINEMA_LOOKS: Readonly<Record<DesertLookId, CinemaLook>> = {
   oasis: look({ haze: 0.026, hazeColor: '#bfe0c0', rays: 0.4, dust: 0.25, shadow: '#1d5a5a' }),
   canyon: look({ haze: 0.034, hazeColor: '#e39a6c', sunColor: '#ffc890', rays: 0.65, dust: 0.7 }),
   storm: look({
-    haze: 0.06,
-    hazeFalloff: 0.12,
+    // the storm brings its own dust (desert-storm)
+    haze: 0.02,
+    hazeFalloff: 0.3,
     hazeColor: '#a8743f',
     sunColor: '#d8a060',
     rays: 0.25,
@@ -141,8 +142,12 @@ export interface CinemaFrame {
 
 export interface Cinema {
   setLook(id: DesertLookId): void;
+  /** The glow of a fire in the scene: where it is and how far it reaches (0 = none). */
+  setFire(at: THREE.Vector3, reach: number): void;
   /** Draws the scene with everything the Cinematic level adds, onto the canvas. */
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, f: CinemaFrame): void;
+  /** Starts building the shaders of something that joins the scene later in the ride. */
+  compile(object: THREE.Object3D, scene: THREE.Scene, cam: THREE.PerspectiveCamera): void;
   /** Gets every shader ready without blocking the page. */
   prepare(scene: THREE.Scene, cam: THREE.PerspectiveCamera): Promise<void>;
   dispose(): void;
@@ -208,7 +213,8 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
         float peak = max(c.r, max(c.g, c.b));
         // the shafts start from the open sky around the sun
         vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
-        float sky = step(320.0, distanceOf(texture2D(tDepth, vUv).r));
+        // beyond the horizon range (345), up to the sun (380)
+        float sky = step(365.0, distanceOf(texture2D(tDepth, vUv).r));
         gl_FragColor = vec4(c * smoothstep(0.95, 1.7, peak), sky * exp(-dot(d, d) * 9.0));
       }
     `,
@@ -284,6 +290,7 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
       uniform sampler2D tMap, tDepth, tGlow, tRays;
       uniform mat4 uInverse;
       uniform vec3 uEye, uToSun, uHazeColor, uSunColor, uShadow;
+      uniform vec4 uFire;
       uniform float uHaze, uFalloff, uFloor, uDist, uTime, uBloom, uRays, uSaturation, uContrast;
       varying vec2 vUv;
       ${DEPTH}
@@ -303,6 +310,7 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
         vec3 ray = q.xyz / q.w - uEye;
         float len = length(ray);
         vec3 dir = ray / len;
+        float solid = len;
         len = min(len, 300.0);
 
         // haze thins out with height: the amount along the ray, from 16 units on
@@ -319,6 +327,16 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
         float facing = max(dot(dir, uToSun), 0.0);
         vec3 air = mix(uHazeColor, uSunColor, 0.75 * pow(facing, 8.0));
         c = mix(c, air, clamp(haze, 0.0, 0.88));
+
+        // a fire lights the air around itself: added after the haze (which only knows how far off the
+        // thing behind is, so it would fog the glow like the sky), and faded into what stands in it
+        if (uFire.w > 0.0) {
+          vec3 f = uFire.xyz - uEye;
+          float near = dot(f, dir);
+          float g = max(1.0 - length(f - dir * near) / uFire.w, 0.0);
+          g *= g * g * step(0.0, near) * smoothstep(-0.6, 0.2, (solid - near) / uFire.w);
+          c += vec3(1.0, 0.25, 0.045) * g * 0.75 * exp(-near * 0.006);
+        }
 
         c += texture2D(tGlow, vUv).rgb * uBloom;
         c += uSunColor * texture2D(tRays, vUv).r * uRays;
@@ -345,6 +363,7 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
         tRays: { value: rays.texture },
         uInverse: { value: new THREE.Matrix4() },
         uEye: { value: new THREE.Vector3() },
+        uFire: { value: new THREE.Vector4() },
         uToSun: { value: new THREE.Vector3(0, 0, -1) },
         uHazeColor: { value: new THREE.Color() },
         uSunColor: { value: new THREE.Color() },
@@ -529,6 +548,10 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
       air.uAmount!.value = shown.dust;
     },
 
+    setFire(at, reach) {
+      F.uFire!.value.set(at.x, at.y, at.z, reach);
+    },
+
     render(scene, cam, f) {
       fit();
       if (!opts.reduced) {
@@ -582,6 +605,13 @@ export function createCinema(renderer: THREE.WebGLRenderer, opts: CinemaOptions)
       F.uDist!.value = f.dist;
       draw(finish, null);
       renderer.autoClear = autoClear;
+    },
+
+    compile(object, scene, cam) {
+      // for the HDR target the world is drawn into, not for the canvas
+      renderer.setRenderTarget(main);
+      renderer.compile(object, cam, scene);
+      renderer.setRenderTarget(null);
     },
 
     async prepare(scene, cam) {

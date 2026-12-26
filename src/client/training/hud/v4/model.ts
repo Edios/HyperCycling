@@ -67,11 +67,12 @@ export function offTarget(
 }
 
 /**
- * Columns of the riders list: one where the list may be as tall as the screen, two from the fourth
- * rider on where it may not, a wide row under Focus and over Pasek.
+ * Columns of the riders list, for 2 to 16: one ladder of names up to five where the list may be as
+ * tall as the screen, two from the sixth rider on, or from the fourth where it is lower; a wide row
+ * under Focus and over Pasek.
  */
 export function riderColumns(riders: number, layout: HudV4Layout, upright = false): number {
   if (upright || layout === 'portrait' || layout === 'cockpit') return riders > 3 ? 2 : 1;
-  if (layout === 'classic' || layout === 'column') return 1;
+  if (layout === 'classic' || layout === 'column') return riders > 5 ? 2 : 1;
   return riders > 10 ? 6 : Math.min(5, Math.ceil(riders / (riders > 5 ? 2 : 1)));
 }

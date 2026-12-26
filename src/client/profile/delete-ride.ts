@@ -2,6 +2,7 @@ import { dropUnsavedRide } from '../summary/unsaved-rides';
 import { removeEntry, type PlanProgress, type ProgressEntry } from '../../domain/plan';
 import type { Repositories } from '../../domain/repositories';
 import type { SessionLog } from '../../domain/session-log';
+import { useLastResult } from '../training/last-result';
 
 /** The entry is written right after the log; the clock may read a moment apart. */
 const BEFORE_MS = 60_000;
@@ -46,11 +47,14 @@ export function planLinks(
 
 /**
  * Deletes one ride: its recording, its tick in the plan, then its line in the history. The history
- * line goes last, so after a failure the ride is still listed and can be deleted again.
+ * line goes last, so after a failure the ride is still listed and can be deleted again. The copy
+ * kept for the summary (in session storage, when it was left without "Done") goes too.
  */
 export async function deleteRide(repos: Repositories, ride: SessionLog): Promise<void> {
   const [all, logs] = await Promise.all([repos.planProgress.list(), repos.sessionLogs.list()]);
   await repos.rides.remove(ride.id);
+  const last = useLastResult.getState();
+  if (last.result?.logId === ride.id) last.clear();
   for (const { progress, entry } of planLinks(all, ride, logs)) {
     // Read again: another entry of the same plan may just have been removed.
     const current = (await repos.planProgress.get(progress.id)) ?? progress;

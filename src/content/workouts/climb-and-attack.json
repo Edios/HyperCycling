@@ -360,7 +360,7 @@
       "intensity": {
         "effort": 4
       },
-      "rpm": 90,
+      "rpm": 80,
       "position": "seated"
     },
     {
@@ -405,12 +405,12 @@
     "caa-22": "Stay with the current song, feel the beat around 108 BPM.",
     "caa-23": "Stay with the current song, feel the beat around 90 BPM.",
     "caa-24": "Stay with the current song, feel the beat around 108 BPM.",
-    "caa-25": "Stay with the current song, feel the beat around 90 BPM."
+    "caa-25": "Stay with the current song, feel the beat around 80 BPM."
   },
   "scaling": {
     "warmupBlockId": "caa-wu",
     "cooldownBlockId": "caa-cd"
   },
   "schemaVersion": 1,
-  "updatedAt": "2026-10-30T00:00:00.000Z"
+  "updatedAt": "2026-12-25T00:00:00.000Z"
 }

@@ -238,6 +238,7 @@ export const en = {
       targetW: 'Target, watts',
       targetShort: 'Target, W',
       groupW: 'Watts in this block',
+      groupNextW: 'Watts coming up',
       /** The live value is under (up) or over (down) its target. */
       up: '▲ to {value}',
       down: '▼ to {value}',
@@ -1166,6 +1167,7 @@ export const en = {
       trademark:
         'The code is licensed under the GNU AGPL-3.0. If you share a modified version over a network, you must make its source code available to its users. The name and logo HyperCycling are not covered by that license.',
       sourceLink: 'Source code on GitHub',
+      noticesLink: 'Third-party licenses',
     },
     general: {
       title: 'General',
@@ -1521,6 +1523,11 @@ export const en = {
     offset: 'Start (s)',
     regionUnknown: 'region not verified',
     item: '{name}, {time}',
+  },
+  youtubeTerms: {
+    note: 'YouTube playback sets Google cookies. These apply:',
+    terms: 'YouTube Terms of Service',
+    privacy: 'Google Privacy Policy',
   },
   experience: {
     upTo: 'effort up to {n}/10',
@@ -2152,7 +2159,7 @@ export const en = {
     ngEaseOff: 'Back right off.',
     ngSprint15: 'Sprint: fifteen seconds, now!',
     ngAddChorus: 'Turn up, chorus.',
-    ngReady: 'Turn up, sprint next.',
+    ngReady: 'Get ready, sprint next.',
     ngLastSprint: 'Last sprint: everything you have got!',
     ngBreathe2: 'Ease off, breathe.',
     ngWindDown: 'Take it all off, easy spin, breathe.',

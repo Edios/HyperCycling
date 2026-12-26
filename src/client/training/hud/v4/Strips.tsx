@@ -25,6 +25,8 @@ interface StripProps {
   duet: DuetProps;
   view: TrainingView;
   paused: boolean;
+  /** The sprint's light in the Duet tile. */
+  light: ReactNode;
 }
 
 /** A part of a strip with a size of its own to fit into. */
@@ -54,10 +56,10 @@ function HeartCell({ value }: { value: string }) {
 }
 
 /**
- * Focus (owner, H04): the least a rider needs, in one strip at the top like MyWhoosh's: what to
+ * Focus (owner, H04): the least a rider needs, in one strip at the top: what to
  * hold on the left, the Duet in the middle, the time on the right, the block's progress under them.
  */
-export function FocusStrip({ duet, view, paused, next }: StripProps & { next: ReactNode }) {
+export function FocusStrip({ duet, view, paused, light, next }: StripProps & { next: ReactNode }) {
   const t = useT();
   const { trainer, live, hideCadence, reducedMotion } = duet;
   const { position, watts, hr, alert } = useDuetFacts(duet);
@@ -89,7 +91,7 @@ export function FocusStrip({ duet, view, paused, next }: StripProps & { next: Re
           position && <PositionNow view={view} reducedMotion={reducedMotion} />
         )}
       </Tile>
-      <Tile id="duet" testId="effort-group">
+      <Tile id="duet" testId="effort-group" light={light}>
         <div className={styles.cells}>
           {trainer ? (
             <>
@@ -144,12 +146,12 @@ export function FocusStrip({ duet, view, paused, next }: StripProps & { next: Re
  * Pasek na dole (owner, H16): one tile, one row. The short block axis stands where the next
  * section was, and its heading says what comes next.
  */
-export function BarTile({ duet, view, paused, next }: StripProps & { next: ReactNode }) {
+export function BarTile({ duet, view, paused, light, next }: StripProps & { next: ReactNode }) {
   const { trainer, hideCadence, reducedMotion } = duet;
   const { position, watts, hr, alert } = useDuetFacts(duet);
   const { word } = usePosition(view);
   return (
-    <Tile id="duet" testId="effort-group">
+    <Tile id="duet" testId="effort-group" light={light}>
       <Rail view={view} />
       <div className={styles.cells} data-goals={trainer ? 'true' : undefined}>
         <Cell id="time" testId="block-timer">
@@ -188,12 +190,12 @@ export function BarTile({ duet, view, paused, next }: StripProps & { next: React
 }
 
 /** Focus and Pasek on an upright screen: dial, time, dial; the watts or the heart rate under them. */
-export function UprightPanel({ duet, view, paused }: StripProps) {
+export function UprightPanel({ duet, view, paused, light }: StripProps) {
   const { hideCadence, reducedMotion } = duet;
   const { measures, position, watts, hr, alert } = useDuetFacts(duet);
   const foot = watts || hr !== null || alert;
   return (
-    <Tile id="duet" testId="effort-group">
+    <Tile id="duet" testId="effort-group" light={light}>
       <Rail view={view} />
       <div className={styles.cells} data-goals={measures ? 'true' : undefined}>
         <Cell id="dial">
