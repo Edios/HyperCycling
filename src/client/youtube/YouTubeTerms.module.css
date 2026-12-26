@@ -1,0 +1,11 @@
+.terms {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+
+.terms a {
+  color: inherit;
+  text-decoration: underline;
+}

@@ -38,7 +38,7 @@ export function sanePowerRange(range: PowerRange | null | undefined): PowerRange
 
 /** ERG never asks for more than this share of FTP, whatever the block says. */
 export const ERG_CAP_PCT = 200;
-/** ±% intensity adjustment the rider can set during a ride (Zwift / Rouvy style). */
+/** ±% intensity adjustment the rider can set during a ride. */
 export const BIAS_STEP_PCT = 5;
 export const BIAS_MIN_PCT = -50;
 export const BIAS_MAX_PCT = 50;

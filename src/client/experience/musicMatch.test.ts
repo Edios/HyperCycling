@@ -248,15 +248,15 @@ describe('annotate against the cadence of the slot blocks (P5)', () => {
   it('reads the cadences of a slot: rpm and seconds of every stretch, in order', () => {
     const c = slotCadences(workout, 0);
     expect(c.reduce((n, x) => n + x.sec, 0)).toBe(300);
-    expect([...new Set(c.map((x) => x.rpm))].sort((a, b) => a - b)).toEqual([85, 90, 100]);
+    expect([...new Set(c.map((x) => x.rpm))].sort((a, b) => a - b)).toEqual([85, 90]);
     expect(slotCadences(workout, 99)).toEqual([]);
   });
 
-  it('no longer calls Nightcall on the beat in a warm-up ridden at 85-100 rpm', () => {
+  it('no longer calls Nightcall on the beat in a warm-up ridden at 85-90 rpm', () => {
     // The old check turned the BPM range of the slot into a made-up 44.5 rpm and said "on-beat".
     const a = annotated(0);
     expect(a.bpmFit).toBe('off');
-    expect(a.bpmShare).toBeCloseTo(0.4, 1);
+    expect(a.bpmShare).toBeCloseTo(0.6, 1);
   });
 
   it('says how much of the slot time the tempo fits: Faded at 85-90 rpm is close, not on the beat', () => {

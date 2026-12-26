@@ -18,7 +18,17 @@ import {
   type HudV4Layout,
 } from './model';
 import { BarTile, FocusStrip, UprightPanel } from './Strips';
-import { GroupTile, NextLine, NextTile, Tile, TimeTile, type NextProps } from './tiles';
+import { sprintCharge } from './sprint';
+import {
+  GroupTile,
+  LAST_SEC,
+  NextLine,
+  NextTile,
+  SprintLight,
+  Tile,
+  TimeTile,
+  type NextProps,
+} from './tiles';
 import styles from './HudV4.module.css';
 
 export interface HudV4Props extends Omit<
@@ -101,9 +111,20 @@ export function HudV4({
     reducedMotion,
     ...(cadenceSong ? { getSong: cadenceSong } : {}),
   };
+  // Just before a change the list turns to the watts of the next block (half a short block at most).
+  const coming =
+    view.next !== undefined && view.remainingSec <= Math.min(LAST_SEC, view.durationSec / 2);
   const riders = group && (
-    <GroupTile players={players} ftpPct={view.ftpPct} layout={layout} upright={upright} />
+    <GroupTile
+      players={players}
+      ftpPct={coming && view.next ? view.next.ftpPctStart : view.ftpPct}
+      coming={coming}
+      layout={layout}
+      upright={upright}
+    />
   );
+  const charge = sprintCharge(view);
+  const light = <SprintLight charge={charge} reducedMotion={reducedMotion} />;
   const left = t('training.remaining', { time: formatClock(total - elapsed) });
   const elapsedText = t('training.elapsedOf', {
     elapsed: formatClock(Math.floor(elapsed)),
@@ -166,11 +187,11 @@ export function HudV4({
   );
   const time = <TimeTile view={view} paused={paused} />;
   const duetTile = (
-    <Tile id="duet" testId="effort-group">
+    <Tile id="duet" testId="effort-group" light={light}>
       <DuetTile narrow={layout === 'cockpit' || layout === 'column'} {...duet} />
     </Tile>
   );
-  const strip = { duet, view, paused };
+  const strip = { duet, view, paused, light };
   const chipRow = upright && chip && <div className={styles.chipRow}>{chip}</div>;
 
   const parts = (): ReactNode => {
@@ -297,8 +318,10 @@ export function HudV4({
       data-bright={(backdrop && isBright(backdrop)) || undefined}
       data-players={group}
       data-crowd={(group && players.length > 3) || undefined}
+      data-grid={(group && players.length > 5) || undefined}
       data-full={(group && players.length > 10) || undefined}
       data-paused={paused || undefined}
+      data-sprint={charge?.state}
       data-trainer={trainer ? 'true' : undefined}
       data-watts={soloFtp !== undefined || (!trainer && live?.power !== undefined) || undefined}
       style={style}
