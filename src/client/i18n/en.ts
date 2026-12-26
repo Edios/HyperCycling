@@ -1282,7 +1282,7 @@ export const en = {
       introRare: 'Weekly',
       introNever: 'Never',
       introHint: 'Weekly: the first visit, then at most once every 7 days.',
-      hyperrideWorld: 'World scene',
+      worldScene: 'World scene',
       quality: 'World quality',
       qualityHigh: 'High',
       qualityLow: 'Low',

@@ -2,14 +2,15 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 export const BACKUPS_TO_KEEP = 10;
-const BACKUP_NAME = /^spinning-tutor-(\d{8}-\d{6})(?:-(\d+))?\.db$/;
+// `spinning-tutor-` backups made before the rebrand are still counted and pruned.
+const BACKUP_NAME = /^(?:hypercycling|spinning-tutor)-(\d{8}-\d{6})(?:-(\d+))?\.db$/;
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function backupFileName(now: Date): string {
   const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  return `spinning-tutor-${date}-${time}.db`;
+  return `hypercycling-${date}-${time}.db`;
 }
 
 /** First free name for this second: `...ss.db`, then `...ss-2.db`, `...ss-3.db`. */

@@ -79,19 +79,19 @@ describe('with the new HUD (flag `tabliczka`)', () => {
     expect(ridersAvailable('focus', true)).toBe(supportsRiders('focus'));
   });
   it('a first ride opens in the World, a saved one stays where it was', () => {
-    const defaults = { hyperrideWorld: 'neon-tunnel' as const };
-    const first = initialSetup(undefined, defaults, false, 'hyperride');
-    expect(first).toMatchObject({ background: 'hyperride', world: 'neon-tunnel' });
+    const defaults = { worldScene: 'neon-tunnel' as const };
+    const first = initialSetup(undefined, defaults, false, 'world');
+    expect(first).toMatchObject({ background: 'world', world: 'neon-tunnel' });
     expect(effectiveLayout(first.background, first.hud)).toBe('cockpit');
     expect(initialSetup(undefined, defaults, false).background).toBe('basic');
     const last = { hud: 'solo', background: 'basic', playerIds: [] } as unknown as SessionConfig;
-    expect(initialSetup(last, defaults, false, 'hyperride').background).toBe('basic');
+    expect(initialSetup(last, defaults, false, 'world').background).toBe('basic');
   });
 });
 
 describe('layoutOptions', () => {
   it('every background offers Classic, Cockpit, Column, Focus (review v3) and the bottom bar (H1)', () => {
-    for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
+    for (const bg of ['basic', 'world', 'youtube'] as const) {
       expect(layoutOptions(bg).map((o) => o.value)).toEqual([
         'classic',
         'cockpit',
@@ -112,7 +112,7 @@ describe('effectiveHud', () => {
   });
 
   it('keeps every offered layout on every background, with or without riders', () => {
-    for (const bg of ['basic', 'hyperride', 'youtube'] as const) {
+    for (const bg of ['basic', 'world', 'youtube'] as const) {
       for (const hud of ['column', 'cockpit'] as const) {
         expect(effectiveHud(bg, hud, true)).toBe(hud);
         expect(effectiveHud(bg, hud, false)).toBe(hud);
@@ -121,15 +121,15 @@ describe('effectiveHud', () => {
   });
 
   it('stores Classic off Basic as classic, and the default layout follows the background', () => {
-    expect(effectiveHud('hyperride', 'classic', false)).toBe('classic');
+    expect(effectiveHud('world', 'classic', false)).toBe('classic');
     expect(effectiveHud('youtube', 'classic', true)).toBe('classic');
-    expect(effectiveHud('hyperride', undefined, false)).toBe('cockpit');
+    expect(effectiveHud('world', undefined, false)).toBe('cockpit');
     expect(effectiveHud('youtube', undefined, false)).toBe('column');
   });
 
   it('a retired layout (Corners, Minimal) becomes the background default', () => {
     expect(effectiveHud('basic', 'immersive', false)).toBe('solo');
-    expect(effectiveHud('hyperride', 'tunnelTime', false)).toBe('cockpit');
+    expect(effectiveHud('world', 'tunnelTime', false)).toBe('cockpit');
     expect(effectiveHud('youtube', 'immersive', false)).toBe('column');
   });
 });
@@ -143,7 +143,7 @@ describe('buildConfig', () => {
 
   it('records a switched-off riders panel on an overlay layout', () => {
     const cfg = buildConfig(
-      { background: 'hyperride', hud: 'column', playerIds: ['a'], music: false, showRiders: false },
+      { background: 'world', hud: 'column', playerIds: ['a'], music: false, showRiders: false },
       false,
     );
     expect(cfg).toMatchObject({ hud: 'column', showRiders: false });
@@ -180,7 +180,7 @@ describe('parsePlanRef / pickPlayers', () => {
 });
 
 describe('initialSetup: what the screen opens with, from older saved rides', () => {
-  const defaults = { hyperrideWorld: 'road' } as const;
+  const defaults = { worldScene: 'road' } as const;
   const ride = (over: Partial<SessionConfig>): SessionConfig => ({
     background: 'basic',
     hud: 'solo',
@@ -218,10 +218,10 @@ describe('initialSetup: what the screen opens with, from older saved rides', () 
       undefined,
       ride({}),
       ride({ background: 'youtube', youtubeUrl: 'https://youtu.be/x', music: false }),
-      ride({ background: 'hyperride', hud: 'column', music: false }),
+      ride({ background: 'world', hud: 'column', music: false }),
     ]) {
       const s = initialSetup(last, defaults, true);
-      expect(s.background).toBe('hyperride');
+      expect(s.background).toBe('world');
       expect(s.world).toBe('scenes');
       expect(s.music).toBe(true);
     }
@@ -235,7 +235,7 @@ describe('initialSetup: what the screen opens with, from older saved rides', () 
   });
 
   it('an Experience keeps a saved overlay layout and drops one it does not offer (tiled Classic)', () => {
-    expect(initialSetup(ride({ background: 'hyperride', hud: 'column' }), defaults, true).hud).toBe(
+    expect(initialSetup(ride({ background: 'world', hud: 'column' }), defaults, true).hud).toBe(
       'column',
     );
     // Solo / Players are the stored forms of the tiled Classic layout, which has no place there

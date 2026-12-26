@@ -204,11 +204,11 @@ describe('quick settings', () => {
     const before = useSessionStore.getState().state;
     fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
     fireEvent.click(screen.getByRole('radio', { name: 'World' }));
-    expect(bgOf()).toBe('hyperride');
+    expect(bgOf()).toBe('world');
     expect(screen.getByTestId('world-canvas')).toBeInTheDocument();
     expect(useSessionStore.getState().state).toEqual(before);
     expect(useSessionStore.getState().state.workoutElapsedSec).toBeGreaterThan(9);
-    expect(useSessionStore.getState().runtime?.config.background).toBe('hyperride');
+    expect(useSessionStore.getState().runtime?.config.background).toBe('world');
     // World opens with its own default layout (HUD v3: Cockpit), stored for this ride only.
     expect(useSessionStore.getState().runtime?.config.hud).toBe('cockpit');
     expect(screen.getByTestId('layout-cockpit')).toBeInTheDocument();

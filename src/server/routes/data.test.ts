@@ -73,7 +73,7 @@ describe('data routes', () => {
     const bad = await app.inject({
       method: 'POST',
       url: '/api/import',
-      payload: { app: 'spinning-tutor', schemaVersion: 2 },
+      payload: { app: 'hypercycling', schemaVersion: 2 },
     });
     expect(bad.json()).toMatchObject({ error: 'unsupportedVersion' });
   });

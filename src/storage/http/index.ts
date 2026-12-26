@@ -1,6 +1,6 @@
 import type { ExportBundle } from '../../domain/export-bundle';
 import type { CollectionRepo, Repositories, SingletonRepo } from '../../domain/repositories';
-import { acceptNewNamesOnRead } from '../forward-compat';
+import { upgradeOnRead } from '../upgrade';
 
 /** Client side of the local REST API. The server validates; this only moves JSON. */
 export function createHttpRepositories(
@@ -70,7 +70,7 @@ export function createHttpRepositories(
     };
   }
 
-  return acceptNewNamesOnRead({
+  return upgradeOnRead({
     workouts: collection('workouts'),
     players: collection('players'),
     planProgress: collection('plan-progress'),

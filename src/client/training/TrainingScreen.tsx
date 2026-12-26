@@ -198,7 +198,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const controlsIdle = useIdleHide(CONTROLS_HIDE_MS);
 
   const hasPlayers = runtime.players.length > 0;
-  const wantsWorld = runtime.config.background === 'hyperride';
+  const wantsWorld = runtime.config.background === 'world';
   // WebGL missing or the world failed to start: Basic (dark) for the rest of the session.
   const [worldFailed, setWorldFailed] = useState(false);
   const [unavailableDismissed, setUnavailableDismissed] = useState(false);
@@ -210,11 +210,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const [cinema] = useState(() => cinemaMode(settings));
   const [cinemaLost, setCinemaLost] = useState(false);
   const effectiveQuality =
-    settings.hyperrideQuality === 'auto'
-      ? autoLowered
-        ? 'low'
-        : 'high'
-      : settings.hyperrideQuality;
+    settings.worldQuality === 'auto' ? (autoLowered ? 'low' : 'high') : settings.worldQuality;
   // A video that cannot be played (or a link that cannot be read) also means Basic (dark).
   const youtubeTarget = useMemo(
     () =>
@@ -264,7 +260,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Beeps, cues and world are per ride (Setup / quick settings); Settings only supplies defaults.
   const soundsOn = runtime.options?.sounds ?? settings.sounds;
   const coachOn = runtime.options?.coach ?? settings.coach;
-  const worldId = runtime.options?.world ?? settings.hyperrideWorld;
+  const worldId = runtime.options?.world ?? settings.worldScene;
   const musicAudible = soundsOn && !muted;
   const playerSlot = useRef<HTMLDivElement>(null);
   // On a mobile device the player starts off (the rider's own choice always wins).
@@ -1210,7 +1206,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       data-hud-version="v3"
       data-theme={wantsOverlay || !tiled || v4Layout ? 'dark' : settings.basicTheme}
       data-status={status}
-      data-background={world ? 'hyperride' : youtube !== null ? 'youtube' : 'basic'}
+      data-background={world ? 'world' : youtube !== null ? 'youtube' : 'basic'}
       data-material={overlay ? 'glass' : 'solid'}
       data-cursor-hidden={hideControls}
       data-chip={runtime.config.music && nowPlaying !== null ? 'true' : undefined}
@@ -1224,7 +1220,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         <>
           <WorldCanvas
             getFrameInput={getFrameInput}
-            quality={settings.hyperrideQuality}
+            quality={settings.worldQuality}
             onAutoLowered={() => {
               setAutoLowered(true);
               setAutoToastDismissed(false); // Cinematic may have said so before

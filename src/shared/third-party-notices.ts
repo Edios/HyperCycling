@@ -44,7 +44,7 @@ export function thirdPartyNotices(moduleIds: Iterable<string>): string {
 /** Writes the notices of what the build really bundles next to the app (MIT and others ask it). */
 export function thirdPartyNoticesPlugin(): Plugin {
   return {
-    name: 'spinning-tutor:third-party-notices',
+    name: 'hypercycling:third-party-notices',
     apply: 'build',
     generateBundle(_options, bundle) {
       const ids = Object.values(bundle).flatMap((c) => (c.type === 'chunk' ? c.moduleIds : []));

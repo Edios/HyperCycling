@@ -35,7 +35,7 @@ const FALLBACK_SESSION: SessionConfig = {
 
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'basic', labelKey: 'setup.backgroundBasic' },
-  { value: 'hyperride', labelKey: 'setup.backgroundWorld' },
+  { value: 'world', labelKey: 'setup.backgroundWorld' },
   { value: 'youtube', labelKey: 'setup.backgroundYoutube' },
 ];
 
@@ -146,26 +146,26 @@ export function TrainingSection() {
         <span className={styles.fieldLabel}>{t('settings.training.quality')}</span>
         <Segmented
           label={t('settings.training.quality')}
-          value={settings.hyperrideQuality}
+          value={settings.worldQuality}
           options={[
             { value: 'high', label: t('settings.training.qualityHigh') },
             { value: 'low', label: t('settings.training.qualityLow') },
             { value: 'auto', label: t('settings.training.qualityAuto') },
           ]}
-          onChange={(hyperrideQuality) => void save({ hyperrideQuality })}
+          onChange={(worldQuality) => void save({ worldQuality })}
         />
         <span className={styles.note}>{t('settings.training.qualityHint')}</span>
       </div>
 
       <div className={styles.field}>
-        <span className={styles.fieldLabel}>{t('settings.training.hyperrideWorld')}</span>
+        <span className={styles.fieldLabel}>{t('settings.training.worldScene')}</span>
         <Segmented
-          label={t('settings.training.hyperrideWorld')}
-          value={settings.hyperrideWorld}
+          label={t('settings.training.worldScene')}
+          value={settings.worldScene}
           options={WORLD_CHOICES.map((w) => ({ value: w.value, label: t(w.labelKey) }))}
-          onChange={(hyperrideWorld) =>
+          onChange={(worldScene) =>
             void save({
-              hyperrideWorld,
+              worldScene,
               rideMemory: editMemories(settings.rideMemory, (r) => delete r.world),
             })
           }

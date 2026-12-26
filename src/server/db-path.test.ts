@@ -10,17 +10,13 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-it('keeps the current name for new and existing databases', () => {
-  const current = path.join(dir, 'spinning-tutor.db');
-  expect(defaultDbPath(dir)).toBe(current);
-  writeFileSync(current, '');
-  expect(defaultDbPath(dir)).toBe(current);
+it('names a new database hypercycling.db', () => {
+  expect(defaultDbPath(dir)).toBe(path.join(dir, 'hypercycling.db'));
 });
 
-it('opens hypercycling.db when it exists, also beside the older file', () => {
-  const next = path.join(dir, 'hypercycling.db');
-  writeFileSync(next, '');
-  expect(defaultDbPath(dir)).toBe(next);
+it('keeps using the database of an installation from before the rebrand', () => {
   writeFileSync(path.join(dir, 'spinning-tutor.db'), '');
-  expect(defaultDbPath(dir)).toBe(next);
+  expect(defaultDbPath(dir)).toBe(path.join(dir, 'spinning-tutor.db'));
+  writeFileSync(path.join(dir, 'hypercycling.db'), '');
+  expect(defaultDbPath(dir)).toBe(path.join(dir, 'hypercycling.db'));
 });

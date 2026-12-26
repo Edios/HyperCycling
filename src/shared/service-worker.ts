@@ -157,7 +157,7 @@ export function publicShellFiles(publicDir: string): string[] {
 /** Vite plugin: emits `sw.js` with the build's own file list and a version from its hash. */
 export function serviceWorkerPlugin(publicDir = 'public'): Plugin {
   return {
-    name: 'spinning-tutor:service-worker',
+    name: 'hypercycling:service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
       const emitted = Object.keys(bundle)
