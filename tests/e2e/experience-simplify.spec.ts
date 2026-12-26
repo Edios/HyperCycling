@@ -41,7 +41,7 @@ for (const [name, size] of [
 
     // One door per world; the full 45 shows its script on its screen.
     await page.goto('./#/experiences');
-    await expect(page.getByTestId('experience-card')).toHaveCount(4);
+    await expect(page.getByTestId('experience-card')).toHaveCount(5);
     await page.locator('[data-testid="experience-card"][data-experience="neon-grid"]').click();
     await page.locator('[data-variant="neon-grid-45"]').click();
     await expect(page.getByTestId('experience-facts')).toContainText(
