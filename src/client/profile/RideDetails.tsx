@@ -125,6 +125,12 @@ export function RideDetails({ ride, name, players, onClose, onDeleted }: RideDet
             <dd>{riders.join(', ')}</dd>
           </>
         )}
+        {ride.feltEffort !== undefined && (
+          <>
+            <dt>{t('profile.ride.felt')}</dt>
+            <dd>{t(`summary.felt.level${ride.feltEffort}`)}</dd>
+          </>
+        )}
         {extra?.inPlan && (
           <>
             <dt>{t('profile.ride.plan')}</dt>
