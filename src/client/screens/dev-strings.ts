@@ -10,7 +10,7 @@ const en = {
   'index.hudHow':
     'Effort and cadence in one tile. So far it draws Classic on a wide screen and on a phone, either way round; the other layouts stay as they are. Off by default; it only changes this device. The links show it with sample data, without a ride (add state=soon, cue, pause or lost, and riders=2 to 16).',
   'index.hudToggle': 'New ride screen on in my rides on this device',
-  'index.hudKnob': 'Spinning bike',
+  'index.hudKnob': 'Indoor bike',
   'index.hudPower': 'Bike with a power meter',
   'index.hudGroup': 'Group of 5',
   'index.hudTrainer': 'Smart trainer',
@@ -86,7 +86,7 @@ const pl: Record<DevKey, string> = {
   'index.hudHow':
     'Wysiłek i kadencja w jednym kafelku. Na razie rysuje układ Klasyczny na szerokim ekranie i na telefonie, w pionie i w poziomie; pozostałe układy zostają bez zmian. Domyślnie wyłączony; zmienia tylko to urządzenie. Linki pokazują go na przykładowych danych, bez jazdy (dopisz state=soon, cue, pause albo lost oraz riders=2 do 16).',
   'index.hudToggle': 'Nowy ekran jazdy w moich jazdach na tym urządzeniu',
-  'index.hudKnob': 'Rower spinningowy',
+  'index.hudKnob': 'Rower stacjonarny',
   'index.hudPower': 'Rower z pomiarem mocy',
   'index.hudGroup': 'Grupa 5 osób',
   'index.hudTrainer': 'Trenażer',

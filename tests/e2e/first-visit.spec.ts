@@ -27,7 +27,7 @@ test.afterEach(async ({ page }, info) => {
   await cleanRider(page, info.project.name.startsWith('local'));
 });
 
-test('spin bike: one tap and Start is there, never asked again', async ({ page }) => {
+test('indoor bike: one tap and Start is there, never asked again', async ({ page }) => {
   await freshStart(page);
   await page.getByTestId('first-bike-knob').click();
   await expect(page.getByTestId('home-today')).toBeVisible();

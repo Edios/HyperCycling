@@ -8,7 +8,7 @@
 [![Pages](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml/badge.svg)](https://github.com/Edios/HyperCycling/actions/workflows/pages.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-### [Otwórz aplikację](https://hypercycling.app/) &nbsp;|&nbsp; [English](README.md) &nbsp;|&nbsp; [Instrukcja (EN)](docs/user-guide.md)
+### [Otwórz aplikację](https://hypercycling.app/) &nbsp;|&nbsp; [English](README.md) &nbsp;|&nbsp; [Instrukcja (EN)](docs/user-guide.md) &nbsp;|&nbsp; [O aplikacji i FAQ](https://hypercycling.app/o-aplikacji/)
 
 <img src="docs/images/readme/pl/home.jpg" alt="Zakładka Start w HyperCycling: dzisiejsza jazda z planu, trzy sposoby jazdy i boczne menu zakładek" width="720">
 
@@ -44,7 +44,7 @@ Angielski README jest wersją główną; ta wersja jest jego skróconym tłumacz
 - **Urządzenia Bluetooth (nieobowiązkowe).** Trenażery smart (FTMS) w trybie ERG, w którym aplikacja sama ustawia waty, i pasy tętna; w Chrome lub Edge na komputerze i w Chrome na Androidzie (na iPhonie w Bluefy). Minutowy test trenażera sprawdza połączenie.
 - **Ekran jazdy.** Układy Klasyczny, Kokpit, Kolumna i Pasek na górze (jeden duży kafel dla całej sali na telewizorze); odliczanie, które można pominąć lub anulować, pierścień wysiłku, pierścień kadencji pulsujący z Twoim pedałowaniem, tętno, następna sekcja i wykres bloków. Telefon i trenażer smart to jazda solo; laptop albo telewizor pokażą grupę.
 - **Komendy Coacha.** Komunikaty na ekranie przed każdą zmianą: dodaj opór, wstań, usiądź.
-- **Muzyka.** Ekran Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio), na YouTube albo Spotify. Stuknięty w czasie jazdy tytuł utworu otwiera go na YouTube. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
+- **Muzyka.** Ekran Muzyka zapamiętuje Twój gust i Twoje piosenki (link do YouTube i tempo). **Dobierz muzykę** wybiera utwory do jazdy po tempie z katalogu 264 piosenek (same linki, bez dołączonego audio) i odtwarza je z YouTube. Mając Spotify Premium i własną aplikację deweloperską Spotify, możesz odtwarzać z niego utwory dopasowane lub przypięte przez Ciebie. Stuknięty w czasie jazdy tytuł utworu otwiera go na YouTube. Awaria muzyki nigdy nie zatrzymuje treningu. Patrz [Spotify setup](docs/spotify-setup.md).
 - **Po jeździe.** Podsumowanie z mocą, kadencją i tętnem, plik FIT do Twoich aplikacji i serwisów treningowych i jazda w historii.
 - **Edytor.** Układasz trening z bloków albo importujesz pliki `.zwo`, `.erg` i `.mrc` (patrz [Importing workouts](docs/importing-workouts.md)).
 - **Strefy tętna.** Po wpisaniu tętna maksymalnego przy każdym wysiłku widzisz przedział uderzeń na minutę, a z pasem także swoją bieżącą strefę.

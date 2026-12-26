@@ -60,8 +60,8 @@ export const en = {
     title: 'Your bike',
     kindTitle: 'What do you ride?',
     kindHint: 'You can change this later in Settings.',
-    kindKnob: 'Spin bike',
-    kindKnobHint: 'Spin bike with a resistance knob or a numbered scale.',
+    kindKnob: 'Indoor bike',
+    kindKnobHint: 'Indoor bike with a resistance knob or a numbered scale.',
     kindKnobPower: 'Bike with a power meter',
     kindKnobPowerHint: 'Knob plus a watt display.',
     kindSmart: 'Smart trainer',
@@ -1746,7 +1746,7 @@ export const en = {
     bikeQuestion: 'What do you ride?',
     bikeLater: 'You can always change it at the top of the screen.',
     bikeSwitch: 'Bike: {bike}. Change',
-    short: { knob: 'Spin bike', knobPower: 'Power meter', smart: 'Trainer' },
+    short: { knob: 'Indoor bike', knobPower: 'Power meter', smart: 'Trainer' },
     desc: {
       knob: 'You set the resistance with a knob',
       knobPower: 'The bike’s display shows power',
@@ -2120,7 +2120,7 @@ export const en = {
     },
     music: {
       title: 'Music',
-      body: 'Your taste and your own songs on the Music screen; the app matches songs to each ride by tempo, from YouTube or Spotify. During a ride, tap the song title to open it on YouTube. No music is bundled.',
+      body: 'Your taste and your own songs on the Music screen; the app picks songs from its catalogue to fit the tempo of each ride and plays them from YouTube. With Spotify Premium and your own Spotify developer app (Client ID), songs you match or pin yourself can play from Spotify. During a ride, tap the song title to open it on YouTube. No music is bundled.',
     },
     bike: {
       title: 'Bikes and devices',

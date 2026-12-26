@@ -62,7 +62,7 @@ Three rides are included: **Neon Grid 45**, a lighter **Neon Grid 45** and **Neo
 
 ## Your bike and devices
 
-You choose your bike first (on your first visit; later at the top of **Start**, in **Before the ride** or under **Settings → Devices**): a **spin bike with a manual knob**, a **spin bike with a power meter** or a **smart trainer**. The app then shows only what fits it, and remembers your last ride's choices for each bike.
+You choose your bike first (on your first visit; later at the top of **Start**, in **Before the ride** or under **Settings → Devices**): an **indoor bike with a manual knob**, an **indoor bike with a power meter** or a **smart trainer**. The app then shows only what fits it, and remembers your last ride's choices for each bike.
 
 - **Knob.** Effort is the shared 1-10 scale and you decide where "hard" is on your own knob. At each change a big command says what to do: **Add resistance**, **Ease off** or **Hold**. Watts and % FTP appear only on bikes that measure power.
 - **Power meter.** The same, with target watts from each rider's FTP.

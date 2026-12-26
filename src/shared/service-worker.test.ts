@@ -17,7 +17,18 @@ describe('service worker', () => {
     expect(source).toContain('if (rel === null || BYPASS.test(rel)) return;');
     const bypass = /const BYPASS = (\/.*\/);/.exec(source)?.[1];
     const re = new Function(`return ${bypass}`)() as RegExp;
-    for (const path of ['api/settings', 'docs/', 'deezer-bridge.html', 'deezer-bridge.js']) {
+    for (const path of [
+      'api/settings',
+      'docs/',
+      'about',
+      'about/',
+      'about/page.css',
+      'o-aplikacji/',
+      'robots.txt',
+      'sitemap.xml',
+      'deezer-bridge.html',
+      'deezer-bridge.js',
+    ]) {
       expect(re.test(path), path).toBe(true);
     }
     for (const path of ['', 'index.html', 'assets/app-abc.js', 'fonts/Barlow-Regular.woff2']) {

@@ -1,0 +1,155 @@
+/* The static description pages (/about/ and /o-aplikacji/). Own file: the CSP allows no inline
+   styles, and the app's stylesheets are hashed per build. */
+@font-face {
+  font-family: 'Barlow';
+  src: url('../fonts/Barlow-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201E, U+2022, U+2026;
+}
+
+@font-face {
+  font-family: 'Barlow';
+  src: url('../fonts/Barlow-Regular-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-024F;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../fonts/BarlowCondensed-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201E, U+2022, U+2026;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../fonts/BarlowCondensed-ExtraBold-ext.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0100-024F;
+}
+
+body {
+  margin: 0;
+  background: #0b0e13;
+  color: #e8ecf2;
+  font:
+    1.0625rem/1.6 'Barlow',
+    system-ui,
+    sans-serif;
+}
+
+main,
+header,
+footer {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+footer {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+  color: #9aa3b2;
+  font-size: 0.9375rem;
+}
+
+h1,
+h2,
+.brand {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.brand {
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 1.375rem;
+  text-decoration: none;
+  color: #e8ecf2;
+}
+
+h1 {
+  font-size: 2.25rem;
+  margin: 2rem 0 1rem;
+}
+
+h2 {
+  font-size: 1.625rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+h3 {
+  font-size: 1.125rem;
+  margin: 1.5rem 0 0.25rem;
+}
+
+a {
+  color: #4cc9f0;
+}
+
+li {
+  margin: 0.4rem 0;
+}
+
+.cta {
+  display: inline-block;
+  background: #35d07f;
+  color: #0b0e13;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+}
+
+/* The effort scale 1..10 in the logo's zone colours. */
+.scale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.scale li {
+  margin: 0;
+  padding: 0.5rem 0;
+  border-radius: 0.25rem;
+  text-align: center;
+  color: #0b0e13;
+  font-weight: 600;
+  background: #8fdcff;
+}
+
+.scale li:nth-child(n + 3) {
+  background: #35d07f;
+}
+
+.scale li:nth-child(n + 5) {
+  background: #2f6bff;
+  color: #fff;
+}
+
+.scale li:nth-child(n + 7) {
+  background: #ffd23f;
+  color: #0b0e13;
+}
+
+.scale li:nth-child(n + 8) {
+  background: #ff8c2a;
+}
+
+.scale li:nth-child(n + 9) {
+  background: #ff4d4d;
+}
