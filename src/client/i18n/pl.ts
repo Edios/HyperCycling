@@ -700,6 +700,7 @@ export const pl: Messages = {
     hrCompute: 'Oblicz',
     hrUnit: 'bpm max',
     ftpUnit: 'W FTP',
+    noFtp: 'brak FTP',
     me: 'To ja',
     meFor: 'To ja: {name}',
     edit: 'Edytuj',
@@ -1200,6 +1201,7 @@ export const pl: Messages = {
     peopleEmpty: 'Nikogo więcej.',
     me: '(ja)',
     peopleFtp: 'FTP {ftp} W',
+    peopleNoFtp: 'brak FTP',
     managePeople: 'Zarządzaj osobami',
   },
   settings: {
