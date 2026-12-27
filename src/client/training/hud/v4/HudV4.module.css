@@ -1845,11 +1845,19 @@
   );
 }
 
-/* A measured cadence in a strip keeps its target on screen: the ring makes room for it. */
+/* A measured cadence in a strip keeps its target on screen: both rings make room for it, and stay
+   the same size and level. */
 .root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright])
-  .cells:not([data-goals])
-  .dial:has(.goalBox) {
+  .cells:not([data-goals]):has(.goalBox)
+  .dial {
   --under: calc(var(--f-goal) + var(--v4-q) * 6);
+}
+
+.root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright])
+  .cells:not([data-goals]):has(.goalBox)
+  .dial[data-duet='effort']::after {
+  content: '';
+  height: var(--f-goal);
 }
 
 .cell .clock {
