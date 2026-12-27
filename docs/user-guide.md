@@ -116,7 +116,7 @@ The **summary** shows the time ridden (blocks you skipped do not count), how muc
 ## Settings
 
 - **Devices**: your bike, the trainer and the heart rate strap, the trainer test.
-- **Sound and music**: beeps, coach cues, the coach voice (off by default; a female or male synthetic voice that announces changes, with its own volume; the recordings are downloaded when you turn it on and then work offline), the music source (YouTube or Spotify, see [Spotify setup](spotify-setup.md)), the music player.
+- **Sound and music**: beeps, coach cues, the coach voice (off by default; a female or male synthetic voice that announces the bigger changes (small one-level steps are only shown) and does not repeat a line soon, with its own volume; the recordings are downloaded when you turn it on and then work offline), the music source (YouTube or Spotify, see [Spotify setup](spotify-setup.md)), the music player.
 - **Ride screen**: default layout and background, World quality, effects; heart-rate zones (10 effort levels, each with a %FTP from 20 to 200 and a colour; **Restore defaults** resets).
 - **General**: language and the Basic theme (dark or light).
 - **Data**: export, import, storage location, recent YouTube links, **Clear all data**.

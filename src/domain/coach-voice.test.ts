@@ -8,6 +8,8 @@ import {
   VOICE_GAP_SEC,
   VOICE_LINES,
   VOICE_MAX_LINES,
+  VOICE_SAME_GAP_SEC,
+  VOICE_SAME_MAX,
   VOICE_WINDOW_SEC,
   type VoiceLine,
   type VoicePlanOptions,
@@ -59,7 +61,7 @@ describe('voice plan', () => {
       ride([
         { durationSec: 60, effort: 3 },
         { durationSec: 60, effort: 5 },
-        { durationSec: 60, effort: 4 },
+        { durationSec: 60, effort: 3 },
       ]),
       base,
     );
@@ -69,6 +71,131 @@ describe('voice plan', () => {
       [120 - PRE_LEAD_SEC, 'pre-ease'],
     ]);
   });
+
+  it('speaks of resistance only when the change is a significant one', () => {
+    const change = (from: number, to: number) =>
+      ids(
+        buildVoicePlan(
+          ride([
+            { durationSec: 60, effort: from },
+            { durationSec: 60, effort: to },
+          ]),
+          base,
+        ),
+      ).filter((id) => !id.startsWith('start'));
+    expect(change(5, 6)).toEqual([]);
+    expect(change(5, 4)).toEqual([]);
+    expect(change(8, 7)).toEqual([]);
+    expect(change(3, 5)).toEqual(['pre-add']);
+    expect(change(6, 4)).toEqual(['pre-ease']);
+    expect(change(6, 7)).toEqual(['pre-add']);
+    expect(change(8, 3)).toEqual(['pre-ease', 'recover-1']);
+  });
+
+  it('a one-level step does not hide the change of legs', () => {
+    const plan = buildVoicePlan(
+      ride([
+        { durationSec: 60, effort: 5, rpm: 70 },
+        { durationSec: 60, effort: 6, rpm: 95 },
+      ]),
+      base,
+    );
+    expect(ids(plan)).toEqual(['pre-cad-up']);
+  });
+
+  const steps = (...efforts: number[]) =>
+    efforts.map((effort, k) => ({
+      offsetSec: k * 60,
+      durationSec: 60,
+      ftpPct: effort * 10,
+      effort: effort as Segment['effortStart'],
+    }));
+  const ramp = (...efforts: number[]): Part => ({
+    kind: 'ramp',
+    durationSec: efforts.length * 60,
+    effort: efforts[0]!,
+    effortEnd: efforts.at(-1) as Segment['effortStart'],
+    ftpPctEnd: efforts.at(-1)! * 10,
+    steps: steps(...efforts),
+  });
+
+  it('announces a ramp that climbs 2 levels or more once, at its first step', () => {
+    expect(said(buildVoicePlan(ride([ramp(3, 4, 5, 6, 7)]), base))).toEqual([
+      [1, 'start-1'],
+      [55, 'pre-add'],
+    ]);
+    expect(ids(buildVoicePlan(ride([ramp(4, 5)]), base))).toEqual(['start-2']);
+    expect(ids(buildVoicePlan(ride([ramp(5, 4, 3, 2)]), base))).toEqual([]);
+  });
+
+  it('a ramp entered with a spoken "add" has said it already', () => {
+    const plan = buildVoicePlan(ride([{ durationSec: 60, effort: 2 }, ramp(4, 5, 6, 7)]), base);
+    expect(ids(plan)).toEqual(['start-1', 'pre-add']);
+  });
+
+  it('tells a trainer rider of a climbing ramp once, at its start', () => {
+    const segments = ride([
+      { durationSec: 60, effort: 4 },
+      { kind: 'ramp', durationSec: 240, effort: 4, effortEnd: 8, ftpPctEnd: 80 },
+    ]);
+    expect(said(buildVoicePlan(segments, { ...base, knob: false }))).toEqual([
+      [1, 'start-2'],
+      [60.4, 'add-trainer'],
+    ]);
+  });
+
+  /** Easy and hard in turn: `n` changes up and `n` down, `blockSec` apart. */
+  const waves = (n: number, blockSec: number, hard = 6) =>
+    ride(
+      Array.from({ length: n * 2 + 1 }, (_, i) => ({
+        durationSec: blockSec,
+        effort: i % 2 ? hard : 3,
+      })),
+    );
+
+  it('keeps one line 5 minutes apart and to 3 in 45 minutes, with no stand-in', () => {
+    const plan = buildVoicePlan(waves(20, 60), base);
+    for (const id of new Set(ids(plan))) {
+      const at = plan.filter((l) => l.id === id).map((l) => l.atSec);
+      at.forEach((t, i) => {
+        if (i > 0) expect(t - at[i - 1]!).toBeGreaterThanOrEqual(VOICE_SAME_GAP_SEC);
+        if (i >= VOICE_SAME_MAX) expect(t - at[i - VOICE_SAME_MAX]!).toBeGreaterThanOrEqual(2700);
+      });
+    }
+    // The capped announcement is not replaced by the command of the same change.
+    expect([...new Set(ids(plan))].sort()).toEqual(['half', 'pre-add', 'pre-ease', 'start-1']);
+  });
+
+  it('the big steps win over the small ones', () => {
+    const efforts = [3, 5, 3, 5, 3, 5, 3, 9, 3, 9, 3, 9, 3];
+    const plan = buildVoicePlan(
+      ride(efforts.map((effort) => ({ durationSec: 200, effort }))),
+      base,
+    );
+    const ups = plan.filter((l) => l.id.startsWith('pre-attack')).map((l) => l.atSec);
+    expect(ups).toEqual([1390, 1790, 2190]);
+  });
+
+  it('says in no built-in workout one line too often', () => {
+    const broken: string[] = [];
+    for (const w of builtIn) {
+      for (const knob of [true, false]) {
+        const segments = flattenWorkout(w, undefined, knob ? 'knob' : 'smart');
+        for (const level of ['commands', 'tips'] as const) {
+          const plan = buildVoicePlan(segments, { seconds, level, knob, silenceLastSec: 30 });
+          plan.forEach((l, i) => {
+            const before = plan.slice(0, i).filter((o) => o.id === l.id);
+            const prev = before.at(-1);
+            const third = before.at(-VOICE_SAME_MAX);
+            const name = `${w.id} ${knob ? 'knob' : 'trainer'} ${level} ${l.atSec} ${l.id}`;
+            if (prev && l.atSec - prev.atSec < VOICE_SAME_GAP_SEC) broken.push(`${name}: again`);
+            if (third && l.atSec - third.atSec < VOICE_WINDOW_SEC) broken.push(`${name}: count`);
+          });
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  }, 30_000);
 
   it('gives the command itself when there is no room for an announcement', () => {
     const plan = buildVoicePlan(
@@ -85,7 +212,7 @@ describe('voice plan', () => {
     const segments = ride([
       { durationSec: 60, effort: 3 },
       { durationSec: 60, effort: 5 },
-      { durationSec: 60, effort: 4 },
+      { durationSec: 60, effort: 3 },
     ]);
     expect(ids(buildVoicePlan(segments, { ...base, knob: false, seed: 1 }))).toEqual([
       'start-2',
@@ -256,11 +383,18 @@ describe('voice gate', () => {
     expect(go(gate, 0, 10, 52)).toEqual([]);
   });
 
-  it('a restarted block gets its announcement again', () => {
+  it('a restarted block gets its announcement again only 5 minutes later', () => {
     const gate = createVoiceGate(seconds);
     expect(go(gate, 0, 52)).toHaveLength(2);
     // "Back" inside a block restarts it: the engine sends no event, the clock just goes back.
-    expect(go(gate, 0, 60, 52)).toEqual([[50, 'pre-add']]);
+    expect(go(gate, 0, 60, 52)).toEqual([]);
+    expect(go(gate, 0, 60, 400)).toEqual([[50, 'pre-add']]);
+  });
+
+  it('counts the same line over the time ridden: 3 times in 45 minutes', () => {
+    const gate = createVoiceGate(seconds);
+    const heard = [0, 400, 800, 1200, 3000].flatMap((offset) => go(gate, 0, 60, offset));
+    expect(heard.filter(([, id]) => id === 'pre-add')).toHaveLength(4);
   });
 
   it('says nothing at the end when the last block was skipped', () => {
