@@ -545,6 +545,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     let addSaid = false;
     if (prev && !repeated) {
       const cue = cueForTransition(prev, seg, cues);
+      const finisher = finisherStart(seg);
       const load = seg.freeTest ? null : resistanceCommand(prev, seg, 0);
       const recovery =
         load === 'ease' && prev.effortEnd >= HARD_EFFORT && seg.effortStart <= EASY_EFFORT;
@@ -561,7 +562,6 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const options: Option[] = [];
       if (called) {
         const pre = announced.get(`pre:${i - 1}`);
-        const finisher = finisherStart(seg);
         const own = finisher ? FINISHER_LINES[finisher] : [];
         if (pre !== undefined) options.push({ atSec: pre, ids: own.length ? own : called.pre });
         options.push({ atSec: now, ids: called.now });
@@ -607,7 +607,9 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const jump = loaded ? Math.abs(seg.effortStart - prev.effortEnd) + 1 : 0;
       addSaid = !called && loaded && load === 'add';
       const change = called ? cue?.kind : load === 'add' || load === 'ease' ? load : undefined;
-      add(1, `change:${i}`, options, jump + (called ? 1 : 0), change);
+      // A finisher is always announced: the first easing-off in it must not take its place.
+      if (finisher) add(0, `finisher:${i}`, options);
+      else add(1, `change:${i}`, options, jump + (called ? 1 : 0), change);
       if (
         recovery &&
         opts.knob &&

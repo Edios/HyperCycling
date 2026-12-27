@@ -150,13 +150,13 @@ describe('withTabata', () => {
 
 describe('the coach before a Tabata', () => {
   const segments = flattenWorkout(
-    withTabata(ride([steady('a', 300, 3), steady('b', 300, 5), steady('cool', 300, 2)])),
+    withTabata(ride([steady('a', 600, 3), steady('b', 300, 5), steady('cool', 300, 2)])),
   );
 
   it('announces it once, 10 s ahead', () => {
     const cues = buildCuePlan(segments).filter((c) => c.cue.kind === 'preFinisher');
     expect(cues).toEqual([
-      { atSec: 590, key: 'pre:1', cue: { kind: 'preFinisher', finisher: 'tabata', inSec: 10 } },
+      { atSec: 890, key: 'pre:1', cue: { kind: 'preFinisher', finisher: 'tabata', inSec: 10 } },
     ]);
   });
 
@@ -166,6 +166,6 @@ describe('the coach before a Tabata', () => {
       number
     >;
     const plan = buildVoicePlan(segments, { seconds, level: 'commands', knob: true });
-    expect(plan.find((l) => l.atSec === 590)?.id).toMatch(/^pre-attack/);
+    expect(plan.find((l) => l.atSec === 890)?.id).toMatch(/^pre-attack/);
   });
 });
