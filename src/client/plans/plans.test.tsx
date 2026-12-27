@@ -73,6 +73,17 @@ function renderGallery() {
   );
 }
 
+function renderBoth() {
+  return render(
+    <MemoryRouter initialEntries={['/plans']}>
+      <Routes>
+        <Route path="/plans" element={<PlanGallery />} />
+        <Route path="/plans/:planId" element={<PlanDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 function renderDetail(planId = buildForm.id) {
   return render(
     <MemoryRouter initialEntries={[`/plans/${planId}`]}>
@@ -134,15 +145,15 @@ describe('PlanGallery', () => {
     expect(within(card).getByRole('button', { name: /Customize/ })).toBeInTheDocument();
   });
 
-  it('filters by level', async () => {
+  it('lists every plan under Short or Longer', async () => {
     renderGallery();
+    const ids = (name: string) =>
+      within(screen.getByRole('region', { name }))
+        .getAllByTestId('plan-card')
+        .map((c) => c.dataset.plan);
     await screen.findAllByTestId('plan-card');
-    fireEvent.click(screen.getByRole('button', { name: 'Short' }));
-    const shown = screen.getAllByTestId('plan-card');
-    expect(shown).toHaveLength(builtinPlans.filter((p) => p.level === 'short').length);
-    expect(shown[0]).toHaveAttribute('data-plan', quickBoost.id);
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(screen.getAllByTestId('plan-card')).toHaveLength(builtinPlans.length);
+    expect(ids('Short')).toEqual(['back-to-form', 'quick-boost']);
+    expect(ids('Longer')).toEqual(['build-form', 'keep-fit']);
   });
 
   it('has a wizard button in the header', async () => {
@@ -161,6 +172,63 @@ describe('PlanGallery', () => {
     ) as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /Choose/ }));
     expect((await screen.findByTestId('where')).textContent).toBe('/plans/build-form');
+  });
+});
+
+describe('Plan picker', () => {
+  const pick = () => screen.getByTestId('plan-pick');
+
+  it('recommends one plan from the two answers, with its real ride times', async () => {
+    renderGallery();
+    await screen.findByTestId('plan-pick');
+    expect(screen.getByRole('radio', { name: '20–30 min' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Better fitness' })).toBeChecked();
+    expect(within(pick()).getByRole('heading', { name: 'Quick Boost' })).toBeInTheDocument();
+    expect(pick()).toHaveTextContent('4 weeks · 2× a week · 30–39 min');
+
+    fireEvent.click(screen.getByRole('radio', { name: '45 min' }));
+    expect(within(pick()).getByRole('heading', { name: 'Build Form' })).toBeInTheDocument();
+    expect(pick()).toHaveTextContent('8 weeks · 2× a week · 45–53 min');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Come back' }));
+    expect(within(pick()).getByRole('heading', { name: 'Back to Form' })).toBeInTheDocument();
+  });
+
+  it('says that no ready plan has rides much over an hour', async () => {
+    renderGallery();
+    await screen.findByTestId('plan-pick');
+    const note = /longest rides in the ready plans/;
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: '60–90 min' }));
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it('opens the plan with the chosen length and stores nothing by itself', async () => {
+    renderBoth();
+    await screen.findByTestId('plan-pick');
+    fireEvent.click(screen.getByRole('radio', { name: '60–90 min' }));
+    fireEvent.click(within(pick()).getByRole('button', { name: /Choose this plan/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Build Form' })).toBeVisible();
+    expect(screen.getByRole('radio', { name: '60 min' })).toBeChecked();
+    expect(db.puts).toEqual({ progress: [], players: [], settings: [] });
+  });
+
+  it('keeps the saved settings of a plan that has progress', async () => {
+    db.settings = { ...METERED_SETTINGS, activePlanId: 'build-form' };
+    db.progress = [
+      progressFor(buildForm, { ...DEFAULT_PLAN_SETTINGS, sessionMinutes: 45, difficulty: 5 }),
+    ];
+    renderBoth();
+    await screen.findByTestId('plan-pick');
+    fireEvent.click(screen.getByRole('radio', { name: '60–90 min' }));
+    expect(await within(pick()).findByText(/saved settings/)).toBeInTheDocument();
+    expect(pick()).toHaveTextContent('45–53 min');
+    expect(within(pick()).getByText('Active')).toBeInTheDocument();
+    fireEvent.click(within(pick()).getByRole('button', { name: /Customize/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Build Form' })).toBeVisible();
+    expect(screen.getByRole('radio', { name: '45 min' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Harder +5%' })).toBeChecked();
+    expect(db.puts).toEqual({ progress: [], players: [], settings: [] });
   });
 });
 

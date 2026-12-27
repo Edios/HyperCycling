@@ -25,7 +25,7 @@ Find what you want to do. Everything works on a computer, a TV, a tablet and a p
 
 ### Follow a plan
 
-Open **Plan** and press **Build my plan**, or choose a ready one: Back to Form, Build Form, Keep Fit or Quick Boost. Today's ride then waits on **Start**.
+Open **Plan** and answer two questions (how much time you have for a ride and what you want): the app recommends one ready plan, and **All plans** below lists them all: Back to Form, Build Form, Keep Fit and Quick Boost. Or build your own with **Plan wizard**. Today's ride then waits on **Start**.
 
 - Tap a day in the week to see its ride. **Swap** offers an alternative, and a missed ride can still be made up.
 - A session is ticked off by itself when you ride at least 80 % of it. From 2 minutes up you can switch **Count toward plan** yourself.
