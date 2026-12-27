@@ -73,6 +73,8 @@ for (const vp of VIEWPORTS) {
         }, info) => {
           test.skip(info.project.name !== 'pages', 'runs on the pages build only');
           test.setTimeout(60_000);
+          // The count-in's number fades out every second: its contrast is read at rest.
+          await page.emulateMedia({ reducedMotion: 'reduce' });
           if (theme === 'light') {
             await page.goto('./#/settings?section=general');
             await page.getByText(/^(Jasny|Light)$/).click();

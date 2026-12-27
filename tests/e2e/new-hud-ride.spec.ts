@@ -144,7 +144,7 @@ for (const [width, height] of SCREENS)
         await page.clock.runFor(100);
         await expect.poll(block).not.toBe(first);
         const back = page.getByRole('button', { name: 'Previous block' });
-        if ((isPhone(width, height) && upright) || (ride === 'trainer' && width === 667)) {
+        if ((isPhone(width, height) && upright) || (width === 667 && (ride === 'trainer' || ride === 'group'))) {
           await expect(back).toBeHidden(); // no room there; the keyboard and remotes have it
           await page.keyboard.press('ArrowLeft');
         } else await back.click();
@@ -164,8 +164,12 @@ for (const [width, height] of SCREENS)
         await page.clock.runFor(500);
         await shot(page, `${ride}-paused`);
         // Nothing lies over the buttons of a paused ride, notes included.
-        for (const name of ['Resume', 'Next block', 'Quick settings', 'Menu'])
-          await page.getByRole('button', { name, exact: true }).click({ trial: true });
+        for (const name of ['Resume', 'Next block', 'Quick settings', 'Menu']) {
+          const button = page.getByRole('button', { name, exact: true });
+          await button.click({ trial: true });
+          const box = (await button.boundingBox())!;
+          expect(box.x + box.width, name).toBeLessThanOrEqual(width - 2);
+        }
 
         if (ride === 'trainer')
           for (const id of ['erg-toggle', 'erg-easier', 'erg-harder'])

@@ -1216,10 +1216,13 @@
   }
 }
 
-/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons: it stays
-   on the keyboard and the remotes there. */
+/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons or a
+   group's own button: it stays on the keyboard and the remotes there. */
 @container hud (max-width: 700px) and (max-height: 500px) and (orientation: landscape) {
-  .root[data-trainer] .controls > :global([data-testid='controls']) > button:first-child {
+  .root:is([data-trainer], [data-players='true'])
+    .controls
+    > :global([data-testid='controls'])
+    > button:first-child {
     display: none;
   }
 }
