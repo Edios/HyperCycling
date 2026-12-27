@@ -30,6 +30,9 @@ export function finisherStart(seg: Pick<Segment, 'blockId' | 'rep'>): Finisher |
   return seg.blockId === ON_ID && seg.rep === 1 ? 'tabata' : undefined;
 }
 
+/** The minute of easy riding added before a finisher. */
+export const isFinisherRest = (seg: Pick<Segment, 'blockId'>): boolean => seg.blockId === REST_ID;
+
 export function hasFinisher(w: Pick<Workout, 'blocks'>): boolean {
   return w.blocks.some((b) => b.id === REPEAT_ID);
 }

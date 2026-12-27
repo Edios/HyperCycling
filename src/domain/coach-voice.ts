@@ -7,7 +7,7 @@ import {
   stepPreCue,
   type CoachCue,
 } from './coach';
-import { finisherStart, type Finisher } from './finisher';
+import { finisherStart, isFinisherRest, type Finisher } from './finisher';
 import type { EngineState } from './session-engine';
 import { intensityAt, positionOf, type Segment } from './segments';
 
@@ -112,6 +112,19 @@ export const VOICE_LINES = [
   'long-cool-1',
   'long-cool-2',
   'long-cool-3',
+  'tabata-next-1',
+  'tabata-next-2',
+  'tabata-rest-1',
+  'tabata-rest-2',
+  'tabata-how-1',
+  'tabata-go-1',
+  'tabata-go-2',
+  'tabata-go-3',
+  'tabata-off-1',
+  'tabata-off-2',
+  'tabata-half-1',
+  'tabata-last-1',
+  'tabata-done-1',
 ] as const;
 export type VoiceLineId = (typeof VOICE_LINES)[number];
 
@@ -242,13 +255,95 @@ const PRAISE: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>([
   'long-after-1',
   'long-after-2',
   'long-cool-2',
+  'tabata-done-1',
 ]);
 
+type FinisherMoment = 'next' | 'rest' | 'how' | 'go' | 'off' | 'half' | 'last' | 'done';
+/** The recordings of each finisher, by moment. They keep to a script of their own (finisherLines). */
+const FINISHER_LINES: Readonly<
+  Record<Finisher, Readonly<Record<FinisherMoment, readonly VoiceLineId[]>>>
+> = {
+  tabata: {
+    next: ['tabata-next-1', 'tabata-next-2'],
+    rest: ['tabata-rest-1', 'tabata-rest-2'],
+    how: ['tabata-how-1'],
+    go: ['tabata-go-1', 'tabata-go-2', 'tabata-go-3'],
+    off: ['tabata-off-1', 'tabata-off-2'],
+    half: ['tabata-half-1'],
+    last: ['tabata-last-1'],
+    done: ['tabata-done-1'],
+  },
+};
+const FINISHER_IDS: ReadonlySet<VoiceLineId> = new Set(
+  Object.values(FINISHER_LINES).flatMap((moments) => Object.values(moments).flat()),
+);
+/** The sound of a block change is over by then (the longest file of public/sfx is 0.66 s). */
+const AFTER_SOUND_SEC = 0.7;
+/** The announcement and "how it goes" before a finisher: far enough apart, and clear of the beeps. */
+const FINISHER_NEXT_SEC = 16;
+const FINISHER_HOW_SEC = 8;
+
+/** A well mixed whole number for the n-th choice of a ride (the finalizer of MurmurHash3). */
+function mixed(seed: number, n: number): number {
+  let h = Math.imul(seed + 1, 0x9e3779b1) + n;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 /**
- * Recordings that announce a finisher ("Tabata coming up"). Empty until they are recorded: the
- * voice then announces a hard effort, which is just as true. Add the ids to VOICE_LINES and here.
+ * What is said around and in a finisher, outside the limits of the other lines: its rounds are too
+ * short for the 20 s between lines. One line at most in each block of it, between the sound of the
+ * change and the beeps: "go" and "off" give way to "last one", "halfway" and "done".
  */
-const FINISHER_LINES: Readonly<Record<Finisher, readonly VoiceLineId[]>> = { tabata: [] };
+function finisherLines(
+  segments: Segment[],
+  seconds: VoicePlanOptions['seconds'],
+  seed: number,
+): VoiceLine[] {
+  const first = segments.findIndex((s) => finisherStart(s) !== undefined);
+  const start = segments[first];
+  const finisher = start && finisherStart(start);
+  if (!start || !finisher) return [];
+  const moments = FINISHER_LINES[finisher];
+  const out: VoiceLine[] = [];
+  const before = new Map<FinisherMoment, VoiceLineId>();
+  /** Says one wording of the moment, not the one said last; false when it has no room there. */
+  const say = (moment: FinisherMoment, seg: Segment, atSec: number): boolean => {
+    const ids = moments[moment].filter((id, _, all) => all.length < 2 || id !== before.get(moment));
+    // Mixed from the ride's seed: another order each ride, the same one after a reload.
+    const id = ids[mixed(seed, out.length) % ids.length]!;
+    if (atSec < seg.startSec + AFTER_SOUND_SEC - 1e-6) return false;
+    if (atSec + seconds[id] > seg.startSec + seg.durationSec - BEEPS_SEC) return false;
+    before.set(moment, id);
+    out.push({ atSec, key: `finisher:${moment}:${seg.index}`, id });
+    return true;
+  };
+
+  const prev = segments[first - 1];
+  if (prev) {
+    const at = start.startSec;
+    const early = isFinisherRest(prev)
+      ? say('rest', prev, prev.startSec + AFTER_SOUND_SEC)
+      : say('next', prev, at - FINISHER_NEXT_SEC);
+    if (early) say('how', prev, at - FINISHER_HOW_SEC);
+    else say('next', prev, at - PRE_LEAD_SEC); // a short block: the announcement alone
+  }
+  for (const seg of segments.slice(first, first + start.reps * 2)) {
+    const work = seg.blockId === start.blockId;
+    const moment: FinisherMoment = work
+      ? seg.rep === seg.reps
+        ? 'last'
+        : 'go'
+      : seg.rep === seg.reps
+        ? 'done'
+        : seg.rep * 2 === seg.reps
+          ? 'half'
+          : 'off';
+    say(moment, seg, seg.startSec + AFTER_SOUND_SEC);
+  }
+  return out;
+}
 
 /** The announcement and the command of a change the coach calls on screen. */
 function linesFor(
@@ -545,7 +640,6 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     let addSaid = false;
     if (prev && !repeated) {
       const cue = cueForTransition(prev, seg, cues);
-      const finisher = finisherStart(seg);
       const load = seg.freeTest ? null : resistanceCommand(prev, seg, 0);
       const recovery =
         load === 'ease' && prev.effortEnd >= HARD_EFFORT && seg.effortStart <= EASY_EFFORT;
@@ -562,8 +656,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const options: Option[] = [];
       if (called) {
         const pre = announced.get(`pre:${i - 1}`);
-        const own = finisher ? FINISHER_LINES[finisher] : [];
-        if (pre !== undefined) options.push({ atSec: pre, ids: own.length ? own : called.pre });
+        if (pre !== undefined) options.push({ atSec: pre, ids: called.pre });
         options.push({ atSec: now, ids: called.now });
       } else if (loaded && load === 'add') {
         if (opts.knob) {
@@ -607,9 +700,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const jump = loaded ? Math.abs(seg.effortStart - prev.effortEnd) + 1 : 0;
       addSaid = !called && loaded && load === 'add';
       const change = called ? cue?.kind : load === 'add' || load === 'ease' ? load : undefined;
-      // A finisher is always announced: the first easing-off in it must not take its place.
-      if (finisher) add(0, `finisher:${i}`, options);
-      else add(1, `change:${i}`, options, jump + (called ? 1 : 0), change);
+      add(1, `change:${i}`, options, jump + (called ? 1 : 0), change);
       if (
         recovery &&
         opts.knob &&
@@ -746,9 +837,15 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       calm(o)
     );
   };
+  // A finisher has its own script; everything else keeps the usual distance from it.
+  const own = finisherLines(segments, opts.seconds, seed);
+  const lastOwn = own.at(-1);
+  const ownFrom = own[0]?.atSec ?? Infinity;
+  const ownUntil = lastOwn ? lastOwn.atSec + opts.seconds[lastOwn.id] + VOICE_GAP_SEC : -Infinity;
   type Chosen = Option & { key: string; tip: boolean; change?: Change | undefined };
   let chosen: Chosen[] = [];
   const fits = (o: Option): boolean => {
+    if (o.atSec < ownUntil && endOf(o) + VOICE_GAP_SEC > ownFrom) return false;
     if (!clearOfBeeps(o) || (long(o) && !longFits(o))) return false;
     if (
       chosen.some((c) => o.atSec < endOf(c) + VOICE_GAP_SEC && c.atSec < endOf(o) + VOICE_GAP_SEC)
@@ -810,7 +907,8 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
   choose(all, Math.min(VOICE_LONG_MAX, Math.ceil(tipCount / 2)), chosen.length);
   const words = wordings(chosen, seed);
   return chosen
-    .map((c) => ({ atSec: c.atSec, key: c.key, id: words!.get(c)! }))
+    .map((c): VoiceLine => ({ atSec: c.atSec, key: c.key, id: words!.get(c)! }))
+    .concat(own)
     .sort((a, b) => a.atSec - b.atSec);
 }
 
@@ -860,6 +958,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
   const once = new Set<string>();
 
   const allowed = (id: VoiceLineId): boolean => {
+    if (FINISHER_IDS.has(id)) return ridden >= lastEnd;
     const recent = said.filter((l) => l.at > ridden - VOICE_WINDOW_SEC);
     const same = recent.filter((l) => l.id === id);
     return (
@@ -872,7 +971,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
     );
   };
   const speak = (id: VoiceLineId): VoiceLineId => {
-    said.push({ id, at: ridden });
+    if (!FINISHER_IDS.has(id)) said.push({ id, at: ridden });
     lastEnd = ridden + seconds[id];
     if (saidOnce(id)) once.add(tipOf(id));
     return id;

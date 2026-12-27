@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CADENCE_COACH_TAG } from './cadence-coach';
 import { buildCuePlan } from './coach';
-import { buildVoicePlan, VOICE_LINES, type VoiceLineId } from './coach-voice';
+import { buildVoicePlan, createVoiceGate, type VoiceLine, type VoiceLineId } from './coach-voice';
 import { canAddTabata, finisherSec, hasFinisher, withTabata } from './finisher';
-import { flattenWorkout } from './segments';
+import { flattenWorkout, type Segment } from './segments';
 import {
   totalDurationSec,
   workoutSchema,
@@ -159,13 +159,100 @@ describe('the coach before a Tabata', () => {
       { atSec: 890, key: 'pre:1', cue: { kind: 'preFinisher', finisher: 'tabata', inSec: 10 } },
     ]);
   });
+});
 
-  it('has no recording of its own yet: the voice announces a hard effort', () => {
-    const seconds = Object.fromEntries(VOICE_LINES.map((id) => [id, 2])) as Record<
-      VoiceLineId,
-      number
-    >;
-    const plan = buildVoicePlan(segments, { seconds, level: 'commands', knob: true });
-    expect(plan.find((l) => l.atSec === 890)?.id).toMatch(/^pre-attack/);
+describe('the voice in a Tabata', () => {
+  const manifest = JSON.parse(readFileSync('src/client/voice/manifest.json', 'utf8')) as {
+    seconds: Record<string, Record<VoiceLineId, number>>;
+  };
+  const ridden = (lastEffort: number, lastSec = 300) =>
+    flattenWorkout(
+      withTabata(
+        ride([steady('a', 600, 3), steady('b', lastSec, lastEffort), steady('cool', 300, 2)]),
+      ),
+    );
+  const planOf = (segments: Segment[], seed = 0, pack = 'pl-m') =>
+    buildVoicePlan(segments, { seconds: manifest.seconds[pack]!, level: 'tips', knob: true, seed });
+  const own = (plan: VoiceLine[]) =>
+    plan
+      .filter((l) => l.id.startsWith('tabata-'))
+      .map((l) => l.id.replace(/^tabata-(.+)-\d$/, '$1'));
+  const ROUNDS = 'go off go off go off go half go off go off go off last done'.split(' ');
+
+  it('announces it, explains it, and calls every round, halfway, the last one and the end', () => {
+    const plan = planOf(ridden(5));
+    expect(own(plan)).toEqual(['next', 'how', ...ROUNDS]);
+    expect(plan.find((l) => l.id.startsWith('tabata-next'))!.atSec).toBe(884);
+  });
+
+  it('speaks of the rest when there is one, as it begins', () => {
+    const plan = planOf(ridden(8));
+    expect(own(plan)).toEqual(['rest', 'how', ...ROUNDS]);
+    expect(plan.find((l) => l.id.startsWith('tabata-rest'))!.atSec).toBeCloseTo(900.7);
+  });
+
+  it('a short block before it has room for the announcement alone, a tiny one for none', () => {
+    expect(own(planOf(ridden(5, 14)))).toEqual(['next', ...ROUNDS]);
+    expect(own(planOf(ridden(5, 5)))).toEqual(ROUNDS);
+  });
+
+  it('never talks over itself, the sound of a change or the beeps, in any voice', () => {
+    for (const pack of Object.keys(manifest.seconds)) {
+      const seconds = manifest.seconds[pack]!;
+      for (const effort of [5, 8]) {
+        for (let seed = 0; seed < 12; seed++) {
+          const segments = ridden(effort);
+          const plan = planOf(segments, seed, pack);
+          plan.forEach((line, i) => {
+            const end = line.atSec + seconds[line.id];
+            const next = plan[i + 1];
+            if (next) expect(end, `${pack} ${line.id}`).toBeLessThan(next.atSec);
+            if (!line.id.startsWith('tabata-')) return;
+            const seg = segments.findLast((s) => s.startSec <= line.atSec)!;
+            expect(line.atSec - seg.startSec).toBeGreaterThan(0.66);
+            expect(end).toBeLessThan(seg.startSec + seg.durationSec - 3);
+          });
+        }
+      }
+    }
+  });
+
+  it('takes turns between the wordings, and in another order from ride to ride', () => {
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 20; seed++) {
+      const ids = planOf(ridden(5), seed).map((l) => l.id);
+      for (const kind of ['tabata-go', 'tabata-off']) {
+        const said = ids.filter((id) => id.startsWith(kind));
+        said.forEach((id, i) => expect(id).not.toBe(said[i + 1]));
+      }
+      orders.add(ids.filter((id) => id.startsWith('tabata-go')).join());
+    }
+    expect(orders.size).toBeGreaterThan(3);
+  });
+
+  it('is said in the ride, and the cool-down keeps its own lines and the closing one', () => {
+    const segments = ridden(5);
+    const seconds = manifest.seconds['en-f']!;
+    const plan = planOf(segments, 0, 'en-f');
+    const gate = createVoiceGate(seconds);
+    const said: VoiceLineId[] = [];
+    const total = segments.at(-1)!.startSec + segments.at(-1)!.durationSec;
+    for (let t = 0; t < total; t += 0.25) {
+      const i = segments.findLastIndex((s) => s.startSec <= t);
+      const seg = segments[i]!;
+      const id = gate.tick(
+        {
+          status: 'running',
+          segmentIndex: i,
+          workoutElapsedSec: t,
+          segmentElapsedSec: t - seg.startSec,
+          segmentRemainingSec: seg.startSec + seg.durationSec - t,
+        },
+        plan,
+      );
+      if (id) said.push(id);
+    }
+    expect(said).toEqual(plan.map((l) => l.id));
+    expect(gate.finish(segments)).toMatch(/^finish-/);
   });
 });
