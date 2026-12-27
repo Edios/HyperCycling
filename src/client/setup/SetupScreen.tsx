@@ -107,6 +107,7 @@ import { SetupTiles, type SetupTile } from './SetupTiles';
 import { StartBar, type StartNotice } from './StartBar';
 import styles from './SetupScreen.module.css';
 import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
+import { RideHold } from './RideHold';
 import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { AXIS_PHONE_QUERY, defaultAxisMode } from '../training/hud/axis';
@@ -188,6 +189,7 @@ export function SetupScreen() {
   const workout = workouts.find((w) => w.id === workoutId);
   if (libraryLoaded && !workout) return <Navigate to="/" replace />;
   if (!workout || !settingsLoaded || !players || !planSettings) {
+    if (rideNowRequested(workoutId)) return <RideHold />;
     return <div className={styles.page} aria-busy="true" />;
   }
   return (
@@ -617,7 +619,9 @@ function SetupForm({
     });
     if (phone) rememberPhoneGroup(riders.length > 1);
     requestAutostart();
-    navigate('/train', { replace });
+    // Straight from "Ride": Cancel in the countdown goes back to where that press was.
+    const from = (location.state as { cancelTo?: string } | null)?.cancelTo;
+    navigate('/train', { replace, ...(replace ? { state: { cancelTo: from ?? -1 } } : {}) });
   };
 
   // "Ride" on the Start screen: go on by itself, unless something is missing (the bike is not
@@ -727,19 +731,6 @@ function SetupForm({
   const allNotices = found.filter((n): n is StartNotice => Boolean(n));
   const notices = startAnyway ? allNotices : allNotices.slice(0, 1);
   useEffect(() => clearRideNow, []);
-  // Anything the rider does while the songs load means they want this screen: no auto start.
-  useEffect(() => {
-    if (!rideNow) return undefined;
-    const disarm = (): void => {
-      clearRideNow();
-      setRideNow(false);
-    };
-    const inputs = ['pointerdown', 'keydown', 'wheel', 'click', 'input'] as const;
-    for (const type of inputs) window.addEventListener(type, disarm, true);
-    return () => {
-      for (const type of inputs) window.removeEventListener(type, disarm, true);
-    };
-  }, [rideNow]);
   const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
   // A request that never settles (IndexedDB, the song catalog) must not hold the ride for good.
   const [startWaits, setStartWaits] = useState(false);
@@ -766,13 +757,17 @@ function SetupForm({
     primeSound(); // inside the press: later the browser would keep the sound off
     setStartWaits(true);
   };
+  // Once: while the ride starts, the cover stays (rideNow), so this screen is never drawn.
+  const went = useRef(false);
   useEffect(() => {
-    if (!rideNow || (loadingSongs && !songsGaveUp)) return undefined;
+    if (!rideNow || went.current || (loadingSongs && !songsGaveUp)) return undefined;
     const id = setTimeout(() => {
+      went.current = true;
       clearRideNow();
-      setRideNow(false);
-      if (missing) setRideStopped(true);
-      else startRef.current(true);
+      if (missing) {
+        setRideNow(false);
+        setRideStopped(true);
+      } else startRef.current(true);
     }, 0);
     return () => clearTimeout(id);
   }, [rideNow, loadingSongs, songsGaveUp, missing]);
@@ -1366,6 +1361,10 @@ function SetupForm({
     },
   ];
 
+  if (rideNow) {
+    return <RideHold waiting={music && loadingSongs ? t('setup.startWaits') : undefined} />;
+  }
+
   return (
     <main data-testid="setup-screen" data-mode={mode} className={styles.page}>
       <div className={styles.grid}>
@@ -1442,9 +1441,7 @@ function SetupForm({
           <StartBar
             notices={notices}
             anyway={startAnyway}
-            {...(startWaits || (rideNow && music && loadingSongs)
-              ? { waiting: t('setup.startWaits') }
-              : {})}
+            {...(startWaits ? { waiting: t('setup.startWaits') } : {})}
             disabled={!startAnyway && (youtubeInvalid || unplayable.length > 0)}
             onStart={pressStart}
           />

@@ -12,6 +12,18 @@ const training = (page: Page) => page.getByTestId('training-screen');
 const countdown = (page: Page) => page.getByTestId('countdown');
 const start = (page: Page) => page.getByTestId('start');
 
+async function watchForSetup(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { setupDrawn: boolean };
+    w.setupDrawn = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="setup-screen"]')) w.setupDrawn = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+const setupDrawn = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as { setupDrawn: boolean }).setupDrawn);
+
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await page.screenshot({ path: info.outputPath(`${name}.png`) });
 }
@@ -89,7 +101,7 @@ for (const [shape, viewport] of [
   });
 }
 
-test('"Ride" on Start goes straight to the countdown; "Ride settings" opens setup', async ({
+test('"Ride" on Start goes straight to the countdown; the gear opens setup', async ({
   page,
 }, info) => {
   await seedSettings(page, info, 'build-form', { bikeSetupDone: true });
@@ -100,12 +112,13 @@ test('"Ride" on Start goes straight to the countdown; "Ride settings" opens setu
   await expect(training(page)).toHaveCount(0);
 
   await page.goto('./#/');
+  await expect(page.getByTestId('home-ride')).toBeVisible();
+  // The before-ride screen is not drawn on the way, not even for a moment.
+  await watchForSetup(page);
   await page.getByTestId('home-ride').click();
   await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
+  expect(await setupDrawn(page)).toBe(false);
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByTestId('setup-screen')).toBeVisible();
-  // Back leads to Start, and nothing starts by itself again.
-  await page.goBack();
   await expect(page.getByTestId('home')).toBeVisible();
   await expect(training(page)).toHaveCount(0);
 });
@@ -143,7 +156,7 @@ test('Cancel returns to the Experience setup also on the Lite background', async
 test.describe('Workouts: one press from the preview', () => {
   test.use({ meteredBike: false });
 
-  test('Ride goes to the countdown with the last settings; Cancel shows them; Back returns', async ({
+  test('Ride goes to the countdown with the last settings; Cancel returns; the gear shows them', async ({
     page,
   }, info) => {
     await seedSettings(page, info, null, {
@@ -156,6 +169,8 @@ test.describe('Workouts: one press from the preview', () => {
     await page.getByTestId('workout-ride').first().click();
     await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
     await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/#\/freestyle/);
+    await page.getByTestId('workout-ride-settings').first().click();
     await expect(page.getByTestId('tile-screen')).toContainText('Column');
     const signals = await openPart(page, 'signals');
     await expect(signals.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();

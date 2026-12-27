@@ -19,7 +19,6 @@ import { difficultyOf, minutesOf } from '../select/model';
 import { clearRideNow } from '../training/ride-again';
 import { useRideNow } from '../training/useRideNow';
 import { useActivePlan } from '../select/useActivePlan';
-import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EffortRing } from '../brand/EffortRing';
 import { BikeSwitch } from './BikeSwitch';
@@ -42,6 +41,7 @@ import {
 } from './today';
 import buttonStyles from '../ui/Button.module.css';
 import styles from './Home.module.css';
+import { RideSplit } from '../ui/RideSplit';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? 'dev';
 
@@ -386,29 +386,23 @@ function TodayCard({
         </p>
       ) : (
         <>
-          <Button
-            variant="primary"
-            size="big"
+          <RideSplit
             className={styles.ride}
-            data-testid="home-ride"
+            testId="home-ride"
+            label={t('home.ride')}
             disabled={!workout}
-            onClick={() =>
+            onRide={() =>
               rideNow(
                 planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle),
                 today.workoutId,
               )
             }
-          >
-            <Icon name="play" size={24} /> {t('home.ride')}
-          </Button>
-          <Link
-            to={planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle)}
-            className={styles.more}
-            data-testid="home-ride-settings"
-            onClick={clearRideNow}
-          >
-            {t('home.rideSettings')} ›
-          </Link>
+            settings={{
+              to: planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle),
+              onClick: clearRideNow,
+              testId: 'home-ride-settings',
+            }}
+          />
         </>
       )}
     </Card>

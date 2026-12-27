@@ -9,6 +9,7 @@ import { Card } from '../ui/Card';
 import { ProfileChart } from '../ui/ProfileChart';
 import type { DayState, WeekDay } from './plan-week';
 import styles from './PlanWeek.module.css';
+import { RideSplit } from '../ui/RideSplit';
 
 export interface SessionInfo {
   name: string;
@@ -145,20 +146,23 @@ function DayDetail({
   const today = day.state === 'today';
   const openButton = (
     <div className={styles.go}>
-      <Button
-        variant={today ? 'primary' : 'default'}
-        disabled={!info}
-        data-testid="plan-day-open"
-        aria-label={
-          info ? `${today ? t('plan.ride') : t('plan.week.view')}: ${info.name}` : undefined
-        }
-        onClick={() => onOpen(day, today)}
-      >
-        {today ? t('plan.ride') : t('plan.week.view')}
-      </Button>
-      {today && info && (
-        <Button variant="text" data-testid="plan-day-settings" onClick={() => onOpen(day, false)}>
-          {t('home.rideSettings')}
+      {today ? (
+        <RideSplit
+          testId="plan-day-open"
+          label={t('plan.ride')}
+          {...(info ? { rideLabel: `${t('plan.ride')}: ${info.name}` } : {})}
+          disabled={!info}
+          onRide={() => onOpen(day, true)}
+          settings={{ onClick: () => onOpen(day, false), testId: 'plan-day-settings' }}
+        />
+      ) : (
+        <Button
+          disabled={!info}
+          data-testid="plan-day-open"
+          aria-label={info ? `${t('plan.week.view')}: ${info.name}` : undefined}
+          onClick={() => onOpen(day, false)}
+        >
+          {t('plan.week.view')}
         </Button>
       )}
     </div>

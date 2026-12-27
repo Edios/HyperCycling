@@ -1,0 +1,132 @@
+/* One slanted shape (as the v3 buttons) holding two targets: Ride 3/4, the gear 1/4. */
+.split {
+  --slant: 14px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: stretch;
+  min-width: 15rem;
+  height: max(44px, 4rem);
+  color: var(--fg);
+}
+
+.split::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--line2);
+  clip-path: polygon(
+    evenodd,
+    var(--slant) 0,
+    100% 0,
+    calc(100% - var(--slant)) 100%,
+    0 100%,
+    var(--slant) 0,
+    calc(var(--slant) + 1px) 1px,
+    1.5px calc(100% - 1px),
+    calc(100% - var(--slant) - 1px) calc(100% - 1px),
+    calc(100% - 1.5px) 1px,
+    calc(var(--slant) + 1px) 1px
+  );
+  pointer-events: none;
+}
+
+.pri {
+  color: var(--on-acc);
+}
+
+.pri::before {
+  background: var(--acc);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+
+.split[data-disabled] {
+  color: var(--mut);
+}
+
+.split[data-disabled]::before {
+  background: var(--s2);
+}
+
+.go,
+.gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.625rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.go {
+  flex: 3 1 0;
+  padding: 0 0.75rem 0 var(--slant);
+}
+
+.gear {
+  flex: 1 1 0;
+  padding-right: calc(var(--slant) / 2);
+}
+
+.sep {
+  width: 3px;
+  margin: 0.625rem 0;
+  background: currentcolor;
+  opacity: 0.45;
+  transform: skewX(-12deg);
+}
+
+.go:hover:not(:disabled),
+.gear:hover:not(:disabled) {
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+.go:disabled,
+.gear:disabled {
+  cursor: not-allowed;
+}
+
+.go:focus-visible,
+.gear:focus-visible {
+  outline: 2px solid var(--focus, var(--fg));
+  outline-offset: 2px;
+}
+
+/* The quiet frame stands beside other buttons: their height and type size. */
+.split:not(.pri) {
+  min-width: 17rem;
+  height: max(44px, 3rem);
+}
+
+.split:not(.pri) .go {
+  font-size: 1.1875rem;
+}
+
+/* Phone on its side: a slimmer bar, still a 44 px target. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .split {
+    height: max(44px, 3rem);
+  }
+
+  .go {
+    font-size: 1.375rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .split {
+    border: 1px solid ButtonText;
+  }
+}
