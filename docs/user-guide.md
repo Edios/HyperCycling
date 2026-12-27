@@ -100,7 +100,7 @@ The control bar hides after a few seconds; tap or move the mouse to bring it bac
 
 ### Turn on the coach voice
 
-Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming.
+Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon.
 
 ### End and save a ride
 
