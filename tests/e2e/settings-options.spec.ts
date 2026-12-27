@@ -119,7 +119,6 @@ for (const vp of [
       const group = page.locator(`#settings-group-${id}-body`);
       await expect(group).toBeVisible();
       // Everything folded away is opened first: the options must be there, not at first sight.
-      if (id === 'sound') await group.getByRole('switch', { name: 'Coach voice' }).click();
       if (id === 'app') {
         await group.getByRole('button', { name: 'Diagnostics' }).click();
         await group.getByRole('button', { name: 'Test mode' }).click();

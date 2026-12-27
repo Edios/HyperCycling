@@ -77,9 +77,9 @@ describe('recordings', () => {
 });
 
 describe('setting', () => {
-  it('is off by default, with the female voice ready', () => {
+  it('is on by default, with the female voice', () => {
     expect(resolveCoachVoice(DEFAULT_SETTINGS)).toMatchObject({
-      on: false,
+      on: true,
       voice: 'female',
       level: 'tips',
     });

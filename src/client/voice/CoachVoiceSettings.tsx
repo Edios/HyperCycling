@@ -11,7 +11,7 @@ import { dropOldVoiceCaches, loadLine, loadPack, packFor } from './files';
 import { decodeVoice, playVoice, stopVoice, voiceReady } from './player';
 import styles from './CoachVoiceSettings.module.css';
 
-/** "Coach voice": off by default; its choices show once it is on. */
+/** "Coach voice": on by default; its choices show while it is on. */
 export function CoachVoiceSettings() {
   const t = useT();
   const [lang] = useLang();
@@ -25,16 +25,18 @@ export function CoachVoiceSettings() {
   const sampling = useRef(false);
   const set = (patch: Partial<Voice>): void => void save({ coachVoice: { ...voice, ...patch } });
 
-  // Downloaded once the voice is on (and again for another voice or language), kept for offline.
+  // Downloaded once the rider has set the voice on (and again for another voice or language), kept
+  // for offline. By default it is on, but then nothing is downloaded before a ride starts.
+  const chosen = settings.coachVoice?.on === true;
   useEffect(() => {
-    if (!voice.on) return undefined;
+    if (!chosen) return undefined;
     let closed = false;
     void dropOldVoiceCaches();
     void loadPack(pack, undefined, () => closed);
     return () => {
       closed = true;
     };
-  }, [voice.on, pack]);
+  }, [chosen, pack]);
   // Another voice, off, or another screen: the sample ends.
   useEffect(
     () => () => {

@@ -65,7 +65,7 @@ export interface SpotifySettings {
   expiresAt?: number;
 }
 
-/** The spoken coach. Turned on for the first time it speaks with the female voice (owner). */
+/** The spoken coach: on by default, with the female voice (owner). A saved "off" stays off. */
 export interface CoachVoiceSettings {
   on: boolean;
   voice: 'female' | 'male';
@@ -75,7 +75,7 @@ export interface CoachVoiceSettings {
 }
 
 export const COACH_VOICE_DEFAULTS: CoachVoiceSettings = {
-  on: false,
+  on: true,
   voice: 'female',
   level: 'tips',
   volume: 1,
@@ -92,7 +92,7 @@ export interface Settings {
   basicTheme: 'dark' | 'light';
   sounds: boolean;
   coach: boolean;
-  /** Spoken coach; absent = off (COACH_VOICE_DEFAULTS). */
+  /** Spoken coach; absent = never touched (COACH_VOICE_DEFAULTS). */
   coachVoice?: CoachVoiceSettings;
   /** 0..1 */
   effectsIntensity: number;
