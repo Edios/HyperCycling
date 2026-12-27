@@ -36,8 +36,9 @@ test('song order: draw a new one in the setup, save it after the ride, it plays 
     await openRow(page, 'music');
     const row = page.getByTestId('setup-soundtrack');
     await expect(row).toHaveAttribute('data-state', 'ready');
-    const musicSwitch = page.getByRole('switch', { name: 'Music in this ride' });
-    if (!(await musicSwitch.isChecked())) await musicSwitch.check();
+    await expect(
+      page.getByTestId('music-sheet').getByRole('radio', { name: 'Off' }),
+    ).not.toBeChecked();
     await expect(row.getByTestId('setup-song-order')).toHaveCount(0);
     await row.getByRole('button', { name: 'New order' }).click();
     await expect(row.getByTestId('setup-song-order')).toContainText(

@@ -179,15 +179,15 @@ async function goTo(page: Page, route: string, ready: string): Promise<void> {
 
 /** Turns the music of the ride off: YouTube is blocked here, and its warning would be in the way. */
 async function musicOff(page: Page): Promise<void> {
+  await page.getByTestId('row-music').click();
   if (page.url().includes('exp=')) {
     await page
       .getByRole('switch', { name: /^(Music in this ride|Muzyka w tej jeździe)$/ })
       .setChecked(false);
-    return;
+  } else {
+    await page.getByTestId('music-sheet').getByText('Off', { exact: true }).click();
   }
-  await page.getByTestId('bar-music').click();
-  await page.getByTestId('music-sheet').getByText('Off', { exact: true }).click();
-  await page.keyboard.press('Escape');
+  await page.getByTestId('sheet-done').click();
 }
 
 /** Starts the ride on the setup screen, without music, and rides on to `second`. */
@@ -212,8 +212,6 @@ async function rideTo(page: Page, second: number): Promise<void> {
 async function readme(browser: Browser, lang: Lang, suffix: string): Promise<void> {
   const page = await open(browser, 'desktop', lang);
   await shot(page, `start${suffix}`);
-  // The music switch of an Experience is in the ride settings: open them.
-  await page.evaluate(() => localStorage.setItem('hypercycling.setup.advanced', '1'));
   await goTo(page, '/setup/class-neon-grid-45?exp=neon-grid-45', 'setup-screen');
   await rideTo(page, 2020);
   await shot(page, `ride${suffix}`);

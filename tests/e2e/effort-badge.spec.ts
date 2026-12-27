@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // R2: the "~85% FTP" effort name must never overlap the position badge, in any HUD layout, on
 // desktop or a phone (pages build only: sessions autosave to the shared local database).
 
 async function startRide(page: Page, background: RegExp): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await page.getByRole('button', { name: background }).click();
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
