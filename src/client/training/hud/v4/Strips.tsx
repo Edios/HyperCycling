@@ -117,11 +117,7 @@ export function FocusStrip({ duet, view, paused, light, next }: StripProps & { n
               </Cell>
               {watts && (
                 <Cell id="watts">
-                  <WattBox
-                    label={watts.short ?? watts.label}
-                    value={watts.value}
-                    testId={watts.testId}
-                  />
+                  <WattBox {...watts} />
                 </Cell>
               )}
               {!hideCadence && (
@@ -167,7 +163,7 @@ export function BarTile({ duet, view, paused, light, next }: StripProps & { next
         </Cell>
         {watts && (
           <Cell id="watts">
-            <WattBox label={watts.short ?? watts.label} value={watts.value} testId={watts.testId} />
+            <WattBox {...watts} />
           </Cell>
         )}
         {!hideCadence && (
@@ -218,17 +214,7 @@ export function UprightPanel({ duet, view, paused, light }: StripProps) {
       </div>
       {foot && (
         <div className={styles.panelFoot}>
-          {alert ? (
-            <ErgAlert text={alert} />
-          ) : (
-            watts && (
-              <WattBox
-                label={watts.short ?? watts.label}
-                value={watts.value}
-                testId={watts.testId}
-              />
-            )
-          )}
+          {alert ? <ErgAlert text={alert} /> : watts && <WattBox {...watts} />}
           {hr !== null && <HeartRate value={hr} noContact={noContact} />}
         </div>
       )}

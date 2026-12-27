@@ -573,7 +573,7 @@
 }
 
 .duet[data-foot='watts'] {
-  --used-foot: calc(var(--f-label) + var(--f-watts) * 0.84 + var(--v4-q) * 14);
+  --used-foot: calc(var(--f-watts) * 0.84 + var(--v4-q) * 14);
 }
 
 .dials {
@@ -858,8 +858,20 @@
 }
 
 .wattNum {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1em;
   font: 800 italic var(--f-watts) / 0.84 var(--font-display);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wattNum .watts {
+  align-self: center;
+}
+
+.wattUnit {
+  font-size: max(16px, 0.45em);
 }
 
 .heart {
@@ -1781,6 +1793,22 @@
   display: none;
 }
 
+/* The watts carry their unit: beside a heart rate, Cockpit's narrow tile gets them smaller. */
+.root[data-layout='cockpit'][data-watts][data-strap] .foot {
+  gap: calc(var(--v4-q) * 6);
+}
+
+.root[data-layout='cockpit'][data-watts][data-strap] .foot .wattNum {
+  font-size: calc(var(--f-watts) * 0.85);
+}
+
+/* Upright, the dials are centred in their cells: the room of the word under the effort is kept under
+   the cadence too, so the two rings stay level. */
+.root[data-upright] .cell .dial[data-duet='cadence']:not(:has(.goalBox, .under))::after {
+  content: '';
+  height: var(--f-name);
+}
+
 /* The clock counts the last seconds down; "in 5 s" here would push the watts out. */
 .free .foot:has(.heart, .wattBox) .posSec {
   display: none;
@@ -1817,6 +1845,13 @@
   );
 }
 
+/* A measured cadence in a strip keeps its target on screen: the ring makes room for it. */
+.root:is([data-layout='bottom'], [data-layout='focus']):not([data-upright])
+  .cells:not([data-goals])
+  .dial:has(.goalBox) {
+  --under: calc(var(--f-goal) + var(--v4-q) * 6);
+}
+
 .cell .clock {
   font-size: min(
     var(--f-clock),
@@ -1826,7 +1861,8 @@
 }
 
 .cell .wattNum {
-  font-size: min(var(--f-watts), calc(100cqw / 1.62));
+  /* Three digits, the unit and the bolt. */
+  font-size: min(var(--f-watts), calc(100cqw / 2.5));
 }
 
 .heartNum {

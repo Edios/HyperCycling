@@ -133,6 +133,9 @@ describe('HudV4: the Duet', () => {
   it('gives a rider alone their target watts, a group a list of everyone’s', () => {
     const { unmount } = renderHud({ showsWatts: true, players: [rider('a', 200)] });
     expect(screen.getByTestId('solo-target')).toHaveTextContent('140');
+    // No heading: the number with its unit, and no bolt, which would say it is a live reading.
+    expect(screen.getByRole('group', { name: 'Target, watts' })).toHaveTextContent(/^140W$/);
+    expect(screen.queryByTestId('live-bolt')).toBeNull();
     expect(screen.getByTestId('next-watts')).toHaveTextContent('220 W');
     expect(screen.queryByTestId('players-list')).toBeNull();
     unmount();

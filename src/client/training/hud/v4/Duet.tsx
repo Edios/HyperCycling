@@ -410,19 +410,27 @@ export function PositionNow({
 }
 
 export interface WattFact {
+  /** Not on screen: what a screen reader calls the number. */
   label: string;
-  /** The label where the box is narrow (Focus, Pasek). */
-  short?: string;
+  /** Read from the bike now: the bolt tells it from a target. */
+  live?: boolean;
   value: string;
   testId: string;
 }
 
-export function WattBox({ label, value, testId }: Omit<WattFact, 'short'>) {
+/** A number and its unit, no heading (owner, 27.12): "221 W"; the bolt marks a live reading. */
+export function WattBox({ label, live = false, value, testId }: WattFact) {
+  const t = useT();
   return (
-    <div className={styles.wattBox}>
-      <span className={styles.label}>{label}</span>
-      <b className={styles.wattNum} data-testid={testId}>
-        {value}
+    <div className={styles.wattBox} role="group" aria-label={label}>
+      <b className={styles.wattNum}>
+        {live && (
+          <span className={styles.watts} data-testid="live-bolt">
+            <Icon name="bolt" size="0.6em" />
+          </span>
+        )}
+        <span data-testid={testId}>{value}</span>
+        <small className={styles.wattUnit}>{t('training.watts')}</small>
       </b>
     </div>
   );
@@ -456,13 +464,13 @@ export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): D
     watts: meter
       ? {
           label: t('training.duet.powerW'),
+          live: true,
           value: meter.watts === null ? dash : String(meter.watts),
           testId: 'live-power',
         }
       : soloTargetW !== undefined
         ? {
             label: t('training.duet.targetW'),
-            short: t('training.duet.targetShort'),
             value: String(soloTargetW),
             testId: 'solo-target',
           }
@@ -508,8 +516,7 @@ export function ErgAlert({ text }: { text: string }) {
  * the layout or the group. Under them, what else the rider holds now: the position, the watts of
  * a rider alone, the heart rate with a strap.
  */
-/** `narrow`: Kokpit and Kolumna, where the full "Target, watts" has no room beside the position. */
-export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: boolean }) {
+export function DuetTile(props: DuetProps) {
   const { view, hideCadence, reducedMotion } = props;
   const { measures, position, watts, hr, noContact, alert } = useDuetFacts(props);
   const foot = watts ? 'watts' : position || hr || alert ? 'row' : 'none';
@@ -526,13 +533,7 @@ export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: bo
           ) : (
             position && <PositionNow view={view} reducedMotion={reducedMotion} />
           )}
-          {watts && (
-            <WattBox
-              label={(narrow && watts.short) || watts.label}
-              value={watts.value}
-              testId={watts.testId}
-            />
-          )}
+          {watts && <WattBox {...watts} />}
           {hr !== null && <HeartRate value={hr} noContact={noContact} />}
         </div>
       )}

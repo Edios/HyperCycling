@@ -261,7 +261,13 @@ export function hudFindings(
       for (const item of items) {
         if (!scope.contains(item.el) || item.el instanceof SVGElement) continue;
         found = true;
-        const { left, right, top, bottom } = item.ink;
+        const { top, bottom } = item.ink;
+        // The slanted ink stands right of its box by the dial number's own shift (`--ink`, em),
+        // which the number is moved back by: without it the box reads as off centre.
+        const style = getComputedStyle(item.el);
+        const slant = (Number(style.getPropertyValue('--ink')) || 0) * parseFloat(style.fontSize);
+        const left = item.ink.left + slant;
+        const right = item.ink.right + slant;
         const reach = Math.max(
           ...[left, right].flatMap((x) => [top, bottom].map((y) => Math.hypot(x - cx, y - cy))),
         );
