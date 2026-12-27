@@ -235,7 +235,7 @@ export function HudV4({
   const time = <TimeTile view={view} paused={paused} />;
   const duetTile = (
     <Tile id="duet" testId="effort-group" light={light}>
-      <DuetTile narrow={layout === 'cockpit' || layout === 'column'} {...duet} />
+      <DuetTile {...duet} />
     </Tile>
   );
   const strip = { duet, view, paused, light };

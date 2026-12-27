@@ -73,6 +73,10 @@ async function ringMetrics(page: Page) {
     const cs = getComputedStyle(num);
     // Canvas text metrics need the numeral's font loaded, or they describe the fallback font.
     await document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`);
+    // A new block rolls the numeral in from below. On a busy machine the frame clock stands on the
+    // first frame for longer than any wait for two equal reads, so the roll is finished, not awaited.
+    for (const roll of num.closest('[data-testid="effort-ring"]')!.getAnimations({ subtree: true }))
+      roll.finish();
     const range = document.createRange();
     range.selectNodeContents(num);
     const r = range.getBoundingClientRect();

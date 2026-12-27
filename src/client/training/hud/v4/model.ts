@@ -97,3 +97,19 @@ export function riderColumns(riders: number, layout: HudV4Layout, upright = fals
   if (layout === 'classic' || layout === 'column') return riders > 5 ? 2 : 1;
   return riders > 10 ? 6 : Math.min(5, Math.ceil(riders / (riders > 5 ? 2 : 1)));
 }
+
+/**
+ * The dial numbers are a synthetic italic (there is no italic face), so their ink stands right of
+ * the box that is centred in the ring, by a different amount for each digit at either end. These
+ * are those ends in em, measured on screen in Barlow Condensed 800 against "0"; a dash is last.
+ */
+const INK_LEFT = [0, 0.104, -0.037, -0.003, -0.026, 0.005, 0.004, 0.036, 0.005, 0, -0.046];
+const INK_RIGHT = [0, -0.041, -0.001, 0.033, -0.024, 0.036, -0.003, 0.041, -0.001, -0.008, 0.013];
+/** The slant alone: how far right the ink of "0" stands. */
+const INK_SLANT = 0.0875;
+
+/** How far left, in em, a dial's number moves so that its ink is in the middle of the ring. */
+export function inkShift(value: string): number {
+  const at = (table: number[], char = ''): number => table[/\d/.test(char) ? Number(char) : 10]!;
+  return INK_SLANT + (at(INK_LEFT, value[0]) + at(INK_RIGHT, value.at(-1))) / 2;
+}

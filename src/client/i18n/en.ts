@@ -257,7 +257,6 @@ export const en = {
       minutes: '{n} min',
       powerW: 'Power W',
       targetW: 'Target, watts',
-      targetShort: 'Target, W',
       /** Over the cadence dial of a bike without a cadence sensor: the number is a target. */
       groupW: 'Watts in this block',
       groupNextW: 'Watts coming up',

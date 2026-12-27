@@ -276,7 +276,7 @@ for (const [width, height] of PHONES_SIDEWAYS)
 for (const [width, height] of [[390, 844], ...PHONES_SIDEWAYS] as const)
   test.describe(`a heart rate strap and a bike with a knob, ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
-    test('the heart rate is there, and the cadence has one caption, under its ring', async ({
+    test('the heart rate is there, and the cadence has one caption, above its ring', async ({
       page,
     }, info) => {
       test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
@@ -299,7 +299,8 @@ for (const [width, height] of [[390, 844], ...PHONES_SIDEWAYS] as const)
         await expect(caption).toHaveCount(1);
         const ring = (await page.getByTestId('cadence-ring').boundingBox())!;
         const effort = (await page.getByTestId('effort-ring').boundingBox())!;
-        expect((await caption.boundingBox())!.y, layout).toBeGreaterThan(ring.y + ring.height - 1);
+        const said = (await caption.boundingBox())!;
+        expect(said.y + said.height, layout).toBeLessThan(ring.y + 1);
         if (layout !== 'cockpit') expect(Math.abs(ring.y - effort.y), layout).toBeLessThan(1);
         const worst = { title: 'Neon Grid 45', command: 'Turn up' };
         for (const f of await hudFindings(page, { worst, min: { numbers: 26, captions: 14 } }))

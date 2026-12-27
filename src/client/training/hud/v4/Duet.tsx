@@ -9,7 +9,7 @@ import type { TrainingView } from '../../view';
 import type { TrainerHud } from '../ErgControls';
 import { useCadenceTurn } from '../v3/useCadenceTurn';
 import { Fit } from './Fit';
-import { dialAngle, dialPoint, offTarget, type OffTarget } from './model';
+import { dialAngle, dialPoint, inkShift, offTarget, type OffTarget } from './model';
 import { PositionIcon } from './PositionIcon';
 import styles from './HudV4.module.css';
 
@@ -49,6 +49,7 @@ function DialNumber({ value, testId, off }: { value: string; testId: string; off
       data-long={value.length > 2 || undefined}
       data-off={off ?? undefined}
       data-testid={testId}
+      style={{ '--ink': inkShift(value).toFixed(3) } as CSSProperties}
     >
       {value}
     </b>
@@ -56,24 +57,19 @@ function DialNumber({ value, testId, off }: { value: string; testId: string; off
 }
 
 /**
- * One dial with its name above it (owner, P1: only the number inside) and what is under it.
- * `nameless`: the only caption is under the ring; the row above stays, so the two rings line up.
- * `below`: the name itself goes under the ring, where a strip has one row for words.
+ * One dial with its name above it (owner, P1: only the number inside) and what is under it. The
+ * two names share a row, so the two rings line up.
  */
 function Dial({
   id,
   name,
   warn = false,
-  nameless = false,
-  below = false,
   ring,
   children,
 }: {
   id: 'effort' | 'cadence';
   name?: ReactNode;
   warn?: boolean;
-  nameless?: boolean;
-  below?: boolean;
   ring: ReactNode;
   children?: ReactNode;
 }) {
@@ -81,15 +77,9 @@ function Dial({
     <div
       className={styles.dial}
       data-duet={id}
-      data-nameless={nameless || undefined}
-      data-below={below || undefined}
       data-testid={id === 'cadence' ? 'rpm-value' : undefined}
     >
-      <span
-        className={styles.label}
-        data-warn={warn || undefined}
-        aria-hidden={nameless || undefined}
-      >
+      <span className={styles.label} data-warn={warn || undefined}>
         {name}
       </span>
       <div className={styles.ring}>{ring}</div>
@@ -213,7 +203,6 @@ export function EffortDial({
     return (
       <Dial
         id="effort"
-        below={bare && !live?.cadence}
         name={
           turn ? <KnobCommand view={view} reducedMotion={reducedMotion} /> : t('training.effort')
         }
@@ -277,9 +266,8 @@ export function EffortDial({
 }
 
 /**
- * The cadence. Without a sensor there is one number, the pace to hold, and one short caption under
- * it (owner, 27.12). With one there are two, the reading and its target: the name above says what
- * is measured, "target 95" under the ring what to reach.
+ * The cadence, named above its ring like the effort (owner, 27.12). Without a sensor the number is
+ * the pace to hold; with one it is the reading, and "target 95" under the ring says what to reach.
  */
 export function CadenceDial(props: DuetProps) {
   const { view, live, trainer, reducedMotion, getSong, bare = false } = props;
@@ -336,13 +324,7 @@ export function CadenceDial(props: DuetProps) {
   );
   if (!measured) {
     const caption = t(target === undefined ? 'training.hud.tempoFree' : 'training.cadence');
-    return bare ? (
-      <Dial id="cadence" below name={caption} ring={ring} />
-    ) : (
-      <Dial id="cadence" nameless ring={ring}>
-        <span className={styles.under}>{caption}</span>
-      </Dial>
-    );
+    return <Dial id="cadence" name={caption} ring={ring} />;
   }
   return (
     <Dial
@@ -428,19 +410,27 @@ export function PositionNow({
 }
 
 export interface WattFact {
+  /** Not on screen: what a screen reader calls the number. */
   label: string;
-  /** The label where the box is narrow (Focus, Pasek). */
-  short?: string;
+  /** Read from the bike now: the bolt tells it from a target. */
+  live?: boolean;
   value: string;
   testId: string;
 }
 
-export function WattBox({ label, value, testId }: Omit<WattFact, 'short'>) {
+/** A number and its unit, no heading (owner, 27.12): "221 W"; the bolt marks a live reading. */
+export function WattBox({ label, live = false, value, testId }: WattFact) {
+  const t = useT();
   return (
-    <div className={styles.wattBox}>
-      <span className={styles.label}>{label}</span>
-      <b className={styles.wattNum} data-testid={testId}>
-        {value}
+    <div className={styles.wattBox} role="group" aria-label={label}>
+      <b className={styles.wattNum}>
+        {live && (
+          <span className={styles.watts} data-testid="live-bolt">
+            <Icon name="bolt" size="0.6em" />
+          </span>
+        )}
+        <span data-testid={testId}>{value}</span>
+        <small className={styles.wattUnit}>{t('training.watts')}</small>
       </b>
     </div>
   );
@@ -474,13 +464,13 @@ export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): D
     watts: meter
       ? {
           label: t('training.duet.powerW'),
+          live: true,
           value: meter.watts === null ? dash : String(meter.watts),
           testId: 'live-power',
         }
       : soloTargetW !== undefined
         ? {
             label: t('training.duet.targetW'),
-            short: t('training.duet.targetShort'),
             value: String(soloTargetW),
             testId: 'solo-target',
           }
@@ -526,8 +516,7 @@ export function ErgAlert({ text }: { text: string }) {
  * the layout or the group. Under them, what else the rider holds now: the position, the watts of
  * a rider alone, the heart rate with a strap.
  */
-/** `narrow`: Kokpit and Kolumna, where the full "Target, watts" has no room beside the position. */
-export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: boolean }) {
+export function DuetTile(props: DuetProps) {
   const { view, hideCadence, reducedMotion } = props;
   const { measures, position, watts, hr, noContact, alert } = useDuetFacts(props);
   const foot = watts ? 'watts' : position || hr || alert ? 'row' : 'none';
@@ -544,13 +533,7 @@ export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: bo
           ) : (
             position && <PositionNow view={view} reducedMotion={reducedMotion} />
           )}
-          {watts && (
-            <WattBox
-              label={(narrow && watts.short) || watts.label}
-              value={watts.value}
-              testId={watts.testId}
-            />
-          )}
+          {watts && <WattBox {...watts} />}
           {hr !== null && <HeartRate value={hr} noContact={noContact} />}
         </div>
       )}
