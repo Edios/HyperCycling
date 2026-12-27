@@ -37,7 +37,7 @@ export const pl: Messages = {
     },
   },
   nav: {
-    me: 'Ja',
+    me: 'Profil',
     plan: 'Plan',
     trainings: 'Treningi',
     experience: 'Experience',
@@ -781,7 +781,7 @@ export const pl: Messages = {
       noWatts: 'Rower bez pomiaru mocy',
       noWattsBody: 'Plan pojedzie na wysiłku 1–10 i tętnie. Bez mierzenia mocy.',
       askWatts: 'Mój rower pokazuje waty: zapytaj o FTP',
-      bikeChange: 'Start planu zmieni „Twój rower” na „{bike}” (Ustawienia → Urządzenia).',
+      bikeChange: 'Start planu zmieni „Twój rower” na „{bike}” (Ustawienia → Sprzęt).',
     },
     reason: {
       test: 'Zaczynasz od testu 20 min, bo nie znasz swojego FTP. Potem {weeks} stopniowej progresji, {rhythm}, po {minutes} min.',
@@ -1149,7 +1149,7 @@ export const pl: Messages = {
     spotifyOpenSettings: 'Otwórz Ustawienia',
   },
   profile: {
-    title: 'Ja',
+    title: 'Profil',
     lead: 'Twoje dane, jazdy, sprzęt i ustawienia aplikacji.',
     places: 'Więcej',
     rows: {
@@ -1168,7 +1168,6 @@ export const pl: Messages = {
     saved: 'Zapisano.',
     invalid: 'Sprawdź wartości: FTP 50–600 W, waga 30–250 kg, tętno max 100–230 ud./min.',
     wkg: '{wkg} W/kg',
-    onlyHere: 'To jedyne miejsce, gdzie się je zmienia.',
     noMe: 'Nikt nie jest jeszcze oznaczony jako Ty. Dodaj się wśród graczy i zaznacz „To ja”.',
     noMeLink: 'Gracze',
     history: 'Historia jazd',
@@ -1205,20 +1204,25 @@ export const pl: Messages = {
   },
   settings: {
     title: 'Ustawienia',
-    sections: 'Sekcje ustawień',
     nav: {
-      devices: 'Urządzenia',
-      sound: 'Dźwięk i muzyka',
-      screen: 'Ekran jazdy',
-      general: 'Ogólne',
-      data: 'Dane',
-      about: 'O aplikacji',
+      profile: 'Profil',
+      devices: 'Sprzęt',
+      sound: 'Dźwięk',
+      screen: 'Ekran',
+      app: 'Aplikacja',
     },
-    profileHintBefore: 'Jak działa aplikacja. Twoje FTP, waga i tętno max są w zakładce',
-    profileHintLink: 'Ja',
-    profileHintAfter: '.',
+    navHint: {
+      profile: 'FTP, tętno, strefy',
+      devices: 'rower, pas, trenażer',
+      sound: 'muzyka, głos, sygnały',
+      screen: 'wygląd podczas jazdy',
+      app: 'język, dane, informacje',
+    },
+    myData: {
+      title: 'Moje dane',
+    },
     sound: {
-      title: 'Dźwięki i coach',
+      title: 'Podczas jazdy',
     },
     saveFailed: 'Nie udało się zapisać ustawienia. Spróbuj ponownie.',
     about: {
@@ -1325,7 +1329,7 @@ export const pl: Messages = {
       calcNoMe: 'Oznacz osobę jako „ja” w Graczach, aby zapisać wynik.',
     },
     training: {
-      title: 'Ekran jazdy',
+      title: 'Domyślnie przy starcie',
       sounds: 'Dźwięki',
       coach: 'Komendy Coacha',
       voice: {
@@ -1350,7 +1354,7 @@ export const pl: Messages = {
       qualityAuto: 'Automatyczna',
       qualityHint:
         'Wybierz Niską, jeśli animacja się zacina. Automatyczna startuje na Wysokiej i raz przełącza na Niską, gdy działa poniżej 45 FPS.',
-      defaultsTitle: 'Domyślny ekran startowy',
+      worldTitle: 'Świat 3D',
       defaultsHint: 'Ekran przygotowania zaczyna od tych wyborów.',
       background: 'Tło',
       hud: 'Układ',
@@ -1374,7 +1378,7 @@ export const pl: Messages = {
       cancel: 'Anuluj',
       hrCol: 'Tętno',
       showHr: 'Pokazuj strefy tętna',
-      showHrHint: 'Dodaje cel Z1–Z5 obok wysiłku w treningu. Tętno maksymalne ustawisz w Graczach.',
+      showHrHint: 'Dodaje cel Z1–Z5 obok wysiłku w treningu. Tętno maksymalne ustawisz w „Moje dane”.',
       saved: 'Zapisano',
     },
     data: {
@@ -1439,6 +1443,7 @@ export const pl: Messages = {
     },
     music: {
       title: 'Muzyka',
+      advancedTitle: 'Zaawansowane muzyki',
       intro:
         'Spotify gra przez aplikację Spotify na jednym z Twoich urządzeń. YouTube nie wymaga logowania.',
       localhostTitle: 'Spotify nie przyjmuje adresu „localhost”',
@@ -1472,7 +1477,7 @@ export const pl: Messages = {
       library: {
         title: 'Moja biblioteka utworów',
         hint: 'Zaimportuj utwory ze swoich playlist Spotify i oznacz je tempem (BPM), żeby edytor mógł podpowiadać utwory do bloku. Lista zostaje na tym urządzeniu (tytuł, wykonawca, tempo; bez dźwięku). Do GetSongBPM i, jeśli włączysz, Deezera trafiają tylko tytuł i wykonawca, i tylko po naciśnięciu przycisku oznaczania. Spotify pozwala aplikacji czytać tylko playlisty, których jesteś właścicielem lub współautorem.',
-        connectFirst: 'Połącz Spotify powyżej, aby zaimportować playlistę.',
+        connectFirst: 'Połącz Spotify (Zaawansowane muzyki), aby zaimportować playlistę.',
         load: 'Wczytaj moje playlisty',
         playlist: 'Playlista',
         import: 'Importuj',
@@ -1813,7 +1818,7 @@ export const pl: Messages = {
     see: 'Zobacz',
     monthRides: 'Jazdy: {count} · {time}',
     monthNone: 'W tym miesiącu jeszcze bez jazd',
-    history: 'Historia w zakładce Ja',
+    history: 'Historia w zakładce Profil',
     bpmCredit: 'Dane o tempie utworów:',
     bpmSource: 'GetSongBPM',
     bpmSourceDeezer: 'Deezer',
@@ -2164,7 +2169,7 @@ export const pl: Messages = {
       me: 'FTP, waga i tętno, historia jazd, osoby, rower i urządzenia, muzyka, ustawienia i pomoc.',
     },
     topBar:
-      'W oknie o szerokości co najmniej 761 px i wysokości 600 px z boku są też Muzyka i Edytor. W innym (telefon, niskie okno) Muzykę otworzysz w Ja, a edytor w Treningach. Logo u góry wraca na Start.',
+      'W oknie o szerokości co najmniej 761 px i wysokości 600 px z boku są też Muzyka i Edytor. W innym (telefon, niskie okno) Muzykę otworzysz w Profilu, a edytor w Treningach. Logo u góry wraca na Start.',
     tourButton: 'Pokaż mi aplikację',
     rideTitle: 'Jazda w trzech krokach',
     ride: {
@@ -2284,10 +2289,10 @@ export const pl: Messages = {
         },
         tabs: {
           title: 'Pięć zakładek',
-          body: 'Start, Treningi, Experience, Plan i Ja. W telefonie są na dole ekranu.',
+          body: 'Start, Treningi, Experience, Plan i Profil. W telefonie są na dole ekranu.',
         },
         me: {
-          title: 'Ja',
+          title: 'Profil',
           body: 'Twoje dane i historia jazd, rower i urządzenia, muzyka, ustawienia i Jak to działa.',
         },
       },
@@ -2357,7 +2362,7 @@ export const pl: Messages = {
       },
       err: {
         noKey:
-          'Żadne wyszukiwanie tempa nie jest włączone. W Ustawieniach, Muzyka, dodaj klucz GetSongBPM lub włącz Deezer, albo wpisz tempo.',
+          'Żadne wyszukiwanie tempa nie jest włączone. W Ustawieniach, Dźwięk, dodaj klucz GetSongBPM lub włącz Deezer, albo wpisz tempo.',
         unauthorized: 'GetSongBPM odrzucił klucz API. Sprawdź go w Ustawieniach.',
         rateLimited: 'Osiągnięto limit zapytań GetSongBPM. Spróbuj później.',
         forbidden:
@@ -2455,7 +2460,7 @@ export const pl: Messages = {
     cardClose: 'Zamknij',
     suggest: {
       title: 'Sugerowane',
-      empty: 'Sugerowane utwory: zaimportuj playlistę w Ustawieniach → Muzyka.',
+      empty: 'Sugerowane utwory: zaimportuj playlistę w Ustawieniach → Dźwięk.',
       none: 'Żaden oznaczony utwór z biblioteki nie pasuje do {rpm} obr./min.',
       exact: 'pasuje 2×',
       half: '1:1',

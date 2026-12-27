@@ -45,7 +45,7 @@ export function ClearAllData({ onExport, exportFailed, serverBackup, reload }: C
 
   return (
     <div className={styles.dataBlock}>
-      <h3 className={styles.subTitle}>{t('settings.data.wipeTitle')}</h3>
+      <h4 className={styles.subTitle}>{t('settings.data.wipeTitle')}</h4>
       <p className={styles.note}>{t('settings.data.wipeBody')}</p>
       <div>
         <Button

@@ -8,9 +8,9 @@ export function ShortcutsCard() {
   const t = useT();
   return (
     <section className={styles.card} aria-labelledby="shortcuts-title" data-testid="shortcuts-card">
-      <h3 id="shortcuts-title" className={settingsStyles.subTitle}>
+      <h4 id="shortcuts-title" className={settingsStyles.subTitle}>
         {t('shortcuts.title')}
-      </h3>
+      </h4>
       <p className={settingsStyles.note}>{t('shortcuts.hint')}</p>
       <ul className={styles.list}>
         {TRAINING_SHORTCUTS.map((s) => (

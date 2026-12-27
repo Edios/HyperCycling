@@ -273,7 +273,7 @@ test('Polish: settings and the editor search hint are translated', async ({ page
     Object.defineProperty(navigator, 'language', { value: 'pl-PL', configurable: true });
   });
   await page.goto('./#/settings?section=music');
-  await expect(page.getByRole('heading', { name: 'Muzyka', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Muzyka', level: 3 })).toBeVisible();
   await expect(page.getByLabel('Client ID Spotify')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Połącz Spotify' })).toBeVisible();
   await shot(page, 'settings-music-pl');

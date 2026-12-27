@@ -6,12 +6,12 @@ This page records facts about the licences in this repository. It is not legal a
 
 - The code is licensed under the **GNU Affero General Public License, version 3 only** (SPDX: `AGPL-3.0-only`). The full text is in [LICENSE](../LICENSE), copied from https://www.gnu.org/licenses/agpl-3.0.txt.
 - The licence changed from MIT to AGPL-3.0-only on 2026-11-19, decided by the project owner, who was the only author at that time.
-- AGPL section 13: if you run a modified version and let other people interact with it over a network, you must offer those users the source of your version. The app links to the official source from the Start footer and from **Settings → About**.
+- AGPL section 13: if you run a modified version and let other people interact with it over a network, you must offer those users the source of your version. The app links to the official source from the Start footer and from **Settings → App**.
 - The name and logo "HyperCycling" are not covered by the licence.
 
 ## Dependencies (npm)
 
-Checked on 2026-12-27 with `npx license-checker-rseidelsohn --summary`. Each build writes the copyright and licence notices of the packages it bundles to `THIRD-PARTY-NOTICES.txt`, linked from **Settings → About**.
+Checked on 2026-12-27 with `npx license-checker-rseidelsohn --summary`. Each build writes the copyright and licence notices of the packages it bundles to `THIRD-PARTY-NOTICES.txt`, linked from **Settings → App**.
 
 **Runtime (production) packages, 120**
 

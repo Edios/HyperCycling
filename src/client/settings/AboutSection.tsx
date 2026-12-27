@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { LogoMark, Wordmark } from '../brand';
 import { useT } from '../i18n';
 import { YouTubeTerms } from '../youtube/YouTubeTerms';
@@ -20,15 +21,18 @@ export function AboutSection() {
         <p className={styles.note} data-testid="about-version">
           {t('settings.about.version', { version: APP_VERSION })}
         </p>
+        <Link to="/whats-new" data-testid="about-whats-new">
+          {t('profile.rows.news.title')}
+        </Link>
         <p className={styles.note}>{t('settings.about.fonts')}</p>
       </div>
       <div className={styles.aboutLegal} data-testid="about-legal">
-        <h3 className={styles.aboutLegalTitle}>{t('settings.about.personalTitle')}</h3>
+        <h4 className={styles.aboutLegalTitle}>{t('settings.about.personalTitle')}</h4>
         <p className={styles.note}>{t('settings.about.personal')}</p>
-        <h3 className={styles.aboutLegalTitle}>{t('settings.about.privacyTitle')}</h3>
+        <h4 className={styles.aboutLegalTitle}>{t('settings.about.privacyTitle')}</h4>
         <p className={styles.note}>{t('settings.about.privacy')}</p>
         <YouTubeTerms />
-        <h3 className={styles.aboutLegalTitle}>{t('settings.about.trademarkTitle')}</h3>
+        <h4 className={styles.aboutLegalTitle}>{t('settings.about.trademarkTitle')}</h4>
         <p className={styles.note}>{t('settings.about.trademark')}</p>
         <p className={styles.note}>
           <a href="https://github.com/Edios/HyperCycling" target="_blank" rel="noopener">

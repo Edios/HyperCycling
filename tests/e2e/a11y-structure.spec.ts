@@ -85,7 +85,7 @@ test.describe('tap areas', () => {
         ['#/editor/demo-mixed', '[data-testid="editor-screen"] header a[href="#/"]'],
         ['#/profile', '[data-testid="profile-no-me"] a[href="#/players"]'],
         ['#/profile', 'a[href="#/players"] >> nth=-1'],
-        ['#/settings', '[data-testid="settings-profile-hint"] a'],
+        ['#/settings?section=profile', '[data-testid="profile-no-me"] a[href="#/players"]'],
       ] as const) {
         test(`${hash} ${selector}`, async ({ page }) => {
           await page.goto(`./${hash}`);
