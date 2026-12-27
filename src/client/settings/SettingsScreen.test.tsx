@@ -188,11 +188,22 @@ describe('General', () => {
     expect(document.documentElement.lang).toBe('pl');
   });
 
-  it('saves the basic theme', async () => {
+  it('saves the basic theme, which only the old ride screen has', async () => {
+    localStorage.setItem('hc.flag.tabliczka', '0');
+    try {
+      renderScreen();
+      const general = await section('general');
+      fireEvent.click(within(general).getByRole('radio', { name: 'Light' }));
+      await waitFor(() => expect(db.settings?.basicTheme).toBe('light'));
+    } finally {
+      localStorage.removeItem('hc.flag.tabliczka');
+    }
+  });
+
+  it('offers no theme with the new ride screen, which is always dark', async () => {
     renderScreen();
     const general = await section('general');
-    fireEvent.click(within(general).getByRole('radio', { name: 'Light' }));
-    await waitFor(() => expect(db.settings?.basicTheme).toBe('light'));
+    expect(within(general).queryByRole('radio', { name: 'Light' })).toBeNull();
   });
 
   it('shows an error toast and goes back to the old language when saving fails', async () => {
@@ -253,9 +264,12 @@ describe('Training', () => {
   it('creates lastSession from defaults when choosing a default background and layout', async () => {
     renderScreen();
     const tr = await section('training');
+    // Before the first ride: what the setup would open, the World.
+    expect(within(tr).getByRole('radio', { name: 'World' })).toBeChecked();
+    fireEvent.click(within(tr).getByRole('radio', { name: 'Basic' }));
+    await waitFor(() => expect(db.settings?.lastSession?.background).toBe('basic'));
     fireEvent.click(within(tr).getByRole('radio', { name: 'World' }));
     await waitFor(() => expect(db.settings?.lastSession?.background).toBe('world'));
-    expect(db.settings?.lastSession?.hud).toBe('players');
     expect(db.settings?.lastSession?.playerIds).toEqual([]);
     fireEvent.click(within(tr).getByRole('radio', { name: 'Column' }));
     await waitFor(() => expect(db.settings?.lastSession?.hud).toBe('column'));
@@ -268,7 +282,7 @@ describe('Training', () => {
     expect(toggle).toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(db.settings?.lastSession?.music).toBe(false));
-    expect(db.settings?.lastSession).toMatchObject({ background: 'basic', playerIds: [] });
+    expect(db.settings?.lastSession).toMatchObject({ background: 'world', playerIds: [] });
   });
 
   it('a default changed here reaches every bike memory, a smart trainer too', async () => {

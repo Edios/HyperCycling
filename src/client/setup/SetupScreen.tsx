@@ -108,7 +108,15 @@ import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
 import { useMediaQuery } from '../training/useMediaQuery';
 import { usePhoneShape } from '../training/usePhoneShape';
-import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
+import {
+  PHONE_QUERY,
+  phoneRidesAlone,
+  phoneRodeGroup,
+  rememberPhoneGroup,
+  SOLO_HINT,
+  soloReason,
+  soloRiders,
+} from '../training/solo';
 import { flagEnabled } from '../world/flags';
 
 const BIKE_LABEL: Record<BikeKind, MessageKey> = {
@@ -219,13 +227,15 @@ function SetupForm({
   const [players, setPlayers] = useState(initialPlayers);
 
   const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const phone = useMediaQuery(PHONE_QUERY);
   // What the screen opens with: this bike's last ride, else the saved defaults (see openingSetup).
   const openingFor = (bike: BikeKind) => {
     const last = rememberedRide(settings, bike);
     const memory = settings.rideMemory?.[bike];
+    const ids = initialSelection(players, last?.playerIds);
     return {
       ...openingSetup(settings, bike, experience !== undefined, newHud),
-      selected: initialSelection(players, last?.playerIds),
+      selected: phone && !phoneRodeGroup() ? ids.slice(0, 1) : ids,
       beeps: memory?.sounds ?? settings.sounds,
       coach: memory?.coach ?? settings.coach,
       youtubeUrl: last?.youtubeUrl ?? '',
@@ -292,7 +302,6 @@ function SetupForm({
   const advancedRef = useRef<HTMLDivElement>(null);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
-  const phone = useMediaQuery(PHONE_QUERY);
   const solo = soloReason(phone && phoneRidesAlone(newHud), trainerConnected);
   const riders = soloRiders(selected, solo);
   const spotifyConnected = useSpotifyConnected();
@@ -469,6 +478,7 @@ function SetupForm({
     experience !== undefined,
     group,
     phoneShape,
+    newHud,
   );
   // No watts on the bike: the riders panel would only list names (audit A2).
   const ridersOk = ridersAvailable(layout, hasPlayers, newHud) && showsWatts;
@@ -532,12 +542,15 @@ function SetupForm({
   /** This bike's memory after this Start: the next ride opens with what this one starts with. */
   const remembered = (config: SessionConfig): RideMemories => {
     const previous = rememberedRide(settings, bikeKind);
-    // A solo ride (phone, trainer) keeps the group this bike rides with on a big screen, with the
+    // A solo ride (a phone, a trainer) keeps the group this bike rides with on a big screen, with the
     // rider just picked first: the next solo ride opens on them.
     const group = previous?.playerIds ?? [];
     const first = riders[0];
     const playerIds =
-      solo && group.length > 1 && first !== undefined && group.includes(first)
+      (solo || (phone && riders.length === 1)) &&
+      group.length > 1 &&
+      first !== undefined &&
+      group.includes(first)
         ? [first, ...group.filter((id) => id !== first)]
         : riders;
     const own = { playerIds, sounds: beeps, coach };
@@ -609,6 +622,7 @@ function SetupForm({
           : {}),
       },
     });
+    if (phone) rememberPhoneGroup(riders.length > 1);
     requestAutostart();
     navigate('/train', { replace });
   };

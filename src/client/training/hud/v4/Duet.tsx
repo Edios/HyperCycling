@@ -271,9 +271,11 @@ function cadenceName(t: ReturnType<typeof useT>, { view, live }: DuetProps): str
 }
 
 export function CadenceDial(props: DuetProps) {
-  const { view, live, reducedMotion, getSong, bare = false } = props;
+  const { view, live, trainer, reducedMotion, getSong, bare = false } = props;
   const t = useT();
   const measured = live?.cadence;
+  // On a trainer the effort dial says so; without watts in the ring (no FTP yet) this one does.
+  const silent = !trainer && measured?.rpm === null && live && live.signal !== 'live';
   const target = view.segment.rpm;
   const band = measured?.band;
   const rpm = measured ? measured.rpm : target === undefined ? null : Math.round(target);
@@ -324,13 +326,20 @@ export function CadenceDial(props: DuetProps) {
   return (
     <Dial
       id="cadence"
+      warn={!!silent}
       name={
-        <>
-          <span className={styles.cadenceIcon}>
-            <Icon name="cadence" size="1.05em" />
+        silent ? (
+          <span role="status" data-testid="live-signal">
+            {t(`training.live.${live.signal as 'stale' | 'reconnecting' | 'lost'}`)}
           </span>
-          {cadenceName(t, props)}
-        </>
+        ) : (
+          <>
+            <span className={styles.cadenceIcon}>
+              <Icon name="cadence" size="1.05em" />
+            </span>
+            {cadenceName(t, props)}
+          </>
+        )
       }
       ring={ring}
     >

@@ -49,6 +49,8 @@ export const test = base.extend<
     seedEditorTour: void;
     meteredBike: boolean;
     seedMeteredBike: void;
+    oldRideScreen: boolean;
+    seedRideScreen: void;
   },
   { localServer: string | null }
 >({
@@ -142,6 +144,26 @@ export const test = base.extend<
             localStorage.setItem('hypercycling.e2e.meteredBike', '1');
           } catch {
             // Storage unavailable: the plain default.
+          }
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+  /**
+   * The new ride HUD is the default; the specs about the old ride screen (HUD v3, still there behind
+   * the `tabliczka` switch) ask for it with `test.use({ oldRideScreen: true })`.
+   */
+  oldRideScreen: [false, { option: true }],
+  seedRideScreen: [
+    async ({ context, oldRideScreen }, use) => {
+      if (oldRideScreen) {
+        await context.addInitScript(() => {
+          try {
+            localStorage.setItem('hc.flag.tabliczka', '0');
+          } catch {
+            // Storage unavailable: the default screen.
           }
         });
       }

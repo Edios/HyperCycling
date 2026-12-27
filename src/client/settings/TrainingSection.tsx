@@ -59,7 +59,14 @@ export function TrainingSection() {
   // the setup screen.
   const devices = useDevicesState(useDeviceStore());
   const bike = devices.trainer.status === 'connected' ? 'smart' : bikeOf(settings);
-  const last = asSessionConfig(rememberedRide(settings, bike) ?? FALLBACK_SESSION);
+  // Without a ride yet the new HUD opens the World, as the setup does (P10).
+  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const last = asSessionConfig(
+    rememberedRide(settings, bike) ?? {
+      ...FALLBACK_SESSION,
+      ...(newHud ? { background: 'world' as const } : {}),
+    },
+  );
   /** A default changed here is the newest choice: every bike's remembered ride takes it. */
   const saveDefaults = (patch: Partial<SessionConfig>): void => {
     const memories = editMemories(settings.rideMemory, (ride) => Object.assign(ride, patch));
@@ -70,7 +77,6 @@ export function TrainingSection() {
   };
   const hasPlayers = last.playerIds.length > 0;
   // The new HUD opens a group in Kokpit on Basic too (H28).
-  const [newHud] = useState(() => flagEnabled('tabliczka'));
   const group = newHud && last.playerIds.length > 1;
   // A saved Solo means "riders panel off"; any other saved layout shows riders when there are any.
   const ridersWanted = last.showRiders ?? last.hud !== 'solo';

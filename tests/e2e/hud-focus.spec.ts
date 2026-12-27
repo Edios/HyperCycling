@@ -2,6 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // Review v3: Focus is a layout again, the one for a group riding to a big screen. One big tile:
 // the effort with standing / seated, the time to the end of the section, the tempo (the target
 // cadence in the pulsing ring); the coach and the axis stay; no riders panel. Picked in the ride

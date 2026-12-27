@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { hudFindings, thresholds } from './hud-checks';
 import { DEVICES, startRide, worstContent, type Bike } from './hud-ride';
 
-// The new ride HUD (flag `tabliczka`) with worst-case content, on the matrix's 9 screens, for every
+// The new ride HUD (the default) with worst-case content, on the matrix's 9 screens, for every
 // kind of bike and both languages. Unlike the old HUD it has no list of known failures: no number
 // touches its ring, no text leaves its tile, nothing overlaps or is cut, and effort and cadence are
 // always together in one tile. It draws every layout.
@@ -35,7 +35,6 @@ for (const bike of BIKES) {
       test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
       test.setTimeout(300_000);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
       await page.setViewportSize({ width: 1280, height: 800 });
       await startRide(page, info, bike, lang);
 
@@ -161,7 +160,6 @@ test('new HUD: a sprint lights the Duet tile, and a command stays for eight seco
 }, info) => {
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
   test.setTimeout(120_000);
-  await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
   await page.setViewportSize({ width: 1280, height: 800 });
   await startRide(page, info, 'knob', 'en');
   const root = page.locator('[data-hud="v4"]');

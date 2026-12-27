@@ -259,12 +259,14 @@ describe('SetupScreen', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.getByRole('radio', { name: 'Classic' })).toBeChecked();
+    // No ride yet: the World, in Cockpit, stored as "nothing picked".
+    expect(screen.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Show riders' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
-      hud: 'solo',
+      background: 'world',
+      hud: 'players',
       playerIds: ['p1'],
     });
   });
@@ -300,6 +302,7 @@ describe('SetupScreen', () => {
   it('layout: every layout is offered on Basic; Show riders can be switched off', async () => {
     renderSetup(`/setup/${scalable.id}`);
     await screen.findByRole('heading', { level: 1 });
+    fireEvent.click(screen.getByRole('button', { name: /Basic/ }));
     expect(screen.getByRole('switch', { name: 'Show riders' })).toBeDisabled();
     for (const name of ['Classic', 'Cockpit', 'Column']) {
       expect(screen.getByRole('radio', { name })).toBeEnabled();
@@ -326,7 +329,7 @@ describe('SetupScreen', () => {
 
   it('offers the world only for World and saves the choice on start', async () => {
     renderSetup(`/setup/${scalable.id}`);
-    await screen.findByRole('button', { name: /^World/ });
+    fireEvent.click(await screen.findByRole('button', { name: /Basic/ }));
     expect(screen.queryByRole('radio', { name: 'Road' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^World/ }));
     expect(screen.getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
@@ -445,13 +448,14 @@ describe('SetupScreen', () => {
     expect(screen.getByRole('button', { name: /Rider10 / })).toBeDisabled();
   });
 
-  it('on a phone one rider rides: picking another replaces the first, no group switch', async () => {
+  it('old ride screen: on a phone one rider rides: picking another replaces the first, no group switch', async () => {
     const original = window.matchMedia;
     window.matchMedia = ((q: string) => ({
       matches: q.includes('pointer: coarse'),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia;
+    localStorage.setItem('hc.flag.tabliczka', '0');
     try {
       db.settings = {
         ...DEFAULT_SETTINGS,
@@ -474,6 +478,7 @@ describe('SetupScreen', () => {
       expect(useSessionStore.getState().runtime!.players).toEqual([ania]);
       expect(useSessionStore.getState().runtime!.config.playerIds).toEqual(['p2']);
     } finally {
+      localStorage.removeItem('hc.flag.tabliczka');
       window.matchMedia = original;
     }
   });

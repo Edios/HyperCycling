@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { cellFits, cutBy, packAtMinimum, storeWith } from './hud-fit';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // R15 review: every HUD block at the editor's minimum size still shows all of its content, on a
 // phone held sideways (one grid row ~25 px) and on a PC. Checked in the editor's preview, whose
 // stage is shorter than the ride's, with the fullest content (a stepped block, two riders, cadence

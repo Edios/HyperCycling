@@ -34,59 +34,72 @@ async function openLobby(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByTestId('lobby').getByRole('listitem')).toHaveCount(NAMES.length);
 }
 
-test('the ride HUD lists all ten riders in every layout', async ({ page }, info) => {
-  test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await openLobby(page, info);
-  await page.getByTestId('lobby').locator('..').getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running');
-  const root = page.locator('[data-hud="v3"]');
-  const cut: string[] = [];
-  const seen = new Set<string>();
-  // Pasek is outside the H cycle: the ride opens with it, and the first H leaves it.
-  for (const layouts of [1, 4]) {
-    for (const [width, height] of [
-      [1280, 720],
-      [1920, 1080],
-      [1180, 820],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      for (let i = 0; i < layouts; i += 1) {
-        const layout = (await root.getAttribute('data-layout'))!;
-        // Focus is one tile, without the list.
-        if (layout !== 'focus') {
-          seen.add(layout);
-          const lost = await page.getByTestId('players-list').evaluate((list) => {
-            const box = list.getBoundingClientRect();
-            const rows = [...list.querySelectorAll('li')];
-            const out = rows.filter((li) => {
-              const r = li.getBoundingClientRect();
-              const inside =
-                r.top >= box.top - 2 && r.bottom <= Math.min(box.bottom, innerHeight) + 2;
-              const tall = [...li.children].every(
-                (c) => c.getBoundingClientRect().height <= r.height + 2,
-              );
-              return !inside || !tall || r.height < 14;
+for (const hud of ['v3', 'v4'] as const)
+  test.describe(`HUD ${hud}`, () => {
+    test.use({ oldRideScreen: hud === 'v3' });
+    test('the ride HUD lists all ten riders in every layout', async ({ page }, info) => {
+      test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await openLobby(page, info);
+      await page.getByTestId('lobby').locator('..').getByRole('button', { name: 'Start' }).click();
+      await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running');
+      const root = page.locator(`[data-hud="${hud}"]`);
+      const cut: string[] = [];
+      const seen = new Set<string>();
+      // Pasek is outside the H cycle: the ride opens with it, and the first H leaves it.
+      for (const layouts of [1, 4]) {
+        for (const [width, height] of [
+          [1280, 720],
+          [1920, 1080],
+          [1180, 820],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          for (let i = 0; i < layouts; i += 1) {
+            const layout = (await root.getAttribute('data-layout'))!;
+            // The old Focus is one tile, without the list.
+            if (hud === 'v4' || layout !== 'focus') {
+              seen.add(layout);
+              const lost = await page.getByTestId('players-list').evaluate((list) => {
+                const box = list.getBoundingClientRect();
+                const rows = [...list.querySelectorAll('li')];
+                const out = rows.filter((li) => {
+                  const r = li.getBoundingClientRect();
+                  const inside =
+                    r.top >= box.top - 2 && r.bottom <= Math.min(box.bottom, innerHeight) + 2;
+                  const tall = [...li.children].every(
+                    (c) => c.getBoundingClientRect().height <= r.height + 2,
+                  );
+                  return !inside || !tall || r.height < 14;
+                });
+                return [
+                  ...out.map((li) => li.textContent),
+                  ...(rows.length === 10 ? [] : ['missing']),
+                ];
+              });
+              for (const name of lost) cut.push(`${width}x${height} ${layout}: ${name}`);
+            }
+            await info.attach(`${width}x${height}-${layout}`, {
+              body: await page.screenshot(),
+              contentType: 'image/png',
             });
-            return [...out.map((li) => li.textContent), ...(rows.length === 10 ? [] : ['missing'])];
-          });
-          for (const name of lost) cut.push(`${width}x${height} ${layout}: ${name}`);
+            if (layouts === 1) continue;
+            await page.keyboard.press('KeyH');
+            await expect(root).not.toHaveAttribute('data-layout', layout);
+          }
         }
-        await info.attach(`${width}x${height}-${layout}`, {
-          body: await page.screenshot(),
-          contentType: 'image/png',
-        });
-        if (layouts === 1) continue;
-        await page.keyboard.press('KeyH');
-        await expect(root).not.toHaveAttribute('data-layout', layout);
+        if (layouts === 1) await page.keyboard.press('KeyH');
       }
-    }
-    if (layouts === 1) await page.keyboard.press('KeyH');
-  }
-  expect(cut).toEqual([]);
-  expect([...seen].sort()).toEqual(['bottom', 'classic', 'cockpit', 'column']);
-});
+      expect(cut).toEqual([]);
+      expect([...seen].sort()).toEqual([
+        'bottom',
+        'classic',
+        'cockpit',
+        'column',
+        ...(hud === 'v4' ? ['focus'] : []),
+      ]);
+    });
+  });
 
 for (const [width, height] of [
   [1280, 720],
@@ -97,7 +110,6 @@ for (const [width, height] of [
     page,
   }, info) => {
     test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-    await page.addInitScript(() => localStorage.setItem('hc.flag.tabliczka', '1'));
     await page.setViewportSize({ width, height });
     await openLobby(page, info);
     await expect(page.locator('[data-hud="v4"]')).toBeVisible();

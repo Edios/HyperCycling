@@ -4,10 +4,13 @@ import type { Player } from '../../../../domain/player';
 import { useT } from '../../../i18n';
 import { formatClock } from '../../format';
 import { AXIS_SHORT, type AxisSpan } from '../axis';
+import { translateContentText } from '../../content-text';
 import { ErgControls } from '../ErgControls';
+import { HrTarget } from '../HrTarget';
 import { Timeline } from '../Timeline';
 import { isGroupRide } from '../v3/model';
 import type { HudV3Props } from '../v3/HudV3';
+import { RhythmLine } from '../v3/RhythmLine';
 import { DuetTile, type DuetProps } from './Duet';
 import {
   isBright,
@@ -50,7 +53,7 @@ const hasFtp = (p: Player | undefined): p is Player =>
   p !== undefined && Number.isFinite(p.ftp) && p.ftp > 0;
 
 /**
- * The new ride HUD (redesign V3, round 3; flag `tabliczka`): the layouts of the approved mock-up,
+ * The new ride HUD (redesign V3, round 3; the default, flag `tabliczka`): the layouts of the approved mock-up,
  * each with effort and cadence in one tile. Sizes are the mock-up's pixels times `--v4-q`, which
  * follows the HUD's own box, and are capped by the tile they are in.
  */
@@ -138,11 +141,46 @@ export function HudV4({
       {t('training.duet.score', { score: trainer.blockScore })}
     </span>
   );
+  const blockName = view.segment.label ? translateContentText(view.segment.label, 'label') : '';
+  // The trainer rides a stepped ramp smoothly: no steps to count there.
+  const step =
+    !trainer && view.stepCount > 1
+      ? t('training.step', { n: view.stepIndex + 1, total: view.stepCount })
+      : '';
+  // Cadence coach: how the rhythm goes is what this ride is about, so it takes the title's place.
+  const rhythm = live?.cadence?.rhythm;
   const caption = (
-    <div className={styles.caption} data-testid="ride-caption">
-      {!upright && <b className={styles.title}>{workoutName}</b>}
-      <span data-testid="block-counter">
-        {t('training.blockOf', { n: view.index + 1, total: segments.length })}
+    <div className={styles.caption} data-testid="ride-caption" data-rhythm={!!rhythm || undefined}>
+      {rhythm ? (
+        <div className={styles.rhythm}>
+          <RhythmLine rhythm={rhythm} />
+        </div>
+      ) : (
+        !upright && <b className={styles.title}>{workoutName}</b>
+      )}
+      {/* The heart rate to hold in this block: the rider's own, so not in front of a group. */}
+      {players.length <= 1 && (
+        <span className={styles.hrTarget}>
+          <HrTarget
+            segment={view.segment}
+            elapsedInSegSec={view.durationSec - view.remainingSec}
+            {...(solo ? { rider: solo } : {})}
+          />
+        </span>
+      )}
+      <span className={styles.block}>
+        <span data-testid="block-counter">
+          {t('training.blockOf', { n: view.index + 1, total: segments.length })}
+        </span>
+        {blockName && (
+          <span className={styles.blockName} data-testid="block-name">{` · ${blockName}`}</span>
+        )}
+        {step && (
+          <span className={styles.blockName}>
+            {' · '}
+            <span data-testid="step-line">{step}</span>
+          </span>
+        )}
       </span>
       {score}
       <span className={styles.elapsed}>{elapsedText}</span>
@@ -322,7 +360,9 @@ export function HudV4({
   return (
     <div
       className={`${styles.root} ${free ? styles.free : styles.board}`}
-      data-testid={portrait ? 'layout-portrait' : group ? 'layout-players' : 'layout-solo'}
+      data-testid={
+        layout !== 'classic' ? `layout-${layout}` : group ? 'layout-players' : 'layout-solo'
+      }
       data-hud="v4"
       data-layout={layout}
       data-upright={upright || undefined}

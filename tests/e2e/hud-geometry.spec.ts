@@ -4,6 +4,9 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // Experience ride on phones and wide landscape screens: no text sticks out of its panel or the
 // screen, panels do not overlap each other, and the quick settings stay on screen.
 // Pages build only (sessions autosave to the shared local database).

@@ -9,6 +9,9 @@ import {
 } from './music-player';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // HUD audit: a tablet held upright (768 x 1024) gets the portrait HUD - the one a phone upright
 // has - so the numbers are read at a size that suits the screen; a laptop and a TV keep their
 // layouts. Pages build only.

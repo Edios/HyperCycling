@@ -216,7 +216,9 @@
     line-height: 0.9;
   }
 
-  .root .elapsed {
+  .root .elapsed,
+  .root .blockName,
+  .root .hrTarget {
     display: none;
   }
 
@@ -237,8 +239,7 @@
     font-style: normal;
   }
 
-  /* The two rare buttons (previous block, full screen) stay on the keyboard and bigger screens. */
-  .controls > :global([data-testid='controls']) > button:first-child,
+  /* Full screen stays on the keyboard and bigger screens; going back a block does not. */
   .controls > :global([data-testid='controls']) > button:nth-last-child(3) {
     display: none;
   }
@@ -1198,6 +1199,28 @@
 .erg :global([data-testid='erg-target']) {
   border-radius: 0;
   background: #111a2c;
+}
+
+/* A narrow phone: beside a longer chip ("ERG paused") the bolt and the number say it, or + leaves the
+   screen; the longest chip ("Another app controls...") takes two lines. */
+@container hud (max-width: 480px) {
+  .erg
+    > :global([data-testid='erg-controls']:not([data-status='erg']))
+    :global([data-testid='erg-target'])
+    > span
+    > span {
+    display: none;
+  }
+
+  .erg > div {
+    max-width: calc(100cqw - 16px);
+  }
+
+  .erg :global([data-testid='erg-toggle']) {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.1;
+  }
 }
 
 /* Woken controls or a cue take the caption's place; the ERG buttons come and go with the bar. */
@@ -3092,6 +3115,47 @@
 
   .root[data-layout='column'] .caption:has(.score) .title,
   .root[data-layout='column'] .chip + .caption:has(.score) [data-testid='block-counter'] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- more of the caption
+   The block's name and step and the heart rate to hold, where the line has the width for them; the
+   cadence coach's rhythm, everywhere. */
+.block {
+  white-space: nowrap;
+}
+
+.hrTarget > div {
+  padding: 0 0.5em;
+  font: inherit;
+}
+
+.rhythm {
+  flex: 1;
+  min-width: 0;
+}
+
+.root .rhythm > div {
+  display: flex;
+  justify-content: flex-start;
+  gap: 1em;
+  margin: 0;
+  font: inherit;
+  color: #f2f5fa;
+}
+
+.root[data-upright] :is(.blockName, .hrTarget) {
+  display: none;
+}
+
+.root[data-upright] .caption[data-rhythm] :is(.block, .score),
+.root[data-upright] .rhythm :global([data-testid='rhythm-live-best']) {
+  display: none;
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root .caption[data-rhythm] :is(.block, .score) {
     display: none;
   }
 }

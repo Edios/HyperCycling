@@ -2,6 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
 // background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden
 // alone (review v3): two riders picked with a trainer connected leave one, and no group panel. A

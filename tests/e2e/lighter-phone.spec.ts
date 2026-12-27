@@ -13,7 +13,8 @@ async function startExperience(page: Page): Promise<void> {
 }
 
 test.describe('HUD on a phone in portrait (390x844)', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  // About the old ride screen (HUD v3), behind the `tabliczka` switch.
+  test.use({ viewport: { width: 390, height: 844 }, oldRideScreen: true });
 
   test('the controls are one row of big buttons under the NEXT bar, above the chart', async ({
     page,
@@ -137,6 +138,8 @@ test.describe('editor header on a phone (390x844)', () => {
     // Two rows of at most ~56 px each, plus padding.
     expect(header!.height).toBeLessThanOrEqual(135);
     // No orphan "Music" label over an empty lane.
-    await expect(page.getByTestId('editor-center').getByText('Music', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('editor-center').getByText('Music', { exact: true })).toHaveCount(
+      0,
+    );
   });
 });

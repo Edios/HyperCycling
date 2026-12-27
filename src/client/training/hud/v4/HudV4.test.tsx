@@ -365,3 +365,47 @@ describe('HudV4: the riders list', () => {
     expect(list().getAllByRole('listitem')).toHaveLength(16);
   });
 });
+
+describe('HudV4: what the old ride screen also says', () => {
+  it('names the block and counts the steps of a ramp, but not on a trainer', () => {
+    const named = view({
+      segment: { ...segments[0]!, label: 'Tempo' },
+      stepIndex: 1,
+      stepCount: 5,
+    });
+    const { unmount } = renderHud({ view: named });
+    expect(screen.getByTestId('block-name')).toHaveTextContent('Tempo');
+    expect(screen.getByTestId('step-line')).toHaveTextContent('Step 2/5');
+    unmount();
+    renderHud({ view: named, trainer: trainer(), live: sensors() });
+    expect(screen.queryByTestId('step-line')).toBeNull();
+  });
+
+  it('shows the rhythm of a cadence-coach ride in place of the title', () => {
+    const live = sensors();
+    live.cadence = {
+      ...live.cadence!,
+      rhythm: {
+        scoredSec: 100,
+        inBandSec: 82,
+        pct: 82,
+        streakSec: 75,
+        bestStreakSec: 130,
+        last: 'in',
+      },
+    };
+    for (const [layout, upright] of LAYOUTS) {
+      if (layout === 'bottom') continue; // no caption line there
+      const { unmount } = renderHud({ trainer: trainer(), live, layout, upright });
+      expect(screen.getByTestId('rhythm-live-pct')).toHaveTextContent('82 %');
+      expect(screen.queryByText('HIIT 30')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('says that the signal is gone also when the rider has no FTP (no watts in the ring)', () => {
+    renderHud({ live: sensors(null) });
+    expect(screen.getByTestId('live-signal')).toBeInTheDocument();
+    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent('—');
+  });
+});
