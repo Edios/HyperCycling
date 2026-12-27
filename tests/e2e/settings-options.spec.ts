@@ -107,6 +107,10 @@ for (const vp of [
   test(`settings on a ${vp.name}: every option is in its group`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
+    // Chrome on Linux has no Bluetooth: the app's own fake (FAKE_BLUETOOTH_KEY) stands in.
+    await page.addInitScript(() =>
+      localStorage.setItem('hypercycling.e2e.fakeBluetooth', JSON.stringify({ hrBpm: 120 })),
+    );
     await prepare(page);
     await page.goto('./#/settings');
     for (const [id, options] of Object.entries(OPTIONS)) {
