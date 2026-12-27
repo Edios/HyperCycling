@@ -102,7 +102,7 @@ Effort and cadence share one tile. To go back to the previous ride screen, open 
 
 ### Turn on the coach voice
 
-Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming.
+Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon.
 
 ### End and save a ride
 

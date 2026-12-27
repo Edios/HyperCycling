@@ -12,7 +12,8 @@ import { positionOf, type Segment } from './segments';
 /**
  * The spoken coach: which recorded line is said when. The moments and directions come from the
  * rules of coach.ts that also drive the screen, so the voice never says something else than the
- * HUD. It says less than the screen shows: at most one line per change, with room between lines.
+ * HUD. It says less than the screen shows: at most one line per change, resistance only when it
+ * changes a lot, room between lines, and the same line not again soon.
  */
 
 export const VOICE_LINES = [
@@ -46,7 +47,6 @@ export const VOICE_LINES = [
   'recover-1',
   'recover-2',
   'form-1',
-  'form-2',
   'half',
   'last',
   'silence',
@@ -62,6 +62,9 @@ export const VOICE_GAP_SEC = 20;
 /** At most this many lines in any 45 minutes of riding, the closing line included. */
 export const VOICE_MAX_LINES = 15;
 export const VOICE_WINDOW_SEC = 45 * 60;
+/** The same line again: this long after it at the earliest, and this often in the window. */
+export const VOICE_SAME_GAP_SEC = 5 * 60;
+export const VOICE_SAME_MAX = 3;
 /** After a pause or a skip the voice stays quiet this long; lines due by then are dropped. */
 export const VOICE_QUIET_SEC = 3;
 /** The 3-2-1 beeps begin 3 s before a block ends: a line is over by then. */
@@ -75,14 +78,15 @@ const LINE_WINDOW_SEC = 1.5;
 const HARD_EFFORT = 7;
 const EASY_EFFORT = 3;
 const START_EASY_EFFORT = 4;
+/** A change of resistance of this many levels of effort is worth saying. */
+const BIG_STEP = 2;
 const RECOVER_MIN_SEC = 45;
 const RECOVER_AFTER_SEC = 12;
 const HALF_MIN_RIDE_SEC = 600;
 const PUSH_MIN_SEC = 120;
 const FORM_MIN_SEC = 300;
-/** Lines this far apart are spread enough; the most that counts, in steps of effort. */
+/** Lines this far apart are spread enough. */
 const SPREAD_SEC = 240;
-const SPREAD_WEIGHT = 4;
 
 export interface VoiceLine {
   /** Workout-clock second at which the line starts. */
@@ -130,7 +134,6 @@ const ONCE: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>([
   'push-4',
   'recover-2',
   'form-1',
-  'form-2',
 ]);
 
 /** The announcement and the command of a change the coach calls on screen. */
@@ -152,6 +155,21 @@ function linesFor(
     default:
       return null;
   }
+}
+
+/** Smaller changes of resistance are only shown, except into hard work and out of it to easy. */
+function isBigChange(from: number, to: number): boolean {
+  return (
+    Math.abs(to - from) >= BIG_STEP ||
+    (from < HARD_EFFORT && to >= HARD_EFFORT) ||
+    (from >= HARD_EFFORT && to <= EASY_EFFORT)
+  );
+}
+
+/** More than `max` of these seconds within the window of the limits. */
+function tooMany(secs: number[], max: number): boolean {
+  const sorted = [...secs].sort((a, b) => a - b);
+  return sorted.some((t, n) => (sorted[n + max] ?? Infinity) < t + VOICE_WINDOW_SEC);
 }
 
 /** The whole spoken script of a ride: ascending, never over the beeps, within the limits. */
@@ -212,6 +230,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       add(seg.reps > 2 ? 0 : 1, `last:${i}`, [{ atSec: now, id: 'last' }]);
     }
 
+    let addSaid = false;
     if (prev && !repeated) {
       const cue = cueForTransition(prev, seg, cues);
       const load = seg.freeTest ? null : resistanceCommand(prev, seg, 0);
@@ -220,7 +239,8 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const before = start - 10;
       // "Hard effort" only when it is one; a smaller jump is a change of resistance.
       // A new load matters more than the faster or slower legs that come with it.
-      const loaded = load !== null && load !== 'hold' && seg.effortStart !== prev.effortEnd;
+      const loaded =
+        load !== null && load !== 'hold' && isBigChange(prev.effortEnd, seg.effortStart);
       const legs = cue?.kind === 'cadenceUp' || cue?.kind === 'cadenceDown';
       const called =
         cue && !(legs && loaded) && (cue.kind !== 'attack' || seg.effortStart >= HARD_EFFORT)
@@ -231,7 +251,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
         const pre = announced.get(`pre:${i - 1}`);
         if (pre !== undefined) options.push({ atSec: pre, id: called.pre });
         options.push({ atSec: now, id: called.now });
-      } else if (load === 'add') {
+      } else if (loaded && load === 'add') {
         if (opts.knob) {
           const small = seg.effortStart - prev.effortEnd <= 1;
           options.push(
@@ -239,7 +259,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
             { atSec: now, id: small ? 'add-2' : 'add-1' },
           );
         } else options.push({ atSec: now, id: 'add-trainer' });
-      } else if (load === 'ease') {
+      } else if (loaded && load === 'ease') {
         // "Ten seconds. Hold on." announces the end of a hard block just as well.
         if (tips && recovery && isHard(prev)) options.push({ atSec: before, id: 'push-1' });
         if (opts.knob) {
@@ -252,7 +272,8 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
         }
       }
       // Resistance goes before position and cadence; a change of both counts for both.
-      const jump = load === 'hold' ? 0 : Math.abs(seg.effortStart - prev.effortEnd) + 1;
+      const jump = loaded ? Math.abs(seg.effortStart - prev.effortEnd) + 1 : 0;
+      addSaid = !called && loaded && load === 'add';
       add(1, `change:${i}`, options, jump + (called ? 1 : 0));
       if (
         recovery &&
@@ -267,17 +288,21 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       }
     }
 
-    // Steps of a ramp, at the moment the screen announces them; a trainer changes them itself.
-    if (opts.knob && !repeated) {
-      seg.steps?.forEach((step, k) => {
-        if (k === 0) return;
-        const at = step.offsetSec - PRE_CUE_SEC;
-        const kind = at >= 0 ? stepPreCue(seg, at)?.cue.kind : undefined;
-        if (kind === 'addResistance' || kind === 'reduceResistance') {
-          const id = kind === 'addResistance' ? 'pre-add' : 'pre-ease';
-          add(1, `step:${i}:${k}`, [{ atSec: start + at, id }]);
+    // A ramp that climbs a lot is said once, where the climb begins; its steps are on the screen.
+    if (!repeated && !addSaid && seg.effortEnd - seg.effortStart >= BIG_STEP) {
+      const up = seg.steps?.find((step, k) => k > 0 && step.effort > seg.steps![k - 1]!.effort);
+      const options: Option[] = [];
+      if (!opts.knob) {
+        // Entered from a harder block, the ramp is "harder" only once it passes that load.
+        const from = prev?.ftpPctEnd ?? seg.ftpPctStart;
+        const passed = Math.max(0, from - seg.ftpPctStart) / (seg.ftpPctEnd - seg.ftpPctStart);
+        if (passed < 1) {
+          options.push({ atSec: now + passed * seg.durationSec, id: 'add-trainer' });
         }
-      });
+      } else if (up && stepPreCue(seg, up.offsetSec - PRE_CUE_SEC)) {
+        options.push({ atSec: start + up.offsetSec - PRE_CUE_SEC, id: 'pre-add' });
+      } else options.push({ atSec: now, id: 'add-1' });
+      add(1, `ramp:${i}`, options, BIG_STEP);
     }
 
     if (!tips || middle) return;
@@ -292,11 +317,7 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       }
     } else if (seg.durationSec >= FORM_MIN_SEC && positionOf(seg) === 'seated') {
       for (let t = FORM_MIN_SEC / 2; t < seg.durationSec; t += FORM_MIN_SEC) {
-        const first = pick('form-1', 'form-2');
-        add(3, `form:${i}:${t}`, [
-          { atSec: start + t, id: first },
-          { atSec: start + t, id: first === 'form-1' ? 'form-2' : 'form-1' },
-        ]);
+        add(3, `form:${i}:${t}`, [{ atSec: start + t, id: 'form-1' }]);
       }
     }
   });
@@ -326,30 +347,36 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
         endOf(o) <= s.startSec + s.durationSec - BEEPS_SEC,
     );
   const chosen: VoiceLine[] = [];
+  const usedUp = (o: Option): boolean => ONCE.has(o.id) && chosen.some((c) => c.id === o.id);
   const fits = (o: Option): boolean => {
     if (!clearOfBeeps(o)) return false;
-    if (ONCE.has(o.id) && chosen.some((c) => c.id === o.id)) return false;
     if (
       chosen.some((c) => o.atSec < endOf(c) + VOICE_GAP_SEC && c.atSec < endOf(o) + VOICE_GAP_SEC)
     )
       return false;
     // One place of the limit is kept for the closing line.
-    const times = [...chosen.map((c) => c.atSec), o.atSec].sort((a, b) => a - b);
-    return !times.some(
-      (t, n) => (times[n + VOICE_MAX_LINES - 1] ?? Infinity) < t + VOICE_WINDOW_SEC,
+    return !tooMany([...chosen.map((c) => c.atSec), o.atSec], VOICE_MAX_LINES - 1);
+  };
+  const capped = (o: Option): boolean => {
+    const same = chosen.filter((c) => c.id === o.id).map((c) => c.atSec);
+    return (
+      same.some((t) => Math.abs(t - o.atSec) < VOICE_SAME_GAP_SEC) ||
+      tooMany([...same, o.atSec], VOICE_SAME_MAX)
     );
   };
-  // The limit must not be used up in the first minutes: each next line goes to the change that
-  // matters most and is far from what is said already, so a dense ride is led to its end.
+  // Limits go to the big changes first. Among equals, each next line goes to the one far from what
+  // is said already, so a dense ride is led to its end.
   const apart = (c: Candidate): number =>
     Math.min(...chosen.map((l) => Math.abs(l.atSec - c.options[0]!.atSec)), SPREAD_SEC);
   for (const priority of [0, 1, 2, 3] as const) {
     const left = all.filter((c) => c.priority === priority);
     while (left.length > 0) {
-      const scores = left.map((c) => c.weight + (SPREAD_WEIGHT * apart(c)) / SPREAD_SEC);
+      const scores = left.map((c) => c.weight * SPREAD_SEC * 2 + apart(c));
       const [c] = left.splice(scores.indexOf(Math.max(...scores)), 1);
-      const o = c?.options.find(fits);
-      if (c && o) chosen.push({ ...o, key: c.key });
+      // A line said too often leaves its moment silent: the command does not stand in for it.
+      // A once-per-ride line that is used up is no such case: the change goes on without it.
+      const o = c?.options.find((x) => !usedUp(x) && (capped(x) || fits(x)));
+      if (c && o && !capped(o)) chosen.push({ ...o, key: c.key });
     }
   }
   return chosen.sort((a, b) => a.atSec - b.atSec);
@@ -387,16 +414,23 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
   let jumped = false;
   let lastKey: string | undefined;
   /** Ridden second at which each line began. */
-  const said: number[] = [];
+  const said: { id: VoiceLineId; at: number }[] = [];
   let lastEnd = -Infinity;
   const once = new Set<VoiceLineId>();
 
-  const allowed = (id: VoiceLineId): boolean =>
-    ridden >= lastEnd + VOICE_GAP_SEC - LINE_WINDOW_SEC &&
-    said.filter((t) => t > ridden - VOICE_WINDOW_SEC).length < VOICE_MAX_LINES &&
-    !once.has(id);
+  const allowed = (id: VoiceLineId): boolean => {
+    const recent = said.filter((l) => l.at > ridden - VOICE_WINDOW_SEC);
+    const same = recent.filter((l) => l.id === id);
+    return (
+      ridden >= lastEnd + VOICE_GAP_SEC - LINE_WINDOW_SEC &&
+      recent.length < VOICE_MAX_LINES &&
+      same.length < VOICE_SAME_MAX &&
+      same.every((l) => ridden >= l.at + VOICE_SAME_GAP_SEC - LINE_WINDOW_SEC) &&
+      !once.has(id)
+    );
+  };
   const speak = (id: VoiceLineId): VoiceLineId => {
-    said.push(ridden);
+    said.push({ id, at: ridden });
     lastEnd = ridden + seconds[id];
     if (ONCE.has(id)) once.add(id);
     return id;

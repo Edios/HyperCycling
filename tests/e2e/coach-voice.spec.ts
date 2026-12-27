@@ -48,7 +48,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await toggle.check({ force: true });
   await expect(card.getByRole('radio', { name: 'Female' })).toBeChecked();
   await expect(card.getByRole('radio', { name: 'Commands', exact: true })).toBeChecked();
-  await expect.poll(() => new Set(files).size).toBe(36);
+  await expect.poll(() => new Set(files).size).toBe(35);
   expect(files.every((f) => f.startsWith('en-f/'))).toBe(true);
 
   await card.getByRole('button', { name: 'Listen' }).click();
@@ -57,7 +57,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await card.getByRole('radio', { name: 'Male', exact: true }).check({ force: true });
   await card.getByRole('radio', { name: 'Commands and tips' }).check({ force: true });
   await card.getByLabel('Voice volume').fill('60');
-  await expect.poll(() => files.filter((f) => f.startsWith('en-m/')).length).toBe(36);
+  await expect.poll(() => files.filter((f) => f.startsWith('en-m/')).length).toBe(35);
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/voice.png` });
 
   // Remembered, and served from its own cache: nothing is downloaded again.
@@ -89,7 +89,7 @@ for (const on of [true, false]) {
     const screen = page.getByTestId('training-screen');
     await expect(screen).toBeVisible();
     await rideKeysReady(page);
-    if (on) await expect.poll(() => new Set(files).size).toBe(36);
+    if (on) await expect.poll(() => new Set(files).size).toBe(35);
     if ((await screen.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
     await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 20_000 });
     if (on) {
@@ -122,7 +122,7 @@ for (const { exp, text } of [
     await startFromSetup(page);
     const screen = page.getByTestId('training-screen');
     // Everything is loaded before the ride begins: a slow runner must not miss the first line.
-    await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(36);
+    await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(35);
     await page.waitForLoadState('networkidle');
     await page.keyboard.press('Space');
     await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 30_000 });
