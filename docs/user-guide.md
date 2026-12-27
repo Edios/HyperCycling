@@ -19,7 +19,7 @@ On your first visit the app asks only one thing: **what you ride** (see [Your bi
 
 **Start** has your bike at the top (tap it to change it), today's ride from your plan with **Ride** and **Ride settings**, the three ways to ride, what is new in Experience and your rides this month.
 
-**Plan** is the guided way, step by step to your goal. Build a plan with the wizard (**Build my plan**) or choose a ready one: Back to Form, Build Form, Keep Fit, Quick Boost. The wizard asks for:
+**Plan** is the guided way, step by step to your goal. Answer two questions (how much time you have for a ride and what you want) and the app recommends one ready plan; **All plans** below lists them all: Back to Form, Quick Boost, Build Form, Keep Fit. Or build a plan with the wizard (**Plan wizard**). The wizard asks for:
 
 - session length (stretches warm-up, cool-down and repeats),
 - difficulty: easier -5 %, standard, harder +5 %,

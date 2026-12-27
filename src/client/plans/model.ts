@@ -1,17 +1,19 @@
 import { ftpPctToEffort, type EffortLevel } from '../../domain/effort';
 import { flattenWorkout } from '../../domain/segments';
 import { totalDurationSec, type Workout } from '../../domain/workout';
-import { weeklyLoad, type Plan, type PlanLayout } from '../../domain/plan';
+import { weeklyLoad, type Plan, type PlanLayout, type PlanSettings } from '../../domain/plan';
+import { scaleForPlan } from '../../domain/scale';
 import type { Equipment } from '../../domain/settings';
 import { getWorkout } from '../data/builtin';
 import type { MessageKey } from '../i18n';
 import { ftpTestKindOf } from '../../domain/ftp-test';
 import { effectiveSession } from './effective-session';
 
-export type LevelFilter = 'all' | 'beginner' | 'intermediate' | 'short';
+export type PlanGroup = 'short' | 'longer';
 
-export function matchesFilter(plan: Plan, filter: LevelFilter): boolean {
-  return filter === 'all' || plan.level === filter;
+/** Up to six weeks is a short plan; more weeks, or a loop with no end, is a longer one. */
+export function planGroup(plan: Plan): PlanGroup {
+  return !plan.loop && plan.weeks.length <= 6 ? 'short' : 'longer';
 }
 
 /** Hard minutes per week of a built-in plan; a missing workout makes every week count as 0. */
@@ -105,6 +107,25 @@ export function typicalMinutes(plan: Plan): number {
     }
   }
   return n === 0 ? 45 : Math.round(sec / n / 60 / 5) * 5;
+}
+
+/** Shortest and longest session of a plan as it is ridden: after scaling and the test swap. */
+export function rideMinutes(
+  plan: Plan,
+  settings: PlanSettings,
+  equipment: Equipment,
+): { min: number; max: number } {
+  const all = plan.weeks.flatMap((_, i) =>
+    (['progres', 'freestyle'] as const).flatMap((slot) => {
+      const { layout, skipFirstTest } = settings;
+      const id = effectiveSession(plan, i + 1, slot, equipment, layout, skipFirstTest);
+      const w = id === undefined ? undefined : getWorkout(id);
+      return w ? [Math.round(totalDurationSec(scaleForPlan(w, settings)) / 60)] : [];
+    }),
+  );
+  return all.length === 0
+    ? { min: settings.sessionMinutes, max: settings.sessionMinutes }
+    : { min: Math.min(...all), max: Math.max(...all) };
 }
 
 /**

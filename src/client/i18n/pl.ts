@@ -800,12 +800,23 @@ export const pl: Messages = {
     wizardBtn: 'Kreator',
     intro:
       'Domyślnie 2 sesje w tygodniu: Progres buduje formę, Freestyle daje luz. Słupki pokazują obciążenie kolejnych tygodni.',
-    filterLabel: 'Filtr planów',
-    filters: {
-      all: 'Wszystkie',
-      beginner: 'Początkujący',
-      intermediate: 'Średni',
-      short: 'Krótkie',
+    all: 'Wszystkie plany',
+    groups: { short: 'Krótkie', longer: 'Dłuższe' },
+    picker: {
+      time: 'Ile masz czasu na jazdę?',
+      times: { short: '20–30 min', medium: '45 min', long: '60–90 min' },
+      goal: 'Czego chcesz?',
+      goals: {
+        start: 'Zacząć',
+        fitness: 'Lepsza forma',
+        longer: 'Jeździć dłużej',
+        comeback: 'Wrócić',
+      },
+      recommended: 'Polecany dla Ciebie',
+      meta: '{weeks} · {rhythm} · {minutes} min',
+      longest: 'Najdłuższe jazdy w gotowych planach trwają około godziny.',
+      kept: 'Ten plan jest już zaczęty: Twój postęp i zapisane ustawienia zostają bez zmian.',
+      choose: 'Wybierz ten plan',
     },
     level: { beginner: 'Początkujący', intermediate: 'Średni', short: 'Krótkie', any: 'Każdy' },
     audience: {
@@ -1802,11 +1813,7 @@ export const pl: Messages = {
     footerAbout: 'O aplikacji i licencja',
   },
   welcome: {
-    title: 'Witaj w HyperCycling',
-    lead: 'Zacznij od planu: ułóż własny albo wybierz gotowy. Pojedyncze jazdy są w Treningach i Experience.',
-    buildBody: 'Odpowiedz na kilka pytań i dostaniesz plan z kalendarzem.',
     browse: 'Wybierz plan',
-    browseBody: 'Przejrzyj gotowe plany i zacznij ten, który Ci pasuje.',
   },
   diagnostics: {
     webglLog: {

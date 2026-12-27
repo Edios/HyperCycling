@@ -109,13 +109,20 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
     settings?: unknown;
     ftp?: unknown;
     bike?: unknown;
+    minutes?: unknown;
   } | null;
   const handed = planSettingsSchema.safeParse(handedState?.settings);
   const handedFtp = typeof handedState?.ftp === 'number' ? handedState.ftp : undefined;
   // The wizard's answer may change the bike (a knob rider who has watts): shown and saved as a
   // whole bike, never as a loose watts switch.
   const handedBike = BIKE_KINDS.find((k) => k === handedState?.bike);
-  const initial = handed.success ? handed.data : (stored ?? DEFAULT_PLAN_SETTINGS);
+  // The plan picker hands over only a session length, and only a plan never started takes it.
+  const length = LENGTHS.find((m) => m === handedState?.minutes);
+  const fresh =
+    length !== undefined && !isActive
+      ? { ...DEFAULT_PLAN_SETTINGS, sessionMinutes: length }
+      : DEFAULT_PLAN_SETTINGS;
+  const initial = handed.success ? handed.data : (stored ?? fresh);
 
   const [cfg, setCfg] = useState<PlanSettings>(initial);
   const [pickWeek, setPickWeek] = useState(initial.startWeek > 1);

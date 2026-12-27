@@ -1,24 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import type { Plan } from '../../domain/plan';
+import { DEFAULT_PLAN_SETTINGS, type Plan } from '../../domain/plan';
 import { METERED_SETTINGS } from '../test-settings';
 import { builtinPlans } from '../data/builtin';
 import {
   hoursPerWeek,
   loadColor,
   loadHeightPct,
-  matchesFilter,
+  planGroup,
   planLoad,
   rideDays,
+  rideMinutes,
   testWeeks,
 } from './model';
 
 const buildForm = builtinPlans.find((p) => p.id === 'build-form') as Plan;
 
 describe('plans model', () => {
-  it('filters by level', () => {
-    expect(matchesFilter(buildForm, 'all')).toBe(true);
-    expect(matchesFilter(buildForm, 'intermediate')).toBe(true);
-    expect(matchesFilter(buildForm, 'beginner')).toBe(false);
+  it('groups plans: up to six weeks is short, more or a loop is longer', () => {
+    expect(Object.fromEntries(builtinPlans.map((p) => [p.id, planGroup(p)]))).toEqual({
+      'quick-boost': 'short',
+      'back-to-form': 'short',
+      'build-form': 'longer',
+      'keep-fit': 'longer',
+    });
+  });
+
+  it('gives the shortest and longest ride as they are really ridden', () => {
+    const at = (planId: string, sessionMinutes: 30 | 45 | 60, showsWatts = true) =>
+      rideMinutes(
+        builtinPlans.find((p) => p.id === planId) as Plan,
+        { ...DEFAULT_PLAN_SETTINGS, sessionMinutes },
+        { ...METERED_SETTINGS.equipment, showsWatts },
+      );
+    expect(at('quick-boost', 30)).toEqual({ min: 30, max: 39 });
+    expect(at('build-form', 45)).toEqual({ min: 45, max: 53 });
+    // Without watts the 53-minute test is replaced by the week's own session.
+    expect(at('build-form', 45, false)).toEqual({ min: 45, max: 52 });
+    // No ready plan has rides of 90 minutes.
+    for (const p of builtinPlans) expect(at(p.id, 60).max).toBeLessThan(70);
   });
 
   it('computes a load per week', () => {
