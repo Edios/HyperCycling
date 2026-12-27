@@ -156,7 +156,7 @@ export const en = {
     lobbyBack: 'Back',
     pressToStart: 'Press Space or click Start',
     tapToStart: 'Tap Start',
-    previous: 'Previous block',
+    previous: 'Prev: previous block',
     previousShort: 'Prev',
     nextBlock: 'Next block',
     nextShort: 'Next',

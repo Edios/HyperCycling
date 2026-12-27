@@ -16,7 +16,7 @@
    */
   --u: min(var(--vh), 0.5625vw);
   /* Control button size (ControlsBar) and the room the layouts keep for the bar. */
-  --btn: max(48px, calc(6.8 * var(--u)));
+  --btn: max(44px, calc(6.8 * var(--u)));
   font-family: var(--font-body);
 }
 
@@ -266,7 +266,7 @@
 @media (max-width: 760px) and (orientation: portrait) {
   .root {
     --u: var(--vh);
-    --btn: max(48px, 12vw);
+    --btn: max(44px, 12vw);
   }
 
   .promptSlot {

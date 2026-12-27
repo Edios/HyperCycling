@@ -28,8 +28,8 @@
   gap: 2px;
   width: var(--btn);
   height: var(--btn);
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   aspect-ratio: 1;
   border-radius: 2px;

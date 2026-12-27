@@ -184,7 +184,7 @@ async function problems(page: Page): Promise<string[]> {
       // other hidden button, or this one anywhere else, is a defect; the rest must be touch size.
       if (b.getClientRects().length === 0) {
         const phonePortrait = vw <= 760 && vh > vw;
-        if (!(phonePortrait && label === 'Previous block'))
+        if (!(phonePortrait && label === 'Prev: previous block'))
           out.push(
             `button "${label}" is hidden (only allowed for Previous block on a phone in portrait)`,
           );
