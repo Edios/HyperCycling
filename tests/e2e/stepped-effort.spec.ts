@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 /** Demo mix opens with a 2-minute ramp (effort 2 to 4) that a knob rider rides in three steps. */
 async function startDemo(page: Page): Promise<void> {
   await page.clock.install();

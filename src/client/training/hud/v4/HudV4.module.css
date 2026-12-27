@@ -1201,6 +1201,35 @@
   background: #111a2c;
 }
 
+/* A narrow phone held sideways has the ride's buttons and the ERG ones in one row: a chip that only
+   repeats what the tiles say (paused, free resistance) keeps its bolt, and + stays on the screen. */
+@container hud (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  .erg
+    > :global(:is([data-status='paused'], [data-status='free'], [data-status='resistance']))
+    > :global([data-testid='erg-toggle'])
+    > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons: it stays
+   on the keyboard and the remotes there. */
+@container hud (max-width: 700px) and (max-height: 500px) and (orientation: landscape) {
+  .root[data-trainer] .controls > :global([data-testid='controls']) > button:first-child {
+    display: none;
+  }
+}
+
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .root[data-trainer] .controls > :global([data-testid='controls']) > button:first-child {
+    display: none;
+  }
+}
+
 /* A narrow phone: beside a longer chip ("ERG paused") the bolt and the number say it, or + leaves the
    screen; the longest chip ("Another app controls...") takes two lines. */
 @container hud (max-width: 480px) {

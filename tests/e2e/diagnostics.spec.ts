@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 // The shared local database would keep the diagnostics switch for later tests; the pages build
 // has a fresh IndexedDB per test, so this flow runs there only.
 test('diagnostics: device card, performance test table and copy report', async ({

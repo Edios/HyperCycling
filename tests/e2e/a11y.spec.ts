@@ -65,90 +65,98 @@ for (const vp of VIEWPORTS) {
     }
 
     for (const theme of ['dark', 'light'] as const) {
-      test(`training screen (${theme} Basic) has no serious or critical violations`, async ({
-        page,
-      }, info) => {
-        test.skip(info.project.name !== 'pages', 'runs on the pages build only');
-        test.setTimeout(60_000);
-        if (theme === 'light') {
-          await page.goto('./#/settings?section=general');
-          await page.getByText(/^(Jasny|Light)$/).click();
-        }
-        await page.goto('./#/setup/demo-mixed');
-        await page.getByRole('button', { name: /^(Start|Rozpocznij)$/ }).click();
-        await expect(page.getByTestId('countdown-card')).toBeVisible();
-        expect(await seriousViolations(page), 'countdown').toEqual([]);
-        await rideKeysReady(page);
-        await page.keyboard.press('Space'); // cancels the countdown: the Start prompt
-        await page.waitForTimeout(600);
-        expect(await seriousViolations(page), 'start overlay').toEqual([]);
-        await page.keyboard.press('Space');
-        await expect(page.getByTestId('training-screen')).toHaveAttribute(
-          'data-status',
-          'running',
-          { timeout: 8000 },
-        );
-        await page.waitForTimeout(500);
-        expect(await seriousViolations(page), 'running').toEqual([]);
+      test.describe(`${theme} ride`, () => {
+        // Only the old ride screen has a light theme.
+        test.use({ oldRideScreen: theme === 'light' });
+        test(`training screen (${theme} Basic) has no serious or critical violations`, async ({
+          page,
+        }, info) => {
+          test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+          test.setTimeout(60_000);
+          if (theme === 'light') {
+            await page.goto('./#/settings?section=general');
+            await page.getByText(/^(Jasny|Light)$/).click();
+          }
+          await page.goto('./#/setup/demo-mixed');
+          await page.getByRole('button', { name: /^(Start|Rozpocznij)$/ }).click();
+          await expect(page.getByTestId('countdown-card')).toBeVisible();
+          expect(await seriousViolations(page), 'countdown').toEqual([]);
+          await rideKeysReady(page);
+          await page.keyboard.press('Space'); // cancels the countdown: the Start prompt
+          await page.waitForTimeout(600);
+          expect(await seriousViolations(page), 'start overlay').toEqual([]);
+          await page.keyboard.press('Space');
+          await expect(page.getByTestId('training-screen')).toHaveAttribute(
+            'data-status',
+            'running',
+            { timeout: 8000 },
+          );
+          await page.waitForTimeout(500);
+          expect(await seriousViolations(page), 'running').toEqual([]);
+        });
       });
     }
 
-    // HUD v3 on light Basic with everything it can show: a group of two (riders zone), a smart
+    // Both ride screens (the old one on light Basic) with everything it can show: a group of two (riders zone), a smart
     // trainer under ERG (power axis, ERG chip and power target) and a strap (heart-rate zones).
-    test('training screen (light Basic, group ride with sensors) has no serious or critical violations', async ({
-      page,
-    }, info) => {
-      test.skip(info.project.name !== 'pages', 'runs on the pages build only');
-      test.setTimeout(90_000);
-      await page.goto('./#/settings?section=general');
-      await page.getByText(/^(Jasny|Light)$/).click();
-      await page.waitForFunction(() => window.__hcBle !== undefined);
-      await page.evaluate(() => {
-        const hook = window.__hcBle!;
-        const fake = hook.installFake({
-          trainer: new hook.FakeTrainer({
-            noiseW: 0,
-            freeRidePowerW: 180,
-            powerTimeConstantMs: 300,
-          }),
-          hr: new hook.FakeHrSensor({ bpm: () => 148 }),
+    for (const old of [true, false])
+      test.describe(old ? 'old ride screen' : 'new ride screen', () => {
+        test.use({ oldRideScreen: old });
+        test('training screen (group ride with sensors) has no serious or critical violations', async ({
+          page,
+        }, info) => {
+          test.skip(info.project.name !== 'pages', 'runs on the pages build only');
+          test.setTimeout(90_000);
+          await page.goto('./#/settings?section=general');
+          if (old) await page.getByText(/^(Jasny|Light)$/).click();
+          await page.waitForFunction(() => window.__hcBle !== undefined);
+          await page.evaluate(() => {
+            const hook = window.__hcBle!;
+            const fake = hook.installFake({
+              trainer: new hook.FakeTrainer({
+                noiseW: 0,
+                freeRidePowerW: 180,
+                powerTimeConstantMs: 300,
+              }),
+              hr: new hook.FakeHrSensor({ bpm: () => 148 }),
+            });
+            setInterval(() => fake.pump(Date.now()), 500);
+            location.hash = '#/setup/demo-mixed';
+          });
+          const setup = page.getByTestId('setup-screen');
+          await setup.getByRole('button', { name: 'Connect trainer' }).click();
+          await setup.getByRole('button', { name: 'Connect strap' }).click();
+          await expect(setup.getByText('148 bpm')).toBeVisible();
+          for (const [name, ftp] of [
+            ['Ania', '250'],
+            ['Tomek', '300'],
+          ] as const) {
+            await page.getByRole('button', { name: 'Add', exact: true }).click();
+            const form = page.getByTestId('add-player-form');
+            await form.getByLabel('Name').fill(name);
+            await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
+            await form.getByRole('button', { name: 'Add rider' }).click();
+          }
+          // A smart trainer is ridden alone (review v3): no group switch, one rider.
+          await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
+          await startFromSetup(page);
+          const screenEl = page.getByTestId('training-screen');
+          await expect(screenEl).toHaveAttribute('data-theme', old ? 'light' : 'dark');
+          // The key binding can land just after the screen shows: press until the ride starts.
+          await expect(async () => {
+            if ((await screenEl.getAttribute('data-status')) === 'idle')
+              await page.keyboard.press('Space');
+            await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
+          }).toPass({ timeout: 20_000 });
+          await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
+            timeout: 15_000,
+          });
+          await expect(page.getByTestId('players-list')).toHaveCount(0);
+          await expect(page.getByTestId('live-hr')).toBeVisible();
+          await page.waitForTimeout(500);
+          expect(await seriousViolations(page), 'running').toEqual([]);
         });
-        setInterval(() => fake.pump(Date.now()), 500);
-        location.hash = '#/setup/demo-mixed';
       });
-      const setup = page.getByTestId('setup-screen');
-      await setup.getByRole('button', { name: 'Connect trainer' }).click();
-      await setup.getByRole('button', { name: 'Connect strap' }).click();
-      await expect(setup.getByText('148 bpm')).toBeVisible();
-      for (const [name, ftp] of [
-        ['Ania', '250'],
-        ['Tomek', '300'],
-      ] as const) {
-        await page.getByRole('button', { name: 'Add', exact: true }).click();
-        const form = page.getByTestId('add-player-form');
-        await form.getByLabel('Name').fill(name);
-        await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
-        await form.getByRole('button', { name: 'Add rider' }).click();
-      }
-      // A smart trainer is ridden alone (review v3): no group switch, one rider.
-      await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
-      await startFromSetup(page);
-      const screenEl = page.getByTestId('training-screen');
-      await expect(screenEl).toHaveAttribute('data-theme', 'light');
-      // The key binding can land just after the screen shows: press until the ride starts.
-      await expect(async () => {
-        if ((await screenEl.getAttribute('data-status')) === 'idle')
-          await page.keyboard.press('Space');
-        await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
-      }).toPass({ timeout: 20_000 });
-      await expect(page.getByTestId('erg-controls')).toHaveAttribute('data-status', 'erg', {
-        timeout: 15_000,
-      });
-      await expect(page.getByTestId('players-list')).toHaveCount(0);
-      await expect(page.getByTestId('hr-zone-panel')).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(await seriousViolations(page), 'running').toEqual([]);
-    });
   });
 }
 

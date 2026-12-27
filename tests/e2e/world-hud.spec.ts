@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
-test.use({ oldRideScreen: true });
+test.use({ oldRideScreen: true, smallWorld: false });
 
 // Sessions autosave to the shared local database, so the local projects would collide with each
 // other; the pages build has its own IndexedDB per test and runs this on its own.

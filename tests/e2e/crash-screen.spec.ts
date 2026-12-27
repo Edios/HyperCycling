@@ -28,7 +28,7 @@ test('a crash in the middle of a ride keeps the ride: refresh, Resume, same bloc
   await page.keyboard.press('Space');
   await expect(training).toHaveAttribute('data-status', 'running', { timeout: 15_000 });
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
 
   // The ride screen formats its clock with padStart on every change: make that throw.
   await page.evaluate(() => {
@@ -45,7 +45,7 @@ test('a crash in the middle of a ride keeps the ride: refresh, Resume, same bloc
   await expect(page.getByTestId('resume-progress')).toContainText('Block 2 of');
   await prompt.getByRole('button', { name: 'Resume' }).click();
   await expect(training).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
 
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();

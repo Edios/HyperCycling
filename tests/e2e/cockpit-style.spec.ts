@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
-test.use({ oldRideScreen: true });
+test.use({ oldRideScreen: true, smallWorld: false });
 
 // HUD v3 style checks over World (pages build only: sessions autosave to the shared local
 // database). The zones, backgrounds and devices are in hud-v3.spec.ts.

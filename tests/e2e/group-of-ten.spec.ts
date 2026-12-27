@@ -3,7 +3,6 @@ import type { Settings } from '../../src/domain/settings';
 import { expect, test } from './fixtures';
 import { seedRiders } from './hud-ride';
 import { seedSettings } from './seed-settings';
-import { tinyWorld } from './tiny-world';
 
 // The largest group (ten riders): everybody is on the ride screen, and the waiting room's "Back"
 // can be clicked whatever the HUD draws under it.
@@ -12,7 +11,6 @@ const NAMES = 'Ania Bartek Celina Darek Ewa Filip Gosia Hubert Iza Aleksandra-Ma
 
 async function openLobby(page: Page, info: TestInfo): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await tinyWorld(page);
   await seedSettings(page, info, null, {
     equipment: { showsWatts: true } as Settings['equipment'],
   });

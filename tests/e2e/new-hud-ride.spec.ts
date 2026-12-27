@@ -6,13 +6,15 @@ import { seedRiders } from './hud-ride';
 import { rideToTheEnd } from './ride-clock';
 import { rideKeysReady } from './ride-keys';
 import { seedSettings } from './seed-settings';
-import { shrinkWorld, tinyWorld } from './tiny-world';
+import { shrinkWorld } from './tiny-world';
 
 // The new ride HUD as everyone gets it (no switch set): whole simulated rides on phones, a tablet
 // and a PC, and a smart trainer on a phone held sideways. Pages build only. SHOTS_DIR saves the
 // screens (and then draws the World for real).
 
 const SHOTS = process.env.SHOTS_DIR;
+test.use({ smallWorld: !SHOTS });
+
 const PHONES_SIDEWAYS = [
   [844, 390],
   [740, 360],
@@ -39,7 +41,6 @@ async function openRide(page: Page, info: TestInfo, ride: Ride): Promise<void> {
       ),
     );
   await page.clock.install();
-  if (!SHOTS) await tinyWorld(page);
   await seedSettings(page, info, null, {
     ...(ride === 'group' || trainer
       ? { equipment: { showsWatts: true } as Settings['equipment'] }
@@ -143,8 +144,8 @@ for (const [width, height] of SCREENS)
         await page.clock.runFor(100);
         await expect.poll(block).not.toBe(first);
         const back = page.getByRole('button', { name: 'Previous block' });
-        if (isPhone(width, height) && upright) {
-          await expect(back).toBeHidden(); // no room on a narrow phone, as before
+        if ((isPhone(width, height) && upright) || (ride === 'trainer' && width === 667)) {
+          await expect(back).toBeHidden(); // no room there; the keyboard and remotes have it
           await page.keyboard.press('ArrowLeft');
         } else await back.click();
         await page.clock.runFor(100);
@@ -237,7 +238,6 @@ for (const [width, height] of SCREENS)
     test('never covers the buttons of a paused ride, in any layout', async ({ page }, info) => {
       test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
       test.setTimeout(120_000);
-      await tinyWorld(page);
       await seedSettings(page, info, null, {
         resistanceMode: 'smart',
         equipment: { showsWatts: true } as Settings['equipment'],
@@ -247,7 +247,7 @@ for (const [width, height] of SCREENS)
         window.__hcBle!.installFake();
         location.hash = '#/setup/demo-mixed';
       });
-      await page.getByRole('button', { name: 'Start anyway' }).click();
+      await page.getByTestId('start').click();
       await page.getByRole('button', { name: 'Start now' }).click();
       const screen = page.getByTestId('training-screen');
       await expect(screen).toHaveAttribute('data-status', 'running');
@@ -270,7 +270,6 @@ for (const [width, height] of SCREENS)
 
 test('the old ride screen is one switch away, and the choice is kept', async ({ page }, info) => {
   test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-  await tinyWorld(page);
   await page.goto('./?tabliczka=0#/setup/demo-mixed');
   const start = async (): Promise<void> => {
     await page.getByTestId('start').click();

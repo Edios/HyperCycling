@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 test('dev World renders the Neon Tunnel without console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (msg) => {

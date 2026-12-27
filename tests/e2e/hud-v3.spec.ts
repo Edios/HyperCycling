@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
-test.use({ oldRideScreen: true });
+test.use({ oldRideScreen: true, smallWorld: false });
 
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
 // background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden

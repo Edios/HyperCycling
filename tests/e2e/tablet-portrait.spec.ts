@@ -73,7 +73,8 @@ for (const [width, height, minRing] of [
     test.setTimeout(150_000);
     await page.setViewportSize({ width, height });
     await stubYoutube(page);
-    await page.goto('./#/settings?section=testMode');
+    // Test mode has a storage of its own: the address asks for the old screen there too.
+    await page.goto('./?tabliczka=0#/settings?section=testMode');
     await page.getByTestId('test-mode-enter').click();
     await page.getByTestId('scenario-start-freestyleMusic').click();
     await expect(page.getByTestId('setup-screen')).toBeVisible();
