@@ -117,7 +117,7 @@ describe('TrainingScreen', () => {
     load();
     await renderScreen();
     expect(await screen.findByTestId('layout-solo')).toBeInTheDocument();
-    expect(screen.getByTestId('effort-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent('3');
     expect(screen.getByTestId('block-timer')).toHaveTextContent('0:10');
     expect(screen.getByText('Press Space or click Start')).toBeInTheDocument();
   });
@@ -175,7 +175,7 @@ describe('TrainingScreen', () => {
     key('Space');
     advance(3100);
     advance(10_000);
-    expect(screen.getByTestId('effort-value')).toHaveTextContent('7');
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent('7');
     expect(screen.getByTestId('coach-overlay')).toHaveTextContent('ATTACK!');
     expect(screen.getByTestId('edge-flash').dataset['active']).toBe('true');
   });
@@ -198,9 +198,9 @@ describe('TrainingScreen', () => {
     key('Space');
     advance(3100);
     key('ArrowRight');
-    expect(screen.getByTestId('effort-value')).toHaveTextContent('7');
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent('7');
     key('ArrowLeft');
-    expect(screen.getByTestId('effort-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent('3');
   });
 
   it('M toggles mute', async () => {
@@ -334,15 +334,15 @@ describe('TrainingScreen', () => {
     const list = screen.getByTestId('players-list');
     // effort 3 = 62 % FTP: 250 -> 155 W, 200 -> 124 W
     expect(list).toHaveTextContent('Mirek');
-    expect(list).toHaveTextContent('155 W');
-    expect(list).toHaveTextContent('124 W');
+    expect(list).toHaveTextContent('155');
+    expect(list).toHaveTextContent('124');
     key('KeyG');
     expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
     key('KeyG');
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();
   });
 
-  it('one rider on Classic: no riders column, the target sits under the ring', async () => {
+  it('one rider on Classic: no riders column, the target sits under the dials', async () => {
     stored = METERED_SETTINGS;
     const config: SessionConfig = {
       background: 'basic',
@@ -360,9 +360,7 @@ describe('TrainingScreen', () => {
     await screen.findByTestId('layout-solo');
     expect(screen.queryByTestId('players-list')).toBeNull();
     // effort 3 = 62 % FTP of 250 W
-    expect(screen.getByTestId('effort-name')).toHaveTextContent('target 155 W');
-    // The % FTP waits behind a tap (one scale on screen).
-    expect(screen.getByTestId('effort-name')).toHaveAttribute('data-pct', 'hidden');
+    expect(screen.getByTestId('solo-target')).toHaveTextContent('155');
     expect(screen.queryByRole('button', { name: 'Players' })).toBeNull();
     key('KeyG');
     expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
@@ -389,12 +387,39 @@ describe('TrainingScreen', () => {
     expect(screen.getByTestId('layout-solo')).toBeInTheDocument();
   });
 
-  it('applies the light theme from settings', async () => {
+  it('the ride opens on the new HUD, which stays dark, from the first render', async () => {
     stored = { ...METERED_SETTINGS, basicTheme: 'light' };
     load();
     await renderScreen();
-    await screen.findByTestId('layout-solo');
-    expect(screen.getByTestId('training-screen').dataset['theme']).toBe('light');
+    expect((await screen.findByTestId('layout-solo')).dataset['hud']).toBe('v4');
+    expect(screen.getByTestId('training-screen').dataset['theme']).toBe('dark');
+  });
+
+  describe('the old ride screen (`tabliczka` off)', () => {
+    beforeEach(() => localStorage.setItem('hc.flag.tabliczka', '0'));
+    afterEach(() => localStorage.removeItem('hc.flag.tabliczka'));
+
+    it('draws HUD v3 with the light theme from settings', async () => {
+      stored = { ...METERED_SETTINGS, basicTheme: 'light' };
+      load();
+      await renderScreen();
+      expect((await screen.findByTestId('layout-solo')).dataset['hud']).toBe('v3');
+      expect(screen.getByTestId('training-screen').dataset['theme']).toBe('light');
+    });
+
+    it('one rider on Classic: the target sits under the ring, the % FTP behind a tap', async () => {
+      stored = METERED_SETTINGS;
+      useSessionStore.getState().load({
+        workout,
+        segments: flattenWorkout(workout),
+        config: { background: 'basic', hud: 'players', playerIds: [], music: false },
+        players: [players[0]!],
+      });
+      await renderScreen();
+      await screen.findByTestId('layout-solo');
+      expect(screen.getByTestId('effort-name')).toHaveTextContent('target 155 W');
+      expect(screen.getByTestId('effort-name')).toHaveAttribute('data-pct', 'hidden');
+    });
   });
 
   it('auto-hides the controls after 3 s without input while running', async () => {
@@ -471,8 +496,9 @@ describe('TrainingScreen: auto-pause when the app leaves the screen (bug #17)', 
 
     const card = screen.getByTestId('hidden-pause');
     expect(within(card).getByText('Ride paused')).toBeInTheDocument();
-    expect(screen.queryByText('Paused')).not.toBeInTheDocument();
-    expect(screen.getByTestId('block-timer').textContent).toBe(before);
+    // The card says it once more over the time tile, which reads "Paused" in place of its name.
+    const clock = screen.getByTestId('block-timer-value').textContent;
+    expect(before).toContain(clock);
 
     fireEvent.click(within(card).getByRole('button', { name: 'Resume' }));
     expect(screen.getByTestId('training-screen').dataset['status']).toBe('running');

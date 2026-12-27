@@ -5,6 +5,12 @@ import { startFromSetup } from './start-from-setup';
 test('a ride opens from the history and is deleted only after the confirmation', async ({
   page,
 }, info) => {
+  // The worker's database may hold a ride of an earlier spec.
+  if (info.project.name.startsWith('local')) {
+    const logs = (await (await page.request.get('/api/session-logs')).json()) as { id: string }[];
+    for (const { id } of logs)
+      expect((await page.request.delete(`/api/session-logs/${id}`)).ok()).toBe(true);
+  }
   await page.clock.install();
   await seedSettings(page, info, null);
   await page.goto('./#/setup/demo-mixed');
@@ -14,7 +20,9 @@ test('a ride opens from the history and is deleted only after the confirmation',
   await expect(training).toHaveAttribute('data-status', 'countdown');
   await page.clock.runFor(3200);
   await expect(training).toHaveAttribute('data-status', 'running');
-  await page.clock.runFor(65_000);
+  // Jumped over, not replayed: the ride opens in the World, and every frame of it would be drawn.
+  await page.clock.fastForward(60_000);
+  await page.clock.runFor(5000);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').getByRole('button', { name: 'End and see summary' }).click();
   await expect(page.getByTestId('summary-screen')).toBeVisible();

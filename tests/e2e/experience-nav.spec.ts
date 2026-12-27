@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { escapeOnShow } from './press-on-show';
 import { seedSettings } from './seed-settings';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 // The way into an Experience (redesign v3): a door on the tab, then one full screen with
 // the ride, its chapters and "Ride". CI has no graphics card, so the pictures here are the stills. The browser is muted.
 

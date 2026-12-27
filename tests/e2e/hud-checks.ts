@@ -179,7 +179,9 @@ export function hudFindings(
     const items: Item[] = [];
     /** Text that may end with an ellipsis: only what is left of it is on screen. */
     const ellipsized = (el: Element): boolean =>
-      el.matches('[class*="_rdName_"], [data-testid="timeline"] b, [data-testid="ride-caption"] b');
+      el.matches(
+        '[class*="_rdName_"], [data-testid="next-section"], [data-testid="timeline"] b, [data-testid="ride-caption"] b',
+      );
     const NUMBERS = [
       'trainer-power',
       'effort-value-number',

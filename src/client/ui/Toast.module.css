@@ -1,7 +1,8 @@
 .stack {
   position: fixed;
   left: 50%;
-  bottom: 2rem;
+  /* The ride screen lifts it above its buttons (`useToastClearance`). */
+  bottom: var(--toast-bottom, 2rem);
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
@@ -58,14 +59,14 @@
  */
 @media (max-width: 760px) and (orientation: portrait) {
   :global([data-testid='training-screen']) .stack {
-    bottom: 52vw;
+    bottom: var(--toast-bottom, 52vw);
   }
 }
 
 /* A phone in landscape: one line at the very bottom, so the buttons of the ride stay free. */
 @media (max-height: 500px) and (orientation: landscape) {
   :global([data-testid='training-screen']) .stack {
-    bottom: 0.25rem;
+    bottom: var(--toast-bottom, 0.25rem);
     max-width: min(96vw, 52rem);
   }
 }

@@ -11,17 +11,16 @@ import { seedSettings } from './seed-settings';
 const training = (page: Page) => page.getByTestId('training-screen');
 
 /**
- * Setup → Start → countdown (by itself) → running. With the World background the countdown is
+ * Setup → Start → countdown (by itself) → running. The ride opens in the World, so the countdown is
  * jumped over (`fastForward`) instead of replayed (`runFor`): `runFor` renders every World frame
  * of those seconds under the fake clock, which used up the test's whole time.
  */
-async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> {
+async function rideFromSetup(page: Page): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
-  await expect(training(page)).toHaveAttribute('data-background', world ? 'world' : 'basic');
-  if (world) await page.clock.fastForward(10_200);
-  else await page.clock.runFor(10_200);
+  await expect(training(page)).toHaveAttribute('data-background', 'world');
+  await page.clock.fastForward(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');
 }
 
@@ -114,7 +113,7 @@ test('from an Experience link: Escape pauses, "Leave without saving" returns to 
   await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
-  await rideFromSetup(page, { world: true });
+  await rideFromSetup(page);
   await page.clock.fastForward(5000); // World frames are not replayed
 
   const dialog = await escapeToPause(page);

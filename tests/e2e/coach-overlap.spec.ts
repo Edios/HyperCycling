@@ -60,7 +60,8 @@ async function measure(page: Page, force?: string) {
       return { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
     };
     const lineHeight = parseFloat(getComputedStyle(cue).lineHeight);
-    const lines = Math.round(cue.scrollHeight / lineHeight);
+    // The text itself: the plate behind it may be taller.
+    const lines = Math.round(r.height / lineHeight);
     const blockers = [
       ...document.querySelectorAll('[data-testid="training-screen"] button'),
       ...document.querySelectorAll('[data-testid="timeline"]'),
@@ -175,6 +176,7 @@ for (const size of [
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     await page.goto('./#/setup/demo-mixed');
+    await page.getByRole('button', { name: /Basic/ }).first().click();
     await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(async () => {
@@ -182,7 +184,7 @@ for (const size of [
         await page.keyboard.press('Space');
       await expect(screenEl).toHaveAttribute('data-status', 'running', { timeout: 1500 });
     }).toPass({ timeout: 20_000 });
-    await expect(page.locator('[data-hud="v3"]')).toHaveAttribute('data-layout', 'classic');
+    await expect(page.locator('[data-hud]')).toHaveAttribute('data-layout', 'classic');
     let checked = 0;
     for (let i = 0; i < 12 && checked < 2; i += 1) {
       await page.keyboard.press('ArrowRight');

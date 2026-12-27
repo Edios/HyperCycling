@@ -73,7 +73,7 @@ test('YouTube: video plays muted behind the HUD, follows pause, no console error
   await expect(page.getByTestId('youtube-background')).toBeVisible();
   await expect(page.getByTestId('fake-yt-player')).toBeAttached();
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-background', 'youtube');
-  await expect(page.getByTestId('effort-value')).toBeVisible();
+  await expect(page.getByTestId('effort-value-number')).toBeVisible();
   await expect(page.getByTestId('block-timer')).toBeVisible();
 
   const vars = await page.evaluate(
@@ -109,5 +109,5 @@ test('YouTube: embedding blocked (101) shows a toast and falls back to Basic dar
   const root = page.getByTestId('training-screen');
   await expect(root).toHaveAttribute('data-background', 'basic');
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByTestId('effort-value')).toBeVisible();
+  await expect(page.getByTestId('effort-value-number')).toBeVisible();
 });

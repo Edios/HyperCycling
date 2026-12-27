@@ -125,12 +125,18 @@ describe('overlay layouts', () => {
     await renderScreen();
     expect(screen.getByTestId('world-canvas')).toBeInTheDocument();
     const layout = screen.getByTestId(testId);
-    for (const id of ['effort-value', 'rpm-value', 'block-timer', 'next-block', 'timeline']) {
+    for (const id of [
+      'effort-value-number',
+      'rpm-value',
+      'block-timer',
+      'next-block',
+      'timeline',
+    ]) {
       expect(layout.querySelector(`[data-testid="${id}"]`), id).not.toBeNull();
     }
     expect(layout.querySelector('[data-testid="players-list"]')).toBeNull();
     expect(screen.getByTestId('block-timer')).toHaveTextContent('0:10');
-    expect(screen.getByTestId('effort-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('effort-value-number')).toHaveTextContent('3');
   });
 
   it('passes the quality setting and no view offset', async () => {
@@ -186,11 +192,11 @@ describe('overlay layouts', () => {
     expect(screen.getByTestId('layout-cockpit')).toHaveAttribute('data-material', 'glass');
   });
 
-  it('a stored Focus layout opens Focus, one tile (review v3)', async () => {
+  it('a stored Focus layout opens Focus', async () => {
     load('focus');
     await renderScreen();
     expect(screen.getByTestId('layout-focus')).toBeInTheDocument();
-    expect(screen.getByTestId('focus-tile')).toBeInTheDocument();
+    expect(screen.getByTestId('effort-group')).toContainElement(screen.getByTestId('rpm-value'));
   });
 
   it('H keeps the group in every layout', async () => {
@@ -203,10 +209,9 @@ describe('overlay layouts', () => {
     key('KeyH');
     expect(screen.getByTestId('layout-column')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();
-    // Focus is one tile for the room: no riders panel there, back in the next layout.
     key('KeyH');
     expect(screen.getByTestId('layout-focus')).toBeInTheDocument();
-    expect(screen.queryByTestId('players-list')).toBeNull();
+    expect(screen.getByTestId('players-list')).toBeInTheDocument();
     key('KeyH');
     expect(screen.getByTestId('layout-players')).toBeInTheDocument();
     expect(screen.getByTestId('players-list')).toBeInTheDocument();

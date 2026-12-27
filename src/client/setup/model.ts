@@ -136,8 +136,9 @@ export function effectiveLayout(
   experience = false,
   group = false,
   phone?: PhoneShape,
+  newHud = false,
 ): LayoutKind {
-  const fallback = defaultLayout(background, experience, group, phone);
+  const fallback = defaultLayout(background, experience, group, phone, newHud);
   return chosen !== undefined && layoutChoices(background, experience).includes(chosen)
     ? chosen
     : fallback;

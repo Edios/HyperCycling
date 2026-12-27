@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  FLAG_KEYS,
+  flagEnabled,
+  flagStored,
   MUSIC_CLOCK_KEY,
   musicClockEnabled,
   musicClockParam,
@@ -50,5 +53,45 @@ describe('sceneKit flag', () => {
     expect(sceneKitEnabled()).toBe(true);
     expect(setFlag('sceneKit', false)).toBe(true);
     expect(sceneKitEnabled()).toBe(false);
+  });
+});
+
+describe('tabliczka flag (the new ride HUD)', () => {
+  const key = FLAG_KEYS.tabliczka;
+  afterEach(() => {
+    localStorage.removeItem(key);
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('is on for everyone who never chose', () => {
+    expect(flagEnabled('tabliczka')).toBe(true);
+    expect(flagStored('tabliczka')).toBe(true);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it('keeps an explicit choice, either way', () => {
+    localStorage.setItem(key, '1');
+    expect(flagEnabled('tabliczka')).toBe(true);
+    localStorage.setItem(key, '0');
+    expect(flagEnabled('tabliczka')).toBe(false);
+    expect(flagStored('tabliczka')).toBe(false);
+  });
+
+  it('=0 in the address brings the old screen back and is remembered; =1 ends it', () => {
+    window.history.replaceState(null, '', '/?tabliczka=0');
+    expect(flagEnabled('tabliczka')).toBe(false);
+    window.history.replaceState(null, '', '/');
+    expect(flagEnabled('tabliczka')).toBe(false);
+    window.history.replaceState(null, '', '/#/train?tabliczka=1');
+    expect(flagEnabled('tabliczka')).toBe(true);
+    window.history.replaceState(null, '', '/');
+    expect(flagEnabled('tabliczka')).toBe(true);
+  });
+
+  it('the /dev switch stores "off", so it does not fall back to the default', () => {
+    expect(setFlag('tabliczka', false)).toBe(true);
+    expect(flagEnabled('tabliczka')).toBe(false);
+    expect(setFlag('tabliczka', true)).toBe(true);
+    expect(flagEnabled('tabliczka')).toBe(true);
   });
 });

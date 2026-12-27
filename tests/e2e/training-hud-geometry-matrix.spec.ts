@@ -4,6 +4,9 @@ import { expect, test } from './fixtures';
 import { hudFindings, thresholds, type Finding } from './hud-checks';
 import { DEVICES, startRide, worstContent } from './hud-ride';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // The ride HUD matrix: 9 screens x every layout x 3 kinds of bike x PL and EN, with worst-case
 // content (see hud-checks.ts). One ride per bike and language; the clock then stands still and the
 // screen is resized and measured, so a cell costs a fraction of a second.

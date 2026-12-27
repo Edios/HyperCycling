@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 test('Desert 30: the directed ride draws and the coach says its short text', async ({
   page,
 }, info) => {

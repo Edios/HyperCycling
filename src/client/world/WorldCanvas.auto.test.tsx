@@ -68,6 +68,15 @@ describe('WorldCanvas automatic quality', () => {
     expect(log.events).toEqual(['init:high', 'init:low']);
   });
 
+  it.each([500, 1300])('a device that needs %i ms for a frame is on low within 8 s', async (dt) => {
+    const lowered = vi.fn();
+    render(<WorldCanvas getFrameInput={() => input} quality="auto" onAutoLowered={lowered} />);
+    await waitFor(() => expect(log.events).toEqual(['init:high']));
+    frames(dt, 0, 8000);
+    await waitFor(() => expect(log.events).toEqual(['init:high', 'init:low']));
+    expect(lowered).toHaveBeenCalledTimes(1);
+  });
+
   it('stays on high at 60 fps', async () => {
     const lowered = vi.fn();
     render(<WorldCanvas getFrameInput={() => input} quality="auto" onAutoLowered={lowered} />);

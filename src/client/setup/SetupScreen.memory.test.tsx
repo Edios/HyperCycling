@@ -149,7 +149,15 @@ describe('the ride memory', () => {
     })) as unknown as typeof window.matchMedia;
     try {
       renderSetup(`/setup/${withCues.id}`);
-      fireEvent.click(await screen.findByRole('button', { name: /Mirek/ }));
+      // The group of the big screen does not open one here: the first rider only.
+      const ania = await screen.findByRole('button', { name: /Ania/ });
+      expect(ania).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: /Mirek/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      fireEvent.click(ania);
+      fireEvent.click(screen.getByRole('button', { name: /Mirek/ }));
       await rideAndReturn();
       expect(db.settings.rideMemory?.knobPower?.playerIds).toEqual(['p1', 'p2']);
 
@@ -159,7 +167,18 @@ describe('the ride memory', () => {
         'true',
       );
       expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'false');
+
+      // A group ridden on this phone is offered again.
+      fireEvent.click(screen.getByRole('button', { name: /Ania/ }));
+      await rideAndReturn();
+      renderSetup(`/setup/${withCues.id}`);
+      expect(await screen.findByRole('button', { name: /Ania/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: /Mirek/ })).toHaveAttribute('aria-pressed', 'true');
     } finally {
+      localStorage.removeItem('hc.phoneGroup');
       window.matchMedia = original;
     }
   });
@@ -218,6 +237,7 @@ describe('a group that last rode on Basic (H28)', () => {
   });
 
   it('changes nothing for one rider, or without the flag', async () => {
+    localStorage.setItem('hc.flag.tabliczka', '0');
     lastRide('players', ['p1', 'p2']);
     renderSetup('/setup/with-song');
     expect(await layout()).toContain('Classic');

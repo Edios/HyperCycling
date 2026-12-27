@@ -89,7 +89,7 @@ function renderHud(over: Partial<HudV4Props> = {}) {
 }
 
 const rides: [string, Partial<HudV4Props>][] = [
-  ['spinning bike', {}],
+  ['knob bike', {}],
   ['a rider alone with watts', { showsWatts: true, players: [rider('a', 200)] }],
   ['a group', { showsWatts: true, players: [rider('a', 200), rider('b', 300)] }],
   ['smart trainer', { showsWatts: true, trainer: trainer(), live: sensors() }],
@@ -121,11 +121,11 @@ describe('HudV4: the Duet', () => {
     }
   }
 
-  it('shows a spinning bike the level and the target cadence, without a heart rate', () => {
+  it('shows a knob bike the level, the target cadence and the heart rate of a paired strap', () => {
     renderHud({ live: { signal: 'live', hr: { bpm: 150, zone: 3, noContact: false } } });
     expect(screen.getByTestId('effort-value-number')).toHaveTextContent(/^4$/);
     expect(screen.getByTestId('rpm-value-number')).toHaveTextContent(/^90$/);
-    expect(screen.queryByTestId('live-hr')).toBeNull();
+    expect(screen.getByTestId('live-hr')).toHaveTextContent('150');
     expect(screen.queryByTestId('solo-target')).toBeNull();
     expect(screen.getByTestId('position-badge')).toHaveTextContent('Seated');
   });
@@ -155,14 +155,59 @@ describe('HudV4: the Duet', () => {
     expect(screen.queryByTestId('position-badge')).toBeNull();
   });
 
-  it('names the cadence a target when no sensor measures it, in every layout', () => {
+  it('shows the heart rate of a paired strap on every bike, in every layout, once', () => {
+    const hr = { bpm: 151, zone: 3, noContact: false } as const;
+    for (const props of [
+      {},
+      { showsWatts: true, players: [rider('a', 200)] },
+      { showsWatts: true, players: [rider('a', 200), rider('b', 300)] },
+    ])
+      for (const [layout, upright] of LAYOUTS) {
+        const { unmount } = renderHud({ ...props, layout, upright, live: { signal: 'live', hr } });
+        expect(screen.getByTestId('live-hr')).toHaveTextContent('151');
+        unmount();
+      }
+    renderHud();
+    expect(screen.queryByTestId('live-hr')).toBeNull();
+  });
+
+  it('names the next block in its heading, but not twice', () => {
+    const next = (label?: string) =>
+      view({ next: { ...segments[1]!, ...(label ? { label } : {}) } });
+    const heading = () => screen.queryByTestId('next-section')?.textContent;
+    const { unmount } = renderHud({ view: next('Standing climb') });
+    expect(heading()).toBe('Next · Standing climb');
+    unmount();
+    const plain = renderHud({ view: next() });
+    expect(heading()).toBeUndefined();
+    const effort = plain.container.querySelector('[data-tile="next"] [data-fit]')!.textContent!;
+    plain.unmount();
+    renderHud({ view: next(effort) });
+    expect(heading()).toBeUndefined();
+  });
+
+  it('captions the cadence once, under its ring, when no sensor measures it', () => {
+    const text = (el: Element | null) => el?.textContent;
     for (const [layout, upright] of LAYOUTS) {
       const { container, unmount } = renderHud({ layout, upright });
-      expect(container.querySelector('[data-duet="cadence"]')).toHaveTextContent('Target, rpm');
+      const dial = container.querySelector('[data-duet="cadence"]');
+      expect(text(dial)?.replace('90', '')).toBe('Cadence');
+      // The empty row above, or the name itself put under the ring: never both.
+      expect(dial?.matches('[data-nameless], [data-below]')).toBe(true);
+      expect(dial?.querySelectorAll('svg')).toHaveLength(1);
       unmount();
     }
+    const free = view({ segment: seg({ index: 0, startSec: 0 }) });
+    const { container } = renderHud({ view: free });
+    expect(text(container.querySelector('[data-duet="cadence"]'))).toBe('—Your own pace');
+  });
+
+  it('tells a measured cadence from its target: the name above, the target under the ring', () => {
     const { container } = renderHud({ trainer: trainer(), live: sensors() });
-    expect(container.querySelector('[data-duet="cadence"]')).not.toHaveTextContent('Target, rpm');
+    const dial = container.querySelector('[data-duet="cadence"]')!;
+    expect(dial.firstElementChild).toHaveTextContent(/^Cadence$/);
+    expect(dial).not.toHaveAttribute('data-nameless');
+    expect(dial.lastElementChild).toHaveTextContent('target 90');
   });
 
   it('tells a knob bike when to turn the resistance, in every layout, and never to hold', () => {
@@ -363,5 +408,49 @@ describe('HudV4: the riders list', () => {
     const many = Array.from({ length: 16 }, (_, i) => rider(`r${i}`, 200));
     renderHud({ showsWatts: true, players: many });
     expect(list().getAllByRole('listitem')).toHaveLength(16);
+  });
+});
+
+describe('HudV4: what the old ride screen also says', () => {
+  it('names the block and counts the steps of a ramp, but not on a trainer', () => {
+    const named = view({
+      segment: { ...segments[0]!, label: 'Tempo' },
+      stepIndex: 1,
+      stepCount: 5,
+    });
+    const { unmount } = renderHud({ view: named });
+    expect(screen.getByTestId('block-name')).toHaveTextContent('Tempo');
+    expect(screen.getByTestId('step-line')).toHaveTextContent('Step 2/5');
+    unmount();
+    renderHud({ view: named, trainer: trainer(), live: sensors() });
+    expect(screen.queryByTestId('step-line')).toBeNull();
+  });
+
+  it('shows the rhythm of a cadence-coach ride in place of the title', () => {
+    const live = sensors();
+    live.cadence = {
+      ...live.cadence!,
+      rhythm: {
+        scoredSec: 100,
+        inBandSec: 82,
+        pct: 82,
+        streakSec: 75,
+        bestStreakSec: 130,
+        last: 'in',
+      },
+    };
+    for (const [layout, upright] of LAYOUTS) {
+      if (layout === 'bottom') continue; // no caption line there
+      const { unmount } = renderHud({ trainer: trainer(), live, layout, upright });
+      expect(screen.getByTestId('rhythm-live-pct')).toHaveTextContent('82 %');
+      expect(screen.queryByText('HIIT 30')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('says that the signal is gone also when the rider has no FTP (no watts in the ring)', () => {
+    renderHud({ live: sensors(null) });
+    expect(screen.getByTestId('live-signal')).toBeInTheDocument();
+    expect(screen.getByTestId('rpm-value-number')).toHaveTextContent('—');
   });
 });

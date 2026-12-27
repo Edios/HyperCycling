@@ -3,7 +3,6 @@ import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
-import { tinyWorld } from './tiny-world';
 
 // The keydown binding can land just after the screen shows; press again until the countdown starts.
 async function startCountdown(page: Page): Promise<void> {
@@ -22,7 +21,6 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.clock.install();
-  await tinyWorld(page);
   await seedSettings(page, info, null);
 
   // Home: the Experience tile opens the catalogue
@@ -49,9 +47,9 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   await startCountdown(page);
   await page.clock.runFor(3100);
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'running');
-  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 1 of');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
   await rideToTheEnd(page);
 
   const summary = page.getByTestId('summary-screen');

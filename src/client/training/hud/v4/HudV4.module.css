@@ -216,11 +216,13 @@
     line-height: 0.9;
   }
 
-  .root .elapsed {
+  .root .elapsed,
+  .root .blockName,
+  .root .hrTarget {
     display: none;
   }
 
-  /* Condensed: "Target, rpm" and the knob command have to fit side by side over small dials. */
+  /* Condensed: the names and the knob command have to fit side by side over small dials. */
   .root .dial > .label {
     font-family: var(--font-display);
     font-size: max(16px, var(--f-dial));
@@ -235,12 +237,6 @@
   .root .goal {
     font-weight: 600;
     font-style: normal;
-  }
-
-  /* The two rare buttons (previous block, full screen) stay on the keyboard and bigger screens. */
-  .controls > :global([data-testid='controls']) > button:first-child,
-  .controls > :global([data-testid='controls']) > button:nth-last-child(3) {
-    display: none;
   }
 }
 
@@ -548,7 +544,6 @@
 }
 
 .watts,
-.cadenceIcon,
 .heartIcon {
   display: inline-flex;
 }
@@ -603,6 +598,15 @@
   font-size: var(--f-dial);
 }
 
+/* The caption is under the ring; the empty row above keeps this ring level with the other one. */
+.dial[data-nameless] > .label {
+  height: var(--f-dial);
+}
+
+.dial[data-below] > .label {
+  order: 1;
+}
+
 /* The knob command takes the name's place: bigger, but in the same row, so the ring stays put. */
 .dial > .label:has(.command) {
   height: var(--f-dial);
@@ -614,6 +618,11 @@
   letter-spacing: 0;
   text-transform: none;
   color: #fff;
+}
+
+/* Between the ring and the tile's edge. */
+.dial[data-below] .command {
+  font-size: calc(var(--f-dial) * 1.3);
 }
 
 .command[data-animated] {
@@ -971,7 +980,17 @@
 }
 
 .next .label {
+  max-width: 100%;
   justify-content: flex-start;
+}
+
+/* A long name of a rider's own workout ends with an ellipsis; accents keep their room. */
+.nextSection {
+  min-width: 0;
+  padding-block: 0.2em;
+  margin-block: -0.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nextMain {
@@ -1200,6 +1219,86 @@
   background: #111a2c;
 }
 
+/* A narrow phone held sideways has the ride's buttons and the ERG ones in one row: a chip that only
+   repeats what the tiles say (paused, free resistance) keeps its bolt, and + stays on the screen. */
+@container hud (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  .erg
+    > :global(:is([data-status='paused'], [data-status='free'], [data-status='resistance']))
+    > :global([data-testid='erg-toggle'])
+    > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+/* Full screen has a button wherever a row has the width for it. Beside the ERG buttons of a narrow
+   phone, in the free part of Column there, and with the browser's bars it stays on the keyboard. */
+@container hud (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  .root:is([data-trainer], [data-layout='column'])
+    .controls
+    > :global([data-testid='controls'])
+    > button:nth-last-child(3) {
+    display: none;
+  }
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root[data-trainer][data-layout='column']
+    .controls
+    > :global([data-testid='controls'])
+    > button:nth-last-child(3) {
+    display: none;
+  }
+}
+
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .controls > :global([data-testid='controls']) > button:nth-last-child(3) {
+    display: none;
+  }
+}
+
+/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons or a
+   group's own button: it stays on the keyboard and the remotes there. */
+@container hud (max-width: 700px) and (max-height: 500px) and (orientation: landscape) {
+  .root:is([data-trainer], [data-players='true'])
+    .controls
+    > :global([data-testid='controls'])
+    > button:first-child {
+    display: none;
+  }
+}
+
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .root[data-trainer] .controls > :global([data-testid='controls']) > button:first-child {
+    display: none;
+  }
+}
+
+/* A narrow phone: beside a longer chip ("ERG paused") the bolt and the number say it, or + leaves the
+   screen; the longest chip ("Another app controls...") takes two lines. */
+@container hud (max-width: 480px) {
+  .erg
+    > :global([data-testid='erg-controls']:not([data-status='erg']))
+    :global([data-testid='erg-target'])
+    > span
+    > span {
+    display: none;
+  }
+
+  .erg > div {
+    max-width: calc(100cqw - 16px);
+  }
+
+  .erg :global([data-testid='erg-toggle']) {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.1;
+  }
+}
+
 /* Woken controls or a cue take the caption's place; the ERG buttons come and go with the bar. */
 .slot:has(:global([data-testid='controls'][data-hidden='false'])) .caption,
 .slot:has(:global([data-testid='coach-overlay'])) .caption {
@@ -1226,7 +1325,7 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0 0.4em;
+  padding: 0.12em 0.4em;
   line-height: 1;
   color: #fff;
   text-shadow: none;
@@ -1684,6 +1783,17 @@
   display: none;
 }
 
+/* Position, watts and heart rate in one narrow row: the drawn rider says the position. */
+.root:is(
+    [data-layout='cockpit'],
+    [data-layout='column'],
+    [data-layout='portrait']
+  )[data-watts][data-strap]
+  .foot
+  .posWord {
+  display: none;
+}
+
 /* The clock counts the last seconds down; "in 5 s" here would push the watts out. */
 .free .foot:has(.heart, .wattBox) .posSec {
   display: none;
@@ -1793,8 +1903,22 @@
   justify-content: flex-start;
 }
 
-.root[data-layout='focus'][data-watts] .lay {
+.root[data-layout='focus']:is([data-watts], [data-strap]) .lay {
   --plate-w: calc(var(--v4-q) * 760);
+}
+
+/* Two dials, the watts and the heart rate: the red heart says it without the words. */
+.root[data-layout='focus'][data-watts][data-strap] .lay {
+  --strip-w: calc(var(--v4-q) * 1460);
+  --plate-w: calc(var(--v4-q) * 880);
+}
+
+.root[data-layout='focus'][data-watts][data-strap] .heartWord {
+  display: none;
+}
+
+.root[data-layout='focus'][data-watts][data-strap] .cell[data-cell='heart'] {
+  flex-grow: 0.7;
 }
 
 .root[data-layout='focus'][data-trainer] .lay {
@@ -2275,8 +2399,13 @@
     inset: max(11px, calc(var(--v4-q) * 8)) calc(var(--v4-q) * 16) calc(var(--v4-q) * 16);
   }
 
-  .root[data-layout='focus']:is([data-watts], [data-trainer]) .lay {
+  .root[data-layout='focus']:is([data-watts], [data-trainer], [data-strap]) .lay {
     --plate-w: calc(var(--v4-q) * 460);
+  }
+
+  .root[data-layout='focus'][data-watts][data-strap] .lay {
+    --strip-w: calc(var(--v4-q) * 930);
+    --plate-w: calc(var(--v4-q) * 530);
   }
 
   .tab {
@@ -2483,8 +2612,13 @@
     inset: 11px calc(var(--v4-q) * 8) calc(var(--v4-q) * 8);
   }
 
-  .root[data-layout='focus']:is([data-watts], [data-trainer]) .lay {
+  .root[data-layout='focus']:is([data-watts], [data-trainer], [data-strap]) .lay {
     --plate-w: calc(var(--v4-q) * 372);
+  }
+
+  .root[data-layout='focus'][data-watts][data-strap] .lay {
+    --strip-w: 100%;
+    --plate-w: calc(var(--v4-q) * 440);
   }
 
   .tab {
@@ -2583,35 +2717,20 @@
     display: none;
   }
 
-  .root[data-layout='cockpit'] .slotMain {
+  .root:is([data-layout='cockpit'], [data-layout='focus']:not([data-upright])) .slotMain {
     position: static;
-  }
-
-  /* Side by side: there is no height for two rows. */
-  .root[data-layout='focus']
-    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
-      :global([data-testid='coach-overlay'])
-    ) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .root[data-layout='focus']
-    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
-      :global([data-testid='coach-overlay'])
-    )
-    .slotMain {
-    grid-area: 1 / 2;
   }
 }
 
-/* A phone has no width between the wings for the controls: while they are awake they
-   take the place of the caption and the axis. */
+/* A phone has no width between the wings of Cockpit for the controls, and no height under the strip
+   of Focus for a cue and the controls: while they are awake they take the place of the caption and
+   the axis, and the cue has a row of its own above them. */
 @container hud (max-height: 500px) and (orientation: landscape) {
-  .root[data-layout='cockpit'] .slot {
+  .root:is([data-layout='cockpit'], [data-layout='focus']:not([data-upright])) .slot {
     position: static;
   }
 
-  .root[data-layout='cockpit'] .controls {
+  .root:is([data-layout='cockpit'], [data-layout='focus']:not([data-upright])) .controls {
     position: absolute;
     inset: auto 0 0;
     align-content: flex-end;
@@ -2619,10 +2738,30 @@
     min-height: calc(var(--axis) + var(--gap-y) + var(--f-cap) * 1.1);
   }
 
-  .root[data-layout='cockpit']
+  .root:is([data-layout='cockpit'], [data-layout='focus']:not([data-upright]))
     .slot:has(:global([data-testid='controls'][data-hidden='false']))
     ~ * {
     visibility: hidden;
+  }
+}
+
+/* With the browser's bars too there is one row under the strip of Focus: the cue beside the controls. */
+@container hud (max-height: 330px) and (orientation: landscape) {
+  .root[data-layout='focus']:not([data-upright], [data-trainer])
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    )
+    .coach {
+    position: absolute;
+    inset: auto 53% 0 0;
+  }
+
+  .root[data-layout='focus']:not([data-upright], [data-trainer])
+    .slot:has(:global([data-testid='controls'][data-hidden='false'])):has(
+      :global([data-testid='coach-overlay'])
+    )
+    .controls {
+    left: 48%;
   }
 }
 
@@ -2632,6 +2771,27 @@
   .root:is([data-layout='cockpit'], [data-layout='column']) .under,
   .root[data-layout='column'] .goalBox .bar {
     display: none;
+  }
+
+  /* One row for words: with the cadence's only caption under its ring, the effort's goes there too. */
+  .root:is([data-layout='cockpit'], [data-layout='column'])
+    .dials:has([data-nameless])
+    .dial:not([data-nameless])
+    > .label {
+    order: 1;
+  }
+
+  .root:is([data-layout='cockpit'], [data-layout='column']) [data-nameless] > .label {
+    display: none;
+  }
+
+  .root:is([data-layout='cockpit'], [data-layout='column']) [data-nameless] > .under {
+    display: block;
+    font-size: max(16px, var(--f-dial));
+    line-height: var(--f-dial);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--v4-sub);
   }
 
   .root[data-layout='cockpit']:not([data-trainer]) .lay,
@@ -2901,6 +3061,14 @@
     flex-wrap: nowrap;
   }
 
+  /* Two rows of buttons are higher than the caption and the axis: the cue stands on top of them. */
+  .root[data-trainer][data-layout='column']
+    .slot:has(:global([data-testid='controls'][data-hidden='false']))
+    .coach {
+    position: absolute;
+    inset: auto 0 calc(var(--btn) * 2 + 8px) calc(var(--stack) + var(--stack-gap));
+  }
+
   .root[data-layout='column']
     .slot:has(:global([data-testid='controls'][data-hidden='false']))
     ~ * {
@@ -2957,7 +3125,8 @@
 
 .root[data-upright]:is([data-layout='focus'], [data-layout='bottom']):is(
     [data-watts],
-    [data-trainer]
+    [data-trainer],
+    [data-strap]
   )
   .lay {
   --panel-h: calc(var(--v4-q) * 238);
@@ -3092,6 +3261,47 @@
 
   .root[data-layout='column'] .caption:has(.score) .title,
   .root[data-layout='column'] .chip + .caption:has(.score) [data-testid='block-counter'] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- more of the caption
+   The block's name and step and the heart rate to hold, where the line has the width for them; the
+   cadence coach's rhythm, everywhere. */
+.block {
+  white-space: nowrap;
+}
+
+.hrTarget > div {
+  padding: 0 0.5em;
+  font: inherit;
+}
+
+.rhythm {
+  flex: 1;
+  min-width: 0;
+}
+
+.root .rhythm > div {
+  display: flex;
+  justify-content: flex-start;
+  gap: 1em;
+  margin: 0;
+  font: inherit;
+  color: #f2f5fa;
+}
+
+.root[data-upright] :is(.blockName, .hrTarget) {
+  display: none;
+}
+
+.root[data-upright] .caption[data-rhythm] :is(.block, .score),
+.root[data-upright] .rhythm :global([data-testid='rhythm-live-best']) {
+  display: none;
+}
+
+@container hud (max-height: 500px) and (orientation: landscape) {
+  .root .caption[data-rhythm] :is(.block, .score) {
     display: none;
   }
 }

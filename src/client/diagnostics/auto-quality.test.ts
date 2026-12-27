@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAutoQuality } from './auto-quality';
+import { createAutoQuality, createStallGuard } from './auto-quality';
 
 /** Feeds frames of `dtMs` starting at `t0`; returns the first timestamp at which it triggered. */
 function run(
@@ -49,5 +49,24 @@ describe('createAutoQuality', () => {
     expect(c.onFrame(60_000)).toBe(false); // the gap is not a slow window
     expect(run(c, 1000 / 60, 10_000, 60_016)).toBeUndefined();
     expect(run(c, 40, 3000, 70_100)).toBeUndefined(); // warm-up again after a pause
+  });
+});
+
+describe('createStallGuard', () => {
+  it.each([100, 500, 1300])('gives up within seconds when a frame takes %i ms', (dt) => {
+    const at = run(createStallGuard(), dt, 30_000);
+    expect(at).toBeGreaterThanOrEqual(4000);
+    expect(at).toBeLessThan(6000);
+  });
+
+  it('leaves a merely slow ride to the slower rule, and ignores loading and a hidden tab', () => {
+    expect(run(createStallGuard(), 40, 60_000)).toBeUndefined();
+    const c = createStallGuard();
+    expect(run(c, 500, 3000)).toBeUndefined(); // the first frames compile shaders
+    expect(run(c, 1000 / 60, 5000, 3016)).toBeUndefined();
+    expect(c.onFrame(11_500)).toBe(false); // 3.5 s in another tab
+    expect(run(c, 1000 / 60, 5000, 11_516)).toBeUndefined();
+    expect(c.onFrame(80_000)).toBe(false);
+    expect(run(c, 1000 / 60, 5000, 80_016)).toBeUndefined();
   });
 });

@@ -86,7 +86,7 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
   // move the music; the HUD follows the song's own clock, so the ride enters the slot here.)
   for (let i = 1; i < 19; i += 1) {
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByTestId('timeline')).toContainText(`block ${i + 1} of`);
+    await expect(page.getByTestId('block-counter')).toContainText(`block ${i + 1} of`);
   }
   await page.clock.runFor(500);
   // Pjanoo starts from the point that puts its third drop on the first stand, 90 s later.
@@ -102,7 +102,7 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
 
   // 1.5 s before the stand: "Stand up on the drop", counted down on the beat.
   await page.clock.fastForward(84_000);
-  await expect(page.getByTestId('timeline')).toContainText('block 20 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 20 of');
   // The lead-in lasts under two seconds and the page clock also runs on its own, so the call is
   // read in the same evaluate that finds it (never "is it there?" and then "what does it say?").
   const readCall = () =>
@@ -133,7 +133,7 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
   // Standing now: the call is gone and the song is in its drop.
   await expect(async () => {
     await page.clock.runFor(200);
-    await expect(page.getByTestId('timeline')).toContainText('block 21 of', { timeout: 100 });
+    await expect(page.getByTestId('block-counter')).toContainText('block 21 of', { timeout: 100 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByTestId('choreo-call')).toHaveCount(0);
   await expect(page.getByTestId('choreo')).toHaveAttribute('data-section', 'drop');

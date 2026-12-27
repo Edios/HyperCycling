@@ -119,7 +119,7 @@ describe('Cinematic picture in a ride', () => {
   it('Desert on a device that was measured as fast enough; a slow ride ends it for good', async () => {
     saveCinemaPick({ cinema: true, gpu: 'A' });
     await ride('pustynia-30', 'class-pustynia-30');
-    expect(props()).toMatchObject({ cinema: 'auto', quality: 'high' });
+    expect(props()).toMatchObject({ cinema: 'auto', quality: 'auto' });
     act(() => props().onCinemaLost());
     expect(props().cinema).toBeUndefined();
     expect(screen.getByText('Lowered quality for smoothness')).toBeInTheDocument();
