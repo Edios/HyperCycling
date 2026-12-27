@@ -87,9 +87,10 @@ export function useCoachVoice({
   musicHeard,
   music,
 }: Options): void {
-  const { settings } = useSettings();
+  const { settings, loaded } = useSettings();
   const [lang] = useLang();
-  const { on, voice, level, volume } = resolveCoachVoice(settings);
+  const { on: wantsVoice, voice, level, volume } = resolveCoachVoice(settings);
+  const on = loaded && wantsVoice; // until then the default "on" may hide a saved "off"
   const pack = packFor(lang, voice);
   const { segments, workout, players } = runtime;
   // A group shares one voice: only commands that hold for everyone.
@@ -147,7 +148,7 @@ export function useCoachVoice({
       ...(counts.length > 0 ? [...COUNT_BASE, ...new Set(pieces)] : []),
     ];
     void (async () => {
-      await dropOldVoiceCaches();
+      void dropOldVoiceCaches();
       await loadPack(
         pack,
         async (id, data) => void ready.set(`${pack}/${id}`, await decodeVoice(data)),
