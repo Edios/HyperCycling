@@ -336,13 +336,17 @@ function People({ players, me }: { players: readonly Player[]; me: Player | unde
             <span className={styles.rowMain}>
               {me.name} <span className={styles.mut}>{t('profile.me')}</span>
             </span>
-            <span className={styles.rowSide}>{t('profile.peopleFtp', { ftp: me.ftp })}</span>
+            <span className={styles.rowSide}>
+              {me.ftpGuess ? t('profile.peopleNoFtp') : t('profile.peopleFtp', { ftp: me.ftp })}
+            </span>
           </li>
         )}
         {others.map((p) => (
           <li key={p.id} className={styles.row}>
             <span className={styles.rowMain}>{p.name}</span>
-            <span className={styles.rowSide}>{t('profile.peopleFtp', { ftp: p.ftp })}</span>
+            <span className={styles.rowSide}>
+              {p.ftpGuess ? t('profile.peopleNoFtp') : t('profile.peopleFtp', { ftp: p.ftp })}
+            </span>
           </li>
         ))}
       </ul>

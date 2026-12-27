@@ -698,6 +698,7 @@ export const en = {
     hrCompute: 'Calculate',
     hrUnit: 'bpm max',
     ftpUnit: 'W FTP',
+    noFtp: 'no FTP',
     me: 'This is me',
     meFor: 'This is me: {name}',
     edit: 'Edit',
@@ -1205,6 +1206,7 @@ export const en = {
     peopleEmpty: 'Nobody else yet.',
     me: '(me)',
     peopleFtp: 'FTP {ftp} W',
+    peopleNoFtp: 'no FTP',
     managePeople: 'Manage players',
   },
   settings: {
