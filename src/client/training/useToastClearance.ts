@@ -31,7 +31,8 @@ export function clearBottom(
 
 /**
  * Notes (toasts) stand at the bottom of the screen, where the new HUD has its controls in most
- * layouts: this lifts them above the buttons when they would cover them. `place` is anything that
+ * layouts: this lifts them above the buttons when they would cover them. Only while the buttons are
+ * awake: hidden ones need no room, and a lifted note could cover live numbers. `place` is anything that
  * moves the buttons (the layout, a cue beside them, the controls waking up).
  */
 export function useToastClearance(
@@ -46,6 +47,8 @@ export function useToastClearance(
     const measure = (): void => {
       el.style.removeProperty('--toast-bottom');
       if (stack.childElementCount === 0) return;
+      const controls = el.querySelector<HTMLElement>('[data-testid="controls"]');
+      if (controls?.dataset.hidden === 'true') return;
       const buttons = [
         ...el.querySelectorAll('[data-testid="controls"], [data-testid="erg-controls"]'),
       ].map((b) => b.getBoundingClientRect());
@@ -55,6 +58,8 @@ export function useToastClearance(
     measure();
     const notes = new MutationObserver(measure);
     notes.observe(stack, { childList: true, subtree: true, characterData: true });
+    // The controls wake up and go to sleep.
+    notes.observe(el, { attributes: true, attributeFilter: ['data-hidden'], subtree: true });
     window.addEventListener('resize', measure);
     return () => {
       notes.disconnect();

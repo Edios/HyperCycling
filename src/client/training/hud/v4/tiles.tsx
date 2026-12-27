@@ -4,6 +4,7 @@ import { ergTargetWatts } from '../../../../domain/erg';
 import type { Player } from '../../../../domain/player';
 import { positionOf, type Segment } from '../../../../domain/segments';
 import { useT } from '../../../i18n';
+import { translateContentText } from '../../content-text';
 import { formatClock } from '../../format';
 import type { TrainingView } from '../../view';
 import type { TrainerHud } from '../ErgControls';
@@ -181,19 +182,26 @@ export function NextTile(props: NextProps) {
   const position = positionOf(next);
   const { trainer: trainerW, solo: soloW } = nextWatts(props);
   const w = t('training.watts');
+  const effort = t(`effort.${effortRow(next.effortStart).labelKey}`);
+  // The block's own name in the heading, unless the effort under it already says the same.
+  const name = next.label ? translateContentText(next.label, 'label') : '';
+  const named = name !== '' && (trainerW !== null || name !== effort);
   return (
     <Tile id="next" testId="next-block">
-      {label}
+      {named ? (
+        <span className={styles.label}>
+          <span className={styles.nextSection} data-testid="next-section">
+            {`${t('training.duet.next')} · ${name}`}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
       <div className={styles.nextMain} data-watts={trainerW !== null || undefined}>
         <b className={styles.nextBig} data-testid="next-main" style={{ color: zoneText(color) }}>
           {trainerW !== null ? `${trainerW} ${w}` : next.effortStart}
         </b>
-        {trainerW === null && (
-          <Fit
-            text={t(`effort.${effortRow(next.effortStart).labelKey}`)}
-            className={styles.nextName}
-          />
-        )}
+        {trainerW === null && <Fit text={effort} className={styles.nextName} />}
         <PositionIcon position={position} />
       </div>
       <div className={styles.facts}>

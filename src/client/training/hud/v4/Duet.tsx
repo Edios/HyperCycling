@@ -55,17 +55,25 @@ function DialNumber({ value, testId, off }: { value: string; testId: string; off
   );
 }
 
-/** One dial with its name above it (owner, P1: only the number inside) and what is under it. */
+/**
+ * One dial with its name above it (owner, P1: only the number inside) and what is under it.
+ * `nameless`: the only caption is under the ring; the row above stays, so the two rings line up.
+ * `below`: the name itself goes under the ring, where a strip has one row for words.
+ */
 function Dial({
   id,
   name,
   warn = false,
+  nameless = false,
+  below = false,
   ring,
   children,
 }: {
   id: 'effort' | 'cadence';
-  name: ReactNode;
+  name?: ReactNode;
   warn?: boolean;
+  nameless?: boolean;
+  below?: boolean;
   ring: ReactNode;
   children?: ReactNode;
 }) {
@@ -73,9 +81,15 @@ function Dial({
     <div
       className={styles.dial}
       data-duet={id}
+      data-nameless={nameless || undefined}
+      data-below={below || undefined}
       data-testid={id === 'cadence' ? 'rpm-value' : undefined}
     >
-      <span className={styles.label} data-warn={warn || undefined}>
+      <span
+        className={styles.label}
+        data-warn={warn || undefined}
+        aria-hidden={nameless || undefined}
+      >
         {name}
       </span>
       <div className={styles.ring}>{ring}</div>
@@ -199,6 +213,7 @@ export function EffortDial({
     return (
       <Dial
         id="effort"
+        below={bare && !live?.cadence}
         name={
           turn ? <KnobCommand view={view} reducedMotion={reducedMotion} /> : t('training.effort')
         }
@@ -262,14 +277,10 @@ export function EffortDial({
 }
 
 /**
- * The cadence's name. Without a sensor the number is the pace to hold, not a reading, and the name
- * says so in every layout.
+ * The cadence. Without a sensor there is one number, the pace to hold, and one short caption under
+ * it (owner, 27.12). With one there are two, the reading and its target: the name above says what
+ * is measured, "target 95" under the ring what to reach.
  */
-function cadenceName(t: ReturnType<typeof useT>, { view, live }: DuetProps): string {
-  const isTarget = !live?.cadence && view.segment.rpm !== undefined;
-  return t(isTarget ? 'training.duet.targetRpm' : 'training.cadence');
-}
-
 export function CadenceDial(props: DuetProps) {
   const { view, live, trainer, reducedMotion, getSong, bare = false } = props;
   const t = useT();
@@ -323,6 +334,16 @@ export function CadenceDial(props: DuetProps) {
       <DialNumber value={rpm === null ? dash : String(rpm)} testId="rpm-value-number" off={off} />
     </div>
   );
+  if (!measured) {
+    const caption = t(target === undefined ? 'training.hud.tempoFree' : 'training.cadence');
+    return bare ? (
+      <Dial id="cadence" below name={caption} ring={ring} />
+    ) : (
+      <Dial id="cadence" nameless ring={ring}>
+        <span className={styles.under}>{caption}</span>
+      </Dial>
+    );
+  }
   return (
     <Dial
       id="cadence"
@@ -333,26 +354,17 @@ export function CadenceDial(props: DuetProps) {
             {t(`training.live.${live.signal as 'stale' | 'reconnecting' | 'lost'}`)}
           </span>
         ) : (
-          <>
-            <span className={styles.cadenceIcon}>
-              <Icon name="cadence" size="1.05em" />
-            </span>
-            {cadenceName(t, props)}
-          </>
+          t('training.cadence')
         )
       }
       ring={ring}
     >
-      {measured && measured.target !== null ? (
+      {measured.target !== null ? (
         <div className={styles.goalBox}>
           <Goal value={measured.target} off={off} testId="cadence-target" />
         </div>
       ) : (
-        !bare && (
-          <span className={styles.under}>
-            {t(target === undefined ? 'training.hud.tempoFree' : 'training.cadence')}
-          </span>
-        )
+        !bare && <span className={styles.under}>{t('training.hud.tempoFree')}</span>
       )}
     </Dial>
   );
@@ -439,7 +451,7 @@ export interface DuetFacts {
   measures: boolean;
   position: boolean;
   watts: WattFact | null;
-  /** The heart rate, a dash without a reading; null = not shown on this bike. */
+  /** The heart rate, a dash without a reading; null = no strap. */
   hr: string | null;
   /** The strap lost the skin: said in the place of the heart rate. */
   noContact: boolean;
@@ -450,9 +462,9 @@ export interface DuetFacts {
 /** What stands beside the dials, the same in every layout. */
 export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): DuetFacts {
   const t = useT();
-  // Heart rate only on a bike that measures the ride: a spinning bike has none (owner, H10).
   const measures = trainer !== undefined || live?.cadence !== undefined;
-  const hr = measures ? live?.hr : undefined;
+  // A paired strap shows on every bike (owner, 27.12; it was only on one that measures, H10).
+  const hr = live?.hr;
   const alertKey = trainer ? ERG_ALERT[trainer.status] : undefined;
   const meter = !trainer && live?.power ? live.power : undefined;
   return {
@@ -512,7 +524,7 @@ export function ErgAlert({ text }: { text: string }) {
 /**
  * The Duet (owner's goal no. 1): effort and cadence side by side in ONE tile, whatever the bike,
  * the layout or the group. Under them, what else the rider holds now: the position, the watts of
- * a rider alone, the heart rate on a trainer.
+ * a rider alone, the heart rate with a strap.
  */
 /** `narrow`: Kokpit and Kolumna, where the full "Target, watts" has no room beside the position. */
 export function DuetTile({ narrow = false, ...props }: DuetProps & { narrow?: boolean }) {
@@ -618,7 +630,7 @@ export function CadenceReading(props: DuetProps) {
   return (
     <Reading
       id="cadence"
-      name={cadenceName(t, props)}
+      name={t('training.cadence')}
       value={rpm === null ? dash : String(rpm)}
       off={off}
       testId="rpm-value-number"

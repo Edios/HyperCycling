@@ -376,6 +376,7 @@ export function HudV4({
       data-sprint={charge?.state}
       data-trainer={trainer ? 'true' : undefined}
       data-watts={soloFtp !== undefined || (!trainer && live?.power !== undefined) || undefined}
+      data-strap={(!trainer && live?.hr !== undefined) || undefined}
       style={style}
     >
       <div className={styles.lay}>{parts()}</div>

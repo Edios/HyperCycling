@@ -123,6 +123,98 @@ for (const [bike, states] of [
       expect([...new Set(bad)]).toEqual([]);
     });
 
+// The longest cues of the Experiences (both languages) and of the coach.
+const LONG_CUES = [
+  'Brama! Wstajesz na trzydzieści sekund',
+  'Steady legs, only resistance changes',
+  'Za 10 s zmniejsz opór do 3, 105 obr./min',
+];
+
+for (const bike of ['trainer', 'power', 'power&riders=10'] as const)
+  test(`new HUD · ${bike}: a long cue and the woken controls are both whole on a phone held sideways`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const bad: string[] = [];
+    for (const layout of LAYOUTS) {
+      await page.goto(`./#/dev/hud?bike=${bike}&layout=${layout}&state=cue`);
+      await expect(page.locator(`[data-hud="v4"][data-layout="${layout}"]`)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const [width, height] of [
+        [844, 390],
+        [740, 360],
+        [667, 375],
+        [844, 280],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        for (const cue of LONG_CUES) {
+          const found = await page.evaluate((text) => {
+            document
+              .querySelector('[data-testid="controls"]')!
+              .setAttribute('data-hidden', 'false');
+            const plate = document.querySelector<HTMLElement>('[data-testid="coach-overlay"]')!;
+            plate.textContent = text;
+            const range = document.createRange();
+            range.selectNodeContents(plate);
+            // Lines are set solid, so the font's own box is a tenth of the size taller at each end.
+            const line = range.getBoundingClientRect();
+            const air = parseFloat(getComputedStyle(plate).fontSize) / 10;
+            const ink = new DOMRect(line.x, line.y + air, line.width, line.height - 2 * air);
+            const box = plate.getBoundingClientRect();
+            const out: string[] = [];
+            const inside = (
+              r: DOMRect,
+              o: { left: number; top: number; right: number; bottom: number },
+            ) =>
+              r.left >= o.left - 1 &&
+              r.top >= o.top - 1 &&
+              r.right <= o.right + 1 &&
+              r.bottom <= o.bottom + 1;
+            const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+            const meets = (a: DOMRect, b: DOMRect) =>
+              Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+            if (!inside(box, screen)) out.push('the plate leaves the screen');
+            if (!inside(ink, box)) out.push('the text leaves its plate');
+            if (parseFloat(getComputedStyle(plate).fontSize) < 16) out.push('the text is small');
+            for (const tile of document.querySelectorAll('[data-tile]:not([data-tile="group"])')) {
+              const r = tile.getBoundingClientRect();
+              if (r.width > 0 && meets(box, r))
+                out.push(`the cue covers ${tile.getAttribute('data-tile')}`);
+            }
+            const buttons = [
+              ...document.querySelectorAll(
+                '[data-testid="controls"] button, [data-testid="erg-controls"] button',
+              ),
+            ]
+              .map((b) => ({
+                name: b.getAttribute('aria-label') ?? b.textContent,
+                r: b.getBoundingClientRect(),
+              }))
+              .filter((b) => b.r.width > 0);
+            if (buttons.length < 6) out.push(`only ${buttons.length} buttons`);
+            for (const [i, { name, r }] of buttons.entries()) {
+              if (!inside(r, { ...screen, left: 4, right: innerWidth - 4 }))
+                out.push(`${name} leaves the screen`);
+              if (meets(box, r) || meets(ink, r)) out.push(`the cue covers ${name}`);
+              for (const other of buttons.slice(i + 1))
+                if (meets(r, other.r)) out.push(`${name} is over ${other.name}`);
+            }
+            return out;
+          }, cue);
+          for (const f of found) bad.push(`${layout} ${width}x${height} "${cue}": ${f}`);
+        }
+        if (process.env.SHOTS_DIR)
+          await page.screenshot({
+            path: `${process.env.SHOTS_DIR}/cue-${bike.replace(/\W/g, '-')}-${layout}-${width}x${height}.png`,
+          });
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
 test('new HUD: a trainer is readable from 1.5 m on a phone held sideways', async ({
   page,
 }, info) => {

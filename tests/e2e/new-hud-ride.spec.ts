@@ -23,14 +23,15 @@ const PHONES_SIDEWAYS = [
 const SCREENS = [[390, 844], ...PHONES_SIDEWAYS, [1180, 820], [820, 1180], [1440, 900]] as const;
 const isPhone = (w: number, h: number): boolean => Math.min(w, h) <= 500;
 
-type Ride = 'basic' | 'experience' | 'group' | 'trainer' | 'trainer-experience';
+type Ride = 'basic' | 'strap' | 'experience' | 'group' | 'trainer' | 'trainer-experience';
 const NAMES = 'Ania Bartek Celina Darek Ewa Filip Gosia Hubert Iza Aleksandra-Maria'.split(' ');
 
 async function openRide(page: Page, info: TestInfo, ride: Ride): Promise<void> {
   const trainer = ride.startsWith('trainer');
   const experience = ride.endsWith('experience');
   const names = ride === 'group' ? NAMES : ['Ania'];
-  if (trainer)
+  const sensors = trainer || ride === 'strap';
+  if (sensors)
     await page.addInitScript(() =>
       localStorage.setItem(
         'hypercycling.e2e.fakeBluetooth',
@@ -51,7 +52,7 @@ async function openRide(page: Page, info: TestInfo, ride: Ride): Promise<void> {
     names.map((name, i) => ({ id: `rider-${i}`, name, ftp: 160 + i * 15, hrMax: 185 })),
   );
   await page.reload();
-  if (trainer) {
+  if (sensors) {
     await page.waitForFunction(() => window.__hcBle?.fake !== undefined);
     await page.evaluate(() => {
       const fake = window.__hcBle!.fake!;
@@ -63,12 +64,12 @@ async function openRide(page: Page, info: TestInfo, ride: Ride): Promise<void> {
     experience ? '#/setup/class-neon-grid-30?exp=neon-grid-30' : '#/setup/demo-mixed',
   );
   const setup = page.getByTestId('setup-screen');
-  if (trainer) {
-    await setup.getByRole('button', { name: 'Connect trainer', exact: true }).click();
+  if (trainer) await setup.getByRole('button', { name: 'Connect trainer', exact: true }).click();
+  if (sensors) {
     await setup.getByRole('button', { name: 'Connect strap', exact: true }).click();
     await expect(setup.getByText('148').first()).toBeVisible();
   }
-  if (ride === 'basic' || ride === 'trainer')
+  if (['basic', 'strap', 'trainer'].includes(ride))
     await setup.getByRole('button', { name: /Basic/ }).first().click();
   for (const name of names) {
     const chip = setup.getByRole('button', { name: new RegExp(name) });
@@ -166,6 +167,11 @@ for (const [width, height] of SCREENS)
         await expect(page.getByTestId('block-timer')).toContainText('Paused');
         await page.clock.runFor(500);
         await shot(page, `${ride}-paused`);
+        // Full screen has a button, also on a phone held sideways, while there is width for it.
+        if (Math.min(width, height) > 500 || (width === 844 && height === 390))
+          await expect(page.getByRole('button', { name: 'Full screen' })).toBeInViewport({
+            ratio: 1,
+          });
         // Nothing lies over the buttons of a paused ride, notes included.
         for (const name of ['Resume', 'Next block', 'Quick settings', 'Menu']) {
           const button = page.getByRole('button', { name, exact: true });
@@ -259,6 +265,45 @@ for (const [width, height] of PHONES_SIDEWAYS)
     });
   });
 
+for (const [width, height] of [[390, 844], ...PHONES_SIDEWAYS] as const)
+  test.describe(`a heart rate strap and a bike with a knob, ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    test('the heart rate is there, and the cadence has one caption, under its ring', async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
+      test.setTimeout(180_000);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openRide(page, info, 'strap');
+      const root = page.locator('[data-hud="v4"]');
+      const duet = page.getByTestId('effort-group');
+      const bad: string[] = [];
+      const seen = new Set<string>();
+      for (let i = 0; i < 5; i += 1) {
+        const layout = (await root.getAttribute('data-layout'))!;
+        await page.clock.runFor(10_000);
+        await expect(page.getByTestId('controls')).toHaveAttribute('data-hidden', 'true');
+        await shot(page, `strap-${layout}`);
+        seen.add(layout);
+        await expect(duet.getByTestId('live-hr')).toHaveText('148');
+        const dial = duet.locator('[data-duet="cadence"]');
+        const caption = dial.getByText('Cadence', { exact: true });
+        await expect(caption).toHaveCount(1);
+        const ring = (await page.getByTestId('cadence-ring').boundingBox())!;
+        const effort = (await page.getByTestId('effort-ring').boundingBox())!;
+        expect((await caption.boundingBox())!.y, layout).toBeGreaterThan(ring.y + ring.height - 1);
+        if (layout !== 'cockpit') expect(Math.abs(ring.y - effort.y), layout).toBeLessThan(1);
+        const worst = { title: 'Neon Grid 45', command: 'Turn up' };
+        for (const f of await hudFindings(page, { worst, min: { numbers: 26, captions: 14 } }))
+          bad.push(`${layout}: ${f.check} ${f.el} ${f.value}px`);
+        await page.keyboard.press('KeyH');
+        await page.waitForTimeout(150);
+      }
+      expect(bad).toEqual([]);
+      expect(seen.size).toBeGreaterThanOrEqual(height > width ? 2 : 4);
+    });
+  });
+
 for (const [width, height] of SCREENS)
   test.describe(`a note on the ride screen, ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, isMobile: isPhone(width, height), hasTouch: true });
@@ -289,6 +334,26 @@ for (const [width, height] of SCREENS)
         for (const name of ['Resume', 'Next block', 'Mute', 'Quick settings', 'Menu'])
           await page.getByRole('button', { name, exact: true }).click({ trial: true });
         await connect.click({ trial: true });
+        // With the controls asleep the note is back at the bottom edge, off the live numbers.
+        const stack = page.getByTestId('toast-stack');
+        const lifted = (await stack.boundingBox())!;
+        await page.getByTestId('controls').evaluate((el) => el.setAttribute('data-hidden', 'true'));
+        await expect
+          .poll(() =>
+            page
+              .getByTestId('training-screen')
+              .evaluate(
+                (el) =>
+                  [el, ...el.querySelectorAll<HTMLElement>('*')].filter((e) =>
+                    (e as HTMLElement).style.getPropertyValue('--toast-bottom'),
+                  ).length,
+              ),
+          )
+          .toBe(0);
+        expect((await stack.boundingBox())!.y).toBeGreaterThanOrEqual(lifted.y - 1);
+        await page
+          .getByTestId('controls')
+          .evaluate((el) => el.setAttribute('data-hidden', 'false'));
         await page.keyboard.press('KeyH');
         await page.waitForTimeout(150);
       }
