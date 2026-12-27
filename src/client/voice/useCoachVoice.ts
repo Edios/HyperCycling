@@ -32,7 +32,14 @@ import {
   type SessionRuntime,
 } from '../training/session-store';
 import { createDuck } from './duck';
-import { dropOldVoiceCaches, loadPack, packFor, secondsOf, VOICE_FILES, type VoiceFileId } from './files';
+import {
+  dropOldVoiceCaches,
+  loadPack,
+  packFor,
+  secondsOf,
+  VOICE_FILES,
+  type VoiceFileId,
+} from './files';
 import { decodeVoice, playPhrase, playVoice, stopVoice } from './player';
 
 /** The closing line waits for the finish sound (1.3 s). */

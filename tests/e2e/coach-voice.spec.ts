@@ -9,7 +9,8 @@ import { tinyWorld } from './tiny-world';
 import { openPart } from './setup-parts';
 
 // The spoken coach: on by default with the female voice, yet nothing is downloaded before a ride or
-// the rider's own choice; kept for offline, heard in a ride. What is said when is covered by src/domain/coach-voice.test.ts.
+// the rider's own choice; kept for offline, heard in a ride. What is said when is covered by
+// src/domain/coach-voice.test.ts.
 
 const ALL_FILES = VOICE_LINES.length + COUNT_CLIPS.length;
 
