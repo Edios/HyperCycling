@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { VOICE_LINES } from '../../src/domain/coach-voice';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { seedSettings } from './seed-settings';
@@ -18,6 +19,13 @@ const voiceFiles = (page: Page): string[] => {
   return urls;
 };
 
+/**
+ * The lines of this ride come first, the closing ones last of them: from here on a slow runner does
+ * not miss the first line.
+ */
+const rideLinesAsked = (files: string[]): Promise<void> =>
+  expect.poll(() => files.some((f) => f.endsWith('/finish-3.mp3')), { timeout: 30_000 }).toBe(true);
+
 /** Counts the recordings that start to play. */
 async function countPlayed(page: Page): Promise<() => Promise<number>> {
   await page.addInitScript(() => {
@@ -35,6 +43,7 @@ async function countPlayed(page: Page): Promise<() => Promise<number>> {
 test('coach voice: off by default, the female voice first, remembered, in the app language', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   const files = voiceFiles(page);
@@ -49,7 +58,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await toggle.check({ force: true });
   await expect(card.getByRole('radio', { name: 'Female' })).toBeChecked();
   await expect(card.getByRole('radio', { name: 'Commands', exact: true })).toBeChecked();
-  await expect.poll(() => new Set(files).size).toBe(35);
+  await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(VOICE_LINES.length);
   expect(files.every((f) => f.startsWith('en-f/'))).toBe(true);
 
   await card.getByRole('button', { name: 'Listen' }).click();
@@ -58,7 +67,9 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await card.getByRole('radio', { name: 'Male', exact: true }).check({ force: true });
   await card.getByRole('radio', { name: 'Commands and tips' }).check({ force: true });
   await card.getByLabel('Voice volume').fill('60');
-  await expect.poll(() => files.filter((f) => f.startsWith('en-m/')).length).toBe(35);
+  await expect
+    .poll(() => files.filter((f) => f.startsWith('en-m/')).length, { timeout: 30_000 })
+    .toBe(VOICE_LINES.length);
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/voice.png` });
 
   // Remembered, and served from its own cache: nothing is downloaded again.
@@ -90,7 +101,7 @@ for (const on of [true, false]) {
     const screen = page.getByTestId('training-screen');
     await expect(screen).toBeVisible();
     await rideKeysReady(page);
-    if (on) await expect.poll(() => new Set(files).size).toBe(35);
+    if (on) await rideLinesAsked(files);
     if ((await screen.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
     await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 20_000 });
     if (on) {
@@ -123,8 +134,8 @@ for (const { exp, text } of [
     await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
     await startFromSetup(page);
     const screen = page.getByTestId('training-screen');
-    // Everything is loaded before the ride begins: a slow runner must not miss the first line.
-    await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(35);
+    await rideLinesAsked(files);
+    expect(files[0]).toMatch(/\/start-/);
     await page.waitForLoadState('networkidle');
     await page.keyboard.press('Space');
     await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 30_000 });

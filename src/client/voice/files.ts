@@ -41,13 +41,14 @@ export async function loadLine(pack: VoicePack, id: VoiceLineId): Promise<ArrayB
   return res.arrayBuffer();
 }
 
-/** Every recording of a voice, a few at a time. A failed one is left out: that line is silent. */
+/** The recordings of a voice (all, or `ids` in their order), a few at a time. A failed one is left out: that line is silent. */
 export async function loadPack(
   pack: VoicePack,
   onLine: (id: VoiceLineId, data: ArrayBuffer) => void | Promise<void> = () => undefined,
   cancelled: () => boolean = () => false,
+  ids: readonly VoiceLineId[] = VOICE_LINES,
 ): Promise<void> {
-  const queue = [...VOICE_LINES];
+  const queue = [...ids];
   const worker = async (): Promise<void> => {
     for (let id = queue.shift(); id && !cancelled(); id = queue.shift()) {
       try {
