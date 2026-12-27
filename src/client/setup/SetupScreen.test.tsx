@@ -615,7 +615,8 @@ describe('SetupScreen: three buttons, sheets, sticky Ride', () => {
     expect(screen.getByTestId('tile-devices')).toHaveTextContent('Nobody picked');
     expect(screen.getByTestId('setup-bike')).toHaveTextContent('Bike:');
     expect(within(screen.getByTestId('start-bar')).getAllByRole('button')).toHaveLength(1);
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    // The one switch on the screen itself; every other one is in a sheet.
+    expect(screen.getByRole('switch')).toHaveAccessibleName('Tabata finisher');
   });
 
   it('the bike is not repeated in a sheet: its line opens the bike question', async () => {
