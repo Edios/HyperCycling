@@ -40,6 +40,7 @@ vi.mock('../world/cinema-benchmark', () => ({
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
 import { cinemaMode } from '../world/cinema';
+import { openSheet } from './open-sheet';
 import { SetupScreen } from './SetupScreen';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -53,14 +54,13 @@ async function open(experience: string): Promise<void> {
       </Routes>
     </MemoryRouter>,
   );
-  await screen.findByTestId('setup-screen');
+  await openSheet('screen');
 }
 const measuring = (n = 1) => vi.waitFor(() => expect(runs).toHaveLength(n), { timeout: 5000 });
 const row = () => screen.queryByTestId('setup-experience-quality');
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('hypercycling.setup.advanced', '1');
   localStorage.setItem('hc.flag.pustynia', '1');
   db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
   runs.length = 0;
@@ -108,11 +108,11 @@ describe('Experience quality on the setup screen', () => {
     await measuring();
     await act(async () => runs[0]!.end({ cinema: false, gpu: 'A' }));
     expect(row()).toHaveTextContent('Auto: Light on this device');
-    fireEvent.click(screen.getByRole('radio', { name: 'Cinematic' }));
+    fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Cinematic' }));
     await vi.waitFor(() => expect(db.settings.experienceQuality).toBe('cinema'));
     expect(cinemaMode(db.settings)).toBe('hold');
     expect(row()).not.toHaveTextContent('on this device.');
-    fireEvent.click(screen.getByRole('radio', { name: 'Auto' }));
+    fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Auto' }));
     await measuring(2);
     expect(runs[1]!.known).toBeUndefined();
   });

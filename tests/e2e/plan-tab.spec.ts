@@ -46,13 +46,17 @@ test('Plan tab: week calendar with day states, details and the week progress', a
   await expect(page).toHaveURL(/slot=progres/);
   await page.goBack();
 
-  // Today: Ride opens the setup for today's slot.
+  // Today: Ride settings opens the setup for today's slot, Ride rides it.
   await expect(page.getByTestId('plan-day-detail')).toBeVisible();
   const ride = page.getByTestId('plan-day-detail').getByTestId('plan-day-open');
   await expect(ride).toHaveText('Ride');
-  await ride.click();
+  await page.getByTestId('plan-day-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page).toHaveURL(/week=1&slot=freestyle/);
+  await expect(page.getByTestId('nav-plan')).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await ride.click();
+  await expect(page.getByTestId('training-screen')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

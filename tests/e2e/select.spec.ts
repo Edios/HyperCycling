@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
-import { startFromSetup } from './start-from-setup';
+import { startFromSetup, stopCountdown } from './start-from-setup';
 
 test('plan tab with an active plan: Ride starts the training screen', async ({ page }, info) => {
   const errors: string[] = [];
@@ -11,10 +11,12 @@ test('plan tab with an active plan: Ride starts the training screen', async ({ p
   await expect(page.getByTestId('weeks-list').getByRole('listitem')).toHaveCount(8);
   await expect(page.getByTestId('plan-done')).toContainText('0 of');
 
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('plan-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(page.getByTestId('setup-badge')).toContainText('Progress · week 1');
-  await startFromSetup(page);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await stopCountdown(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'idle');
   expect(errors).toEqual([]);
@@ -39,8 +41,9 @@ test('freestyle tab filters and searches', async ({ page }) => {
   await page.getByRole('searchbox').fill('tabata');
   await expect(cards.first()).toContainText(/tabata/i);
   await cards.first().click();
-  await page.getByTestId('workout-ride').click();
+  await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(page.getByTestId('nav-freestyle')).toHaveAttribute('aria-current', 'page');
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
 });

@@ -23,8 +23,8 @@ export interface PlanWeekProps {
   selected: number;
   onSelect: (index: number) => void;
   info: (workoutId: string) => SessionInfo | undefined;
-  /** Opens the setup screen for the day's session. */
-  onOpen: (day: WeekDay) => void;
+  /** The day's session: rides it at once (today), or opens its settings. */
+  onOpen: (day: WeekDay, ride: boolean) => void;
 }
 
 const STATE_KEY: Record<DayState, MessageKey> = {
@@ -136,26 +136,32 @@ function DayDetail({
 }: {
   day: WeekDay;
   info: SessionInfo | undefined;
-  onOpen: (day: WeekDay) => void;
+  onOpen: (day: WeekDay, ride: boolean) => void;
 }) {
   const t = useT();
   const fmt = useDayFormats();
   const eyebrow = `${fmt.long.format(day.date)}, ${fmt.dayMonth.format(day.date)} · ${t(stateKey(day))}`;
 
+  const today = day.state === 'today';
   const openButton = (
-    <Button
-      variant={day.state === 'today' ? 'primary' : 'default'}
-      disabled={!info}
-      data-testid="plan-day-open"
-      aria-label={
-        info
-          ? `${day.state === 'today' ? t('plan.ride') : t('plan.week.view')}: ${info.name}`
-          : undefined
-      }
-      onClick={() => onOpen(day)}
-    >
-      {day.state === 'today' ? t('plan.ride') : t('plan.week.view')}
-    </Button>
+    <div className={styles.go}>
+      <Button
+        variant={today ? 'primary' : 'default'}
+        disabled={!info}
+        data-testid="plan-day-open"
+        aria-label={
+          info ? `${today ? t('plan.ride') : t('plan.week.view')}: ${info.name}` : undefined
+        }
+        onClick={() => onOpen(day, today)}
+      >
+        {today ? t('plan.ride') : t('plan.week.view')}
+      </Button>
+      {today && info && (
+        <Button variant="text" data-testid="plan-day-settings" onClick={() => onOpen(day, false)}>
+          {t('home.rideSettings')}
+        </Button>
+      )}
+    </div>
   );
 
   if (day.free) {

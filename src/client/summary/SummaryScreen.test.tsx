@@ -84,7 +84,12 @@ vi.setConfig({ testTimeout: 20_000 });
 import { builtinPlans, builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useLastResult, type LastResult } from '../training/last-result';
-import { consumeAutostart, keepForAgain, resetRideAgainForTests } from '../training/ride-again';
+import {
+  consumeAutostart,
+  keepForAgain,
+  resetRideAgainForTests,
+  rideNowRequested,
+} from '../training/ride-again';
 import { RIDE_ORIGIN_KEY } from '../training/ride-origin';
 import { useSessionStore, type SessionRuntime } from '../training/session-store';
 import { testRiderOf } from './model';
@@ -566,7 +571,7 @@ describe('SummaryScreen', () => {
       expect(await screen.findByTestId('where')).toHaveTextContent('/experiences');
     });
 
-    it('Ride again after a reload (no kept ride) opens setup with the same plan query', async () => {
+    it('Ride again after a reload (no kept ride) rides at once with the same plan query', async () => {
       useLastResult.getState().set(result({ plan: { ...planRef, week: 2 } }));
       renderSummary();
       await toggle();
@@ -574,6 +579,26 @@ describe('SummaryScreen', () => {
       expect(await screen.findByTestId('where')).toHaveTextContent(
         `/setup/${progresWorkout.id}?plan=${plan.id}&week=2&slot=progres`,
       );
+      expect(rideNowRequested(progresWorkout.id)).toBe(true);
+    });
+
+    it('Ride again on a smart trainer that is gone asks in the setup, not in the ride', async () => {
+      db.settings = { ...METERED_SETTINGS, resistanceMode: 'smart' };
+      resetSettingsForTests();
+      useLastResult.getState().set(result({ plan: planRef }));
+      keepForAgain({
+        workout: progresWorkout,
+        plan: planRef,
+        options: { sounds: true, coach: true, bike: 'smart' },
+      } as unknown as SessionRuntime);
+      renderSummary();
+      await toggle();
+      fireEvent.click(screen.getByRole('button', { name: 'Ride again' }));
+      expect(await screen.findByTestId('where')).toHaveTextContent(
+        `/setup/${progresWorkout.id}?plan=${plan.id}&week=1&slot=progres`,
+      );
+      expect(rideNowRequested(progresWorkout.id)).toBe(true);
+      expect(consumeAutostart()).toBe(false);
     });
 
     it('Ride again keeps a later cycle in the query', async () => {

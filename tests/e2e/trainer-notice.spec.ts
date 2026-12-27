@@ -43,7 +43,7 @@ for (const vp of VIEWPORTS) {
       if (dir) await page.screenshot({ path: `${dir}/trainer-${vp.name.replace(' ', '-')}.png` });
 
       await notice.getByRole('button', { name: 'Connect' }).click();
-      await expect(page.getByTestId('device-trainer')).toHaveAttribute('data-status', 'connected');
+      await expect(page.getByTestId('row-bike')).toContainText('· connected');
       await expect(notice).toHaveCount(0);
       await expect(start).toBeEnabled();
     });

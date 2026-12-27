@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Experience ride on phones and wide landscape screens: no text sticks out of its panel or the
 // screen, panels do not overlap each other, and the quick settings stay on screen.
@@ -166,6 +167,7 @@ test('Experience preview offers only the HUD layout and Lite (no background or w
   test.skip(info.project.name !== 'pages', 'runs on the pages build only');
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
   await expect(page.getByTestId('setup-experience')).toBeVisible();
+  await openRow(page, 'screen');
   await expect(page.getByRole('switch', { name: 'Lite (weaker device)' })).toBeVisible();
   await expect(page.getByTestId('setup-layout-select').locator('option')).toHaveCount(5);
   // No riders switch: the panel appears by itself once someone is picked.
@@ -175,6 +177,7 @@ test('Experience preview offers only the HUD layout and Lite (no background or w
   await expect(page.getByText('YouTube', { exact: true })).toHaveCount(0);
   // A regular workout keeps the full choice.
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await expect(page.getByRole('heading', { name: 'Background' })).toBeVisible();
 });
 

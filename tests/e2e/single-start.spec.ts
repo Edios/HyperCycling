@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { closeRow, openRow } from './setup-rows';
 
 /**
  * Redesign V3 stage 3b: one Start. Setup's Start counts down (3 s on a phone, 10 s on a big
@@ -44,6 +45,7 @@ test.describe('computer', () => {
       ['Ania', '180'],
       ['Tomek', '260'],
     ] as const) {
+      await openRow(page, 'who');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       const form = page.getByTestId('add-player-form');
       await form.getByLabel('Name').fill(name);
@@ -51,6 +53,9 @@ test.describe('computer', () => {
       if (await power.count()) await power.fill(ftp);
       await form.getByRole('button', { name: 'Add rider' }).click();
     }
+    // Saved and picked before Start.
+    await expect(page.getByTestId('row-who')).toContainText('Ania, Tomek');
+    await closeRow(page);
     await start(page).click();
     await expect(page.getByTestId('lobby')).toContainText('Tomek');
     await expect(training(page)).toHaveAttribute('data-status', 'idle');
@@ -127,8 +132,46 @@ test('Cancel returns to the Experience setup also on the Lite background', async
   await expect(page.getByTestId('setup-experience')).toBeVisible();
   const url = page.url();
   expect(url).toContain('exp=neon-grid-45');
-  await page.getByRole('switch', { name: 'Lite (weaker device)' }).check();
+  await openRow(page, 'screen');
+  await page.getByRole('switch', { name: 'Lite (weaker device)' }).check({ force: true });
+  await closeRow(page);
   await start(page).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page).toHaveURL(url);
+});
+
+test.describe('Workouts: one press from the preview', () => {
+  test.use({ meteredBike: false });
+
+  test('Ride goes to the countdown with the last settings; Cancel shows them; Back returns', async ({
+    page,
+  }, info) => {
+    await seedSettings(page, info, null, {
+      bikeSetupDone: true,
+      rideMemory: {
+        knob: { background: 'basic', hud: 'column', playerIds: [], music: false, sounds: false },
+      },
+    });
+    await page.goto('./#/freestyle?w=demo-mixed');
+    await page.getByTestId('workout-ride').first().click();
+    await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByTestId('row-screen')).toContainText('Column');
+    await expect(page.getByTestId('row-signals')).toContainText('On-screen cues');
+    await expect(page.getByTestId('row-music')).toContainText('Off');
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/freestyle/);
+    await expect(training(page)).toHaveCount(0);
+  });
+
+  test('a smart trainer that is not connected stops the same press and asks', async ({
+    page,
+  }, info) => {
+    await seedSettings(page, info, null, { bikeSetupDone: true, resistanceMode: 'smart' });
+    await page.goto('./#/freestyle?w=demo-mixed');
+    await page.getByTestId('workout-ride').first().click();
+    await expect(page.getByRole('button', { name: 'Start anyway' })).toBeVisible();
+    await expect(page.getByTestId('start-notice').first()).toBeVisible();
+    await expect(training(page)).toHaveCount(0);
+  });
 });

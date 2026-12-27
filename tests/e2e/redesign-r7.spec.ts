@@ -1,13 +1,16 @@
 import { expect, test } from './fixtures';
+import { seedSettings } from './seed-settings';
 
 // Redesign R7: the v3 look of Freestyle, Music and Editor. One spec per restyled tab.
 
 test('freestyle (v3): rows with an effort ring and a profile strip; preview card on PC, sheet on a phone', async ({
   page,
-}) => {
+}, info) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.setViewportSize({ width: 1280, height: 800 });
+  // A rider whose bike is known: Ride has nothing to ask.
+  await seedSettings(page, info, null);
   await page.goto('./#/freestyle');
   await expect(page.getByRole('heading', { level: 1, name: 'Workouts' })).toBeVisible();
   const row = page.getByTestId('workout-card').first();
@@ -27,7 +30,7 @@ test('freestyle (v3): rows with an effort ring and a profile strip; preview card
     'true',
   );
 
-  // Phone: no pane; a tap opens the preview in a bottom sheet, and Ride still leads to Setup.
+  // Phone: no pane; a tap opens the preview in a bottom sheet, and Ride rides.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('preview-pane')).toHaveCount(0);
   await page.getByTestId('workout-card').first().click();
@@ -37,7 +40,7 @@ test('freestyle (v3): rows with an effort ring and a profile strip; preview card
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
   await sheet.getByTestId('workout-ride').click();
-  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(page.getByTestId('training-screen')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

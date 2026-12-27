@@ -41,6 +41,7 @@ vi.setConfig({ testTimeout: 20_000 });
 
 import { builtinPlans, builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
+import { rideNowRequested } from '../training/ride-again';
 import { PlanTab } from './PlanTab';
 
 const plan = builtinPlans.find((p) => !p.loop) as Plan;
@@ -131,12 +132,22 @@ describe('PlanTab', () => {
     expect(screen.getByTestId('plan-done')).toHaveTextContent(/^0 of \d+ sessions$/);
   });
 
-  it('Ride opens setup with the plan, week and slot in the query', async () => {
+  it('Ride rides at once, with the plan, week and slot in the query', async () => {
     db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Ride' }));
     const where = (await screen.findByTestId('where')).textContent ?? '';
     expect(where).toMatch(new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=progres$`));
+    expect(rideNowRequested(/^\/setup\/([^?]+)/.exec(where)![1]!)).toBe(true);
+  });
+
+  it('Ride settings opens the same session without starting it', async () => {
+    db.settings = { ...METERED_SETTINGS, activePlanId: plan.id };
+    renderTab();
+    fireEvent.click(await screen.findByTestId('plan-ride-settings'));
+    const where = (await screen.findByTestId('where')).textContent ?? '';
+    expect(where).toMatch(new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=progres$`));
+    expect(rideNowRequested(/^\/setup\/([^?]+)/.exec(where)![1]!)).toBe(false);
   });
 
   it('a finished plan says so and offers to choose another', async () => {
@@ -301,7 +312,7 @@ describe('PlanTab week calendar', () => {
     expect(within(detail).getByText(nameOf(1, 'freestyle'))).toBeInTheDocument();
   });
 
-  it("Ride on today's day opens setup for that slot", async () => {
+  it("Ride on today's day rides that slot", async () => {
     renderTab();
     const detail = await screen.findByTestId('plan-day-detail');
     const ride = within(detail).getByRole('button', { name: `Ride: ${nameOf(1, 'freestyle')}` });
@@ -318,9 +329,10 @@ describe('PlanTab week calendar', () => {
     const detail = screen.getByTestId('plan-day-detail');
     expect(within(detail).getByText(/missed, you can make it up/)).toBeInTheDocument();
     fireEvent.click(within(detail).getByRole('button', { name: `View: ${nameOf(1, 'progres')}` }));
-    expect((await screen.findByTestId('where')).textContent).toMatch(
-      new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=progres$`),
-    );
+    const where = (await screen.findByTestId('where')).textContent ?? '';
+    expect(where).toMatch(new RegExp(`^/setup/[^?]+\\?plan=${plan.id}&week=1&slot=progres$`));
+    // Another day: a look at the ride, not a start.
+    expect(rideNowRequested(/^\/setup\/([^?]+)/.exec(where)![1]!)).toBe(false);
   });
 
   it('a rest day says so and offers no ride', async () => {

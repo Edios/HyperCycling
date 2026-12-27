@@ -4,6 +4,7 @@ import type { Workout } from '../../domain/workout';
 import { ImportModal } from '../editor/ImportModal';
 import { useLibrary } from '../data/useLibrary';
 import { useLang, useT } from '../i18n';
+import { useRideNow } from '../training/useRideNow';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import {
@@ -48,6 +49,7 @@ export function FreestyleTab() {
   const [lang] = useLang();
   const { workouts, loaded } = useLibrary();
   const navigate = useNavigate();
+  const rideNow = useRideNow();
   const narrow = useNarrow();
   const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState<FilterId>('all');
@@ -123,7 +125,7 @@ export function FreestyleTab() {
     else if (e.key === 'End') next = visible.length - 1;
     else if (e.key === 'Enter' && active) {
       e.preventDefault();
-      void navigate(`/setup/${encodeURIComponent(active.id)}`);
+      if (!e.repeat) rideNow(`/setup/${encodeURIComponent(active.id)}`, active.id);
       return;
     } else return;
     e.preventDefault();

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Review v3 (owner, 29.11): a phone is ridden alone. On a touch phone the setup keeps one rider
 // (a new pick replaces the last one, no group switch) and the HUD never shows the riders panel;
@@ -15,6 +16,7 @@ test.beforeEach(({ browserName }, info) => {
 test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 
 async function addRider(page: Page, name: string, ftp: string): Promise<void> {
+  await openRow(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill(name);
@@ -37,21 +39,23 @@ async function rideAlone(page: Page): Promise<void> {
     location.hash = '#/setup/demo-mixed';
   });
   const setup = page.getByTestId('setup-screen');
+  await openRow(page, 'bike');
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
   await addRider(page, 'Ania', '250');
   await addRider(page, 'Tomek', '300');
   // One rider: the second pick replaced the first, and there is no group switch.
-  await expect(page.getByRole('button', { name: /Tomek/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByTestId('solo-note')).toHaveAttribute('data-solo', 'phone');
+  await openRow(page, 'screen');
   await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Ania/ }).click();
-  await expect(page.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: /Tomek/ })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  const who = await openRow(page, 'who');
+  const ania = who.getByRole('button', { name: /Ania/ });
+  const tomek = who.getByRole('button', { name: /Tomek/ });
+  await expect(tomek).toHaveAttribute('aria-pressed', 'true');
+  await expect(ania).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('solo-note')).toHaveAttribute('data-solo', 'phone');
+  await ania.click();
+  await expect(ania).toHaveAttribute('aria-pressed', 'true');
+  await expect(tomek).toHaveAttribute('aria-pressed', 'false');
   await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { experienceText } from '../../domain/experience';
 import type { Plan, PlanProgress } from '../../domain/plan';
 import { flattenWorkout } from '../../domain/segments';
@@ -16,8 +16,8 @@ import { completedIds, featuredExperience } from '../experience/featured';
 import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
 import { difficultyOf, minutesOf } from '../select/model';
-import { clearRideNow, requestRideNow } from '../training/ride-again';
-import { primeSound } from '../training/sound';
+import { clearRideNow } from '../training/ride-again';
+import { useRideNow } from '../training/useRideNow';
 import { useActivePlan } from '../select/useActivePlan';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -319,7 +319,7 @@ function TodayCard({
 }) {
   const t = useT();
   const [lang] = useLang();
-  const navigate = useNavigate();
+  const rideNow = useRideNow();
   const { settings } = useSettings();
   const { workouts } = useLibrary();
   const base =
@@ -392,11 +392,12 @@ function TodayCard({
             className={styles.ride}
             data-testid="home-ride"
             disabled={!workout}
-            onClick={() => {
-              primeSound();
-              requestRideNow(today.workoutId);
-              navigate(planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle));
-            }}
+            onClick={() =>
+              rideNow(
+                planSetupUrl(today.workoutId, plan.id, today.week, today.slot, today.cycle),
+                today.workoutId,
+              )
+            }
           >
             <Icon name="play" size={24} /> {t('home.ride')}
           </Button>

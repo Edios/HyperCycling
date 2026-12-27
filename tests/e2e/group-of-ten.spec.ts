@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import { seedRiders } from './hud-ride';
 import { seedSettings } from './seed-settings';
 import { tinyWorld } from './tiny-world';
+import { closeRow, openRow } from './setup-rows';
 
 // The largest group (ten riders): everybody is on the ride screen, and the waiting room's "Back"
 // can be clicked whatever the HUD draws under it.
@@ -22,14 +23,15 @@ async function openLobby(page: Page, info: TestInfo): Promise<void> {
   );
   await page.reload();
   await page.goto('./#/setup/demo-mixed');
-  const setup = page.getByTestId('setup-screen');
+  const who = await openRow(page, 'who');
   for (const name of NAMES) {
-    const chip = setup.getByRole('button', { name: new RegExp(name) });
+    const chip = who.getByRole('button', { name: new RegExp(name) });
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   }
-  await setup.getByTestId('bar-layout').click();
+  await openRow(page, 'screen');
   await page.getByRole('dialog').getByText('Bottom bar (experimental)', { exact: true }).click();
+  await closeRow(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByTestId('lobby').getByRole('listitem')).toHaveCount(NAMES.length);
 }

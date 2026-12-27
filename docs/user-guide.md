@@ -19,7 +19,7 @@ Find what you want to do. Everything works on a computer, a TV, a tablet and a p
 2. Pick a ride from **Start**, **Workouts**, **Experience** or **Plan**.
 3. Press **Ride**. A countdown starts; **Start now** skips it and **Cancel** goes back. If something is missing, the app says what, and **Start anyway** goes on without it.
 
-**Ride settings** opens **Before the ride**: who is riding, the bike and devices, music, the screen layout and the background. Choices there are for that ride, and the app remembers them for each bike. Defaults are in **Settings → Ride screen**.
+**Ride settings** opens **Before the ride**: who is riding, the bike and devices, music, the coach voice, the screen layout and the background. Choices there are for that ride, and the app remembers them for each bike. Defaults are in **Settings → Ride screen**.
 
 ![Before the ride](images/before-ride.jpg)
 

@@ -18,9 +18,8 @@ const ytCalls = (page: Page): Promise<string[]> =>
 
 async function openSetup(page: Page, baseURL: string | undefined): Promise<void> {
   await stubYoutube(page);
-  await page.addInitScript(() => localStorage.setItem('hypercycling.setup.advanced', '0'));
   await page.goto(`${(baseURL ?? '').replace('127.0.0.1', 'localhost')}#/setup/music-climbs`);
-  await expect(page.getByTestId('bar-music')).toHaveText(/Music: auto|Muzyka: auto/);
+  await expect(page.getByTestId('row-music')).toContainText(/Automatic|Automatyczna/);
 }
 
 // eslint-disable-next-line no-empty-pattern -- Playwright wants the pattern
@@ -39,7 +38,7 @@ for (const [locale, lang] of [
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
       await openSetup(page, baseURL);
-      await page.getByTestId('bar-music').tap();
+      await page.getByTestId('row-music').tap();
       const sheet = page.getByTestId('music-sheet');
       await expect(sheet).toBeVisible();
       await shot(page, `music-sheet-auto-${lang}`);
@@ -53,7 +52,7 @@ for (const [locale, lang] of [
         .evaluateAll((els) =>
           els
             .map((el) => [el.textContent, el.getBoundingClientRect().height] as const)
-            .filter(([, h]) => h < 43.5),
+            .filter(([, h]) => h > 0 && h < 43.5),
         );
       expect(small).toEqual([]);
 
@@ -74,8 +73,8 @@ for (const [locale, lang] of [
       );
       expect(sideways).toBeLessThanOrEqual(1);
       await page.getByTestId('soundtrack-next').tap();
-      await expect(page.getByTestId('bar-music')).toHaveText(
-        lang === 'pl' ? 'Muzyka: gatunki' : 'Music: genres',
+      await expect(page.getByTestId('row-music')).toContainText(
+        lang === 'pl' ? 'Gatunki' : 'Genres',
       );
       expect(errors).toEqual([]);
     });
@@ -169,15 +168,15 @@ test('the browser’s Back from the music screens keeps the choice made before',
   baseURL,
 }) => {
   await openSetup(page, baseURL);
-  const chip = page.getByTestId('bar-music');
-  await expect(chip).toHaveText('Music: auto');
+  const chip = page.getByTestId('row-music');
+  await expect(chip).toContainText('Automatic');
   await chip.click();
-  await page.getByText('Off', { exact: true }).click();
-  await page.getByTestId('music-sheet-done').click();
-  await expect(chip).toHaveText('Music: off');
-  await page.getByTestId('bar-more').click();
+  await page.getByTestId('music-sheet').getByText('Off', { exact: true }).click();
+  await page.getByTestId('sheet-done').click();
+  await expect(chip).toContainText('Off');
+  await chip.click();
   await page.getByTestId('setup-match-music').click();
   await expect(page).toHaveURL(/#\/soundtrack\//);
   await page.goBack();
-  await expect(chip).toHaveText('Music: off'); // a fresh profile alone would open with it on
+  await expect(chip).toContainText('Off'); // a fresh profile alone would open with it on
 });

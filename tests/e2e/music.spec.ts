@@ -3,6 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Music UI end to end. Sessions autosave to the shared local database, so this runs on the pages
 // build only (its own IndexedDB per test). Nothing touches the real network: Spotify, its login
@@ -114,10 +115,10 @@ async function rideIt(page: Page, name: string): Promise<void> {
   await page.goto('./#/freestyle');
   await page.getByRole('button', { name: 'Mine', exact: true }).click();
   await page.getByTestId('workout-card').filter({ hasText: name }).click();
-  await page.getByTestId('workout-ride').click();
+  await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  const music = page.getByRole('switch', { name: 'Music' });
-  if (!(await music.isChecked())) await music.check();
+  await openRow(page, 'music');
+  await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);
@@ -127,16 +128,20 @@ async function rideWithRider(page: Page, name: string, world: boolean): Promise<
   await page.goto('./#/freestyle');
   await page.getByRole('button', { name: 'Mine', exact: true }).click();
   await page.getByTestId('workout-card').filter({ hasText: name }).click();
-  await page.getByTestId('workout-ride').click();
+  await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  if (world) await page.getByRole('button', { name: /^World/ }).click();
+  if (world) {
+    await openRow(page, 'screen');
+    await page.getByRole('button', { name: /^World/ }).click();
+  }
+  await openRow(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill('Mirek');
   await form.getByLabel('FTP (W)', { exact: true }).fill('250');
   await form.getByRole('button', { name: 'Add rider' }).click();
-  const music = page.getByRole('switch', { name: 'Music' });
-  if (!(await music.isChecked())) await music.check();
+  await openRow(page, 'music');
+  await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await rideKeysReady(page);

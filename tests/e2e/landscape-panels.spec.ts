@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { seedSettings } from './seed-settings';
 
 // Phone in landscape (844 x 390): the sticky side panels are taller than the screen. Each one
 // scrolls inside itself, so its last control can always be brought into view and tapped.
@@ -22,8 +23,10 @@ async function expectFitsViewport(panel: Locator): Promise<void> {
   expect(h).toBeLessThanOrEqual(LANDSCAPE.height);
 }
 
-test('Freestyle in landscape: Ride in the preview can be tapped', async ({ page }) => {
+test('Freestyle in landscape: Ride in the preview can be tapped', async ({ page }, info) => {
   await page.setViewportSize(LANDSCAPE);
+  // A rider whose bike is known: Ride has nothing to ask.
+  await seedSettings(page, info, null);
   await page.goto('./#/freestyle');
   await page.getByTestId('workout-card').first().click();
   const pane = page.getByTestId('preview-pane');
@@ -32,7 +35,7 @@ test('Freestyle in landscape: Ride in the preview can be tapped', async ({ page 
   const ride = pane.getByTestId('workout-ride');
   await expectReachable(page, ride);
   await ride.click();
-  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  await expect(page.getByTestId('training-screen')).toBeVisible();
 });
 
 test('Music in landscape: the side panel fits the screen and its end can be reached', async ({

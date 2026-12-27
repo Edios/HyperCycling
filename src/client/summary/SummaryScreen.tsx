@@ -1,3 +1,4 @@
+import { bikeOf } from '../../domain/bike';
 import { resolveResistanceMode } from '../../domain/settings';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -20,7 +21,8 @@ import { useLang, useT, type MessageKey } from '../i18n';
 import { formatClock } from '../training/format';
 import { saveSongOrder, useSoundtrackSession } from '../soundtrack/session';
 import { useLastResult, type LastResult } from '../training/last-result';
-import { againRuntime, requestAutostart } from '../training/ride-again';
+import { againRuntime, requestAutostart, requestRideNow } from '../training/ride-again';
+import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { primeSound } from '../training/sound';
 import { backTarget, originStore, readOrigin } from '../training/ride-origin';
 import { useSessionStore } from '../training/session-store';
@@ -206,16 +208,23 @@ function Summary({ result }: { result: LastResult }) {
     [experience, result.plan],
   );
   const done = (): void => leave(back.to, true);
-  // "Ride again": the same workout and settings, straight into the countdown. Without the kept
-  // ride (after a reload) it opens the setup screen as before.
+  // "Ride again": the same workout and settings, straight into the countdown. Without the kept ride
+  // (after a reload), on another bike or with the trainer gone it goes the way of "Ride": the setup
+  // starts it with the last settings, or asks for what is missing.
+  const trainerConnected = useDevicesState(useDeviceStore()).trainer.status === 'connected';
   const rideAgain = (): void => {
+    primeSound();
     const rt = restored ? undefined : againRuntime(result.workout.id);
-    if (!rt) {
+    const bike = trainerConnected ? 'smart' : bikeOf(settings);
+    const sameBike =
+      rt?.options?.bike === undefined ||
+      (rt.options.bike === bike && (bike !== 'smart' || trainerConnected));
+    if (!rt || !sameBike) {
+      requestRideNow(result.workout.id);
       leave(setupPath(result), false);
       return;
     }
     useSessionStore.getState().load(rt);
-    primeSound();
     requestAutostart();
     leave('/train', true);
   };

@@ -5,6 +5,11 @@ export interface Player {
   name: string;
   ftp: number;
   isMe?: boolean;
+  /**
+   * The FTP was never asked for (added on a bike without watts) and is only a placeholder: no ride
+   * may set targets by it without saying so. Any FTP the rider gives removes the mark.
+   */
+  ftpGuess?: boolean;
   /** Maximum heart rate in bpm; optional, enables personal bpm bands. */
   hrMax?: number;
   /** Body weight in kg; optional, shown as W/kg in the Profile. */
@@ -16,9 +21,17 @@ export const playerSchema: z.ZodType<Player> = z.object({
   name: z.string().trim().min(1).max(24),
   ftp: z.number().int().min(50).max(600),
   isMe: z.boolean().optional(),
+  ftpGuess: z.boolean().optional(),
   hrMax: z.number().int().min(100).max(230).optional(),
   weightKg: z.number().min(30).max(250).optional(),
 }) as unknown as z.ZodType<Player>; // optional-field inference caveat (exactOptionalPropertyTypes)
+
+/** The rider with an FTP they gave: no longer a placeholder. */
+export function withRealFtp(player: Player, ftp: number): Player {
+  const next: Player = { ...player, ftp };
+  delete next.ftpGuess;
+  return next;
+}
 
 /** True when no more than one player is marked `isMe`. */
 export function atMostOneMe(players: readonly Player[]): boolean {

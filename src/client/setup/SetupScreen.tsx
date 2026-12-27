@@ -1,7 +1,7 @@
 import { effectiveMusicCues, totalDurationSec } from '../../domain/workout';
 import type { SoundtrackPrefs } from '../../domain/soundtrack-plan';
 import { MIN_WIZARD_SEC, toggleCategory } from '../../domain/soundtrack-wizard';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Link,
   Navigate,
@@ -14,6 +14,7 @@ import { newId } from '../../domain/ids';
 import { bikeOf, bikePairsTrainer, bikeShowsWatts, type BikeKind } from '../../domain/bike';
 import {
   EXPERIENCE_QUALITIES,
+  resolveCoachVoice,
   resolveResistanceMode,
   type ExperienceQuality,
   type RideMemories,
@@ -22,7 +23,8 @@ import {
   type WorldSettingId,
 } from '../../domain/settings';
 import { DEFAULT_PLAN_SETTINGS, easyRideSettings, type PlanSettings } from '../../domain/plan';
-import { playerSchema, type Player } from '../../domain/player';
+import { playerSchema, withRealFtp, type Player } from '../../domain/player';
+import { ftpTestKindOf, isValidFtp } from '../../domain/ftp-test';
 import { flattenWorkout } from '../../domain/segments';
 import { getRepositories } from '../data/repositories';
 import { localizedText } from '../data/localized';
@@ -44,6 +46,8 @@ import { deadRecordings, type ResultMap } from '../music/preflight';
 import { useSpotifyConnected } from '../music/spotify/useSpotify';
 import { cinemaUndecided, experienceQualityOf } from '../world/cinema';
 import { useCinemaPick } from '../world/useCinemaPick';
+import { CoachVoiceSettings } from '../voice/CoachVoiceSettings';
+import { useSongsLabel } from '../experience/useSongsLabel';
 import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
@@ -70,7 +74,6 @@ import { Chip } from '../ui/Chip';
 import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
 import { ProfileChart } from '../ui/ProfileChart';
-import { Modal } from '../ui/Modal';
 import { Segmented } from '../ui/Segmented';
 import { SettingRow } from '../ui/SettingRow';
 import { Toggle } from '../ui/Toggle';
@@ -100,7 +103,7 @@ import type { LayoutKind } from '../training/overlay-layouts';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { DevicesPanel } from '../devices/DevicesPanel';
 import { BikeWizard } from '../bike/BikeWizard';
-import { AdvancedPanel, Group, readAdvancedOpen, saveAdvancedOpen } from './AdvancedPanel';
+import { SetupRows, type SetupRow } from './SetupRows';
 import { StartBar, type StartNotice } from './StartBar';
 import styles from './SetupScreen.module.css';
 import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
@@ -116,6 +119,9 @@ const BIKE_LABEL: Record<BikeKind, MessageKey> = {
   knobPower: 'bike.shortKnobPower',
   smart: 'bike.shortSmart',
 };
+
+/** The settings of a ride, in the order of the screen. */
+type RowId = 'who' | 'bike' | 'music' | 'voice' | 'signals' | 'screen';
 
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'basic', labelKey: 'setup.backgroundBasic' },
@@ -286,10 +292,8 @@ function SetupForm({
       set(value);
     };
   const [adding, setAdding] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(readAdvancedOpen);
-  const [layoutOpen, setLayoutOpen] = useState(false);
+  const [openRow, setOpenRow] = useState<RowId | undefined>();
   const [bikeOpen, setBikeOpen] = useState(false);
-  const advancedRef = useRef<HTMLDivElement>(null);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
   const phone = useMediaQuery(PHONE_QUERY);
@@ -372,7 +376,6 @@ function SetupForm({
   const canPlaySongs = ipOriginHost() === undefined && navigator.onLine;
   const [musicMode, setMusicMode] = useState(loadMusicMode);
   const [taste, setTaste] = useState(() => loadSoundtrackPrefs());
-  const [musicOpen, setMusicOpen] = useState(false);
   const [rematching, setRematching] = useState(0);
   const [matchFailed, setMatchFailed] = useState(false);
   // Nothing to play yet, or the ride changed under songs the app had picked by itself.
@@ -460,6 +463,7 @@ function SetupForm({
     if (!pinnedSongs) turnMusic(false);
   };
   const text = localizedText(workout, lang);
+  const songsLabel = useSongsLabel();
   const hasPlayers = riders.length > 0;
   const group = newHud && riders.length > 1;
   const phoneShape = usePhoneShape();
@@ -476,28 +480,6 @@ function SetupForm({
     hasPlayers && !showsWatts
       ? 'setup.ridersHint.noWatts'
       : ridersHintKey(layout, hasPlayers, newHud);
-
-  const setAdvanced = (open: boolean): void => {
-    setAdvancedOpen(open);
-    saveAdvancedOpen(open);
-  };
-
-  /**
-   * Opens the accordion and brings it into view (the "More" shortcut and the Start notice); with a
-   * target id it goes to that part instead and moves focus to its first control.
-   */
-  const showAdvanced = (targetId?: string): void => {
-    setAdvanced(true);
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    window.requestAnimationFrame(() => {
-      const target = targetId ? document.getElementById(targetId) : null;
-      (target ?? advancedRef.current)?.scrollIntoView({
-        block: 'start',
-        behavior: calm ? 'auto' : 'smooth',
-      });
-      target?.querySelector<HTMLElement>('input, button, select')?.focus({ preventScroll: true });
-    });
-  };
 
   const togglePlayer = (id: string): void => {
     setTouched(true);
@@ -523,6 +505,13 @@ function SetupForm({
     );
     setShowRiders(true);
     setAdding(false);
+  };
+
+  /** The FTP a rider gives here, for this ride and the next ones. */
+  const saveFtp = async (p: Player, ftp: number): Promise<void> => {
+    const next = withRealFtp(p, ftp);
+    await (await getRepositories()).players.put(next);
+    setPlayers((cur) => cur.map((x) => (x.id === p.id ? next : x)));
   };
 
   const youtubeTrimmed = youtubeUrl.trim();
@@ -622,10 +611,16 @@ function SetupForm({
     startRef.current = start;
   });
   const bikeUnknown = !settings.bikeSetupDone && !trainerConnected;
+  // A rider added on a bike without watts has a placeholder for an FTP: no targets by it unasked.
+  const noFtp = showsWatts ? pickPlayers(players, riders).filter((p) => p.ftpGuess) : [];
+  // An FTP test is its watts: on a bike that shows none it measures nothing.
+  const blindTest = ftpTestKindOf(workout.id) !== undefined && !showsWatts;
   const missing =
     bikeUnknown ||
     (bikeKind === 'smart' && !trainerConnected) ||
     (showsWatts && !hasPlayers) ||
+    noFtp.length > 0 ||
+    blindTest ||
     youtubeInvalid ||
     unplayable.length > 0 ||
     (picksStale && canPlaySongs);
@@ -652,14 +647,9 @@ function SetupForm({
             : {}),
         }
       : undefined;
-  const whoRef = useRef<HTMLElement>(null);
   const pickRider = (): void => {
-    if (players.length === 0) {
-      setAdding(true); // its name field takes the focus
-      return;
-    }
-    // The focus scrolls the riders into view.
-    whoRef.current?.querySelector<HTMLElement>('button')?.focus();
+    if (players.length === 0) setAdding(true);
+    setOpenRow('who');
   };
   const bikeNotice = {
     text: t('setup.stopBike'),
@@ -668,6 +658,14 @@ function SetupForm({
   const riderNotice = {
     text: t(bikeKind === 'smart' ? 'setup.stopRiderSmart' : 'setup.stopRider'),
     action: { label: t('setup.stopRiderFix'), onClick: pickRider },
+  };
+  const ftpNotice = {
+    text: t('setup.stopFtp', { name: noFtp.map((p) => p.name).join(', ') }),
+    action: { label: t('setup.stopFtpFix'), onClick: () => setOpenRow('who') },
+  };
+  const testNotice = {
+    text: t('setup.stopTest'),
+    action: { label: t('setup.bikeEdit'), onClick: () => setBikeOpen(true) },
   };
   const browserNotice = {
     text: t('setup.stopBrowser'),
@@ -687,11 +685,11 @@ function SetupForm({
   };
   const videoNotice = {
     text: t(startAnyway ? 'setup.stopVideo' : 'setup.youtubeNeeded'),
-    action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-youtube') },
+    action: { label: t('setup.fix'), onClick: () => setOpenRow('screen') },
   };
   const unplayableNotice = {
     text: t(startAnyway ? 'setup.stopMusic' : 'setup.musicBlocked'),
-    action: { label: t('setup.fix'), onClick: () => showAdvanced('setup-music') },
+    action: { label: t('setup.fix'), onClick: () => setOpenRow('music') },
   };
   // Start can go on in spite of all of these, so after a stop each one is said, not only the
   // first. A missing Bluetooth cannot be fixed here, so it comes after those that can.
@@ -699,6 +697,9 @@ function SetupForm({
     youtubeInvalid && videoNotice,
     unplayable.length > 0 && unplayableNotice,
     rideStopped && bikeUnknown && bikeNotice,
+    blindTest && testNotice,
+    // Before the trainer: a wrong target is worse than none.
+    noFtp.length > 0 && ftpNotice,
     trainerNotice,
     rideStopped && showsWatts && !hasPlayers && riderNotice,
     rideStopped && bikeKind === 'smart' && !trainerConnected && !devices.supported && browserNotice,
@@ -762,11 +763,6 @@ function SetupForm({
   const mode = experience ? 'world' : plan ? 'plan' : 'free';
   const sourceKey = (['youtube', 'spotify', 'auto'] as const).find((k) => k === musicSource);
   const layoutLabel = t(layoutLabelKey(layout));
-  const musicStatus = !musicAvailable
-    ? t('setup.musicStatusNone')
-    : musicOn
-      ? t('setup.musicStatusOn', { source: t(`setup.source.${sourceKey ?? 'youtube'}`) })
-      : t('setup.musicStatusOff');
   const bikeName = t(BIKE_LABEL[bikeKind]);
 
   /**
@@ -819,98 +815,83 @@ function SetupForm({
             ? t('soundtrack.setup.none')
             : undefined;
 
-  const musicGroup = (
-    <Group title={t('setup.group.music')} id="setup-music">
-      <SettingRow>
-        <Toggle
-          label={t('setup.musicInRide')}
-          checked={musicOn}
-          onChange={turnMusic}
-          disabled={!musicAvailable}
-        />
-      </SettingRow>
-      {musicOn && musicAvailable && musicSource !== 'spotify' && <YouTubeTerms />}
-      {canMatch && (
-        <div
-          className={styles.matchRow}
-          data-testid="setup-soundtrack"
-          data-state={soundtrack.state}
-        >
-          {matching ? (
-            <p className={styles.note} role="status" data-testid="setup-soundtrack-matching">
-              {t('soundtrack.setup.matching')}
-            </p>
-          ) : matchFailed ? (
-            <p className={styles.note} role="status" data-testid="setup-soundtrack-failed">
-              {t('soundtrack.setup.matchFailed')}
-            </p>
-          ) : (
-            soundtrackNote !== undefined && <p className={styles.note}>{soundtrackNote}</p>
-          )}
-          {soundtrack.state === 'ready' && songs.length > 0 && (
-            <div className={styles.songs}>
-              <Disclosure
-                title={t('soundtrack.setup.chosen', { songs: songs.length })}
-                testId="setup-songs"
-              >
-                <ol className={styles.songList} data-testid="setup-song-list">
-                  {songs.map((song, i) => (
-                    <li key={`${i}-${song.id}`}>
-                      <b>{song.title}</b>
-                      {song.artist ? <span> · {song.artist}</span> : null}
-                    </li>
-                  ))}
-                </ol>
-                <Button
-                  variant="text"
-                  className={styles.small}
-                  onClick={removeSongs}
-                  data-testid="setup-match-remove"
-                >
-                  {t('soundtrack.setup.remove')}
-                </Button>
-              </Disclosure>
-              {drawn && (
-                <p className={styles.note} data-testid="setup-song-order">
-                  {t('soundtrack.setup.orderNewHelp')}
-                </p>
-              )}
-            </div>
-          )}
-          {saveFailed && (
-            <p className={styles.note} role="status" data-testid="setup-soundtrack-unsaved">
-              {t('soundtrack.setup.unsaved')}
-            </p>
-          )}
-          <div className={styles.matchActions}>
-            <Button onClick={openSoundtrack} data-testid="setup-match-music">
-              {soundtrack.state === 'none'
-                ? t('soundtrack.entry')
-                : soundtrack.state === 'stale'
-                  ? t('soundtrack.setup.rematch')
-                  : t('soundtrack.setup.change')}
+  // The songs of a Workouts or plan ride: what was matched, other songs, a new order.
+  const songsPart = (
+    <div className={styles.matchRow} data-testid="setup-soundtrack" data-state={soundtrack.state}>
+      {!matching && !matchFailed && soundtrackNote !== undefined && (
+        <p className={styles.note}>{soundtrackNote}</p>
+      )}
+      {soundtrack.state === 'ready' && songs.length > 0 && (
+        <div className={styles.songs}>
+          <Disclosure
+            title={t('soundtrack.setup.chosen', { songs: songs.length })}
+            testId="setup-songs"
+          >
+            <ol className={styles.songList} data-testid="setup-song-list">
+              {songs.map((song, i) => (
+                <li key={`${i}-${song.id}`}>
+                  <b>{song.title}</b>
+                  {song.artist ? <span> · {song.artist}</span> : null}
+                </li>
+              ))}
+            </ol>
+            <Button
+              variant="text"
+              className={styles.small}
+              onClick={removeSongs}
+              data-testid="setup-match-remove"
+            >
+              {t('soundtrack.setup.remove')}
             </Button>
-            {soundtrack.state === 'ready' && (
-              <Button
-                variant="text"
-                className={styles.small}
-                onClick={drawOrder}
-                disabled={orderCatalog.status !== 'ready'}
-                data-testid="setup-song-order-again"
-              >
-                {t('soundtrack.setup.orderNew')}
-              </Button>
-            )}
-          </div>
+          </Disclosure>
+          {drawn && (
+            <p className={styles.note} data-testid="setup-song-order">
+              {t('soundtrack.setup.orderNewHelp')}
+            </p>
+          )}
         </div>
       )}
-      {!musicAvailable && (
-        <p className={styles.note} data-testid="music-hint">
-          {t('setup.musicDisabled')}
+      {saveFailed && (
+        <p className={styles.note} role="status" data-testid="setup-soundtrack-unsaved">
+          {t('soundtrack.setup.unsaved')}
         </p>
       )}
-      {experience && (
+      <div className={styles.matchActions}>
+        <Button onClick={openSoundtrack} data-testid="setup-match-music">
+          {soundtrack.state === 'none'
+            ? t('soundtrack.entry')
+            : soundtrack.state === 'stale'
+              ? t('soundtrack.setup.rematch')
+              : t('soundtrack.setup.change')}
+        </Button>
+        {soundtrack.state === 'ready' && (
+          <Button
+            variant="text"
+            className={styles.small}
+            onClick={drawOrder}
+            disabled={orderCatalog.status !== 'ready'}
+            data-testid="setup-song-order-again"
+          >
+            {t('soundtrack.setup.orderNew')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const musicSheet = (): ReactNode => {
+    if (experience) {
+      return (
         <>
+          <SettingRow>
+            <Toggle
+              label={t('setup.musicInRide')}
+              checked={musicOn}
+              onChange={turnMusic}
+              disabled={!musicAvailable}
+            />
+          </SettingRow>
+          {musicOn && musicSource !== 'spotify' && <YouTubeTerms />}
           <SettingRow
             topic={t('experience.check.source.label')}
             help={
@@ -944,9 +925,44 @@ function SetupForm({
             onChoices={setMatched}
           />
         </>
-      )}
-    </Group>
-  );
+      );
+    }
+    if (!musicAvailable) {
+      return (
+        <p className={styles.note} data-testid="music-hint">
+          {t('setup.musicDisabled')}
+        </p>
+      );
+    }
+    return (
+      <MusicSheet
+        choice={musicChoice}
+        onChoice={chooseMusic}
+        categories={taste.categories}
+        onCategory={(c) =>
+          changeTaste({ ...taste, categories: toggleCategory(taste.categories, c) })
+        }
+        polish={taste.polish === true}
+        onPolish={(polish) => changeTaste({ ...taste, polish })}
+        ownSongs={ownSongs}
+        canMatch={canMatch}
+        matching={matching}
+        failed={matchFailed}
+        {...(askNewSongs
+          ? {
+              ask: {
+                text: picksStale ? songsNotice.text : t('musicSheet.pickedKeep'),
+                onNew: () => newSongs(musicMode),
+              },
+            }
+          : {})}
+        onSongs={openSongs}
+      >
+        {musicOn && musicSource !== 'spotify' && <YouTubeTerms />}
+        {canMatch && songsPart}
+      </MusicSheet>
+    );
+  };
 
   const quality = experienceQualityOf(settings);
   const pickQuality = (next: ExperienceQuality): void => {
@@ -970,8 +986,8 @@ function SetupForm({
   const layoutOpts = layoutOptions(background, experience !== undefined);
   // An Experience keeps to what matters: a layout and Lite. The riders appear on their own once
   // someone is picked, and the world and its scenes are fixed by the scenario.
-  const experienceScreenGroup = (
-    <Group title={t('setup.group.screen')}>
+  const experienceScreenSheet = (): ReactNode => (
+    <>
       <SettingRow topic={t('setup.layout')} help={t('setup.layoutHelp')}>
         <label htmlFor="setup-layout-select">{t('setup.layout')}</label>
         <select
@@ -1013,11 +1029,11 @@ function SetupForm({
           />
         </SettingRow>
       )}
-    </Group>
+    </>
   );
 
-  const screenGroup = (
-    <Group title={t('setup.group.screen')}>
+  const screenSheet = (): ReactNode => (
+    <>
       <div>
         <h4 className={styles.label}>{t('setup.layout')}</h4>
         <div className={styles.layoutSeg}>
@@ -1102,6 +1118,8 @@ function SetupForm({
                 type="url"
                 inputMode="url"
                 placeholder="https://www.youtube.com/watch?v=…"
+                // Missing: the sheet opens on this field (see Modal).
+                {...(youtubeInvalid ? { 'data-autofocus': true } : {})}
                 value={youtubeUrl}
                 aria-invalid={youtubeTrimmed !== '' && youtubeInvalid}
                 onChange={(e) => byHand(setYoutubeUrl)(e.target.value)}
@@ -1125,36 +1143,185 @@ function SetupForm({
           )}
         </div>
       )}
-    </Group>
+    </>
   );
 
-  const coachGroup = (
-    <Group title={t('setup.group.coach')}>
+  const signalsSheet = (): ReactNode => (
+    <>
       <SettingRow>
         <Toggle label={t('setup.beeps')} checked={beeps} onChange={byHand(setBeeps)} />
       </SettingRow>
       <SettingRow topic={t('setup.coachCues')} help={t('setup.coachCuesHelp')}>
         <Toggle label={t('setup.coachCues')} checked={coach} onChange={byHand(setCoach)} />
       </SettingRow>
-    </Group>
+    </>
   );
 
-  const gearGroup = (
-    <Group title={t('setup.group.gear')}>
+  const whoSheet = (): ReactNode => (
+    <>
+      <div className={styles.chips}>
+        {players.map((p, i) => {
+          const on = riders.includes(p.id);
+          return (
+            <Chip
+              key={p.id}
+              on={on}
+              className={styles.person}
+              disabled={!solo && !on && selected.length >= MAX_SESSION_PLAYERS}
+              onClick={() => togglePlayer(p.id)}
+              // The sheet opens on the riders, or on the form when it is open already.
+              {...(i === 0 && !adding ? { 'data-autofocus': true } : {})}
+            >
+              <span className={styles.avatar} aria-hidden="true">
+                {p.name.trim().charAt(0).toUpperCase()}
+              </span>
+              {!showsWatts
+                ? p.name
+                : p.ftpGuess
+                  ? t('setup.noFtp', { name: p.name })
+                  : t('setup.watts', { name: p.name, ftp: p.ftp })}
+            </Chip>
+          );
+        })}
+        <Chip
+          className={`${styles.person} ${styles.add}`}
+          onClick={() => setAdding((v) => !v)}
+          aria-expanded={adding}
+        >
+          <Icon name="plus" size={16} />
+          {t('setup.add')}
+        </Chip>
+      </div>
+      {solo ? (
+        <p className={styles.note} data-testid="solo-note" data-solo={solo}>
+          {t(SOLO_HINT[solo])}
+        </p>
+      ) : (
+        selected.length >= MAX_SESSION_PLAYERS && (
+          <p className={styles.note}>{t('setup.maxPlayers')}</p>
+        )
+      )}
+      {adding && (
+        <AddPlayerForm
+          showsWatts={showsWatts}
+          onAdd={addPlayer}
+          onCancel={() => setAdding(false)}
+        />
+      )}
+      {noFtp.map((p) => (
+        <FtpForm key={p.id} player={p} onSave={saveFtp} />
+      ))}
+    </>
+  );
+
+  const bikeSheet = (): ReactNode => (
+    <>
       <div className={styles.gearRow}>
         <span>{t('setup.bikeRow')}</span>
         <button
           type="button"
           className={styles.linkBtn}
-          onClick={() => setBikeOpen(true)}
+          onClick={() => {
+            setOpenRow(undefined);
+            setBikeOpen(true);
+          }}
           data-testid="setup-bike-edit"
           aria-label={`${t('setup.bikeEdit')}: ${bikeName}`}
         >
           {bikeName} <Icon name="edit" size={15} />
         </button>
       </div>
-    </Group>
+      {/* Only the devices this bike can use: a plain knob bike is never offered a trainer. */}
+      <DevicesPanel
+        variant="compact"
+        showTrainer={bikePairsTrainer(bikeKind)}
+        showWatts={showsWatts}
+        testLink
+      />
+    </>
   );
+
+  const voice = resolveCoachVoice(settings);
+  const signals = [beeps && t('setup.beeps'), coach && t('setup.coachCues')].filter(Boolean);
+  const off = t('setup.off');
+  const musicValue = !musicAvailable
+    ? t('setup.musicStatusNone')
+    : !musicOn
+      ? t('musicSheet.off')
+      : [
+          experience ? t(`setup.source.${sourceKey ?? 'youtube'}`) : t(`musicSheet.${musicChoice}`),
+          !experience && songs.length > 0 && songsLabel(songs.length),
+        ]
+          .filter(Boolean)
+          .join(' · ');
+  // One entry is one row and its sheet; the order here is the order on screen.
+  const rows: SetupRow<RowId>[] = [
+    {
+      id: 'who',
+      icon: 'players',
+      label: t('setup.who'),
+      value: hasPlayers
+        ? pickPlayers(players, riders)
+            .map((p) => (showsWatts && p.ftpGuess ? t('setup.noFtp', { name: p.name }) : p.name))
+            .join(', ')
+        : t('setup.nobody'),
+      attention: showsWatts && (!hasPlayers || noFtp.length > 0),
+      sheet: whoSheet,
+    },
+    {
+      id: 'bike',
+      icon: 'bike',
+      label: t('setup.bikeRow'),
+      value: [
+        bikeName,
+        bikeKind === 'smart' && t(trainerConnected ? 'setup.trainerRowOn' : 'setup.trainerRowOff'),
+        devices.hr.status === 'connected' && t('devices.hr'),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      attention: bikeUnknown || (bikeKind === 'smart' && !trainerConnected),
+      sheet: bikeSheet,
+    },
+    {
+      id: 'music',
+      icon: 'music',
+      label: t('musicSheet.title'),
+      value: musicValue,
+      sheet: musicSheet,
+    },
+    {
+      id: 'voice',
+      icon: 'volume',
+      label: t('settings.training.voice.title'),
+      value: voice.on
+        ? `${t(`settings.training.voice.${voice.voice}`)} · ${t(`settings.training.voice.${voice.level}`)}`
+        : off,
+      // The same setting as in Settings, stored at once: no copy of it here.
+      sheet: () => <CoachVoiceSettings />,
+    },
+    {
+      id: 'signals',
+      icon: 'bolt',
+      label: t('setup.signals'),
+      value: signals.length === 0 ? off : signals.length === 2 ? t('setup.on') : `${signals[0]}`,
+      sheet: signalsSheet,
+    },
+    {
+      id: 'screen',
+      icon: 'layout',
+      label: t('setup.screen'),
+      value: [
+        layoutLabel,
+        experience
+          ? background === 'basic' && t('setup.lite')
+          : t(BACKGROUNDS.find((b) => b.value === background)!.labelKey),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      attention: youtubeInvalid,
+      sheet: experience ? experienceScreenSheet : screenSheet,
+    },
+  ];
 
   return (
     <main data-testid="setup-screen" data-mode={mode} className={styles.page}>
@@ -1210,193 +1377,31 @@ function SetupForm({
               <span>{t('setup.peak')}</span>
             </div>
           </div>
-          {!experience && (
-            <p className={styles.music}>
-              {hasCues
-                ? t('setup.musicSome', { n: songs.length })
-                : t(canMatch ? 'setup.musicNoneMatch' : 'setup.musicNone')}
-            </p>
-          )}
         </Card>
 
         <div className={styles.options}>
-          <section ref={whoRef} aria-labelledby="setup-who" className={styles.whoCard}>
-            <h2 id="setup-who" className={styles.who}>
-              {t('setup.who')}
-            </h2>
-            <div className={styles.chips}>
-              {players.map((p) => {
-                const on = riders.includes(p.id);
-                return (
-                  <Chip
-                    key={p.id}
-                    on={on}
-                    className={styles.person}
-                    disabled={!solo && !on && selected.length >= MAX_SESSION_PLAYERS}
-                    onClick={() => togglePlayer(p.id)}
-                  >
-                    <span className={styles.avatar} aria-hidden="true">
-                      {p.name.trim().charAt(0).toUpperCase()}
-                    </span>
-                    {showsWatts ? t('setup.watts', { name: p.name, ftp: p.ftp }) : p.name}
-                  </Chip>
-                );
-              })}
-              <Chip
-                className={`${styles.person} ${styles.add}`}
-                onClick={() => setAdding((v) => !v)}
-                aria-expanded={adding}
-              >
-                <Icon name="plus" size={16} />
-                {t('setup.add')}
-              </Chip>
-            </div>
-            {solo ? (
-              <p className={styles.note} data-testid="solo-note" data-solo={solo}>
-                {t(SOLO_HINT[solo])}
-              </p>
-            ) : (
-              selected.length >= MAX_SESSION_PLAYERS && (
-                <p className={styles.note}>{t('setup.maxPlayers')}</p>
-              )
-            )}
-            {adding && (
-              <AddPlayerForm
-                showsWatts={showsWatts}
-                onAdd={addPlayer}
-                onCancel={() => setAdding(false)}
-              />
-            )}
-            {!experience && !settings.bikeSetupDone && !trainerConnected && (
-              <p className={styles.info} data-testid="bike-line">
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => setBikeOpen(true)}
-                  data-testid="bike-open"
-                  aria-label={`${t('setup.bikeEdit')}: ${bikeName}`}
-                >
-                  {t('setup.bikeLine', { bike: bikeName })} <Icon name="edit" size={14} />
-                </button>
-              </p>
-            )}
-            <div className={styles.devices}>
-              {/* Only the devices this bike can use: a plain knob bike is never offered a trainer. */}
-              <DevicesPanel
-                variant="compact"
-                showTrainer={bikePairsTrainer(bikeKind)}
-                showWatts={showsWatts}
-                testLink
-              />
-            </div>
-          </section>
-
-          <AdvancedPanel
-            chipBar={!experience}
-            open={advancedOpen}
-            onToggle={setAdvanced}
-            panelRef={advancedRef}
-            hint={t(experience ? 'setup.advancedHintExperience' : 'setup.advancedHint')}
-            left={
-              <>
-                {musicGroup}
-                {experience ? experienceScreenGroup : screenGroup}
-              </>
-            }
-            right={
-              <>
-                {coachGroup}
-                {gearGroup}
-              </>
-            }
+          <SetupRows
+            rows={rows}
+            open={openRow}
+            onOpen={(id) => {
+              setOpenRow(id);
+              if (id === undefined) setAdding(false);
+            }}
+            note={t('setup.remembered')}
           />
         </div>
       </div>
 
       <StartBar
-        variant={experience ? 'status' : 'shortcuts'}
-        status={musicStatus}
-        music={{
-          // The state in words: a greyed-out chip alone did not say whether music was off or missing.
-          label: t(
-            !musicAvailable
-              ? 'setup.musicChipNone'
-              : !musicOn
-                ? 'setup.musicChipOff'
-                : musicChoice === 'genres'
-                  ? 'setup.musicChipGenres'
-                  : 'setup.musicChipAuto',
-          ),
-          icon: musicOn ? 'volume' : 'mute',
-          disabled: !musicAvailable,
-          onClick: () => setMusicOpen(true),
-          testId: 'bar-music',
-        }}
-        layout={{
-          label: layoutLabel,
-          icon: 'layout',
-          ariaLabel: t('setup.layoutChip', { layout: layoutLabel }),
-          onClick: () => setLayoutOpen(true),
-          testId: 'bar-layout',
-        }}
-        more={{
-          label: t('setup.more'),
-          icon: 'settings',
-          onClick: () => showAdvanced(),
-          testId: 'bar-more',
-        }}
         notices={notices}
         anyway={startAnyway}
-        {...(startWaits ? { waiting: t('setup.startWaits') } : {})}
+        {...(startWaits || (rideNow && music && loadingSongs)
+          ? { waiting: t('setup.startWaits') }
+          : {})}
         disabled={!startAnyway && (youtubeInvalid || unplayable.length > 0)}
         onStart={pressStart}
       />
 
-      {musicOpen && (
-        <MusicSheet
-          choice={musicChoice}
-          onChoice={chooseMusic}
-          categories={taste.categories}
-          onCategory={(c) =>
-            changeTaste({ ...taste, categories: toggleCategory(taste.categories, c) })
-          }
-          polish={taste.polish === true}
-          onPolish={(polish) => changeTaste({ ...taste, polish })}
-          ownSongs={ownSongs}
-          canMatch={canMatch}
-          matching={matching}
-          failed={matchFailed}
-          {...(askNewSongs
-            ? {
-                ask: {
-                  text: picksStale ? songsNotice.text : t('musicSheet.pickedKeep'),
-                  onNew: () => newSongs(musicMode),
-                },
-              }
-            : {})}
-          onSongs={openSongs}
-          onClose={() => setMusicOpen(false)}
-        />
-      )}
-
-      {layoutOpen && (
-        <Modal title={t('setup.layout')} onClose={() => setLayoutOpen(false)}>
-          <div className={styles.layoutSeg}>
-            <Segmented
-              label={t('setup.layout')}
-              value={layout}
-              options={layoutOptions(background, experience !== undefined).map((o) => ({
-                value: o.value,
-                label: t(o.labelKey),
-              }))}
-              onChange={(v) => {
-                byHand(setChosenHud)(v);
-                setLayoutOpen(false);
-              }}
-            />
-          </div>
-        </Modal>
-      )}
       {bikeOpen && <BikeWizard onClose={() => setBikeOpen(false)} />}
     </main>
   );
@@ -1428,6 +1433,7 @@ function AddPlayerForm({
       id: newId(),
       name,
       ftp: !showsWatts ? DEFAULT_PLAYER_FTP : trimmed === '' ? Number.NaN : Number(trimmed),
+      ...(showsWatts ? {} : { ftpGuess: true }),
     });
     if (!parsed.success) {
       const fields = new Set(parsed.error.issues.map((i) => i.path[0]));
@@ -1460,6 +1466,7 @@ function AddPlayerForm({
             value={name}
             maxLength={24}
             autoFocus
+            data-autofocus
             onChange={(e) => setName(e.target.value)}
           />
         )}
@@ -1489,6 +1496,50 @@ function AddPlayerForm({
           {t('setup.playerSave')}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Asks a rider added without watts for the FTP this bike needs. */
+function FtpForm({
+  player,
+  onSave,
+}: {
+  player: Player;
+  onSave: (player: Player, ftp: number) => Promise<void>;
+}) {
+  const t = useT();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<MessageKey>();
+  const submit = (e: FormEvent): void => {
+    e.preventDefault();
+    if (text.trim() === '' || !isValidFtp(Number(text))) {
+      setError('setup.ftpError');
+      return;
+    }
+    setError(undefined);
+    onSave(player, Number(text)).catch((err) => {
+      console.warn('Saving the FTP failed', err);
+      setError('setup.saveError');
+    });
+  };
+  return (
+    <form className={styles.ftpForm} onSubmit={submit} noValidate data-testid="ftp-form">
+      <Field
+        label={t('setup.ftpFor', { name: player.name })}
+        {...(error ? { error: t(error) } : { hint: t('setup.ftpHelp') })}
+      >
+        {(id) => (
+          <input
+            id={id}
+            inputMode="numeric"
+            maxLength={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        )}
+      </Field>
+      <Button type="submit">{t('settings.equipment.ftpSave')}</Button>
     </form>
   );
 }

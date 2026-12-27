@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Review v3: Focus is a layout again, the one for a group riding to a big screen. One big tile:
 // the effort with standing / seated, the time to the end of the section, the tempo (the target
@@ -28,6 +29,7 @@ async function rideFocus(page: Page): Promise<void> {
     ['Ania', '250'],
     ['Tomek', '300'],
   ] as const) {
+    await openRow(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill(name);
@@ -36,10 +38,10 @@ async function rideFocus(page: Page): Promise<void> {
     await field.press('Enter');
     await expect(form).toBeHidden();
   }
-  await page.getByTestId('bar-layout').click();
-  const dialog = page.getByRole('dialog', { name: 'Screen layout' });
+  await openRow(page, 'screen');
+  const dialog = page.getByRole('dialog', { name: 'Screen' });
   await dialog.getByText('Top bar', { exact: true }).click();
-  await expect(page.getByTestId('bar-layout')).toContainText('Top bar');
+  await expect(page.getByTestId('row-screen')).toContainText('Top bar');
   await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {

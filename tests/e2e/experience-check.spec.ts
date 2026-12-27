@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openRow } from './setup-rows';
 
 // "Check the music" for an Experience, end to end. Nothing touches the network: YouTube's oEmbed
 // and the IFrame API answer from route mocks. The fake player reports an error for ids listed in
@@ -45,6 +46,7 @@ async function mockYoutube(page: Page, dead: string[]): Promise<void> {
 test('checks the music silently and shows every slot as ready', async ({ page }) => {
   await mockYoutube(page, []);
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+  await openRow(page, 'music');
   await expect(page.getByTestId('exp-check-notrun')).toBeVisible();
   await page.getByTestId('exp-check-run').click();
   const slots = page.getByTestId('exp-check-slot');
@@ -63,6 +65,7 @@ test('checks the music silently and shows every slot as ready', async ({ page })
 test('a slot where no upload plays blocks Start and points to Spotify', async ({ page }) => {
   await mockYoutube(page, NIGHTCALL);
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+  await openRow(page, 'music');
   await page.getByTestId('exp-check-run').click();
   const blocked = page.getByTestId('exp-check-blocked');
   await expect(blocked).toBeVisible();
@@ -79,6 +82,7 @@ test('a slot where no upload plays blocks Start and points to Spotify', async ({
 test('a dead main upload alone is only a yellow warning', async ({ page }) => {
   await mockYoutube(page, [NIGHTCALL[0]!]);
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+  await openRow(page, 'music');
   await page.getByTestId('exp-check-run').click();
   await expect(page.getByTestId('exp-check-slot').first()).toHaveAttribute('data-health', 'yellow');
   await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
@@ -88,6 +92,7 @@ test('on an IP address origin the page says YouTube will not play there', async 
   await mockYoutube(page, []);
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
   const onIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(new URL(page.url()).hostname);
+  await openRow(page, 'music');
   const note = page.getByTestId('exp-check-ip');
   if (onIp) {
     await expect(note).toBeVisible();

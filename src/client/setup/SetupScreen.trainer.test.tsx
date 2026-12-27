@@ -7,13 +7,18 @@ import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 
 const db: { settings: Settings; players: Player[] } = { settings: DEFAULT_SETTINGS, players: [] };
 
+const puts: Player[] = [];
+
 vi.mock('../data/repositories', () => ({
   getRepositories: () =>
     Promise.resolve({
       workouts: { list: () => Promise.resolve([]) },
       activeSession: { clear: () => Promise.resolve() },
       settings: { get: () => Promise.resolve(db.settings), put: () => Promise.resolve() },
-      players: { list: () => Promise.resolve(db.players), put: () => Promise.resolve() },
+      players: {
+        list: () => Promise.resolve(db.players),
+        put: (p: Player) => Promise.resolve(void puts.push(p)),
+      },
       planProgress: { get: () => Promise.resolve(undefined) },
     }),
 }));
@@ -28,6 +33,7 @@ import { DeviceStoreContext } from '../devices/useDevices';
 import { setLang } from '../i18n';
 import { requestRideNow, resetRideAgainForTests } from '../training/ride-again';
 import { useSessionStore } from '../training/session-store';
+import { openSheet } from './open-sheet';
 import { SetupScreen } from './SetupScreen';
 
 const supported = (): DeviceStore =>
@@ -36,10 +42,13 @@ const supported = (): DeviceStore =>
     wakeLock: { acquire: () => Promise.resolve(), release: () => Promise.resolve() },
   });
 
-async function renderSetup(store: DeviceStore): Promise<void> {
+async function renderSetup(
+  store: DeviceStore,
+  workoutId: string = builtinWorkouts[0]!.id,
+): Promise<void> {
   render(
     <DeviceStoreContext.Provider value={store}>
-      <MemoryRouter initialEntries={[`/setup/${builtinWorkouts[0]!.id}`]}>
+      <MemoryRouter initialEntries={[`/setup/${workoutId}`]}>
         <Routes>
           <Route path="/setup/:workoutId" element={<SetupScreen />} />
           <Route path="/train" element={<div data-testid="train" />} />
@@ -65,6 +74,7 @@ beforeEach(() => {
   resetSettingsForTests();
   resetRideAgainForTests();
   db.players = [];
+  puts.length = 0;
   ride('smart', true);
 });
 
@@ -153,7 +163,7 @@ describe('"Ride" that stops on the setup says why', () => {
     const notice = await pressRide(supported());
     expect(notice).toHaveTextContent('Nobody is picked');
     fireEvent.click(within(notice).getByRole('button', { name: 'Pick a rider' }));
-    const chip = screen.getByRole('button', { name: /Ania/ });
+    const chip = (await openSheet('who')).getByRole('button', { name: /Ania/ });
     expect(chip).toHaveFocus();
     fireEvent.click(chip);
     expect(screen.queryByTestId('start-notice')).toBeNull();
@@ -163,7 +173,7 @@ describe('"Ride" that stops on the setup says why', () => {
     ride('knobPower', true);
     const notice = await pressRide(supported());
     fireEvent.click(within(notice).getByRole('button', { name: 'Pick a rider' }));
-    expect(screen.getByTestId('add-player-form')).toBeInTheDocument();
+    expect((await openSheet('who')).getByTestId('add-player-form')).toBeInTheDocument();
   });
 
   it('a bike that was never set: opens the bike question', async () => {
@@ -218,5 +228,60 @@ describe('"Ride" that stops on the setup says why', () => {
     expect(await screen.findByTestId('train')).toBeInTheDocument();
     expect(useSessionStore.getState().runtime?.config.background).toBe('basic');
     expect(getSettingsSnapshot().rideMemory?.knob?.background).toBe('youtube');
+  });
+});
+
+describe('"Ride" never starts with targets nobody gave', () => {
+  const guess: Player = { id: 'p1', name: 'Ola', ftp: 200, ftpGuess: true };
+
+  it('a rider added on a bike without watts is asked for an FTP; then it is a normal Start', async () => {
+    ride('knobPower', true);
+    db.players = [guess];
+    requestRideNow(builtinWorkouts[0]!.id);
+    await renderSetup(supported());
+    await screen.findByRole('button', { name: 'Start anyway' });
+    expect(screen.queryByTestId('train')).toBeNull();
+    const notice = screen.getByTestId('start-notice');
+    expect(notice).toHaveTextContent('No FTP yet: Ola');
+    expect(screen.getByTestId('row-who')).toHaveTextContent('Ola · no FTP');
+    fireEvent.click(within(notice).getByRole('button', { name: 'Enter FTP' }));
+    const form = screen.getByTestId('ftp-form');
+    fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
+    expect(form).toHaveTextContent('FTP must be a whole number');
+    fireEvent.change(within(form).getByLabelText('FTP of Ola (W)'), { target: { value: '165' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
+    await vi.waitFor(() => expect(puts).toEqual([{ id: 'p1', name: 'Ola', ftp: 165 }]));
+    await vi.waitFor(() => expect(screen.queryByTestId('start-notice')).toBeNull());
+    fireEvent.click(screen.getByTestId('sheet-done'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await screen.findByTestId('train');
+    expect(useSessionStore.getState().runtime?.players[0]?.ftp).toBe(165);
+  });
+
+  it('the placeholder does not matter on a bike without watts: it rides at once', async () => {
+    ride('knob', false);
+    db.players = [guess];
+    requestRideNow(builtinWorkouts[0]!.id);
+    render(
+      <DeviceStoreContext.Provider value={supported()}>
+        <MemoryRouter initialEntries={[`/setup/${builtinWorkouts[0]!.id}`]}>
+          <Routes>
+            <Route path="/setup/:workoutId" element={<SetupScreen />} />
+            <Route path="/train" element={<div data-testid="train" />} />
+          </Routes>
+        </MemoryRouter>
+      </DeviceStoreContext.Provider>,
+    );
+    expect(await screen.findByTestId('train')).toBeInTheDocument();
+  });
+
+  it('an FTP test on a bike that shows no watts stops and says it gives no result', async () => {
+    ride('knob', false);
+    db.players = [{ id: 'p1', name: 'Ola', ftp: 180 }];
+    requestRideNow('ramp-test');
+    await renderSetup(supported(), 'ramp-test');
+    await screen.findByRole('button', { name: 'Start anyway' });
+    expect(screen.getByTestId('start-notice')).toHaveTextContent('This test measures power');
+    expect(screen.queryByTestId('train')).toBeNull();
   });
 });

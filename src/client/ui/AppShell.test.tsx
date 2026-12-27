@@ -30,7 +30,14 @@ describe('activeTab', () => {
     expect(activeTab('/editor/demo-mixed', true)).toBe('editor');
   });
 
-  it.each(['/setup/x', '/summary', '/planner'])('%s lights no tab', (path) => {
+  it('the ride setup lights the tab its ride belongs to', () => {
+    expect(activeTab('/setup/x')).toBe('free');
+    expect(activeTab('/setup/x', true, '?plan=p&week=1&slot=progres')).toBe('plan');
+    expect(activeTab('/setup/x', false, '?extra=p')).toBe('plan');
+    expect(activeTab('/setup/x', false, '?exp=neon-grid-45')).toBe('exp');
+  });
+
+  it.each(['/summary', '/planner'])('%s lights no tab', (path) => {
     expect(activeTab(path)).toBeUndefined();
   });
 });
@@ -142,7 +149,17 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('app-back')).toBeNull();
   });
 
+  it('the setup lights its tab but is not remembered as the last one', async () => {
+    const router = renderShell('/');
+    expect(readLastTab(localStorage)?.path).toBe('/');
+    await router.navigate('/setup/demo-mixed?plan=p&week=1&slot=progres');
+    expect(await screen.findByText('setup page')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-plan')).toHaveAttribute('aria-current', 'page');
+    expect(readLastTab(localStorage)?.path).toBe('/');
+  });
+
   it('back from a setup opened by a link goes to the ride list', async () => {
+    sessionStorage.clear(); // no tab the ride came from
     renderShell('/setup/demo-mixed');
     fireEvent.click(screen.getByTestId('app-back'));
     expect(await screen.findByText('freestyle page')).toBeInTheDocument();

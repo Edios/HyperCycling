@@ -8,7 +8,7 @@ import {
   type PlanSlot,
 } from '../../domain/plan';
 import { FTP_TESTS, ftpEstimate, isValidFtp, type FtpTestKind } from '../../domain/ftp-test';
-import { playerSchema, type Player } from '../../domain/player';
+import { playerSchema, withRealFtp, type Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
 import type { EffortTable } from '../../domain/effort';
 import type { LastResult } from '../training/last-result';
@@ -122,7 +122,7 @@ export function testRiderOf(
 
 /** The player with the new FTP, or undefined when the schema rejects it (50-600 whole watts). */
 export function withFtp(player: Player, ftp: number): Player | undefined {
-  const r = playerSchema.safeParse({ ...player, ftp });
+  const r = playerSchema.safeParse(withRealFtp(player, ftp));
   return r.success ? r.data : undefined;
 }
 

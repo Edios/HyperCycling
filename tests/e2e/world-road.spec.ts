@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/domain/settings';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Starts a workout, so it autosaves a session: the fixture clears it before each test and the
 // test clears it again at the end, which keeps the shared local database tidy.
@@ -77,6 +78,7 @@ async function startRoad(
 ): Promise<void> {
   await seedSettings(page, info, { ...DEFAULT_SETTINGS, worldQuality: quality });
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   await page.getByRole('radio', { name: world }).click();
   await expect(page.getByRole('radio', { name: world })).toBeChecked();

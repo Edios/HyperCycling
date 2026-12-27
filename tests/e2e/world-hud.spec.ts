@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openRow } from './setup-rows';
 
 // Sessions autosave to the shared local database, so the local projects would collide with each
 // other; the pages build has its own IndexedDB per test and runs this on its own.
@@ -16,6 +17,7 @@ async function requireWebgl(page: Page): Promise<void> {
 
 async function startWorld(page: Page, withPlayer: boolean): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   // HUD v3: World opens in Cockpit (the perspective meets in the middle of the screen).
   await expect(page.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
@@ -25,6 +27,7 @@ async function startWorld(page: Page, withPlayer: boolean): Promise<void> {
       ['Mirek', '250'],
       ['Ania', '190'],
     ] as const) {
+      await openRow(page, 'who');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       const form = page.getByTestId('add-player-form');
       await form.getByLabel('Name').fill(name);
@@ -32,9 +35,10 @@ async function startWorld(page: Page, withPlayer: boolean): Promise<void> {
       await form.getByRole('button', { name: 'Add rider' }).click();
     }
     for (const name of [/Mirek/, /Ania/]) {
-      const chip = page.getByRole('button', { name });
+      const chip = (await openRow(page, 'who')).getByRole('button', { name });
       if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     }
+    await openRow(page, 'screen');
     const riders = page.getByRole('switch', { name: 'Show riders' });
     await expect(riders).toBeEnabled();
     if (!(await riders.isChecked())) await riders.click();
@@ -148,18 +152,21 @@ test('Phone: riders zone lists every rider with their target, unclipped and clea
   await requireWebgl(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   for (const [name, ftp] of [
     ['Mirek', '250'],
     ['Ania', '190'],
     ['Bartek', '300'],
   ] as const) {
+    await openRow(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill(name);
     await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
     await form.getByRole('button', { name: 'Add rider' }).click();
   }
+  await openRow(page, 'screen');
   const toggle = page.getByRole('switch', { name: 'Show riders' });
   await expect(toggle).toBeEnabled();
   if (!(await toggle.isChecked())) await toggle.click();
@@ -271,18 +278,21 @@ test('HUD geometry: no panel intersects another at phone sizes, riders on and of
   await requireWebgl(page);
   await page.setViewportSize(GEOMETRY_VIEWPORTS[1]!);
   await page.goto('./#/setup/demo-mixed');
+  await openRow(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   for (const [name, ftp] of [
     ['Mirek', '250'],
     ['Ania', '190'],
     ['Bartek', '300'],
   ] as const) {
+    await openRow(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill(name);
     await form.getByLabel('FTP (W)', { exact: true }).fill(ftp);
     await form.getByRole('button', { name: 'Add rider' }).click();
   }
+  await openRow(page, 'screen');
   const toggle = page.getByRole('switch', { name: 'Show riders' });
   await expect(toggle).toBeEnabled();
   if (!(await toggle.isChecked())) await toggle.click();

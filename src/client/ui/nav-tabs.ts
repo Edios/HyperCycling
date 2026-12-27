@@ -107,9 +107,15 @@ export function sectionOf(pathname: string): SectionId | undefined {
 
 /**
  * The entry to light for a path. Without the sidebar extras (a phone) Music belongs to Me and the
- * editor to Workouts. The ride setup and the summary light nothing.
+ * editor to Workouts. The ride setup lights the tab its ride belongs to (`search` is its query: an
+ * Experience, a plan session or its easy ride, else Workouts); the summary lights nothing.
  */
-export function activeTab(pathname: string, extras = false): SectionId | undefined {
+export function activeTab(pathname: string, extras = false, search = ''): SectionId | undefined {
+  if (isFlowScreen(pathname)) {
+    const query = new URLSearchParams(search);
+    if (query.has('exp')) return 'exp';
+    return query.has('plan') || query.has('extra') ? 'plan' : 'free';
+  }
   const section = sectionOf(pathname);
   if (extras) return section;
   return EXTRA_TABS.find((tab) => tab.id === section)?.parent ?? section;
