@@ -2208,7 +2208,7 @@ export const pl: Messages = {
     spinUp: 'Rozkręć!',
     holdIt: 'Trzymaj!',
     lastOne: 'Ostatni!',
-    ngEnter: 'Siedząc, dłonie szeroko na kierownicy, ustaw lekki opór.',
+    ngEnter: 'Siedząc, dłonie szeroko na kierownicy, kręć lekko i równo.',
     ngAddRpm90: 'Dodaj opór, trzymaj 90 obrotów.',
     ngPickup: '30 sekund szybciej, opór bez zmian.',
     ngMakeHill: 'Podjazd. Dodaj opór.',
@@ -2238,7 +2238,7 @@ export const pl: Messages = {
     ngWindDown: 'Zdejmij opór, luźne kręcenie, oddychaj.',
     ngSilence: 'Cisza. Oddychaj, wyciągnij ramiona.',
     ngWelcome: 'Witaj. Usiądź wygodnie, luźne nogi, zaczynamy spokojnie.',
-    ngFlatRoad: 'Lekki opór, siedząc, złap równy rytm.',
+    ngFlatRoad: 'Lekko, siedząc, złap równy rytm.',
   },
   block: {
     warmup: 'Rozgrzewka',
