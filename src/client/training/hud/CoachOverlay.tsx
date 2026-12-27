@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { CoachCue } from '../../../domain/coach';
+import type { Finisher } from '../../../domain/finisher';
 import { useT, type MessageKey } from '../../i18n';
 import { translateContentText } from '../content-text';
 import styles from './CoachOverlay.module.css';
@@ -46,6 +47,8 @@ const PRE_KEYS: Record<Extract<CoachCue, { kind: 'pre' }>['change'], MessageKey>
   cadenceDown: 'coach.preCadenceDown',
 };
 
+const FINISHER_KEYS: Record<Finisher, MessageKey> = { tabata: 'coach.preTabata' };
+
 function cueText(cue: CoachCue, t: ReturnType<typeof useT>): string {
   switch (cue.kind) {
     case 'custom':
@@ -59,6 +62,8 @@ function cueText(cue: CoachCue, t: ReturnType<typeof useT>): string {
       return t(PRE_KEYS[cue.change], { s: cue.inSec });
     case 'preCadence':
       return t('coach.preCadence', { s: cue.inSec, rpm: cue.rpm });
+    case 'preFinisher':
+      return t(FINISHER_KEYS[cue.finisher]);
     case 'closing':
       return t(cue.after === 'position' ? 'coach.closingPosition' : 'coach.closingEffort');
     case 'silenceAhead':

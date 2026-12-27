@@ -473,6 +473,24 @@
   outline-offset: 2px;
 }
 
+/* The one extra of this ride: a switch in a box, like the buttons above it. */
+.finisher {
+  padding: 0.5rem 0.875rem 0.75rem;
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  background: var(--card-bg);
+  font-weight: 700;
+}
+
+.finisher .note {
+  margin: 0;
+  font-weight: 400;
+}
+
+.finisherOn {
+  border-color: var(--z9);
+}
+
 /* One quiet line: the bike is chosen on Start, not here. */
 .bikeLine {
   display: flex;

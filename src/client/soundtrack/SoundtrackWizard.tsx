@@ -37,6 +37,7 @@ import { confirmPlan, useSoundtrackSession } from './session';
 import { useSoundtrackCatalog } from './useCatalog';
 import { usePreview } from './usePreview';
 import styles from './SoundtrackWizard.module.css';
+import type { SetupState } from '../setup/model';
 
 type Step = 1 | 2 | 3;
 
@@ -140,17 +141,14 @@ function Wizard({
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
-  // Whether the ride setup had the music on when it opened this screen: leaving gives it back.
-  const musicOn = (useLocation().state as { musicOn?: boolean } | null)?.musicOn;
+  // What the ride setup had on (music, Tabata) when it opened this screen: leaving gives it back.
+  const setupState = useLocation().state as SetupState | null;
   const leave = useCallback((): void => {
     preview.stop();
-    if (from === 'setup')
-      navigate(setupUrl, {
-        ...(musicOn !== undefined ? { state: { musicOn } } : {}),
-      });
+    if (from === 'setup') navigate(setupUrl, { ...(setupState ? { state: setupState } : {}) });
     else if (from === 'select') navigate(-1);
     else navigate('/');
-  }, [from, musicOn, navigate, preview, setupUrl]);
+  }, [from, setupState, navigate, preview, setupUrl]);
 
   // Escape leaves (nothing is lost: the plan is only taken over by "Done"); the arrows walk the
   // stretches of the ride in step 2.
@@ -282,7 +280,7 @@ function Wizard({
       excluded.size > 0 ||
       plan.sections.some((s) => locked.has(s.sectionId));
     void confirmPlan(handPicked ? { ...plan, handPicked } : plan);
-    navigate(setupUrl, { state: { musicOn: true } });
+    navigate(setupUrl, { state: { ...setupState, musicOn: true } });
   };
 
   const back = (): void => {

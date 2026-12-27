@@ -1,3 +1,4 @@
+import { finisherStart, type Finisher } from './finisher';
 import { stepAt, type Segment } from './segments';
 
 export type CoachCue =
@@ -14,6 +15,8 @@ export type CoachCue =
   /** Announcement (M2) of the command that follows in `inSec` seconds. */
   | { kind: 'pre'; change: PreChange; inSec: number }
   | { kind: 'preCadence'; rpm: number; inSec: number }
+  /** A finisher added to the ride starts in `inSec` seconds (its voice: FINISHER_LINES). */
+  | { kind: 'preFinisher'; finisher: Finisher; inSec: number }
   /** Closing after a change: `effort` for an attack or cadence, `position` after standing up. */
   | { kind: 'closing'; after: 'effort' | 'position' }
   /** The music goes quiet in `inSec` seconds (the closing silence of the class). */
@@ -174,7 +177,11 @@ export interface CuePlanOptions extends CueOptions {
 }
 
 const priority = (c: CoachCue): number =>
-  c.kind === 'pre' || c.kind === 'preCadence' ? 3 : c.kind === 'silenceAhead' ? 2 : 1;
+  c.kind === 'pre' || c.kind === 'preCadence' || c.kind === 'preFinisher'
+    ? 3
+    : c.kind === 'silenceAhead'
+      ? 2
+      : 1;
 
 function preFor(change: CoachCue, inSec: number): CoachCue | null {
   switch (change.kind) {
@@ -209,7 +216,10 @@ export function buildCuePlan(segments: Segment[], opts: CuePlanOptions = {}): Pl
       const change = cueForTransition(seg, next, opts);
       const lead = Math.min(PRE_LEAD_SEC, Math.floor(seg.durationSec / 2));
       if (change && change.kind !== 'custom' && lead >= MIN_LEAD_SEC) {
-        const cue = preFor(change, lead);
+        const finisher = finisherStart(next);
+        const cue: CoachCue | null = finisher
+          ? { kind: 'preFinisher', finisher, inSec: lead }
+          : preFor(change, lead);
         if (cue) raw.push({ atSec: end - lead, key: `pre:${i}`, cue });
       }
     }

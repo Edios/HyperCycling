@@ -10,6 +10,7 @@ import {
   type FtpTestKind,
 } from '../../domain/ftp-test';
 import type { Player } from '../../domain/player';
+import { finisherSec } from '../../domain/finisher';
 import { isCadenceCoach, rhythmOfRide } from '../../domain/cadence-coach';
 import { flattenWorkout } from '../../domain/segments';
 import { experienceText } from '../../domain/experience';
@@ -129,8 +130,12 @@ function Summary({ result }: { result: LastResult }) {
   }, [plan, progressLoaded, fromPlan, attempt]);
 
   const target = useMemo(
-    () => (loaded ? countTarget(result, plan, progress, totalSec) : undefined),
-    [loaded, result, plan, progress, totalSec],
+    () =>
+      loaded
+        ? // A plan session is the workout itself: a Tabata added to it does not raise the bar.
+          countTarget(result, plan, progress, totalSec - finisherSec(segments))
+        : undefined,
+    [loaded, result, plan, progress, totalSec, segments],
   );
   const [override, setOverride] = useState<boolean | undefined>();
   const counted = target !== undefined && (override ?? target.defaultOn);

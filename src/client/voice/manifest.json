@@ -93,7 +93,20 @@
       "start-2": 3.44,
       "start-3": 3.77,
       "start-trainer-1": 3.11,
-      "start-trainer-2": 3.34
+      "start-trainer-2": 3.34,
+      "tabata-done-1": 2.71,
+      "tabata-go-1": 0.59,
+      "tabata-go-2": 0.59,
+      "tabata-go-3": 0.58,
+      "tabata-half-1": 1.31,
+      "tabata-how-1": 2.65,
+      "tabata-last-1": 2.53,
+      "tabata-next-1": 2.34,
+      "tabata-next-2": 3.02,
+      "tabata-off-1": 0.59,
+      "tabata-off-2": 0.58,
+      "tabata-rest-1": 2.7,
+      "tabata-rest-2": 2.54
     },
     "pl-f": {
       "add-1": 0.88,
@@ -187,7 +200,20 @@
       "start-2": 3.27,
       "start-3": 3.59,
       "start-trainer-1": 2.74,
-      "start-trainer-2": 3.14
+      "start-trainer-2": 3.14,
+      "tabata-done-1": 2.61,
+      "tabata-go-1": 0.59,
+      "tabata-go-2": 0.56,
+      "tabata-go-3": 0.59,
+      "tabata-half-1": 1.26,
+      "tabata-how-1": 2.77,
+      "tabata-last-1": 2.33,
+      "tabata-next-1": 2.09,
+      "tabata-next-2": 2.77,
+      "tabata-off-1": 0.58,
+      "tabata-off-2": 0.59,
+      "tabata-rest-1": 2.4,
+      "tabata-rest-2": 2.49
     },
     "en-m": {
       "add-1": 1.4,
@@ -281,7 +307,20 @@
       "start-2": 3.33,
       "start-3": 2.67,
       "start-trainer-1": 2.61,
-      "start-trainer-2": 2.76
+      "start-trainer-2": 2.76,
+      "tabata-done-1": 2.44,
+      "tabata-go-1": 0.59,
+      "tabata-go-2": 0.47,
+      "tabata-go-3": 0.58,
+      "tabata-half-1": 1.07,
+      "tabata-how-1": 2.22,
+      "tabata-last-1": 2.24,
+      "tabata-next-1": 2.16,
+      "tabata-next-2": 2.17,
+      "tabata-off-1": 0.51,
+      "tabata-off-2": 0.59,
+      "tabata-rest-1": 2.88,
+      "tabata-rest-2": 2.36
     },
     "en-f": {
       "add-1": 1.34,
@@ -375,7 +414,20 @@
       "start-2": 3.37,
       "start-3": 2.75,
       "start-trainer-1": 2.71,
-      "start-trainer-2": 2.83
+      "start-trainer-2": 2.83,
+      "tabata-done-1": 2.67,
+      "tabata-go-1": 0.57,
+      "tabata-go-2": 0.57,
+      "tabata-go-3": 0.58,
+      "tabata-half-1": 1.09,
+      "tabata-how-1": 2.38,
+      "tabata-last-1": 2.06,
+      "tabata-next-1": 2.16,
+      "tabata-next-2": 2.33,
+      "tabata-off-1": 0.51,
+      "tabata-off-2": 0.59,
+      "tabata-rest-1": 3.02,
+      "tabata-rest-2": 2.37
     }
   }
 }

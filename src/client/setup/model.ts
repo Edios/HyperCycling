@@ -268,6 +268,13 @@ export function buildConfig(c: SetupChoices, hasMusicCues: boolean): SessionConf
   };
 }
 
+/** What the setup keeps while the rider is on a screen it opened (router state). */
+export interface SetupState {
+  musicOn?: boolean;
+  /** The Tabata finisher is on for this ride. */
+  tabata?: true;
+}
+
 export function peakEffort(segments: readonly Segment[]): number {
   return segments.reduce((m, s) => Math.max(m, s.effortStart, s.effortEnd), 0);
 }

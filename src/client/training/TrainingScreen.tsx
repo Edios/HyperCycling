@@ -66,6 +66,7 @@ import {
   stepPreCue,
   type CoachCue,
 } from '../../domain/coach';
+import { hasFinisher } from '../../domain/finisher';
 import type { TrackRef } from '../../domain/workout';
 import { useSettings } from '../data/useSettings';
 import { useLang, useT } from '../i18n';
@@ -862,7 +863,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         ...(experienceId ? { experienceId } : {}),
         ...(rt.options?.setupExtraOf ? { extraOf: rt.options.setupExtraOf } : {}),
       }),
-      { replace: true },
+      { replace: true, ...(hasFinisher(rt.workout) ? { state: { tabata: true } } : {}) },
     );
   }, [navigate, ride, cancelTo]);
 
