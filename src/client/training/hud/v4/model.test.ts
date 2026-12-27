@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ZONE_COLORS } from '../../../brand/palette';
 import {
   dialAngle,
+  inkShift,
   isBright,
   offTarget,
   riderColumns,
@@ -79,5 +80,14 @@ describe('new HUD model', () => {
     ]);
     const twins = ['Aleksandra Kowalska', 'Aleksandra Król'];
     expect(riderLabels([...twins, ...rest]).slice(0, 2)).toEqual(twins);
+  });
+});
+
+describe('inkShift', () => {
+  it('moves every number left by the slant, more where its end digits lean right', () => {
+    expect(inkShift('0')).toBeCloseTo(0.0875);
+    expect(inkShift('10')).toBeGreaterThan(inkShift('88'));
+    expect(inkShift('188')).toBeGreaterThan(inkShift('99'));
+    expect(inkShift('—')).toBeLessThan(inkShift('0'));
   });
 });

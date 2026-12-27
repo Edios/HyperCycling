@@ -186,27 +186,25 @@ describe('HudV4: the Duet', () => {
     expect(heading()).toBeUndefined();
   });
 
-  it('captions the cadence once, under its ring, when no sensor measures it', () => {
+  it('captions the cadence once, above its ring, when no sensor measures it', () => {
     const text = (el: Element | null) => el?.textContent;
     for (const [layout, upright] of LAYOUTS) {
       const { container, unmount } = renderHud({ layout, upright });
       const dial = container.querySelector('[data-duet="cadence"]');
       expect(text(dial)?.replace('90', '')).toBe('Cadence');
-      // The empty row above, or the name itself put under the ring: never both.
-      expect(dial?.matches('[data-nameless], [data-below]')).toBe(true);
+      expect(dial?.firstElementChild).toHaveTextContent(/^Cadence$/);
       expect(dial?.querySelectorAll('svg')).toHaveLength(1);
       unmount();
     }
     const free = view({ segment: seg({ index: 0, startSec: 0 }) });
     const { container } = renderHud({ view: free });
-    expect(text(container.querySelector('[data-duet="cadence"]'))).toBe('—Your own pace');
+    expect(text(container.querySelector('[data-duet="cadence"]'))).toBe('Your own pace—');
   });
 
   it('tells a measured cadence from its target: the name above, the target under the ring', () => {
     const { container } = renderHud({ trainer: trainer(), live: sensors() });
     const dial = container.querySelector('[data-duet="cadence"]')!;
     expect(dial.firstElementChild).toHaveTextContent(/^Cadence$/);
-    expect(dial).not.toHaveAttribute('data-nameless');
     expect(dial.lastElementChild).toHaveTextContent('target 90');
   });
 
