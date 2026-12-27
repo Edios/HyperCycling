@@ -5,7 +5,7 @@ import { hintQueue, type MusicHint, type QueueItem } from './experience';
  * `npm run cue:check` (CI): every cue sheet is valid, sits on its own beat grid, matches the songs
  * that use it (tempo, uploads and their lengths), every anchor names a part that exists, and the
  * repository holds no audio or video (sheets carry numbers only; analysis stays offline on the
- * owner's PC). The one exception is the coach voice, our own spoken lines in `public/voice`.
+ * owner's PC). The exceptions are our own: the coach voice in `public/voice` and the ride sounds.
  */
 
 /** A part or moment this far off the beat grid is a typo or a wrong grid. */
@@ -23,6 +23,8 @@ export const MEDIA_EXT =
 
 /** The coach's recordings (see public/voice/NOTICE.txt): one folder per voice, nothing deeper. */
 const COACH_VOICE = /^public\/voice\/(pl|en)-[fm]\/[a-z0-9-]+\.mp3$/;
+/** The synthesised ride sounds (see public/sfx/NOTICE.txt), by name. */
+const RIDE_SOUND = /^public\/sfx\/(tick|go|up|down|finish)\.mp3$/;
 
 export interface CueFile {
   /** File name inside the cue-sheets folder. */
@@ -172,7 +174,7 @@ export function checkCueSheets(input: CueCheckInput): CueCheckResult {
   }
 
   for (const p of input.paths) {
-    if (MEDIA_EXT.test(p) && !COACH_VOICE.test(p))
+    if (MEDIA_EXT.test(p) && !COACH_VOICE.test(p) && !RIDE_SOUND.test(p))
       out.errors.push(`${p}: audio or video files never go in the repository`);
   }
   return out;
