@@ -55,6 +55,7 @@ import {
   Navigate,
   UNSAFE_DataRouterContext,
   useBlocker,
+  useLocation,
   useNavigate,
   type Blocker,
 } from 'react-router-dom';
@@ -839,12 +840,20 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     );
   }, [navigate, ride]);
 
-  /** "Cancel" in the countdown, "Back" in the waiting room: to this ride's setup, nothing saved. */
+  /** Where "Cancel" leads when the ride was started by a "Ride" button (-1: one step back). */
+  const location = useLocation();
+  const [cancelTo] = useState(
+    () => (location.state as { cancelTo?: string | -1 } | null)?.cancelTo,
+  );
+  /** "Cancel" in the countdown, "Back" in the waiting room: nothing saved. */
   const backToSetup = useCallback(() => {
     const rt = useSessionStore.getState().runtime;
     if (!rt) return;
     ended.current = true;
     ride.finish();
+    // Straight from a "Ride" button: back to where it was pressed, not to the setup.
+    if (cancelTo === -1) return void navigate(-1);
+    if (cancelTo !== undefined) return void navigate(cancelTo, { replace: true });
     const experienceId = rt.options?.setupExperienceId;
     navigate(
       setupPath({
@@ -855,7 +864,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       }),
       { replace: true },
     );
-  }, [navigate, ride]);
+  }, [navigate, ride, cancelTo]);
 
   // Engine events: beeps, edge flash, coach cue, finish.
   useEffect(() => {

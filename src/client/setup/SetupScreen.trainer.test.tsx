@@ -136,6 +136,32 @@ describe('a smart trainer that is not connected', () => {
   });
 });
 
+describe('"Ride" with nothing missing', () => {
+  it('never draws the before-ride screen between the tap and the countdown', async () => {
+    ride('knob', false);
+    let drawn = false;
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="setup-screen"]')) drawn = true;
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    requestRideNow(builtinWorkouts[0]!.id);
+    render(
+      <DeviceStoreContext.Provider value={supported()}>
+        <MemoryRouter initialEntries={[`/setup/${builtinWorkouts[0]!.id}`]}>
+          <Routes>
+            <Route path="/setup/:workoutId" element={<SetupScreen />} />
+            <Route path="/train" element={<div data-testid="train" />} />
+          </Routes>
+        </MemoryRouter>
+      </DeviceStoreContext.Provider>,
+    );
+    expect(screen.getByTestId('ride-hold')).toBeInTheDocument();
+    expect(await screen.findByTestId('train')).toBeInTheDocument();
+    watch.disconnect();
+    expect(drawn).toBe(false);
+  });
+});
+
 describe('"Ride" that stops on the setup says why', () => {
   const noBluetooth = (): DeviceStore =>
     createDeviceStore({ support: { supported: false, reason: 'firefox' } });

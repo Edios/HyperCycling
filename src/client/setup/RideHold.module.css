@@ -1,0 +1,15 @@
+/* Over the whole app (top bar and tabs included), under the Experience's curtain. */
+.hold {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+}

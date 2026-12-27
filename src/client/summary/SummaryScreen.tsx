@@ -21,7 +21,13 @@ import { useLang, useT, type MessageKey } from '../i18n';
 import { formatClock } from '../training/format';
 import { saveSongOrder, useSoundtrackSession } from '../soundtrack/session';
 import { useLastResult, type LastResult } from '../training/last-result';
-import { againRuntime, requestAutostart, requestRideNow } from '../training/ride-again';
+import {
+  againRuntime,
+  clearRideNow,
+  requestAutostart,
+  requestRideNow,
+} from '../training/ride-again';
+import { RideSplit } from '../ui/RideSplit';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { primeSound } from '../training/sound';
 import { backTarget, originStore, readOrigin } from '../training/ride-origin';
@@ -183,9 +189,9 @@ function Summary({ result }: { result: LastResult }) {
     },
     [],
   );
-  const leave = (to: string, clear: boolean): void => {
+  const leave = (to: string, clear: boolean, state?: { cancelTo: string }): void => {
     clearOnUnmount.current = clear;
-    navigate(to);
+    navigate(to, { state });
   };
 
   // Where the ride ended on the workout's axis (skipping moves it, unlike the time ridden).
@@ -219,14 +225,19 @@ function Summary({ result }: { result: LastResult }) {
     const sameBike =
       rt?.options?.bike === undefined ||
       (rt.options.bike === bike && (bike !== 'smart' || trainerConnected));
+    // Cancel in the countdown goes where "Done" would: this screen's result is used up.
     if (!rt || !sameBike) {
       requestRideNow(result.workout.id);
-      leave(setupPath(result), false);
+      leave(setupPath(result), true, { cancelTo: back.to });
       return;
     }
     useSessionStore.getState().load(rt);
     requestAutostart();
-    leave('/train', true);
+    leave('/train', true, { cancelTo: back.to });
+  };
+  const rideSettings = (): void => {
+    clearRideNow();
+    leave(setupPath(result), false);
   };
   // Escape is "Done": the ride is already saved, or kept to be saved later. Not while typing or with a dialog open.
   const doneRef = useRef(done);
@@ -384,9 +395,13 @@ function Summary({ result }: { result: LastResult }) {
         {result.config.music && <SongOrderCard workoutId={result.workout.id} />}
 
         <div className={styles.buttons}>
-          <Button onClick={rideAgain} data-testid="summary-again">
-            {t('summary.again')}
-          </Button>
+          <RideSplit
+            variant="default"
+            testId="summary-again"
+            label={t('summary.again')}
+            onRide={rideAgain}
+            settings={{ onClick: rideSettings, testId: 'summary-ride-settings' }}
+          />
           <Button variant="primary" onClick={done} data-testid="summary-back">
             {t('summary.done', { where: t(`summary.backTab.${back.tab}`) })}
           </Button>

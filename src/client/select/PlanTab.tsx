@@ -33,6 +33,7 @@ import { useRideNow } from '../training/useRideNow';
 import { rhythmKey, rideDays, workoutPeakLevel } from '../plans/model';
 import { PlanGallery } from '../plans/PlanGallery';
 import styles from './PlanTab.module.css';
+import { RideSplit } from '../ui/RideSplit';
 
 const SLOTS: readonly PlanSlot[] = ['progres', 'freestyle'];
 const MARK = { done: '✓', skipped: '–', open: '○' } as const;
@@ -328,30 +329,22 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
                 <Button disabled={swapOptions.length === 0} onClick={() => setSwapping(true)}>
                   {t('plan.swap')}
                 </Button>
-                <Button
-                  variant="primary"
-                  size="big"
+                <RideSplit
+                  label={t('plan.ride')}
                   disabled={!nextWorkout}
-                  onClick={() =>
+                  onRide={() =>
                     rideNow(
                       setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle),
                       next.workoutId,
                     )
                   }
-                >
-                  {t('plan.ride')}
-                </Button>
+                  settings={{
+                    to: setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle),
+                    onClick: clearRideNow,
+                    testId: 'plan-ride-settings',
+                  }}
+                />
               </div>
-              {nextWorkout && (
-                <Link
-                  to={setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle)}
-                  className={styles.settingsLink}
-                  data-testid="plan-ride-settings"
-                  onClick={clearRideNow}
-                >
-                  {t('home.rideSettings')} ›
-                </Link>
-              )}
             </div>
           </Card>
         )}

@@ -157,7 +157,8 @@ test('phone: one column, no horizontal scroll, Ride across the card', async ({ p
   );
   expect(overflow).toBeLessThanOrEqual(0);
   const card = (await page.getByTestId('home-today').boundingBox())!;
-  const ride = (await page.getByTestId('home-ride').boundingBox())!;
+  // Ride and its gear are one shape.
+  const ride = (await page.getByTestId('home-ride').locator('..').boundingBox())!;
   expect(ride.width).toBeGreaterThan(card.width * 0.8);
   await shot(page, `home-phone-${info.project.name}`);
 });

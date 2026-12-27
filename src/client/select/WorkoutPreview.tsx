@@ -18,6 +18,7 @@ import { clearRideNow } from '../training/ride-again';
 import { useRideNow } from '../training/useRideNow';
 import { useDoneToday } from './done-today';
 import styles from './WorkoutPreview.module.css';
+import { RideSplit } from '../ui/RideSplit';
 
 const ICON = {
   fill: 'none',
@@ -26,6 +27,12 @@ const ICON = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 } as const;
+
+/** Puts the shown workout into this history entry, so coming back to it opens its sheet. */
+function reopenHere(id: string): void {
+  const [route = ''] = window.location.hash.split('?');
+  window.history.replaceState(window.history.state, '', `${route}?w=${encodeURIComponent(id)}`);
+}
 
 /** Preview of the selected workout: big profile, description, music hints and the actions. */
 export function WorkoutPreview({
@@ -67,16 +74,31 @@ export function WorkoutPreview({
       {onClose && <div className={styles.grip} aria-hidden="true" />}
       <div className={styles.titleRow}>
         <h2 className={styles.nm}>{name}</h2>
-        {onClose && (
+        <div className={styles.tools}>
           <button
             type="button"
-            className={styles.close}
-            aria-label={t('free.closePreview')}
-            onClick={onClose}
+            className={styles.ib}
+            disabled={busy}
+            aria-label={`${t('editor.duplicateAndEdit')}: ${name}`}
+            title={t('editor.duplicateAndEdit')}
+            onClick={() => void duplicate()}
           >
-            ×
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...ICON}>
+              <rect x="8" y="8" width="12" height="12" rx="2" />
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+            </svg>
           </button>
-        )}
+          {onClose && (
+            <button
+              type="button"
+              className={styles.close}
+              aria-label={t('free.closePreview')}
+              onClick={onClose}
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
       <div className={styles.meta}>
         <span>
@@ -139,14 +161,17 @@ export function WorkoutPreview({
         </Modal>
       )}
       <div className={styles.actions}>
-        <button
-          type="button"
+        <RideSplit
           className={styles.ride}
-          data-testid="workout-ride"
-          onClick={() => rideNow(setupUrl, workout.id)}
-        >
-          {t('free.ride')}
-        </button>
+          testId="workout-ride"
+          label={t('free.ride')}
+          onRide={() => {
+            // In the phone's sheet: Cancel in the countdown comes back with the sheet open.
+            if (onClose) reopenHere(workout.id);
+            rideNow(setupUrl, workout.id);
+          }}
+          settings={{ to: setupUrl, onClick: clearRideNow, testId: 'workout-ride-settings' }}
+        />
         {workout.source.kind === 'user' && (
           <Link
             to={`/editor/${encodeURIComponent(workout.id)}`}
@@ -159,27 +184,6 @@ export function WorkoutPreview({
             </svg>
           </Link>
         )}
-        <button
-          type="button"
-          className={styles.ib}
-          disabled={busy}
-          aria-label={`${t('editor.duplicateAndEdit')}: ${name}`}
-          title={t('editor.duplicateAndEdit')}
-          onClick={() => void duplicate()}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...ICON}>
-            <rect x="8" y="8" width="12" height="12" rx="2" />
-            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-          </svg>
-        </button>
-        <Link
-          to={setupUrl}
-          className={styles.settings}
-          data-testid="workout-ride-settings"
-          onClick={clearRideNow}
-        >
-          {t('home.rideSettings')} ›
-        </Link>
       </div>
     </div>
   );

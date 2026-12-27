@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { effortRow } from '../../domain/effort';
 import { experienceText, type Experience } from '../../domain/experience';
 import type { Workout } from '../../domain/workout';
@@ -19,7 +19,6 @@ import { useDoneToday } from '../select/done-today';
 import { clearRideNow, requestRideNow } from '../training/ride-again';
 import { originStore, rememberOrigin } from '../training/ride-origin';
 import { primeSound } from '../training/sound';
-import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { chapterShot, clipFeed, lookShots } from './clip-feed';
@@ -46,6 +45,7 @@ import { stillOf } from './stills';
 import { useSongsLabel } from './useSongsLabel';
 import { visibleExperiences } from './visible';
 import styles from './ExperienceStage.module.css';
+import { RideSplit } from '../ui/RideSplit';
 
 /** One fragment on the full screen, before it starts over. */
 const SHOT_SEC = 20;
@@ -469,16 +469,18 @@ function Go({
   }, [ready]);
   return (
     <div className={styles.go}>
-      <Button
+      <RideSplit
         ref={rideRef}
-        variant="primary"
-        size="big"
-        onClick={onRide}
+        testId="experience-ride"
+        label={t('home.ride')}
+        onRide={onRide}
         disabled={!ready}
-        data-testid="experience-ride"
-      >
-        <Icon name="play" size={24} /> {t('home.ride')}
-      </Button>
+        settings={{
+          to: experienceSetupUrl(e),
+          onClick: clearRideNow,
+          testId: 'experience-settings',
+        }}
+      />
       <div className={styles.more}>
         <button
           type="button"
@@ -488,9 +490,6 @@ function Go({
         >
           {t('experience.wholeScript')}
         </button>
-        <Link to={experienceSetupUrl(e)} onClick={clearRideNow} data-testid="experience-settings">
-          {t('home.rideSettings')} ›
-        </Link>
       </div>
       {listOpen && workout && (
         <Modal title={experienceText(e, lang).title} onClose={() => setListOpen(false)}>

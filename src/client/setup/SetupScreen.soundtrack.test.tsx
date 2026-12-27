@@ -67,7 +67,7 @@ function Where() {
   return <div data-testid="where">{loc.pathname + loc.search}</div>;
 }
 
-function renderSetup(id = workout.id, state?: { musicOn: boolean }) {
+function renderSetup(id = workout.id, state?: { musicOn?: boolean; cancelTo?: string }) {
   return render(
     <MemoryRouter initialEntries={[{ pathname: `/setup/${id}`, state }]}>
       <Routes>
@@ -541,7 +541,7 @@ describe('leaving the songs without a change', () => {
 
 describe('"Ride" from Start', () => {
   /** A saved plan whose read is held back, and "Ride" pressed for its workout. */
-  function rideWithSlowPlan(): () => void {
+  function rideWithSlowPlan(state?: { cancelTo: string }): () => void {
     const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 5 });
     db.saved.set(workout.id, planRecord(plan, new Date('2026-11-23T09:00:00.000Z')));
     db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
@@ -550,16 +550,16 @@ describe('"Ride" from Start', () => {
       release = resolve;
     });
     requestRideNow(workout.id);
-    renderSetup();
+    renderSetup(workout.id, state);
     return release;
   }
   const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
 
   it('waits for the saved music plan, so the ride has its music', async () => {
     const release = rideWithSlowPlan();
-    await screen.findByTestId('tile-sound');
-    // Not a silent wait: the screen says what it waits for.
-    expect(screen.getByTestId('start-waiting')).toHaveTextContent('Getting your songs ready');
+    // Not a silent wait: the cover says what it waits for, and the setup is not drawn.
+    expect(await screen.findByText(/Getting your songs ready/)).toBeInTheDocument();
+    expect(screen.queryByTestId('setup-screen')).not.toBeInTheDocument();
     await tick();
     expect(useSessionStore.getState().runtime).toBeUndefined();
     release();
@@ -571,7 +571,7 @@ describe('"Ride" from Start', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       rideWithSlowPlan();
-      await screen.findByTestId('tile-sound');
+      await screen.findByTestId('ride-hold');
       await act(() => vi.advanceTimersByTimeAsync(7000));
       expect(useSessionStore.getState().runtime).toBeUndefined();
       await act(() => vi.advanceTimersByTimeAsync(1500));
@@ -581,18 +581,22 @@ describe('"Ride" from Start', () => {
     }
   });
 
-  it.each([
-    ['a press', () => fireEvent.pointerDown(document.body)],
-    ['a key', () => fireEvent.keyDown(document.body, { key: 'Tab' })],
-    ['a scroll', () => fireEvent.wheel(document.body)],
-  ])('%s while the songs load keeps the rider on setup', async (_name, act) => {
+  it('a stray press or key while the songs load does not uncover the setup', async () => {
     const release = rideWithSlowPlan();
-    const row = await screen.findByTestId('tile-sound');
-    act();
+    await screen.findByTestId('ride-hold');
+    fireEvent.pointerDown(document.body);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(screen.queryByTestId('setup-screen')).not.toBeInTheDocument();
     release();
-    await waitFor(() => expect(row).toHaveTextContent('songs'));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+  });
+
+  it('"Cancel" while the songs load leaves without riding', async () => {
+    const release = rideWithSlowPlan({ cancelTo: '/back' });
+    fireEvent.click(await screen.findByTestId('ride-hold-cancel'));
+    expect(await screen.findByTestId('where')).toHaveTextContent('/back');
+    release();
     await tick();
     expect(useSessionStore.getState().runtime).toBeUndefined();
-    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
   });
 });
