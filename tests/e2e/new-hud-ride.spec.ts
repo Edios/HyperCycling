@@ -144,7 +144,10 @@ for (const [width, height] of SCREENS)
         await page.clock.runFor(100);
         await expect.poll(block).not.toBe(first);
         const back = page.getByRole('button', { name: 'Previous block' });
-        if ((isPhone(width, height) && upright) || (width === 667 && (ride === 'trainer' || ride === 'group'))) {
+        if (
+          (isPhone(width, height) && upright) ||
+          (width === 667 && (ride === 'trainer' || ride === 'group'))
+        ) {
           await expect(back).toBeHidden(); // no room there; the keyboard and remotes have it
           await page.keyboard.press('ArrowLeft');
         } else await back.click();
