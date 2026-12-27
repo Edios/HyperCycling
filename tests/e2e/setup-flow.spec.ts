@@ -61,17 +61,18 @@ test.describe('phone 390x844', () => {
       expect(panel.y, id).toBeGreaterThanOrEqual(0);
       expect(panel.y + panel.height, id).toBeLessThanOrEqual(844);
       expect(await noHorizontalScroll(page), id).toBe(true);
-      // Nothing cuts the sheet: its own corner is what a tap there hits.
-      expect(
-        await page.evaluate(
-          ([x, y]) => {
-            const el = document.elementFromPoint(x!, y!);
-            return el?.closest('[role="dialog"]') !== null && el !== null;
-          },
-          [panel.x + panel.width / 2, panel.y + panel.height - 4],
-        ),
-        id,
-      ).toBe(true);
+      // Nothing cuts the sheet: its own bottom edge is what a tap there hits. Measured and hit in
+      // one step, and again if the sheet was still settling.
+      await expect
+        .poll(
+          () =>
+            page.getByRole('dialog').evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4));
+            }),
+          { message: id },
+        )
+        .toBe(true);
     }
     // The focus returns to the row.
     await closeRow(page);
