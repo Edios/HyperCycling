@@ -74,7 +74,10 @@ function useKeepFocusClear(bar: React.RefObject<HTMLDivElement | null>, away: bo
       const target = e.target;
       if (!(target instanceof HTMLElement) || el.contains(target)) return;
       const rect = target.getBoundingClientRect();
-      const limit = el.getBoundingClientRect().top - 8;
+      const own = el.getBoundingClientRect();
+      const limit = own.top - 8;
+      // On a wide screen it stands in a column: what is beside it is never under it.
+      if (rect.right <= own.left || rect.left >= own.right) return;
       if (rect.bottom > limit && rect.top < limit) {
         window.scrollBy(0, Math.max(0, Math.min(rect.bottom - limit, rect.top)));
       }

@@ -214,7 +214,11 @@ async function obscuredByBar(page: Page): Promise<string[]> {
       if (!el || !bar || el === document.body || bar.contains(el)) return null;
       const a = el.getBoundingClientRect();
       const b = bar.getBoundingClientRect();
-      const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      // On a wide screen the bar stands in a column, with other controls beside it.
+      const overlap =
+        a.right <= b.left || a.left >= b.right
+          ? 0
+          : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       const label =
         el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? el.tagName;
       return overlap > 1

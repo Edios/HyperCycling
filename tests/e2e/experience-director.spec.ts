@@ -18,7 +18,7 @@ test('Desert 30: the directed ride draws and the coach says its short text', asy
   await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('start').click();
   const screen = page.getByTestId('training-screen');
   await expect(screen).toBeVisible();
   await expect(page.getByTestId('world-canvas')).toBeVisible();
@@ -127,7 +127,7 @@ test('Desert 30: the Quality switch is remembered, and the ride starts with Cine
   await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('start').click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.getByTestId('world-canvas')).toBeVisible();
 });

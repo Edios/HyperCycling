@@ -10,7 +10,7 @@ import { closeSheet, openPart } from './setup-parts';
  */
 const training = (page: Page) => page.getByTestId('training-screen');
 const countdown = (page: Page) => page.getByTestId('countdown');
-const start = (page: Page, name = 'Start') => page.getByRole('button', { name, exact: true });
+const start = (page: Page) => page.getByTestId('start');
 
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await page.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -119,7 +119,7 @@ test('"Ride" with a smart trainer that is not connected stays on setup', async (
   await page.getByTestId('home-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(training(page)).toHaveCount(0);
-  await start(page, 'Ride anyway').click();
+  await page.getByRole('button', { name: 'Ride anyway' }).click();
   await expect(training(page)).toBeVisible();
 });
 

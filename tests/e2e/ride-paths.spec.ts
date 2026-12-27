@@ -19,7 +19,7 @@ const training = (page: Page) => page.getByTestId('training-screen');
 async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('start').click();
   await countDown(page, { world });
 }
 

@@ -76,7 +76,7 @@ for (const vp of VIEWPORTS) {
           await page.getByText(/^(Jasny|Light)$/).click();
         }
         await page.goto('./#/setup/demo-mixed');
-        await page.getByRole('button', { name: /^(Start|Rozpocznij)$/ }).click();
+        await page.getByTestId('start').click();
         await expect(page.getByTestId('countdown-card')).toBeVisible();
         expect(await seriousViolations(page), 'countdown').toEqual([]);
         await rideKeysReady(page);

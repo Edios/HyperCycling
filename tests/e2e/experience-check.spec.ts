@@ -53,7 +53,7 @@ test('checks the music silently and shows every slot as ready', async ({ page })
   await expect(slots).toHaveCount(11, { timeout: 20_000 });
   for (const slot of await slots.all()) await expect(slot).toHaveAttribute('data-health', 'green');
   await expect(page.getByTestId('exp-check-blocked')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Ride' })).toBeEnabled();
+  await expect(page.getByTestId('start')).toBeEnabled();
   // Every trial embed asked for mute (no sound while checking).
   const trials = await page.evaluate(
     () => (window as unknown as { __trials: { mute?: number }[] }).__trials,
@@ -72,7 +72,7 @@ test('a slot where no upload plays blocks Start and points to Spotify', async ({
   // Nightcall is slot 1 only (slot 8 was a second Nightcall until the music audit, P4).
   await expect(blocked).toContainText('in parts 1.');
   await expect(page.getByTestId('exp-check-slot').first()).toHaveAttribute('data-health', 'red');
-  await expect(page.getByRole('button', { name: 'Ride' })).toBeDisabled();
+  await expect(page.getByTestId('start')).toBeDisabled();
   // The bar says why Start is off, even when the accordion with the result is closed.
   await expect(page.getByTestId('start-notice')).toContainText('will not play');
   // Only a backup plays for the others: nothing else is red.
@@ -85,7 +85,7 @@ test('a dead main upload alone is only a yellow warning', async ({ page }) => {
   await openPart(page, 'music');
   await page.getByTestId('exp-check-run').click();
   await expect(page.getByTestId('exp-check-slot').first()).toHaveAttribute('data-health', 'yellow');
-  await expect(page.getByRole('button', { name: 'Ride' })).toBeEnabled();
+  await expect(page.getByTestId('start')).toBeEnabled();
 });
 
 test('on an IP address origin the page says YouTube will not play there', async ({ page }) => {

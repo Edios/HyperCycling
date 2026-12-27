@@ -8,7 +8,7 @@ import { closeSheet } from './setup-parts';
  */
 export async function startFromSetup(page: Page): Promise<void> {
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('start').click();
   await stopCountdown(page);
 }
 

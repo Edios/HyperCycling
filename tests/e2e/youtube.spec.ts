@@ -48,7 +48,7 @@ async function startYoutube(page: Page): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
   await openPart(page, 'screen');
   await page.getByRole('button', { name: /YouTube/ }).click();
-  await expect(page.getByRole('button', { name: 'Ride', exact: true })).toBeDisabled();
+  await expect(page.getByTestId('start')).toBeDisabled();
   await page.getByLabel('YouTube link').fill('https://youtu.be/dQw4w9WgXcQ?t=1m30s');
   await expect(page.getByRole('radio', { name: 'Column' })).toBeChecked();
   await startFromSetup(page);

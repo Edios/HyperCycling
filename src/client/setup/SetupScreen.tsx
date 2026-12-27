@@ -666,7 +666,7 @@ function SetupForm({
   };
   const ftpNotice = {
     text: t('setup.stopFtp', { name: noFtp.map((p) => p.name).join(', ') }),
-    action: { label: t('setup.stopFtpFix'), onClick: () => setOpenSheet('devices') },
+    action: { label: t('setup.stopFtpFix'), onClick: pickRider },
   };
   const testNotice = {
     text: t('setup.stopTest'),
@@ -1200,7 +1200,9 @@ function SetupForm({
               disabled={!solo && !on && selected.length >= MAX_SESSION_PLAYERS}
               onClick={() => togglePlayer(p.id)}
               // "Pick a rider" opens the sheet on the riders, or on the form when it is open.
-              {...(i === 0 && toRiders && !adding ? { 'data-autofocus': true } : {})}
+              {...(i === 0 && toRiders && !adding && noFtp.length === 0
+                ? { 'data-autofocus': true }
+                : {})}
             >
               <span className={styles.avatar} aria-hidden="true">
                 {p.name.trim().charAt(0).toUpperCase()}
@@ -1238,8 +1240,8 @@ function SetupForm({
           onCancel={() => setAdding(false)}
         />
       )}
-      {noFtp.map((p) => (
-        <FtpForm key={p.id} player={p} onSave={saveFtp} />
+      {noFtp.map((p, i) => (
+        <FtpForm key={p.id} player={p} onSave={saveFtp} focus={toRiders && i === 0} />
       ))}
     </section>
   );
@@ -1536,9 +1538,12 @@ function AddPlayerForm({
 function FtpForm({
   player,
   onSave,
+  focus,
 }: {
   player: Player;
   onSave: (player: Player, ftp: number) => Promise<void>;
+  /** The sheet opens on this field. */
+  focus: boolean;
 }) {
   const t = useT();
   const [text, setText] = useState('');
@@ -1566,6 +1571,7 @@ function FtpForm({
             id={id}
             inputMode="numeric"
             maxLength={3}
+            {...(focus ? { 'data-autofocus': true } : {})}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />

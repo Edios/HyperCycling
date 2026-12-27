@@ -48,7 +48,7 @@ test('Manual knob: asked about cadence, never FTP, nothing to calibrate (390px: 
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSetup(page, info);
-  await page.getByRole('button', { name: 'Change bike' }).click();
+  await page.getByTestId('setup-bike-edit').click();
   await page.getByTestId('bike-kind-knob').click();
   await page.getByTestId('bike-next').click();
   await expect(page.getByTestId('bike-wizard')).toContainText('Step 2 of 2');
@@ -69,7 +69,7 @@ test('Manual knob: asked about cadence, never FTP, nothing to calibrate (390px: 
 
 test('A bike with a power meter is still asked for FTP', async ({ page }, info) => {
   await openSetup(page, info);
-  await page.getByRole('button', { name: 'Change bike' }).click();
+  await page.getByTestId('setup-bike-edit').click();
   await page.getByTestId('bike-kind-knobPower').click();
   await page.getByTestId('bike-next').click();
   await expect(page.getByTestId('bike-wizard')).toContainText('Step 2 of 2');

@@ -246,6 +246,7 @@ describe('"Ride" never starts with targets nobody gave', () => {
     expect(screen.getByTestId('tile-devices')).toHaveTextContent('Ola · no FTP');
     fireEvent.click(within(notice).getByRole('button', { name: 'Enter FTP' }));
     const form = screen.getByTestId('ftp-form');
+    expect(within(form).getByLabelText('FTP of Ola (W)')).toHaveFocus();
     fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
     expect(form).toHaveTextContent('FTP must be a whole number');
     fireEvent.change(within(form).getByLabelText('FTP of Ola (W)'), { target: { value: '165' } });

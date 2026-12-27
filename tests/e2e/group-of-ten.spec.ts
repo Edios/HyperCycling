@@ -32,7 +32,7 @@ async function openLobby(page: Page, info: TestInfo): Promise<void> {
   await openPart(page, 'screen');
   await page.getByRole('dialog').getByText('Bottom bar (experimental)', { exact: true }).click();
   await closeSheet(page);
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('start').click();
   await expect(page.getByTestId('lobby').getByRole('listitem')).toHaveCount(NAMES.length);
 }
 
