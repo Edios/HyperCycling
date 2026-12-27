@@ -97,6 +97,8 @@ export interface Settings {
   /** 0..1 */
   effectsIntensity: number;
   worldQuality: 'high' | 'low' | 'auto';
+  /** The rider chose the quality; without it a stored High is only an old default (see legacy.ts). */
+  worldQualityPicked?: boolean;
   worldScene: WorldSettingId;
   /** Absent = auto. Only Experiences whose world has a Cinematic level use it (Desert, Neon Grid). */
   experienceQuality?: ExperienceQuality;
@@ -224,6 +226,7 @@ const settingsObject = z.object({
     .catch(undefined),
   effectsIntensity: z.number().min(0).max(1),
   worldQuality: z.enum(['high', 'low', 'auto']),
+  worldQualityPicked: z.boolean().optional().catch(undefined),
   worldScene: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
   experienceQuality: z.enum(EXPERIENCE_QUALITIES).optional().catch(undefined),
   resistanceMode: z.enum(RESISTANCE_MODES).optional().catch(undefined),
@@ -258,7 +261,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   coach: true,
   effectsIntensity: 1,
-  worldQuality: 'high',
+  worldQuality: 'auto',
   worldScene: DEFAULT_WORLD_SETTING,
   resistanceMode: 'knob',
   recentYoutubeUrls: [],

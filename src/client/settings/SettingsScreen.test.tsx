@@ -243,6 +243,9 @@ describe('Training', () => {
     await waitFor(() => expect(db.settings?.worldQuality).toBe('low'));
     fireEvent.click(within(tr).getByRole('radio', { name: 'Automatic' }));
     await waitFor(() => expect(db.settings?.worldQuality).toBe('auto'));
+    fireEvent.click(within(tr).getByRole('radio', { name: 'High' }));
+    await waitFor(() => expect(db.settings?.worldQuality).toBe('high'));
+    expect(db.settings?.worldQualityPicked).toBe(true);
   });
 
   it('saves the World world', async () => {

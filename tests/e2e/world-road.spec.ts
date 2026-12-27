@@ -78,7 +78,11 @@ async function startRoad(
   quality: 'high' | 'low',
   world = 'Road',
 ): Promise<void> {
-  await seedSettings(page, info, { ...DEFAULT_SETTINGS, worldQuality: quality });
+  await seedSettings(page, info, {
+    ...DEFAULT_SETTINGS,
+    worldQuality: quality,
+    worldQualityPicked: true,
+  });
   await page.goto('./#/setup/demo-mixed');
   await page.getByRole('button', { name: /^World/ }).click();
   await page.getByRole('radio', { name: world }).click();

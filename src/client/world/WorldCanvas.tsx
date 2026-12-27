@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createAutoQuality } from '../diagnostics/auto-quality';
+import { createAutoQuality, createStallGuard } from '../diagnostics/auto-quality';
 import { createRenderScaleController, SCALE_MIN } from './render-scale';
 import { readRenderStats } from './render-stats';
 import {
@@ -239,6 +239,7 @@ export function WorldCanvas(props: WorldCanvasProps) {
 
       const watched = cinema ? cinema === 'auto' : auto;
       const autoQuality = watched && (cinema || !lowered) ? createAutoQuality() : undefined;
+      const stall = autoQuality && createStallGuard();
       // continuous resolution scaling comes first; the high->low switch is the fallback at the floor
       const scaler = watched && w.setRenderScale ? createRenderScaleController() : undefined;
       const path = createPathModel({ rand: Math.random });
@@ -254,7 +255,8 @@ export function WorldCanvas(props: WorldCanvasProps) {
           const next = scaler.onFrame(now, readRenderStats()?.gpuMs ?? null);
           if (next !== undefined) w.setRenderScale?.(next);
         }
-        if ((!scaler || scaler.scale <= SCALE_MIN) && autoQuality?.onFrame(now)) {
+        const slow = (!scaler || scaler.scale <= SCALE_MIN) && autoQuality?.onFrame(now);
+        if (stall?.onFrame(now) || slow) {
           if (cinema) {
             dropCinema('slow');
             return;

@@ -5,6 +5,8 @@
  *
  * - World background: `background: 'hyperride'` (settings, saved rides, session logs, exports).
  * - World preferences: settings keys `hyperrideQuality` and `hyperrideWorld`.
+ * - World quality: High was the default and was stored with every other setting, so a High nobody
+ *   picked (`worldQualityPicked`) reads as Automatic, which starts High and only lowers a slow ride.
  * - App id in export files and the client database name: `spinning-tutor` (below).
  * - Browser storage keys under `spinning-tutor.` (see client/data/storage-compat.ts).
  */
@@ -38,6 +40,9 @@ export function upgradeSettings(v: unknown): unknown {
   if (!isObj(v)) return v;
   let s = renameKey(v, 'hyperrideQuality', 'worldQuality');
   s = renameKey(s, 'hyperrideWorld', 'worldScene');
+  if (s['worldQuality'] === 'high' && s['worldQualityPicked'] !== true) {
+    s = { ...s, worldQuality: 'auto' };
+  }
   if (s['lastSession'] !== undefined) {
     s = { ...s, lastSession: upgradeSessionConfig(s['lastSession']) };
   }

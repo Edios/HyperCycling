@@ -134,7 +134,7 @@ export function TrainingSection() {
             { value: 'low', label: t('settings.training.qualityLow') },
             { value: 'auto', label: t('settings.training.qualityAuto') },
           ]}
-          onChange={(worldQuality) => void save({ worldQuality })}
+          onChange={(worldQuality) => void save({ worldQuality, worldQualityPicked: true })}
         />
         <span className={styles.note}>{t('settings.training.qualityHint')}</span>
       </div>
