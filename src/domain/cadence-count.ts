@@ -1,4 +1,11 @@
-import { wentBack, VOICE_QUIET_SEC, type VoiceLine, type VoiceLineId } from './coach-voice';
+import {
+  BEEPS_SEC,
+  TONE_SEC,
+  VOICE_QUIET_SEC,
+  wentBack,
+  type VoiceLine,
+  type VoiceLineId,
+} from './coach-voice';
 import type { EngineState } from './session-engine';
 import type { Segment } from './segments';
 
@@ -43,9 +50,7 @@ const MIN_WORDS = 6;
 /** Pause after the number, and between the lead-in and the first beat. */
 const PAUSE_SEC = 0.2;
 
-/** After the tone of the change; room before the 3-2-1 beeps; room beside another line. */
-const TONE_SEC = 0.4;
-const BEEPS_SEC = 3.2;
+/** Room beside another line. */
 const LINE_PAD_SEC = 0.6;
 /** A count waits this long for its moment at the latest. */
 const WINDOW_SEC = 2;

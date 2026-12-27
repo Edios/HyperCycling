@@ -13,7 +13,7 @@ import {
   type CountClip,
   type CountClipId,
 } from './cadence-count';
-import type { VoiceLine, VoiceLineId } from './coach-voice';
+import { TONE_SEC, type VoiceLine, type VoiceLineId } from './coach-voice';
 import type { Segment } from './segments';
 import type { EngineState } from './session-engine';
 
@@ -35,8 +35,8 @@ const plan = (segments: Segment[], lines: VoiceLine[] = [], silenceLastSec = 0) 
 describe('where it counts', () => {
   it('at a change of target of 15 rpm or more, up or down', () => {
     expect(plan(ride([60, 80], [60, 80 + COUNT_DELTA_RPM], [60, 80]))).toEqual([
-      { atSec: 60.4, rpm: 95 },
-      { atSec: 120.4, rpm: 80 },
+      { atSec: 60 + TONE_SEC, rpm: 95 },
+      { atSec: 120 + TONE_SEC, rpm: 80 },
     ]);
     expect(plan(ride([60, 80], [60, 94]))).toEqual([]);
   });
@@ -51,9 +51,9 @@ describe('where it counts', () => {
 
   it('takes the place of the cadence command; waits for any other line at the change', () => {
     const segments = ride([60, 80], [60, 100]);
-    expect(plan(segments, [line(60.4, 'cad-up')])[0]!.atSec).toBe(60.4);
-    const late = plan(segments, [line(60.4, 'add-1')])[0]!.atSec;
-    expect(late).toBeCloseTo(60.4 + seconds['add-1'] + 0.6);
+    expect(plan(segments, [line(60 + TONE_SEC, 'cad-up')])[0]!.atSec).toBe(60 + TONE_SEC);
+    const late = plan(segments, [line(60 + TONE_SEC, 'add-1')])[0]!.atSec;
+    expect(late).toBeCloseTo(60 + TONE_SEC + seconds['add-1'] + 0.6);
   });
 
   it('gives way to a line that would overlap, and to the closing silence', () => {

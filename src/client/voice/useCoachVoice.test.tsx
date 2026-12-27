@@ -248,7 +248,7 @@ describe('counting in the cadence', () => {
     const ids = counts()[0]![0].map((c) => (c.buffer as unknown as { id: string }).id);
     expect(ids[0]).toBe('count-rpm-90');
     ride(20); // the mocked phrase never ends
-    expect(spoken()).toHaveLength(before);
+    expect(spoken()).toHaveLength(before); // no "faster legs" either
     expect(counts()).toHaveLength(1);
   });
 

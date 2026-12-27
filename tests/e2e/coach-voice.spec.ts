@@ -168,8 +168,8 @@ test('coach voice: counts in the cadence with even beats, and a pause cuts it', 
     const { start, stop } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (when = 0, ...rest) {
       const { buffer } = this;
-      // Only the counted words are this short.
-      if (buffer && buffer.duration < 0.45) {
+      // Only the counted words are this short and put ahead on the clock (the ride's ticks are not).
+      if (buffer && buffer.duration < 0.45 && when > this.context.currentTime) {
         const samples = [...buffer.getChannelData(0)];
         w.short.push({ when: when * buffer.sampleRate, samples });
         (this as unknown as { word: true }).word = true;
