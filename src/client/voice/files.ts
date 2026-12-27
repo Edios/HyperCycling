@@ -1,5 +1,6 @@
 import type { Lang } from '../../domain/lang';
 import type { CoachVoiceSettings } from '../../domain/settings';
+import { COUNT_CLIPS, type CountClipId } from '../../domain/cadence-count';
 import { VOICE_LINES, type VoiceLineId } from '../../domain/coach-voice';
 import manifest from './manifest.json';
 
@@ -14,6 +15,10 @@ export function secondsOf(pack: VoicePack): Readonly<Record<VoiceLineId, number>
   return manifest.seconds[pack];
 }
 
+/** Every recording of a voice: the lines and the pieces of the cadence count. */
+export type VoiceFileId = VoiceLineId | CountClipId;
+export const VOICE_FILES: readonly VoiceFileId[] = [...VOICE_LINES, ...COUNT_CLIPS];
+
 /** Own cache, apart from the app's versions: an update of the app does not download them again. */
 const PREFIX = 'hypercycling-voice-';
 const CACHE = PREFIX + manifest.version;
@@ -27,7 +32,7 @@ async function openCache(): Promise<Cache | undefined> {
 }
 
 /** One recording, from the cache or the network (then kept for offline rides). */
-export async function loadLine(pack: VoicePack, id: VoiceLineId): Promise<ArrayBuffer> {
+export async function loadLine(pack: VoicePack, id: VoiceFileId): Promise<ArrayBuffer> {
   const url = `${import.meta.env.BASE_URL}voice/${pack}/${id}.mp3`;
   const cache = await openCache();
   const hit = await cache?.match(url).catch(() => undefined);
@@ -44,9 +49,9 @@ export async function loadLine(pack: VoicePack, id: VoiceLineId): Promise<ArrayB
 /** The recordings of a voice (all, or `ids` in their order), a few at a time. A failed one is left out: that line is silent. */
 export async function loadPack(
   pack: VoicePack,
-  onLine: (id: VoiceLineId, data: ArrayBuffer) => void | Promise<void> = () => undefined,
+  onLine: (id: VoiceFileId, data: ArrayBuffer) => void | Promise<void> = () => undefined,
   cancelled: () => boolean = () => false,
-  ids: readonly VoiceLineId[] = VOICE_LINES,
+  ids: readonly VoiceFileId[] = VOICE_FILES,
 ): Promise<void> {
   const queue = [...ids];
   const worker = async (): Promise<void> => {

@@ -135,9 +135,9 @@ const callsOf = (change: Change): number => (change === 'attack' ? 2 : 1);
 /** After a pause or a skip the voice stays quiet this long; lines due by then are dropped. */
 export const VOICE_QUIET_SEC = 3;
 /** The 3-2-1 beeps begin 3 s before a block ends: a line is over by then. */
-const BEEPS_SEC = 3.2;
+export const BEEPS_SEC = 3.2;
 /** A line at a block change waits for the sound of the change (the longest lasts 0.66 s). */
-const TONE_SEC = 0.7;
+export const TONE_SEC = 0.7;
 /** A line is said this long after its time at the latest, then it is stale. */
 const LINE_WINDOW_SEC = 1.5;
 /** The ride's clock this far ahead of the time ridden: a part was skipped. */

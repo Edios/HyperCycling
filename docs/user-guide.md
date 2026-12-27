@@ -102,7 +102,7 @@ Effort and cadence share one tile. To go back to the previous ride screen, open 
 
 ### Turn on the coach voice
 
-Switch on **Coach voice** in **Settings → Sound**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds a few short tips; in calm stretches a longer line may take the place of one.
+Switch on **Coach voice** in **Settings → Sound**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds a few short tips; in calm stretches a longer line may take the place of one. When the target cadence changes by 15 rpm or more, it may also count in the new pace for about 8 seconds ("one, two, one, two"), at most once in 3.5 minutes and never in an Experience.
 
 ### End and save a ride
 
