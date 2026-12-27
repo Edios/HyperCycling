@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { bikeOf, hasKnob } from '../../domain/bike';
 import {
+  buildCountPlan,
+  COUNT_ENDS,
+  COUNT_LEADS,
+  COUNT_WORDS,
+  createClipPicker,
+  createCountGate,
+  measureOnset,
+  numberClip,
+  scheduleCount,
+  type CountClip,
+  type CountClipId,
+} from '../../domain/cadence-count';
+import {
   buildVoicePlan,
   createVoiceGate,
   namesTrainer,
   NEUTRAL,
-  VOICE_LINES,
   wentBack,
   type VoiceLine,
   type VoiceLineId,
@@ -20,14 +32,29 @@ import {
   type SessionRuntime,
 } from '../training/session-store';
 import { createDuck } from './duck';
-import { loadPack, packFor, secondsOf } from './files';
-import { decodeVoice, playVoice, stopVoice } from './player';
+import { loadPack, packFor, secondsOf, VOICE_FILES, type VoiceFileId } from './files';
+import { decodeVoice, playPhrase, playVoice, stopVoice } from './player';
 
 /** The closing line waits for the three closing tones. */
 const AFTER_TONES_MS = 900;
 /** Not in the plan: which one is said is known at the end. */
 const CLOSING: readonly VoiceLineId[] = ['finish-1', 'finish-2', 'finish-3'];
 const ABOUT_MUSIC: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>(['silence', 'long-steady-3']);
+
+/** Of the whole session: two rides in a row do not count in with the same words either. */
+const pickClip = createClipPicker();
+/** Every count needs these; the number comes on top. */
+const COUNT_BASE: readonly CountClipId[] = [...COUNT_LEADS, ...COUNT_WORDS.flat(), ...COUNT_ENDS];
+
+const measured = new WeakMap<AudioBuffer, CountClip>();
+function clipOf(buffer: AudioBuffer): CountClip {
+  const known = measured.get(buffer);
+  if (known) return known;
+  const onsetSec = measureOnset(buffer.getChannelData(0), buffer.sampleRate);
+  const clip = { durationSec: buffer.duration, onsetSec };
+  measured.set(buffer, clip);
+  return clip;
+}
 
 interface Options {
   runtime: SessionRuntime;
@@ -80,9 +107,18 @@ export function useCoachVoice({
     [on, segments, pack, spoken, knob, trainerMode, withMusic, silenceLastSec, seed],
   );
 
-  const now = useRef({ plan, active, volume, musicHeard, ergStatus });
+  // Counting in the cadence is one of the tips. Not in an Experience: a director script and its music
+  // lead there, texts come at the same changes and a count would beat against the song.
+  const counting = on && spoken === 'tips' && !runtime.options?.experienceId;
+  const counts = useMemo(
+    () =>
+      counting ? buildCountPlan(segments, plan, { seconds: secondsOf(pack), silenceLastSec }) : [],
+    [counting, segments, plan, pack, silenceLastSec],
+  );
+
+  const now = useRef({ plan, counts, active, volume, musicHeard, ergStatus });
   useEffect(() => {
-    now.current = { plan, active, volume, musicHeard, ergStatus };
+    now.current = { plan, counts, active, volume, musicHeard, ergStatus };
   });
   useEffect(() => {
     if (!active) stopVoice();
@@ -98,38 +134,64 @@ export function useCoachVoice({
     const cancelled = (): boolean => closed;
     const ready = buffers.current;
     const lines = [...new Set([...plan.flatMap((l) => [l.id, NEUTRAL[l.id] ?? l.id]), ...CLOSING])];
+    const pieces = counts.flatMap(({ rpm }) => numberClip(rpm) ?? []);
+    const wanted: VoiceFileId[] = [
+      ...lines,
+      ...(counts.length > 0 ? [...COUNT_BASE, ...new Set(pieces)] : []),
+    ];
     void (async () => {
       await loadPack(
         pack,
         async (id, data) => void ready.set(`${pack}/${id}`, await decodeVoice(data)),
         cancelled,
-        lines.filter((id) => !ready.has(`${pack}/${id}`)),
+        wanted.filter((id) => !ready.has(`${pack}/${id}`)),
       );
       if (closed || keptPack.current === pack) return;
-      const others = VOICE_LINES.filter((id) => !lines.includes(id));
+      const others = VOICE_FILES.filter((id) => !wanted.includes(id));
       await loadPack(pack, undefined, cancelled, others);
       if (!closed) keptPack.current = pack;
     })();
     return () => {
       closed = true;
     };
-  }, [on, pack, plan]);
+  }, [on, pack, plan, counts]);
 
   const { duck: setDuck, songPosition } = music;
   useEffect(() => {
     if (!on) return undefined;
     const ready = buffers.current;
     const gate = createVoiceGate(secondsOf(pack));
+    const countGate = createCountGate();
     const duck = createDuck(setDuck);
+    /** What is heard now. */
+    let speaking: 'line' | 'count' | undefined;
+    const ended = (): void => {
+      speaking = undefined;
+      duck.up();
+    };
+    const began = (what: 'line' | 'count'): void => {
+      speaking = what;
+      // No song clock = no song: silence, or an advert, whose volume is not ours to change.
+      if (songPosition() !== null) duck.down();
+    };
     /** Asked when a line is due: the trainer and the music may stop holding at any time. */
     const may = (id: VoiceLineId): boolean =>
       (!namesTrainer(id) || now.current.ergStatus === 'erg') &&
       (!ABOUT_MUSIC.has(id) || now.current.musicHeard);
     const say = (id: VoiceLineId | null): void => {
       const buffer = id && now.current.active ? ready.get(`${pack}/${id}`) : undefined;
-      if (!buffer || !playVoice(buffer, now.current.volume, duck.up)) return;
-      // No song clock = no song: silence, or an advert, whose volume is not ours to change.
-      if (songPosition() !== null) duck.down();
+      if (!buffer || !playVoice(buffer, now.current.volume, ended)) return;
+      began('line');
+    };
+    const count = (rpm: number): boolean => {
+      const number = numberClip(rpm);
+      const bufferOf = (id: CountClipId): AudioBuffer | undefined => ready.get(`${pack}/${id}`);
+      if (![...COUNT_BASE, ...(number ? [number] : [])].every(bufferOf)) return false;
+      const phrase = scheduleCount(rpm, (id) => clipOf(bufferOf(id)!), pickClip);
+      const clips = phrase.map(({ id, atSec }) => ({ buffer: bufferOf(id)!, atSec }));
+      if (!playPhrase(clips, now.current.volume, ended)) return false;
+      began('count');
+      return true;
     };
     let { status, workoutElapsedSec: elapsed } = useSessionStore.getState().state;
     const offState = useSessionStore.subscribe(({ state }) => {
@@ -140,14 +202,20 @@ export function useCoachVoice({
       }
       if (wentBack(elapsed, state.workoutElapsedSec)) stopVoice();
       elapsed = state.workoutElapsedSec;
-      say(gate.tick(state, now.current.plan, may));
+      const { plan: lines, counts: due, active: heard } = now.current;
+      const next = countGate.tick(state, due, lines, heard && speaking === undefined);
+      if (next && count(next.rpm)) countGate.started();
+      // While it counts nothing else is said; what was due meanwhile is dropped as late.
+      say(gate.tick(state, speaking === 'count' ? [] : lines, may));
     });
     const offEvents = subscribeSessionEvents((e) => {
       if (e.type === 'segmentChanged' && e.skipped) {
         gate.skipped();
+        countGate.skipped();
         stopVoice();
       } else if (e.type === 'countdownTick') stopVoice();
       else if (e.type === 'finished') {
+        if (speaking === 'count') stopVoice();
         const id = gate.finish(segments, seed);
         const buffer = id && now.current.active ? ready.get(`${pack}/${id}`) : undefined;
         const { volume: level } = now.current;

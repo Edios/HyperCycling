@@ -215,6 +215,21 @@ describe('inspector', () => {
     expect(block(0)).toHaveAttribute('data-duration', '210');
   });
 
+  it('a typed cadence goes to the nearest 5 rpm', async () => {
+    await openUser();
+    const rpm = screen.getByLabelText('Cadence');
+    for (const [typed, kept] of [
+      ['87', '85'],
+      ['86', '85'],
+      ['93', '95'],
+      ['', ''],
+    ] as const) {
+      fireEvent.change(rpm, { target: { value: typed } });
+      fireEvent.blur(rpm);
+      expect(rpm).toHaveValue(kept);
+    }
+  });
+
   it('warns about rpm outside 55 to 120 and rejects values outside 30 to 150', async () => {
     await openUser();
     const rpm = screen.getByLabelText('Cadence');

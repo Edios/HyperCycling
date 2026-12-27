@@ -1,7 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../../domain/player';
-import { VOICE_LINES } from '../../domain/coach-voice';
 import { flattenWorkout } from '../../domain/segments';
 import { COACH_VOICE_DEFAULTS, DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
@@ -15,8 +14,8 @@ import {
   useSessionStore,
 } from '../training/session-store';
 import { createSound } from '../training/sound';
-import { loadPack } from './files';
-import { playVoice, primeVoice, stopVoice } from './player';
+import { loadPack, VOICE_FILES } from './files';
+import { playPhrase, playVoice, primeVoice, stopVoice } from './player';
 import { useCoachVoice } from './useCoachVoice';
 
 let stored: Settings = DEFAULT_SETTINGS;
@@ -40,8 +39,17 @@ vi.mock('./files', async (original) => ({
   ),
 }));
 vi.mock('./player', () => ({
-  decodeVoice: (id: string) => Promise.resolve(id),
-  playVoice: vi.fn(() => true),
+  decodeVoice: (id: string) =>
+    Promise.resolve(
+      id.startsWith('count-')
+        ? { id, duration: 0.3, sampleRate: 1000, getChannelData: () => new Float32Array(300) }
+        : id,
+    ),
+  playPhrase: vi.fn(() => true),
+  playVoice: vi.fn((_buffer: unknown, _volume: unknown, onEnd: () => void) => {
+    void Promise.resolve().then(onEnd);
+    return true;
+  }),
   stopVoice: vi.fn(),
   primeVoice: vi.fn(),
 }));
@@ -66,6 +74,7 @@ async function open(
   level: 'commands' | 'tips' = 'commands',
   ergStatus?: ErgStatus,
   rideId = 'w',
+  ride: { blocks?: object[]; experienceId?: string } = {},
 ) {
   cleanup(); // a ride opened earlier in the test
   resetSettingsForTests();
@@ -73,7 +82,7 @@ async function open(
   const workout = {
     id: 'w',
     name: 'Ride',
-    blocks: [
+    blocks: ride.blocks ?? [
       { kind: 'steady', id: 'a', durationSec: 400, intensity: { effort: 3 } },
       { kind: 'steady', id: 'b', durationSec: 60, intensity: { effort: 5 } },
     ],
@@ -85,7 +94,8 @@ async function open(
     players: Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: 'R' }) as Player),
   });
   const music = { duck: vi.fn(), songPosition: () => null };
-  const runtime = { ...store().runtime!, rideId }; // it picks the wordings
+  const options = ride.experienceId ? { options: { experienceId: ride.experienceId } } : {};
+  const runtime = { ...store().runtime!, rideId, ...options }; // it picks the wordings
   const hook = renderHook(
     ({ active, status }) =>
       useCoachVoice({
@@ -140,7 +150,7 @@ it('loads the lines of the ride first, the others after them', async () => {
   expect(first![0]).toMatch(/^start-/);
   expect(first).toContain('finish-1');
   expect(first!.length).toBeLessThan(10);
-  expect([...first!, ...rest!].sort()).toEqual([...VOICE_LINES].sort());
+  expect([...first!, ...rest!].sort()).toEqual([...VOICE_FILES].sort());
 });
 
 it('off: loads and says nothing; not active (muted, live instructor): says nothing', async () => {
@@ -206,4 +216,72 @@ it('the trainer is named while it holds the target, asked when the line is due',
 it('the tap that resumes a ride unlocks the voice too', () => {
   createSound().unlock();
   expect(primeVoice).toHaveBeenCalled();
+});
+
+describe('counting in the cadence', () => {
+  const blocks = [
+    { kind: 'steady', id: 'a', durationSec: 60, intensity: { effort: 4 }, rpm: 70 },
+    { kind: 'steady', id: 'b', durationSec: 60, intensity: { effort: 4 }, rpm: 90 },
+    { kind: 'steady', id: 'c', durationSec: 60, intensity: { effort: 4 }, rpm: 90 },
+  ];
+  /** To just before the change, with the lines said by then over, and past it. */
+  const past = async (sec = 3) => {
+    ride(59);
+    await act(async () => {});
+    ride(sec);
+  };
+  const counts = () => vi.mocked(playPhrase).mock.calls;
+  const go = (level: 'commands' | 'tips', players = 1, experienceId?: string) =>
+    open(true, players, level, undefined, 'w', {
+      blocks,
+      ...(experienceId ? { experienceId } : {}),
+    });
+
+  it('counts at the change instead of the command, and says nothing over it', async () => {
+    await go('tips');
+    ride(59);
+    await act(async () => {});
+    expect(counts()).toHaveLength(0);
+    const before = spoken().length;
+    ride(3);
+    expect(counts()).toHaveLength(1);
+    const ids = counts()[0]![0].map((c) => (c.buffer as unknown as { id: string }).id);
+    expect(ids[0]).toBe('count-rpm-90');
+    ride(20); // the mocked phrase never ends
+    expect(spoken()).toHaveLength(before);
+    expect(counts()).toHaveLength(1);
+  });
+
+  it.each(['pause', 'next', 'prev'] as const)('%s cuts the count', async (action) => {
+    await go('tips');
+    await past();
+    expect(counts()).toHaveLength(1);
+    vi.mocked(stopVoice).mockClear();
+    act(() => store()[action]());
+    ride(1);
+    expect(stopVoice).toHaveBeenCalled();
+  });
+
+  it('the end of the ride screen cuts it', async () => {
+    const hook = await go('tips');
+    await past();
+    vi.mocked(stopVoice).mockClear();
+    hook.unmount();
+    expect(stopVoice).toHaveBeenCalled();
+  });
+
+  it('only with the tips, for one rider, outside an Experience, and not while muted', async () => {
+    await go('commands');
+    await past(10);
+    store().stop();
+    await go('tips', 2);
+    await past(10);
+    store().stop();
+    await go('tips', 1, 'neon-grid-30');
+    await past(10);
+    store().stop();
+    (await go('tips')).rerender({ active: false, status: undefined });
+    await past(10);
+    expect(counts()).toHaveLength(0);
+  });
 });

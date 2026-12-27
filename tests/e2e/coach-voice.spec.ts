@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { beatSec, COUNT_CLIPS, measureOnset } from '../../src/domain/cadence-count';
 import { VOICE_LINES } from '../../src/domain/coach-voice';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
@@ -9,6 +10,8 @@ import { openPart } from './setup-parts';
 
 // The spoken coach: off by default and then nothing is downloaded; on = the female voice, kept for
 // offline, heard in a ride. What is said when is covered by src/domain/coach-voice.test.ts.
+
+const ALL_FILES = VOICE_LINES.length + COUNT_CLIPS.length;
 
 const voiceFiles = (page: Page): string[] => {
   const urls: string[] = [];
@@ -58,7 +61,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await toggle.check({ force: true });
   await expect(card.getByRole('radio', { name: 'Female' })).toBeChecked();
   await expect(card.getByRole('radio', { name: 'Commands', exact: true })).toBeChecked();
-  await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(VOICE_LINES.length);
+  await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(ALL_FILES);
   expect(files.every((f) => f.startsWith('en-f/'))).toBe(true);
 
   await card.getByRole('button', { name: 'Listen' }).click();
@@ -69,7 +72,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await card.getByLabel('Voice volume').fill('60');
   await expect
     .poll(() => files.filter((f) => f.startsWith('en-m/')).length, { timeout: 30_000 })
-    .toBe(VOICE_LINES.length);
+    .toBe(ALL_FILES);
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/voice.png` });
 
   // Remembered, and served from its own cache: nothing is downloaded again.
@@ -143,3 +146,74 @@ for (const { exp, text } of [
     await expect(page.getByTestId('coach-live')).toHaveText(text, { timeout: 30_000 });
   });
 }
+
+// The decoded recordings on the real audio clock: when each word of the count is heard.
+test('coach voice: counts in the cadence with even beats, and a pause cuts it', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'local', 'the workout is stored on the local server');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { short: { when: number; samples: number[] }[]; cut: number };
+    w.short = [];
+    w.cut = 0;
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (when = 0, ...rest) {
+      const { buffer } = this;
+      // Only the counted words are this short.
+      if (buffer && buffer.duration < 0.45) {
+        const samples = [...buffer.getChannelData(0)];
+        w.short.push({ when: when * buffer.sampleRate, samples });
+        (this as unknown as { word: true }).word = true;
+      }
+      start.call(this, when, ...rest);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      if ('word' in this) w.cut++;
+      stop.apply(this, args);
+    };
+  });
+  await seedSettings(page, info, null, {
+    coachVoice: { on: true, voice: 'female', level: 'tips', volume: 1 },
+  });
+  const block = { kind: 'steady', intensity: { effort: 4 } };
+  const saved = await page.request.put('/api/workouts/count-in', {
+    data: {
+      id: 'count-in',
+      schemaVersion: 1,
+      name: 'Count in',
+      tags: [],
+      description: '',
+      category: 'freestyle',
+      source: { kind: 'user' },
+      musicCues: [],
+      fallbackPlaylist: [],
+      blocks: [
+        { ...block, id: 'a', durationSec: 20, rpm: 70 },
+        { ...block, id: 'b', durationSec: 60, rpm: 90 },
+      ],
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  await page.goto('./#/setup/count-in');
+  await startFromSetup(page);
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('Space');
+  const screen = page.getByTestId('training-screen');
+  await expect(screen).toHaveAttribute('data-status', 'running', { timeout: 30_000 });
+
+  type Words = { short: { when: number; samples: number[] }[]; cut: number };
+  const heard = () => page.evaluate(() => (window as unknown as Words).short.length);
+  await expect.poll(heard, { timeout: 60_000 }).toBeGreaterThanOrEqual(6);
+  await page.keyboard.press('Space');
+  await expect(screen).toHaveAttribute('data-status', 'paused');
+  const { short, cut, rate } = await page.evaluate(() => ({
+    ...(window as unknown as Words),
+    rate: new AudioContext().sampleRate,
+  }));
+  expect(cut).toBe(short.length);
+  const beats = short.map((w) => w.when / rate + measureOnset(Float32Array.from(w.samples), rate));
+  const gaps = beats.slice(1).map((t, i) => t - beats[i]!);
+  for (const gap of gaps) expect(Math.abs(gap - beatSec(90))).toBeLessThan(0.001);
+});

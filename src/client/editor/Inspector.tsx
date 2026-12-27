@@ -27,6 +27,10 @@ import { findBlock, intensityEffort, rpmOutsideUsual, type Leaf } from './model'
 import styles from './Inspector.module.css';
 import { Icon } from '../ui/Icon';
 
+/** A cadence typed here goes to the nearest 5 rpm; values already in a workout stay as they are. */
+const toRpmStep = (text: string): string =>
+  text.trim() === '' ? '' : String(Math.round(Number(text) / 5) * 5);
+
 const LEVELS: EffortLevel[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export type TrackFocus = false | 'track' | 'next';
@@ -50,6 +54,7 @@ function CommitField({
   label,
   value,
   onCommit,
+  normalize,
   validate,
   warn,
   suffix,
@@ -59,6 +64,8 @@ function CommitField({
   label: string;
   value: string;
   onCommit: (text: string) => void;
+  /** Applied to what was typed before it is committed; the field then shows it. */
+  normalize?: (text: string) => string;
   validate?: (text: string) => string | undefined;
   warn?: (text: string) => string | undefined;
   suffix?: string;
@@ -77,7 +84,9 @@ function CommitField({
   const commit = (): void => {
     if (draft === value) return;
     if (validate?.(draft)) return;
-    onCommit(draft);
+    const next = normalize?.(draft) ?? draft;
+    setDraft(next);
+    if (next !== value) onCommit(next);
   };
   return (
     <div className={styles.field}>
@@ -427,6 +436,7 @@ function LeafInspector({
               : undefined
           }
           onCommit={(s) => patch({ rpm: s.trim() === '' ? undefined : Number(s) })}
+          normalize={toRpmStep}
         />
       </div>
 

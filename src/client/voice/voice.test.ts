@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VOICE_LINES } from '../../domain/coach-voice';
 import { settingsSchema, DEFAULT_SETTINGS, resolveCoachVoice } from '../../domain/settings';
 import { createDuck, DUCK_SHARE } from './duck';
-import { loadPack, packFor } from './files';
+import { loadPack, packFor, VOICE_FILES } from './files';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -72,8 +71,8 @@ describe('recordings', () => {
     );
     const got: string[] = [];
     await loadPack(packFor('pl', 'female'), (id) => void got.push(id));
-    expect(got.sort()).toEqual(VOICE_LINES.filter((id) => !/^add-[12]$/.test(id)).sort());
-    expect(put).toHaveBeenCalledTimes(VOICE_LINES.length - 2);
+    expect(got.sort()).toEqual(VOICE_FILES.filter((id) => !/^add-[12]$/.test(id)).sort());
+    expect(put).toHaveBeenCalledTimes(VOICE_FILES.length - 2);
   });
 });
 
