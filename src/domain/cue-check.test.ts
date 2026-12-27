@@ -74,6 +74,12 @@ describe('cue:check', () => {
     expect(errors.map((e) => e.split(':')[0])).toEqual(paths.slice(2));
   });
 
+  it('allows the five ride sounds by name, nothing else there', () => {
+    const paths = ['public/sfx/tick.mp3', 'public/sfx/finish.mp3', 'public/sfx/song.mp3'];
+    const { errors } = checkCueSheets(input({ paths, files: [], hints: {} }));
+    expect(errors.map((e) => e.split(':')[0])).toEqual(paths.slice(2));
+  });
+
   it('reports a sheet that fails the schema, or sits under the wrong name', () => {
     const r = checkCueSheets(input({}, { ...SHEET, bpm: 'fast' }));
     expect(r.sheets).toBe(0);

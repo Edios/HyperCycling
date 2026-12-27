@@ -1,0 +1,6 @@
+Ride sounds (the .mp3 files in this folder)
+
+One base note was generated with ElevenLabs Sound Effects for HyperCycling; tick, go, up, down
+and finish were built from it by changing pitch and timing with ffmpeg.
+They are NOT covered by the GNU AGPL licence of this repository.
+They are not for reuse: do not copy, redistribute or use them outside HyperCycling.

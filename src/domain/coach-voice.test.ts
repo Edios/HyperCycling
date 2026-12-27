@@ -144,7 +144,7 @@ describe('voice plan', () => {
     ]);
     expect(said(buildVoicePlan(segments, { ...base, knob: false }))).toEqual([
       [1, 'start-2'],
-      [60.4, 'add-trainer'],
+      [60.7, 'add-trainer'],
     ]);
   });
 
@@ -202,7 +202,7 @@ describe('voice plan', () => {
         ),
       ).filter(([, id]) => id === 'add-trainer');
     // 30 to 80 % passes the 60 % of the block before after 120 of 200 s.
-    expect(after(6, 8)).toEqual([[180.4, 'add-trainer']]);
+    expect(after(6, 8)).toEqual([[180.7, 'add-trainer']]);
     expect(after(8, 6)).toEqual([]);
   });
 
@@ -283,7 +283,7 @@ describe('voice plan', () => {
       ]),
       base,
     );
-    expect(said(plan)).toEqual([[8.4, 'add-1']]);
+    expect(said(plan)).toEqual([[8.7, 'add-1']]);
   });
 
   it('never tells a trainer rider to turn a knob', () => {
@@ -340,7 +340,7 @@ describe('voice plan', () => {
     expect(plan.filter((l) => l.atSec > 180 && l.atSec < 420).map((l) => l.id)).toEqual(
       plan.filter((l) => l.id === 'half').map((l) => l.id),
     );
-    expect(plan.find((l) => l.id === 'last')?.atSec).toBe(420.4);
+    expect(plan.find((l) => l.id === 'last')?.atSec).toBe(420.7);
   });
 
   it('announces the closing silence only when the ride has music with one', () => {
