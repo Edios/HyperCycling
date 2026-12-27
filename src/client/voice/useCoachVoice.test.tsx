@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Player } from '../../domain/player';
+import { VOICE_LINES } from '../../domain/coach-voice';
 import { flattenWorkout } from '../../domain/segments';
 import { COACH_VOICE_DEFAULTS, DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
@@ -26,10 +27,16 @@ vi.mock('../data/repositories', () => ({
 }));
 vi.mock('./files', async (original) => ({
   ...(await original<typeof import('./files')>()),
-  loadPack: vi.fn(async (_pack: string, onLine: (id: string, data: string) => unknown) => {
-    const { VOICE_LINES } = await import('../../domain/coach-voice');
-    for (const id of VOICE_LINES) await onLine(id, id);
-  }),
+  loadPack: vi.fn(
+    async (
+      _pack: string,
+      onLine: ((id: string, data: string) => unknown) | undefined,
+      _cancelled: unknown,
+      ids: string[],
+    ) => {
+      for (const id of ids) await onLine?.(id, id);
+    },
+  ),
 }));
 vi.mock('./player', () => ({
   decodeVoice: (id: string) => Promise.resolve(id),
@@ -52,7 +59,12 @@ function ride(sec: number): void {
   });
 }
 
-async function open(on: boolean, players = 1, level: 'commands' | 'tips' = 'commands') {
+async function open(
+  on: boolean,
+  players = 1,
+  level: 'commands' | 'tips' = 'commands',
+  trainer = false,
+) {
   cleanup(); // a ride opened earlier in the test
   resetSettingsForTests();
   stored = { ...DEFAULT_SETTINGS, coachVoice: { ...COACH_VOICE_DEFAULTS, on, level } };
@@ -74,7 +86,14 @@ async function open(on: boolean, players = 1, level: 'commands' | 'tips' = 'comm
   const runtime = store().runtime!;
   const hook = renderHook(
     ({ active }) =>
-      useCoachVoice({ runtime, active, trainerMode: false, musicHeard: false, music }),
+      useCoachVoice({
+        runtime,
+        active,
+        trainerMode: trainer,
+        trainerSetsLoad: trainer,
+        musicHeard: false,
+        music,
+      }),
     { initialProps: { active: true } },
   );
   await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
@@ -102,14 +121,24 @@ afterEach(() => {
 it('restarting the block cuts the line and announces the change again', async () => {
   await open(true);
   ride(391);
-  expect(spoken().at(-1)).toBe('pre-add');
+  const call = spoken().at(-1)!; // the wording differs from ride to ride
+  expect(call).toMatch(/^pre-add(-2)?$/);
   const said = spoken().length;
   vi.mocked(stopVoice).mockClear();
   act(() => store().prev());
   ride(1);
   expect(stopVoice).toHaveBeenCalled();
   ride(391);
-  expect(spoken().slice(said)).toEqual(['pre-add']);
+  expect(spoken().slice(said)).toEqual([call]);
+});
+
+it('loads the lines of the ride first, the others after them', async () => {
+  await open(true);
+  const [first, rest] = vi.mocked(loadPack).mock.calls.map((c) => c[3]!);
+  expect(first![0]).toMatch(/^start-/);
+  expect(first).toContain('finish-1');
+  expect(first!.length).toBeLessThan(10);
+  expect([...first!, ...rest!].sort()).toEqual([...VOICE_LINES].sort());
 });
 
 it('off: loads and says nothing; not active (muted, live instructor): says nothing', async () => {
@@ -132,8 +161,16 @@ it('a group hears commands, never tips', async () => {
   vi.mocked(playVoice).mockClear();
   await open(true, 3, 'tips');
   ride(395);
-  expect(spoken()).toContain('pre-add');
+  expect(spoken().some((id) => /^pre-add(-2)?$/.test(id))).toBe(true);
   expect(spoken().some((id) => id.startsWith('form-'))).toBe(false);
+});
+
+it('on a trainer it speaks of the trainer, never of a knob', async () => {
+  await open(true, 1, 'commands', true);
+  ride(420);
+  expect(spoken().length).toBeGreaterThan(1);
+  expect(spoken().filter((id) => /^(pre-)?(add|ease)(-\d)?$|^start-1$/.test(id))).toEqual([]);
+  expect(spoken().some((id) => id.includes('-trainer'))).toBe(true);
 });
 
 it('the tap that resumes a ride unlocks the voice too', () => {
