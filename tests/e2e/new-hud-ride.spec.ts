@@ -117,7 +117,7 @@ for (const [width, height] of SCREENS)
         page,
       }, info) => {
         test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
-        test.setTimeout(180_000);
+        test.setTimeout(SHOTS ? 600_000 : 180_000); // the World drawn for real is slow
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await openRide(page, info, ride);
