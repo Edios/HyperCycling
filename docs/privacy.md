@@ -8,25 +8,25 @@ Workouts, plans, history, settings, FTP, max heart rate and zones, and any API k
 
 - No accounts and no sign-in to HyperCycling.
 - No analytics, advertising or tracking scripts.
-- No server of ours receives your data. The website only serves the app files.
+- No server of ours receives your data.
 - Your heart rate and FTP are never sent anywhere, and the app does not log them.
 
-## External services (only when you use them)
+## External services
 
-| Service    | When                                                                                     | What it receives                                                                                                                                                                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Spotify    | You connect Spotify                                                                      | Sign-in with your own Client ID (PKCE), playback commands, track links and (read only) your playlists when you import one into the song library. Your browser talks to Spotify directly; tokens stay local and are left out of exports. See [Spotify setup](spotify-setup.md). |
-| YouTube    | A YouTube track or background is used, or you press **Check the music** on an Experience | The video ID, loaded in an embedded YouTube player (the check also asks YouTube's oEmbed service about each video of the scenario and loads each one in a muted, hidden player). Google may set its own cookies and sees your IP address, as with any YouTube embed.           |
-| Deezer     | You turned it on in Settings → Music and use the song finder or tag your song library    | The artist and title you typed or imported, plus your IP address.                                                                                                                                                                                                              |
-| GetSongBPM | You add your own API key and use the song finder                                         | The artist and title you typed or imported, your key, and your IP address. The app links back to [GetSongBPM](https://getsongbpm.com) as their terms require.                                                                                                                  |
+Music is on by default and plays from YouTube, so a ride with music contacts YouTube. Set **Music** to **Off** before a ride to avoid it. The other services are contacted only after you connect them, turn them on, add a key or paste a Spotify link.
 
-The song library (title, artist, Spotify track id and tempo of the songs you import) lives only on this device. Tagging runs only after you press the button, one song at a time, within each service's hourly limits, and stops when a service refuses. No audio is stored or sent.
+| Service    | When                                                                                                                     | What it receives                                                                                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube    | Music or a video background plays from YouTube, you play a song preview, press **Check the music** or add a YouTube link | The video ID and your IP address, through an embedded YouTube player and YouTube's oEmbed service. Google may set its own cookies. Tapping a song title opens YouTube; for a Spotify song that is a search by artist and title.                               |
+| Spotify    | You connect Spotify, or add a Spotify link (its title is looked up)                                                      | Sign-in with your own Client ID (PKCE), playback commands, song searches and track links, your IP address, and (read only) your playlists when you import one. Tokens stay on your device and are left out of exports. See [Spotify setup](spotify-setup.md). |
+| Deezer     | You turned it on in **Settings → Sound and music** and look up a tempo                                                   | The artist and title you typed or imported, and your IP address.                                                                                                                                                                                              |
+| GetSongBPM | You added your own API key and look up a tempo                                                                           | The artist and title you typed or imported, or a tempo you search by, your key and your IP address. Data: [GetSongBPM](https://getsongbpm.com).                                                                                                               |
 
-Tapping the title of the playing song during a ride opens YouTube in a new tab; for a Spotify track that is a search, so YouTube receives the artist and title.
+The song library you import (title, artist, Spotify track ID and tempo) stays on this device. Its tempos are looked up only after you press the button. No audio is stored or sent.
 
-For YouTube these are the [YouTube Terms of Service](https://www.youtube.com/t/terms) and the [Google Privacy Policy](https://policies.google.com/privacy); the app links them in About and where YouTube is turned on.
+YouTube playback is under the [YouTube Terms of Service](https://www.youtube.com/t/terms) and the [Google Privacy Policy](https://policies.google.com/privacy). The other services have their own privacy policies.
 
-Each service has its own privacy policy. Nothing is sent to them until you connect or use the matching feature.
+The website is hosted on GitHub Pages, so GitHub sees the usual request data, such as your IP address, under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Questions
 

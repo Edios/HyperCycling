@@ -1,28 +1,48 @@
 /**
- * Regenerates docs/images/*.png (1280x720) from the static (IndexedDB) build.
+ * Regenerates docs/images/*.jpg, the pictures of the README and the user guide, from the static
+ * (IndexedDB) build: a computer, a phone held upright and a phone held sideways.
  *
- *   npm run docs:screenshots
+ *   npm run docs:screenshots     (PORT and CHROMIUM_PATH pick another port and browser)
  *
- * Builds the Pages variant, serves it, seeds demo riders through the UI and drives the app with a
- * fixed page clock, so the numbers on screen are the same on every run.
+ * Builds the Pages variant, serves it, stores a demo rider with a plan and drives the app with a
+ * fixed page clock, so the numbers on screen are the same on every run. Nothing leaves the
+ * computer: requests to other hosts are blocked and the browser is muted.
  */
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { chromium, type Page } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import { build, preview } from 'vite';
+import type { PlanProgress } from '../src/domain/plan';
+import type { Player } from '../src/domain/player';
+import type { SessionLog } from '../src/domain/session-log';
+import { DEFAULT_SETTINGS, type Settings } from '../src/domain/settings';
 
 const OUT_DIR = path.resolve('docs/images');
 const BUILD_DIR = path.resolve('dist/docs-shots');
-const BASE = '/';
-const PORT = 5177;
-const ORIGIN = `http://127.0.0.1:${PORT}${BASE}`;
-const FIXED_TIME = new Date('2026-03-02T18:00:00');
-const WORKOUT = 'sweet-spot-2x10';
-const DEMO_RIDERS = [
-  { name: 'Mirek', ftp: '270', me: true },
-  { name: 'Ania', ftp: '190', me: false },
-  { name: 'Tomek', ftp: '240', me: false },
-];
+const PORT = Number(process.env.PORT ?? 5177);
+/** `localhost`, because the app matches no music on an IP address (YouTube does not play there). */
+const ORIGIN = `http://localhost:${PORT}/`;
+/** A Thursday evening: the second ride day of the third week of the demo plan. */
+const FIXED_TIME = new Date(2026, 11, 17, 18, 0);
+const PLAN = 'build-form';
+
+type Lang = 'en' | 'pl';
+
+const SCREENS = {
+  desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+  phone: {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  },
+  sideways: {
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  },
+} as const;
 
 /** mulberry32: deterministic Math.random replacement, injected before any page script runs. */
 const SEEDED_RANDOM = `(() => {
@@ -35,128 +55,217 @@ const SEEDED_RANDOM = `(() => {
   };
 })();`;
 
-async function shot(page: Page, name: string): Promise<void> {
-  // Let layout, fonts and CSS transitions settle without moving the page clock.
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: path.join(OUT_DIR, `${name}.png`) });
-  console.log(`docs/images/${name}.png`);
+function demoData(lang: Lang): {
+  settings: Settings;
+  players: Player[];
+  planProgress: PlanProgress[];
+  sessionLogs: SessionLog[];
+} {
+  const evening = (day: number, month = 11): string =>
+    new Date(2026, month, day, 18, 0).toISOString();
+  const rides = [
+    { week: 1, slot: 'progres', workoutId: 'sweet-spot-3x8-90', at: evening(30, 10) },
+    { week: 1, slot: 'freestyle', workoutId: 'five-attacks', at: evening(3) },
+    { week: 2, slot: 'progres', workoutId: 'sweet-spot-3x8-91', at: evening(7) },
+    { week: 2, slot: 'freestyle', workoutId: 'thirty-fifteen-2x10', at: evening(10) },
+    { week: 3, slot: 'progres', workoutId: 'sweet-spot-2x12-92', at: evening(14) },
+  ] as const;
+  const riddenSec = 45 * 60;
+  return {
+    settings: {
+      ...DEFAULT_SETTINGS,
+      lang,
+      bikeSetupDone: true,
+      activePlanId: PLAN,
+      experienceQuality: 'cinema',
+    },
+    players: [{ id: 'demo', name: 'Demo', ftp: 200, isMe: true }],
+    planProgress: [
+      {
+        id: PLAN,
+        planId: PLAN,
+        startedAt: evening(30, 10),
+        settings: {
+          sessionMinutes: 45,
+          difficulty: 0,
+          layout: 'progresFreestyle',
+          startWeek: 1,
+          skipFirstTest: true,
+          trainingDays: [0, 3],
+        },
+        entries: rides.map((r, i) => ({
+          ...r,
+          status: 'done' as const,
+          riddenSec,
+          logId: `demo-${i}`,
+        })),
+      },
+    ],
+    sessionLogs: rides.map((r, i) => ({
+      id: `demo-${i}`,
+      workoutId: r.workoutId,
+      startedAt: r.at,
+      endedAt: new Date(Date.parse(r.at) + riddenSec * 1000).toISOString(),
+      riddenSec,
+      completed: true,
+      playerIds: ['demo'],
+      config: { background: 'basic', hud: 'solo', playerIds: ['demo'], music: false },
+    })),
+  };
 }
 
-async function seedRiders(page: Page): Promise<void> {
-  await page.goto(`${ORIGIN}#/players`);
-  for (const r of DEMO_RIDERS) {
-    const form = page.getByTestId('add-player-form');
-    await form.getByLabel('Name').fill(r.name);
-    await form.getByLabel('FTP (W)').fill(r.ftp);
-    await form.getByRole('button', { name: 'Add', exact: true }).click();
-    await page.getByTestId('player-row').filter({ hasText: r.name }).waitFor();
+async function open(browser: Browser, screen: keyof typeof SCREENS, lang: Lang): Promise<Page> {
+  const context = await browser.newContext({
+    ...SCREENS[screen],
+    locale: lang === 'pl' ? 'pl-PL' : 'en-US',
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  await context.route(
+    (url) => url.origin !== new URL(ORIGIN).origin,
+    (route) => route.abort(),
+  );
+  const page = await context.newPage();
+  await page.clock.install({ time: FIXED_TIME });
+  // World draws its scene with Math.random; a seeded PRNG keeps the pictures stable.
+  await page.addInitScript(SEEDED_RANDOM);
+  page.on('pageerror', (err) => console.warn('page error:', err.message));
+
+  // The first visit creates the database; the demo data goes in and the app opens again.
+  await page.goto(ORIGIN);
+  await page.getByTestId('first-visit').waitFor();
+  await page.evaluate(
+    ({ settings, ...collections }) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('spinning-tutor');
+        request.onerror = () => reject(new Error('The database did not open'));
+        request.onsuccess = () => {
+          const db = request.result;
+          const names = Object.keys(collections) as (keyof typeof collections)[];
+          const tx = db.transaction(['singletons', ...names], 'readwrite');
+          tx.objectStore('singletons').put(settings, 'settings');
+          for (const name of names) {
+            for (const row of collections[name]) tx.objectStore(name).put(row);
+          }
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(new Error('The demo data was not stored'));
+        };
+      }),
+    demoData(lang),
+  );
+  await page.reload();
+  await page.getByTestId('home-today').waitFor();
+  return page;
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  // Let layout, fonts and CSS transitions settle.
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.runFor(200);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT_DIR, `${name}.jpg`), type: 'jpeg', quality: 82 });
+  console.log(`docs/images/${name}.jpg`);
+}
+
+/** Goes to a screen by its address; `ready` is the test id that says it is there. */
+async function goTo(page: Page, route: string, ready: string): Promise<void> {
+  await page.goto(`${ORIGIN}#${route}`);
+  await page.getByTestId(ready).first().waitFor();
+}
+
+/** Turns the music of the ride off: YouTube is blocked here, and its warning would be in the way. */
+async function musicOff(page: Page): Promise<void> {
+  if (page.url().includes('exp=')) {
+    await page
+      .getByRole('switch', { name: /^(Music in this ride|Muzyka w tej jeździe)$/ })
+      .setChecked(false);
+    return;
   }
-  await page.getByRole('button', { name: 'This is me: Mirek' }).click();
+  await page.getByTestId('bar-music').click();
+  await page.getByTestId('music-sheet').getByText('Off', { exact: true }).click();
+  await page.keyboard.press('Escape');
+}
+
+/** Starts the ride on the setup screen, without music, and rides on to `second`. */
+async function rideTo(page: Page, second: number): Promise<void> {
+  await musicOff(page);
+  // With reduced motion a coach cue stays on the screen.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByTestId('start').click();
+  const ride = page.getByTestId('training-screen');
+  await ride.waitFor();
+  await page.locator('[data-testid="training-screen"][data-status="countdown"]').waitFor();
+  await page.clock.fastForward(11_000);
+  await page.locator('[data-testid="training-screen"][data-status="running"]').waitFor();
+  // Half a minute at a time: a longer jump is a computer that slept, and pauses the ride.
+  for (let left = second; left > 0; left -= 30) {
+    await page.clock.fastForward(Math.min(left, 30) * 1000);
+  }
+  // A coach cue fades by a CSS animation, in real time; let the one from the last jump go.
+  await page.waitForTimeout(3000);
+}
+
+async function readme(browser: Browser, lang: Lang, suffix: string): Promise<void> {
+  const page = await open(browser, 'desktop', lang);
+  await shot(page, `start${suffix}`);
+  // The music switch of an Experience is in the ride settings: open them.
+  await page.evaluate(() => localStorage.setItem('hypercycling.setup.advanced', '1'));
+  await goTo(page, '/setup/class-neon-grid-45?exp=neon-grid-45', 'setup-screen');
+  await rideTo(page, 2020);
+  await shot(page, `ride${suffix}`);
+  await page.context().close();
+}
+
+async function guide(browser: Browser): Promise<void> {
+  const desktop = await open(browser, 'desktop', 'en');
+  await goTo(desktop, '/setup/sweet-spot-2x10', 'setup-screen');
+  await shot(desktop, 'before-ride');
+  await goTo(desktop, '/experiences', 'experience-card');
+  await shot(desktop, 'experience');
+  await goTo(desktop, '/editor/sweet-spot-2x10', 'editor-screen');
+  await desktop.getByRole('button', { name: 'Duplicate to edit' }).click();
+  await desktop.locator('[data-testid="editor-screen"][data-readonly="false"]').waitFor();
+  await desktop.getByRole('button', { name: 'Skip', exact: true }).click();
+  await shot(desktop, 'editor');
+  await desktop.context().close();
+
+  const phone = await open(browser, 'phone', 'en');
+  await shot(phone, 'start-phone');
+  await goTo(phone, '/setup/sweet-spot-2x10', 'setup-screen');
+  await rideTo(phone, 1000);
+  await shot(phone, 'ride-phone');
+  await phone.context().close();
+
+  const sideways = await open(browser, 'sideways', 'en');
+  await goTo(sideways, '/freestyle', 'workout-card');
+  await shot(sideways, 'workouts-phone-sideways');
+  await sideways.context().close();
 }
 
 async function main(): Promise<void> {
   mkdirSync(OUT_DIR, { recursive: true });
   // The static build keeps data in IndexedDB; the demo-only fixtures stay out (no VITE_E2E).
   process.env.VITE_STORAGE = 'indexeddb';
-  process.env.VITE_BASE = BASE;
+  process.env.VITE_BASE = '/';
   await build({ logLevel: 'warn', build: { outDir: BUILD_DIR, emptyOutDir: true } });
   const server = await preview({
-    base: BASE,
+    base: '/',
     build: { outDir: BUILD_DIR },
     preview: { host: '127.0.0.1', port: PORT, strictPort: true },
   });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    // The Cinematic picture is too heavy for software drawing: this needs a real graphics card.
+    args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--use-gl=angle'],
+  });
   try {
-    const context = await browser.newContext({
-      viewport: { width: 1280, height: 720 },
-      deviceScaleFactor: 1,
-      locale: 'en-US',
-      colorScheme: 'dark',
-      reducedMotion: 'reduce',
-    });
-    const page = await context.newPage();
-    await page.clock.install({ time: FIXED_TIME });
-    // World draws its tunnel with Math.random; a seeded PRNG keeps the PNGs stable.
-    await page.addInitScript(SEEDED_RANDOM);
-    page.on('pageerror', (err) => console.warn('page error:', err.message));
-
-    await seedRiders(page);
-    await shot(page, 'players');
-
-    await page.goto(`${ORIGIN}#/`);
-    await page.getByTestId('app-shell').waitFor();
-    await shot(page, 'plan');
-
-    await page.goto(`${ORIGIN}#/plans`);
-    await page.getByTestId('app-shell').waitFor();
-    await shot(page, 'plan-gallery');
-
-    await page.goto(`${ORIGIN}#/freestyle`);
-    await page.getByTestId('workout-card').first().waitFor();
-    await shot(page, 'freestyle');
-
-    await page.goto(`${ORIGIN}#/setup/${WORKOUT}`);
-    await page.getByTestId('setup-screen').waitFor();
-    await page.getByRole('button', { name: /^Mirek/ }).click();
-    await page.getByRole('button', { name: /^Ania/ }).click();
-    await shot(page, 'setup');
-
-    // Basic background with the players column.
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
-    await page.getByTestId('training-screen').waitFor();
-    await page.keyboard.press('Space');
-    await page.clock.runFor(3_500);
-    // One jump instead of ~6000 animation frames; the engine derives its state from the clock.
-    await page.clock.fastForward(95_000);
-    await page.clock.runFor(300);
-    await shot(page, 'training-basic');
-    await page.keyboard.press('Escape');
-    await shot(page, 'end-dialog');
-    await page.getByRole('button', { name: 'End and see summary' }).click();
-    await page.getByTestId('summary-screen').waitFor();
-    await shot(page, 'summary');
-
-    // World background (the default world).
-    await page.goto(`${ORIGIN}#/setup/${WORKOUT}`);
-    await page.getByTestId('setup-screen').waitFor();
-    await page.getByRole('button', { name: /^World/ }).click();
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
-    await page.getByTestId('training-screen').waitFor();
-    await page.keyboard.press('Space');
-    await page.clock.runFor(3_500);
-    // One jump instead of ~6000 animation frames; the engine derives its state from the clock.
-    await page.clock.fastForward(95_000);
-    await page.clock.runFor(300);
-    await shot(page, 'training-world');
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Leave without saving' }).click();
-
-    // Built-in workouts are read-only; the editor screen shows a user copy.
-    await page.goto(`${ORIGIN}#/editor/${WORKOUT}`);
-    await page.getByRole('button', { name: 'Duplicate to edit' }).click();
-    await page.getByTestId('editor-screen').and(page.locator('[data-readonly="false"]')).waitFor();
-    await page.getByTestId('editor-total').waitFor();
-    await page
-      .locator('[data-testid^="timeline"], [aria-label="Workout timeline"]')
-      .first()
-      .click({
-        position: { x: 300, y: 40 },
-        force: true,
-      });
-    await shot(page, 'editor');
-
-    await page.goto(`${ORIGIN}#/settings`);
-    await page.getByTestId('settings-general').waitFor();
-    await shot(page, 'settings');
-    const guide = page.getByTestId('ftp-guide');
-    await guide.getByRole('button', { name: 'FTP test guide' }).click();
-    await guide.getByRole('radio', { name: '20-minute test' }).click();
-    await guide.getByLabel('20-minute average power (W)').fill('285');
-    await guide.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-    await shot(page, 'settings-ftp');
-
-    await context.close();
+    await readme(browser, 'en', '');
+    await readme(browser, 'pl', '-pl');
+    await guide(browser);
   } finally {
     await browser.close();
     await new Promise<void>((resolve) => server.httpServer.close(() => resolve()));

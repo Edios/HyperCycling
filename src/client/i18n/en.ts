@@ -798,8 +798,24 @@ export const en = {
     wizardBtn: 'Plan wizard',
     intro:
       'By default 2 sessions a week: Progress builds fitness, Freestyle is for fun. The bars show the load of the coming weeks.',
-    filterLabel: 'Filter plans',
-    filters: { all: 'All', beginner: 'Beginner', intermediate: 'Intermediate', short: 'Short' },
+    all: 'All plans',
+    groups: { short: 'Short', longer: 'Longer' },
+    picker: {
+      time: 'How much time do you have for a ride?',
+      times: { short: '20–30 min', medium: '45 min', long: '60–90 min' },
+      goal: 'What do you want?',
+      goals: {
+        start: 'Start riding',
+        fitness: 'Better fitness',
+        longer: 'Ride longer',
+        comeback: 'Come back',
+      },
+      recommended: 'Recommended for you',
+      meta: '{weeks} · {rhythm} · {minutes} min',
+      longest: 'The longest rides in the ready plans take about an hour.',
+      kept: 'You have already started this plan: your progress and saved settings stay as they are.',
+      choose: 'Choose this plan',
+    },
     level: { beginner: 'Beginner', intermediate: 'Intermediate', short: 'Short', any: 'Any level' },
     audience: {
       beginner: 'for people coming back after a break',
@@ -1816,11 +1832,7 @@ export const en = {
     footerAbout: 'About and license',
   },
   welcome: {
-    title: 'Welcome to HyperCycling',
-    lead: 'Start a plan: build your own or pick a ready-made one. Single rides are under Workouts and Experience.',
-    buildBody: 'Answer a few questions and get a plan with a calendar.',
     browse: 'Pick a plan',
-    browseBody: 'Browse ready-made plans and start the one you like.',
   },
   diagnostics: {
     webglLog: {

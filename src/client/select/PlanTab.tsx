@@ -29,6 +29,7 @@ import { buildWeek, shownWeek, weekTotals, type WeekDay } from './plan-week';
 import { PlanWeek, type SessionInfo } from './PlanWeek';
 import { WeekProgress } from './WeekProgress';
 import { rhythmKey, rideDays, workoutPeakLevel } from '../plans/model';
+import { PlanGallery } from '../plans/PlanGallery';
 import styles from './PlanTab.module.css';
 
 const SLOTS: readonly PlanSlot[] = ['progres', 'freestyle'];
@@ -53,26 +54,11 @@ export function PlanTab() {
   return <ActivePlanView plan={active.plan} progress={active.progress} />;
 }
 
-/**
- * First-run screen: two tiles, build a plan or pick one (audit N-14). Freestyle and Experience are
- * one tab away in the top bar, so they are not repeated here.
- */
+/** No active plan: the plan picker itself, one step from a plan. */
 function Welcome() {
-  const t = useT();
   return (
-    <div className={styles.welcome} data-testid="plan-empty">
-      <h1>{t('welcome.title')}</h1>
-      <p className={styles.welcomeLead}>{t('welcome.lead')}</p>
-      <div className={styles.paths}>
-        <Link to="/plans/wizard" className={`${styles.path} ${styles.pathMain}`}>
-          <b>{t('plan.build')}</b>
-          <span>{t('welcome.buildBody')}</span>
-        </Link>
-        <Link to="/plans" className={styles.path}>
-          <b>{t('welcome.browse')}</b>
-          <span>{t('welcome.browseBody')}</span>
-        </Link>
-      </div>
+    <div data-testid="plan-empty">
+      <PlanGallery />
     </div>
   );
 }
