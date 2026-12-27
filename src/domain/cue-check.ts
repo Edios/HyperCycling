@@ -23,7 +23,7 @@ export const MEDIA_EXT =
 
 /** The coach's recordings (see public/voice/NOTICE.txt): one folder per voice, nothing deeper. */
 const COACH_VOICE = /^public\/voice\/(pl|en)-[fm]\/[a-z0-9-]+\.mp3$/;
-/** The synthesised ride sounds (see public/sfx/NOTICE.txt), by name. */
+/** Our own ride sounds (see public/sfx/NOTICE.txt), by name. */
 const RIDE_SOUND = /^public\/sfx\/(tick|go|up|down|finish)\.mp3$/;
 
 export interface CueFile {
