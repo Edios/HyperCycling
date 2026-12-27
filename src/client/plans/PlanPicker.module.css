@@ -1,0 +1,144 @@
+/* Two questions beside the recommended plan; on an upright phone the plan sits below them. */
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1.25rem 2rem;
+  align-items: stretch;
+  margin-top: 1.5rem;
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.q {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.625rem;
+  line-height: 1.1;
+}
+
+/* Four goals in two even rows. */
+.goals > [role='radiogroup'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pick {
+  padding: 1.5rem 1.625rem;
+  display: flex;
+  flex-direction: column;
+  border-color: var(--acc);
+}
+
+.kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--mut);
+  font-size: 1.0625rem;
+}
+
+.kicker b {
+  color: var(--act-text);
+  font-weight: 600;
+}
+
+.pick h2 {
+  margin: 0.375rem 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 4vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.meta {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.text p {
+  margin: 0.625rem 0 0;
+  color: var(--mut);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.bars {
+  margin: auto 0 1.25rem;
+  padding-top: 1.25rem;
+}
+
+.btn {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.125rem;
+  }
+
+  .questions {
+    gap: 1.125rem;
+  }
+
+  .q {
+    margin-bottom: 0.5rem;
+    font-size: 1.375rem;
+  }
+
+  .pick {
+    padding: 1.25rem;
+  }
+}
+
+/* A computer or a tablet has room for tall answers beside the card. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .questions label {
+    min-height: 4.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* A phone on its side: both answers, the plan and its button fit one screen; the load is below. */
+@media (min-width: 761px) and (max-height: 500px) {
+  .picker {
+    margin-top: 0.75rem;
+  }
+
+  .questions {
+    gap: 1rem;
+  }
+
+  .q {
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+  }
+
+  .pick {
+    padding: 1rem 1.25rem;
+  }
+
+  .pick h2 {
+    margin: 0.125rem 0;
+    font-size: 2.25rem;
+  }
+
+  .text {
+    margin-bottom: 0.75rem;
+  }
+
+  .bars {
+    display: none;
+  }
+
+  .btn {
+    margin-top: auto;
+  }
+}

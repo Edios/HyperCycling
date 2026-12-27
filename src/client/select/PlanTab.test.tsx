@@ -94,15 +94,15 @@ beforeEach(() => {
 });
 
 describe('PlanTab', () => {
-  it('without an active plan shows a welcome screen with two tiles: build or pick a plan', async () => {
+  it('without an active plan shows the plan picker, all plans and the way to the wizard', async () => {
     renderTab();
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Welcome to HyperCycling' }),
-    ).toBeInTheDocument();
-    const build = screen.getByRole('link', { name: /Build my plan/ });
-    expect(build).toHaveAttribute('href', '/plans/wizard');
-    expect(screen.getByRole('link', { name: /Pick a plan/ })).toHaveAttribute('href', '/plans');
-    expect(screen.queryByRole('link', { name: /Just ride/ })).not.toBeInTheDocument();
+    const empty = await screen.findByTestId('plan-empty');
+    expect(within(empty).getByTestId('plan-pick')).toBeInTheDocument();
+    expect(within(empty).getAllByTestId('plan-card')).toHaveLength(4);
+    expect(within(empty).getByRole('link', { name: 'Plan wizard' })).toHaveAttribute(
+      'href',
+      '/plans/wizard',
+    );
     expect(screen.queryByRole('button', { name: 'Ride' })).not.toBeInTheDocument();
   });
 

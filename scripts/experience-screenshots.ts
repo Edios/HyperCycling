@@ -1,5 +1,5 @@
 /**
- * Regenerates docs/images/experience-*.png: the Neon Grid chapters and the Experience catalogue
+ * Writes dist/experience-shots-out/experience-*.png: the Neon Grid chapters and the Experience catalogue
  * at a phone (390x844) and a desktop (1280x720) size, from the static (IndexedDB) build.
  *
  *   npx tsx scripts/experience-screenshots.ts
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { chromium, type Page } from '@playwright/test';
 import { build, preview } from 'vite';
 
-const OUT_DIR = path.resolve(process.env.SHOTS_OUT ?? 'docs/images');
+const OUT_DIR = path.resolve(process.env.SHOTS_OUT ?? 'dist/experience-shots-out');
 /** SHOTS_ONLY=1280 limits the sizes; SHOTS_NO_PICKER=1 skips the catalogue shot. */
 const ONLY = process.env.SHOTS_ONLY;
 const BUILD_DIR = path.resolve('dist/experience-shots');

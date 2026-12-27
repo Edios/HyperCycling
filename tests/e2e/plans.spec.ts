@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { seedSettings } from './seed-settings';
 
 async function nextSessionMinutes(page: Page): Promise<number> {
   // The hero card shows the scaled length as "<n> min" next to the title.
@@ -9,13 +10,36 @@ async function nextSessionMinutes(page: Page): Promise<number> {
   return Number.parseInt(match[1] as string, 10);
 }
 
-test('gallery filters and opens a plan', async ({ page }) => {
+test('two answers give one plan, and it opens with the chosen length', async ({ page }, info) => {
+  await seedSettings(page, info, null);
+  // The Plan tab without a plan is the picker itself.
+  const pick = page.getByTestId('plan-pick');
+  await expect(pick.getByRole('heading', { name: 'Quick Boost' })).toBeVisible();
+  await page.getByRole('radio', { name: '60–90 min' }).check({ force: true });
+  await expect(pick.getByRole('heading', { name: 'Build Form' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Come back' }).check({ force: true });
+  await expect(pick.getByRole('heading', { name: 'Back to Form' })).toBeVisible();
+  await pick.getByRole('button', { name: /Choose this plan|Customize/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Back to Form' })).toBeVisible();
+});
+
+test('the active plan stays as it is when the picker recommends another', async ({
+  page,
+}, info) => {
+  await seedSettings(page, info, 'build-form');
+  await page.getByRole('link', { name: 'Change plan' }).click();
+  const pick = page.getByTestId('plan-pick');
+  await expect(pick.getByRole('heading', { name: 'Quick Boost' })).toBeVisible();
+  await pick.getByRole('button', { name: /Choose this plan/ }).click();
+  await page.getByRole('button', { name: 'Start plan' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await page.goto('./#/plan');
+  await expect(page.getByRole('heading', { level: 1, name: 'Build Form' })).toBeVisible();
+});
+
+test('all plans are listed and open', async ({ page }) => {
   await page.goto('./#/plans');
   const cards = page.getByTestId('plan-card');
-  await expect(cards).toHaveCount(4);
-  await page.getByRole('button', { name: 'Short', exact: true }).click();
-  await expect(cards).toHaveCount(1);
-  await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(cards).toHaveCount(4);
   await cards
     .filter({ hasText: 'Build Form' })
