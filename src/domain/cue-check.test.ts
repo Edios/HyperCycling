@@ -60,6 +60,20 @@ describe('cue:check', () => {
     ]);
   });
 
+  it('allows only the recordings of the coach voice, in their own folders', () => {
+    const paths = [
+      'public/voice/en-f/add-1.mp3',
+      'public/voice/pl-m/pre-attack-2.mp3',
+      'public/voice/song.mp3',
+      'public/voice/en-f/song.wav',
+      'public/voice/en-f/more/song.mp3',
+      'public/voices/en-f/add-1.mp3',
+      'docs/public/voice/en-f/add-1.mp3',
+    ];
+    const { errors } = checkCueSheets(input({ paths, files: [], hints: {} }));
+    expect(errors.map((e) => e.split(':')[0])).toEqual(paths.slice(2));
+  });
+
   it('reports a sheet that fails the schema, or sits under the wrong name', () => {
     const r = checkCueSheets(input({}, { ...SHEET, bpm: 'fast' }));
     expect(r.sheets).toBe(0);

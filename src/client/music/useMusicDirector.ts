@@ -38,6 +38,8 @@ export function useMusicDirector(
   skip(): boolean;
   /** The song clock (see MusicDirector.songPosition); null without music. */
   songPosition(): { track: TrackRef; sec: number } | null;
+  /** Lowers the music under the spoken coach (see MusicDirector.duck). */
+  duck(share: number): void;
 } {
   const volume = options.volume ?? 1;
   const warningRef = useRef(onWarning);
@@ -108,5 +110,6 @@ export function useMusicDirector(
       (directorRef.current?.preloading() ?? false),
     [],
   );
-  return { preload, worthWaiting, skip, songPosition };
+  const duck = useCallback((share: number) => directorRef.current?.duck(share), []);
+  return { preload, worthWaiting, skip, songPosition, duck };
 }

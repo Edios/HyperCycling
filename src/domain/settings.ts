@@ -65,6 +65,26 @@ export interface SpotifySettings {
   expiresAt?: number;
 }
 
+/** The spoken coach. Turned on for the first time it speaks with the female voice (owner). */
+export interface CoachVoiceSettings {
+  on: boolean;
+  voice: 'female' | 'male';
+  level: 'commands' | 'tips';
+  /** 0..1 */
+  volume: number;
+}
+
+export const COACH_VOICE_DEFAULTS: CoachVoiceSettings = {
+  on: false,
+  voice: 'female',
+  level: 'commands',
+  volume: 1,
+};
+
+export function resolveCoachVoice(s: Pick<Settings, 'coachVoice'>): CoachVoiceSettings {
+  return { ...COACH_VOICE_DEFAULTS, ...s.coachVoice };
+}
+
 export interface Settings {
   lang?: Lang;
   effortTable: EffortTable;
@@ -72,6 +92,8 @@ export interface Settings {
   basicTheme: 'dark' | 'light';
   sounds: boolean;
   coach: boolean;
+  /** Spoken coach; absent = off (COACH_VOICE_DEFAULTS). */
+  coachVoice?: CoachVoiceSettings;
   /** 0..1 */
   effectsIntensity: number;
   worldQuality: 'high' | 'low' | 'auto';
@@ -191,6 +213,15 @@ const settingsObject = z.object({
   basicTheme: z.enum(['dark', 'light']),
   sounds: z.boolean(),
   coach: z.boolean(),
+  coachVoice: z
+    .object({
+      on: z.boolean(),
+      voice: z.enum(['female', 'male']),
+      level: z.enum(['commands', 'tips']),
+      volume: z.number().min(0).max(1),
+    })
+    .optional()
+    .catch(undefined),
   effectsIntensity: z.number().min(0).max(1),
   worldQuality: z.enum(['high', 'low', 'auto']),
   worldScene: z.enum(WORLD_SETTING_IDS).catch(DEFAULT_WORLD_SETTING),
