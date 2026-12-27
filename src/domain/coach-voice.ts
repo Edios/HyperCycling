@@ -292,8 +292,14 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     if (!repeated && !addSaid && seg.effortEnd - seg.effortStart >= BIG_STEP) {
       const up = seg.steps?.find((step, k) => k > 0 && step.effort > seg.steps![k - 1]!.effort);
       const options: Option[] = [];
-      if (!opts.knob) options.push({ atSec: now, id: 'add-trainer' });
-      else if (up && stepPreCue(seg, up.offsetSec - PRE_CUE_SEC)) {
+      if (!opts.knob) {
+        // Entered from a harder block, the ramp is "harder" only once it passes that load.
+        const from = prev?.ftpPctEnd ?? seg.ftpPctStart;
+        const passed = Math.max(0, from - seg.ftpPctStart) / (seg.ftpPctEnd - seg.ftpPctStart);
+        if (passed < 1) {
+          options.push({ atSec: now + passed * seg.durationSec, id: 'add-trainer' });
+        }
+      } else if (up && stepPreCue(seg, up.offsetSec - PRE_CUE_SEC)) {
         options.push({ atSec: start + up.offsetSec - PRE_CUE_SEC, id: 'pre-add' });
       } else options.push({ atSec: now, id: 'add-1' });
       add(1, `ramp:${i}`, options, BIG_STEP);
@@ -341,9 +347,9 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
         endOf(o) <= s.startSec + s.durationSec - BEEPS_SEC,
     );
   const chosen: VoiceLine[] = [];
+  const usedUp = (o: Option): boolean => ONCE.has(o.id) && chosen.some((c) => c.id === o.id);
   const fits = (o: Option): boolean => {
     if (!clearOfBeeps(o)) return false;
-    if (ONCE.has(o.id) && chosen.some((c) => c.id === o.id)) return false;
     if (
       chosen.some((c) => o.atSec < endOf(c) + VOICE_GAP_SEC && c.atSec < endOf(o) + VOICE_GAP_SEC)
     )
@@ -368,7 +374,8 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const scores = left.map((c) => c.weight * SPREAD_SEC * 2 + apart(c));
       const [c] = left.splice(scores.indexOf(Math.max(...scores)), 1);
       // A line said too often leaves its moment silent: the command does not stand in for it.
-      const o = c?.options.find((x) => capped(x) || fits(x));
+      // A once-per-ride line that is used up is no such case: the change goes on without it.
+      const o = c?.options.find((x) => !usedUp(x) && (capped(x) || fits(x)));
       if (c && o && !capped(o)) chosen.push({ ...o, key: c.key });
     }
   }

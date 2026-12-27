@@ -153,6 +153,73 @@ describe('voice plan', () => {
       })),
     );
 
+  it('a tip that is said once does not take the rest of a later change with it', () => {
+    const plan = buildVoicePlan(
+      ride([
+        { durationSec: 200, effort: 8 },
+        { durationSec: 60, effort: 2 },
+        { durationSec: 130, effort: 8 },
+        { durationSec: 60, effort: 2 },
+      ]),
+      { ...base, level: 'tips' },
+    );
+    // Both drops are announced: one with the tip, the other with the plain line.
+    const at = (...secs: number[]) =>
+      plan
+        .filter((l) => secs.includes(l.atSec))
+        .map((l) => l.id)
+        .sort();
+    expect(at(190, 380)).toEqual(['pre-ease', 'push-1']);
+  });
+
+  it('gives the plain recovery line once the recovery tip is used up', () => {
+    // Climbs end each hard part, so no "ten seconds" tip competes with the recovery lines.
+    const climb = { kind: 'ramp' as const, durationSec: 130, effort: 6, effortEnd: 8 as const };
+    const plan = buildVoicePlan(
+      ride([climb, { durationSec: 60, effort: 2 }, climb, { durationSec: 60, effort: 2 }]),
+      { ...base, level: 'tips' },
+    );
+    expect(
+      ids(plan)
+        .filter((id) => id.startsWith('recover'))
+        .sort(),
+    ).toEqual(['recover-1', 'recover-2']);
+  });
+
+  it('tells a trainer rider of a ramp from below only where it passes the old load', () => {
+    const after = (effort: number, to: number) =>
+      said(
+        buildVoicePlan(
+          ride([
+            { durationSec: 60, effort },
+            { kind: 'ramp', durationSec: 200, effort: 3, effortEnd: to as 8, ftpPctEnd: to * 10 },
+          ]),
+          { ...base, knob: false },
+        ),
+      ).filter(([, id]) => id === 'add-trainer');
+    // 30 to 80 % passes the 60 % of the block before after 120 of 200 s.
+    expect(after(6, 8)).toEqual([[180.4, 'add-trainer']]);
+    expect(after(8, 6)).toEqual([]);
+  });
+
+  it('never says "a bit harder" to a trainer rider below the load of the block before', () => {
+    const broken: string[] = [];
+    for (const w of builtIn) {
+      const segments = flattenWorkout(w, undefined, 'smart');
+      for (const level of ['commands', 'tips'] as const) {
+        for (const l of buildVoicePlan(segments, { seconds, level, knob: false })) {
+          if (l.id !== 'add-trainer') continue;
+          const seg = segments.findLast((s) => s.startSec <= l.atSec)!;
+          const prev = segments[seg.index - 1];
+          const part = (l.atSec - seg.startSec) / seg.durationSec;
+          const load = seg.ftpPctStart + part * (seg.ftpPctEnd - seg.ftpPctStart);
+          if (prev && load < prev.ftpPctEnd) broken.push(`${w.id} ${level} ${l.atSec}`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  }, 30_000);
+
   it('keeps one line 5 minutes apart and to 3 in 45 minutes, with no stand-in', () => {
     const plan = buildVoicePlan(waves(20, 60), base);
     for (const id of new Set(ids(plan))) {
