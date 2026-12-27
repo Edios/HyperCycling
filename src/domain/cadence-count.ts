@@ -6,6 +6,7 @@ import {
   type VoiceLine,
   type VoiceLineId,
 } from './coach-voice';
+import { isFinisherRound } from './finisher';
 import type { EngineState } from './session-engine';
 import type { Segment } from './segments';
 
@@ -82,6 +83,8 @@ export function buildCountPlan(
     const before = segments[i - 1]?.rpm;
     const { rpm, startSec } = seg;
     if (before === undefined || rpm === undefined || seg.freeTest) return [];
+    // The rounds of a Tabata have their own calls, and no room for more.
+    if (isFinisherRound(seg)) return [];
     if (Math.abs(rpm - before) < COUNT_DELTA_RPM) return [];
     if (rpm < SLOWEST_RPM || rpm > FASTEST_RPM) return [];
 

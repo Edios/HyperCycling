@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CADENCE_COACH_TAG } from './cadence-coach';
+import { buildCountPlan } from './cadence-count';
 import { buildCuePlan } from './coach';
 import { buildVoicePlan, createVoiceGate, type VoiceLine, type VoiceLineId } from './coach-voice';
 import { canAddTabata, finisherSec, hasFinisher, withTabata } from './finisher';
@@ -215,6 +216,15 @@ describe('the voice in a Tabata', () => {
         }
       }
     }
+  });
+
+  it('no cadence is counted in during the rounds', () => {
+    const slow = { ...steady('b', 300, 5), rpm: 60 };
+    const segments = flattenWorkout(
+      withTabata(ride([steady('a', 600, 3), slow, steady('cool', 300, 2)])),
+    );
+    const seconds = manifest.seconds['pl-m']!;
+    expect(buildCountPlan(segments, planOf(segments), { seconds })).toEqual([]);
   });
 
   it('takes turns between the wordings, and in another order from ride to ride', () => {

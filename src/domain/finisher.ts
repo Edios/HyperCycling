@@ -33,6 +33,10 @@ export function finisherStart(seg: Pick<Segment, 'blockId' | 'rep'>): Finisher |
 /** The minute of easy riding added before a finisher. */
 export const isFinisherRest = (seg: Pick<Segment, 'blockId'>): boolean => seg.blockId === REST_ID;
 
+/** A work or rest part of a finisher's rounds. */
+export const isFinisherRound = (seg: Pick<Segment, 'blockId'>): boolean =>
+  seg.blockId === ON_ID || seg.blockId === OFF_ID;
+
 export function hasFinisher(w: Pick<Workout, 'blocks'>): boolean {
   return w.blocks.some((b) => b.id === REPEAT_ID);
 }

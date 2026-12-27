@@ -277,8 +277,6 @@ const FINISHER_LINES: Readonly<
 const FINISHER_IDS: ReadonlySet<VoiceLineId> = new Set(
   Object.values(FINISHER_LINES).flatMap((moments) => Object.values(moments).flat()),
 );
-/** The sound of a block change is over by then (the longest file of public/sfx is 0.66 s). */
-const AFTER_SOUND_SEC = 0.7;
 /** The announcement and "how it goes" before a finisher: far enough apart, and clear of the beeps. */
 const FINISHER_NEXT_SEC = 16;
 const FINISHER_HOW_SEC = 8;
@@ -313,7 +311,7 @@ function finisherLines(
     const ids = moments[moment].filter((id, _, all) => all.length < 2 || id !== before.get(moment));
     // Mixed from the ride's seed: another order each ride, the same one after a reload.
     const id = ids[mixed(seed, out.length) % ids.length]!;
-    if (atSec < seg.startSec + AFTER_SOUND_SEC - 1e-6) return false;
+    if (atSec < seg.startSec + TONE_SEC - 1e-6) return false;
     if (atSec + seconds[id] > seg.startSec + seg.durationSec - BEEPS_SEC) return false;
     before.set(moment, id);
     out.push({ atSec, key: `finisher:${moment}:${seg.index}`, id });
@@ -324,7 +322,7 @@ function finisherLines(
   if (prev) {
     const at = start.startSec;
     const early = isFinisherRest(prev)
-      ? say('rest', prev, prev.startSec + AFTER_SOUND_SEC)
+      ? say('rest', prev, prev.startSec + TONE_SEC)
       : say('next', prev, at - FINISHER_NEXT_SEC);
     if (early) say('how', prev, at - FINISHER_HOW_SEC);
     else say('next', prev, at - PRE_LEAD_SEC); // a short block: the announcement alone
@@ -340,7 +338,7 @@ function finisherLines(
         : seg.rep * 2 === seg.reps
           ? 'half'
           : 'off';
-    say(moment, seg, seg.startSec + AFTER_SOUND_SEC);
+    say(moment, seg, seg.startSec + TONE_SEC);
   }
   return out;
 }
