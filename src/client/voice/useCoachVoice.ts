@@ -3,6 +3,8 @@ import { bikeOf, hasKnob } from '../../domain/bike';
 import {
   buildVoicePlan,
   createVoiceGate,
+  namesTrainer,
+  NEUTRAL,
   VOICE_LINES,
   wentBack,
   type VoiceLine,
@@ -10,6 +12,7 @@ import {
 } from '../../domain/coach-voice';
 import { resolveCoachVoice } from '../../domain/settings';
 import { useSettings } from '../data/useSettings';
+import type { ErgStatus } from '../devices/erg-driver';
 import { useLang } from '../i18n';
 import {
   subscribeSessionEvents,
@@ -32,8 +35,8 @@ interface Options {
   active: boolean;
   /** A smart trainer sets the load: "a bit harder now" instead of "add resistance". */
   trainerMode: boolean;
-  /** The connected trainer sets the load right now, so a line may say that it does. */
-  trainerSetsLoad: boolean;
+  /** What the ERG driver does now: a line may name the trainer only while it holds the target. */
+  ergStatus: ErgStatus | undefined;
   /** A song plays now: without one, no line speaks of the music or the beat. */
   musicHeard: boolean;
   music: { duck(share: number): void; songPosition(): unknown };
@@ -46,7 +49,7 @@ export function useCoachVoice({
   runtime,
   active,
   trainerMode,
-  trainerSetsLoad,
+  ergStatus,
   musicHeard,
   music,
 }: Options): void {
@@ -58,7 +61,6 @@ export function useCoachVoice({
   // A group shares one voice: only commands that hold for everyone.
   const spoken = players.length > 1 ? 'commands' : level;
   const knob = !trainerMode && hasKnob(bikeOf(settings));
-  const trainer = !knob && trainerSetsLoad;
   const withMusic = runtime.config.music;
   const silenceLastSec = withMusic ? (workout.silenceLastSec ?? 0) : 0;
   const seed = seedOf(runtime.rideId ?? workout.id);
@@ -69,18 +71,18 @@ export function useCoachVoice({
             seconds: secondsOf(pack),
             level: spoken,
             knob,
-            trainer,
+            trainer: trainerMode,
             music: withMusic,
             silenceLastSec,
             seed,
           })
         : [],
-    [on, segments, pack, spoken, knob, trainer, withMusic, silenceLastSec, seed],
+    [on, segments, pack, spoken, knob, trainerMode, withMusic, silenceLastSec, seed],
   );
 
-  const now = useRef({ plan, active, volume, musicHeard });
+  const now = useRef({ plan, active, volume, musicHeard, ergStatus });
   useEffect(() => {
-    now.current = { plan, active, volume, musicHeard };
+    now.current = { plan, active, volume, musicHeard, ergStatus };
   });
   useEffect(() => {
     if (!active) stopVoice();
@@ -95,7 +97,7 @@ export function useCoachVoice({
     let closed = false;
     const cancelled = (): boolean => closed;
     const ready = buffers.current;
-    const lines = [...new Set([...plan.map((l) => l.id), ...CLOSING])];
+    const lines = [...new Set([...plan.flatMap((l) => [l.id, NEUTRAL[l.id] ?? l.id]), ...CLOSING])];
     void (async () => {
       await loadPack(
         pack,
@@ -119,8 +121,11 @@ export function useCoachVoice({
     const ready = buffers.current;
     const gate = createVoiceGate(secondsOf(pack));
     const duck = createDuck(setDuck);
+    /** Asked when a line is due: the trainer and the music may stop holding at any time. */
+    const may = (id: VoiceLineId): boolean =>
+      (!namesTrainer(id) || now.current.ergStatus === 'erg') &&
+      (!ABOUT_MUSIC.has(id) || now.current.musicHeard);
     const say = (id: VoiceLineId | null): void => {
-      if (id && ABOUT_MUSIC.has(id) && !now.current.musicHeard) return;
       const buffer = id && now.current.active ? ready.get(`${pack}/${id}`) : undefined;
       if (!buffer || !playVoice(buffer, now.current.volume, duck.up)) return;
       // No song clock = no song: silence, or an advert, whose volume is not ours to change.
@@ -135,7 +140,7 @@ export function useCoachVoice({
       }
       if (wentBack(elapsed, state.workoutElapsedSec)) stopVoice();
       elapsed = state.workoutElapsedSec;
-      say(gate.tick(state, now.current.plan));
+      say(gate.tick(state, now.current.plan, may));
     });
     const offEvents = subscribeSessionEvents((e) => {
       if (e.type === 'segmentChanged' && e.skipped) {

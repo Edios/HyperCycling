@@ -521,6 +521,51 @@ describe('voice plan', () => {
     expect(most).toBeGreaterThanOrEqual(3);
   }, 60_000);
 
+  it('the tips do not talk more for their many wordings, long lines included', () => {
+    const BEFORE: Record<string, [knob: number, trainer: number]> = {
+      'zone2-60': [7, 6],
+      'easy-ride-60': [12, 10],
+      'leg-strength': [14, 11],
+      'endurance-bursts': [13, 11],
+      'hour-of-power': [16, 13],
+      'cadence-test': [11, 9],
+    };
+    const FAMILIES = [/^form/, /^hold-[13]/, /^hold-[24]/, /^push-[257]/, /^push-[36]/, /^push-4/];
+    const broken: string[] = [];
+    everyRide(
+      (plan, _segments, _opts, name) => {
+        for (const family of FAMILIES) {
+          if (plan.filter((l) => family.test(l.id)).length > 1) broken.push(`${name} ${family}`);
+        }
+        // Lines these rides had with one wording per moment, before the second recordings.
+        const [id, bike] = name.split(' ');
+        const before = BEFORE[id!]?.[bike === 'knob' ? 0 : 1] ?? Infinity;
+        if (plan.length > before) broken.push(`${name}: ${plan.length} lines, not ${before}`);
+      },
+      ['tips'],
+    );
+    expect(broken).toEqual([]);
+  }, 60_000);
+
+  it('every kind of long line has its rides', () => {
+    const kinds = new Set<string>();
+    for (const w of builtIn) {
+      const segments = flattenWorkout(w, undefined, 'knob');
+      for (const seed of [0, 1, 2, 3, 4]) {
+        for (const id of ids(buildVoicePlan(segments, { ...base, level: 'tips', seed }))) {
+          if (id.startsWith('long-')) kinds.add(momentOf(id, true));
+        }
+      }
+    }
+    expect([...kinds].sort()).toEqual([
+      'long-after',
+      'long-cool',
+      'long-rest',
+      'long-steady',
+      'long-warm',
+    ]);
+  }, 60_000);
+
   it('a rest too short for a long line stays without one', () => {
     const rest = (sec: number) =>
       ids(
@@ -661,6 +706,50 @@ describe('voice gate', () => {
     });
     expect(heard).toHaveLength(VOICE_LONG_MAX);
     expect(new Set(heard).size).toBe(VOICE_LONG_MAX);
+  });
+
+  it('names the trainer only while it may, with a neutral wording where there is one', () => {
+    const say = (id: VoiceLineId, may: boolean) => {
+      const gate = createVoiceGate(seconds);
+      const line = [{ atSec: 5, key: 'k', id }];
+      let out: string | null = null;
+      for (let t = 0; t < 7; t += 0.5) out ??= gate.tick(at(t), line, () => may);
+      return out;
+    };
+    expect(say('ease-trainer-3', true)).toBe('ease-trainer-3');
+    expect(say('ease-trainer-3', false)).toBe('ease-trainer');
+    expect(say('start-trainer-2', false)).toBe('start-2');
+    expect(say('pre-ease-trainer', false)).toBeNull();
+    // A line held back does not count as said: the next one needs no gap to it.
+    const gate = createVoiceGate(seconds);
+    const lines: VoiceLine[] = [
+      { atSec: 5, key: 'a', id: 'pre-ease-trainer' },
+      { atSec: 15, key: 'b', id: 'ease-trainer' },
+    ];
+    const heard: string[] = [];
+    for (let t = 0; t < 20; t += 0.5) {
+      const id = gate.tick(at(t), lines, (x) => x !== 'pre-ease-trainer');
+      if (id) heard.push(id);
+    }
+    expect(heard).toEqual(['ease-trainer']);
+  });
+
+  it('praises no work that was skipped, also in a ride opened again', () => {
+    const say = (id: VoiceLineId, skip: boolean, ridden = 0) => {
+      const gate = createVoiceGate(seconds);
+      if (skip) gate.skipped();
+      let out: string | null = null;
+      const line = [{ atSec: 45, key: 'k', id }];
+      for (let t = 38; t < 48; t += 0.5) out ??= gate.tick(at(t, 'running', t - ridden), line);
+      return out;
+    };
+    for (const id of ['long-after-1', 'long-after-2', 'long-cool-2'] as const) {
+      expect(say(id, false)).toBe(id);
+      expect(say(id, true)).toBeNull();
+      // The clock is 30 s ahead of the time ridden: a part was skipped before the reload.
+      expect(say(id, false, 30)).toBeNull();
+    }
+    expect(say('long-cool-3', true)).toBe('long-cool-3');
   });
 
   it('"that went well" is not said after a skip', () => {

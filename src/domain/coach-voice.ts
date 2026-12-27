@@ -140,6 +140,8 @@ const BEEPS_SEC = 3.2;
 const TONE_SEC = 0.4;
 /** A line is said this long after its time at the latest, then it is stale. */
 const LINE_WINDOW_SEC = 1.5;
+/** The ride's clock this far ahead of the time ridden: a part was skipped. */
+const SKIPPED_SEC = 5;
 
 /** Effort from which a block is hard work, and up to which it is a recovery. */
 const HARD_EFFORT = 7;
@@ -179,7 +181,7 @@ export interface VoicePlanOptions {
   level: VoiceLevel;
   /** The rider turns a knob. Otherwise (a smart trainer) the load changes by itself. */
   knob: boolean;
-  /** A connected trainer sets the load right now: only then may a line speak of "the trainer". */
+  /** Rides on a connected trainer. Whether it holds the load is asked when a line is due. */
   trainer?: boolean;
   /** Songs play in this ride: only then may a line speak of the beat. */
   music?: boolean;
@@ -204,13 +206,42 @@ interface Candidate {
   change?: Change;
   options: Option[];
 }
-type Change = CoachCue['kind'] | 'add' | 'ease';
+type Change = CoachCue['kind'] | 'add' | 'ease' | 'last' | 'recover';
 
 const top = (s: Segment): number => Math.max(s.effortStart, s.effortEnd);
 const isLong = (id: VoiceLineId): boolean => id.startsWith('long-');
 /** Lines that are said once in a ride, whatever the rider replays. */
 const saidOnce = (id: VoiceLineId): boolean =>
   /^(start|half|silence|hold|push|form|long)/.test(id) || id === 'recover-2';
+
+/** What a tip is about. The wordings of one tip share its one place in a ride. */
+function tipOf(id: VoiceLineId): string {
+  if (isLong(id)) return id;
+  if (/^hold-[13]$/.test(id)) return 'hold';
+  if (/^hold-[24]$/.test(id)) return 'rhythm';
+  if (/^push-[257]$/.test(id)) return 'push-end';
+  if (/^push-[36]$/.test(id)) return 'push-middle';
+  return /^(start|half|form)/.exec(id)?.[0] ?? id;
+}
+
+/** Lines that say what the trainer does: true only while it holds the target. */
+const NAMES_TRAINER: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>([
+  'start-trainer-2',
+  'pre-ease-trainer',
+  'ease-trainer-3',
+]);
+export const namesTrainer = (id: VoiceLineId): boolean => NAMES_TRAINER.has(id);
+/** The wording for a line that is not true right now; without one its moment stays silent. */
+export const NEUTRAL: Partial<Record<VoiceLineId, VoiceLineId>> = {
+  'start-trainer-2': 'start-2',
+  'ease-trainer-3': 'ease-trainer',
+};
+/** Lines about the work done: not for a rider who skipped a part. */
+const PRAISE: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>([
+  'long-after-1',
+  'long-after-2',
+  'long-cool-2',
+]);
 
 /** The announcement and the command of a change the coach calls on screen. */
 function linesFor(
@@ -292,6 +323,7 @@ function wordings(places: Option[], seed: number): Map<Option, VoiceLineId> | nu
   return out;
 }
 
+const LONG_KINDS = ['warm', 'steady', 'rest', 'after', 'cool'];
 /** A long line and the span of the ride in which it is true and may begin. */
 type LongSpan = [id: VoiceLineId, from: number, to: number];
 
@@ -299,11 +331,11 @@ type LongSpan = [id: VoiceLineId, from: number, to: number];
 function longMoments(
   segments: Segment[],
   opts: VoicePlanOptions,
-): { key: string; weight: number; spans: LongSpan[] }[] {
+): { key: string; spans: LongSpan[] }[] {
   const last = segments[segments.length - 1]!;
   const total = last.startSec + last.durationSec;
   if (total < HALF_MIN_RIDE_SEC) return [];
-  const out: { key: string; weight: number; spans: LongSpan[] }[] = [];
+  const out: { key: string; spans: LongSpan[] }[] = [];
 
   // Warm-up: the first minutes, as long as they are easy.
   let easyUntil = 0;
@@ -316,7 +348,6 @@ function longMoments(
   const firstHard = segments.find((s) => top(s) >= HARD_EFFORT);
   out.push({
     key: 'long:warm',
-    weight: 3,
     spans: [
       // "The hard work comes later": there is some, and not in a moment.
       ...(firstHard
@@ -335,7 +366,6 @@ function longMoments(
     const from = cool.startSec + RECOVER_AFTER_SEC;
     out.push({
       key: 'long:cool',
-      weight: 3,
       spans: [
         ['long-cool-1', Math.max(from, total - 600), total - 180],
         ['long-cool-2', Math.max(from, total - 240), total],
@@ -358,7 +388,6 @@ function longMoments(
     if (isRest && peak >= HARD_EFFORT && i === lastPeak + 1) {
       out.push({
         key: `long:after:${i}`,
-        weight: 3,
         spans: [
           ['long-after-1', from, Math.min(from + 60, end)],
           ...(prev!.reps > 1
@@ -371,7 +400,6 @@ function longMoments(
       if (!next || next.effortStart < WORK_EFFORT) return;
       out.push({
         key: `long:rest:${i}`,
-        weight: 2,
         spans: [
           // "Back to work soon".
           ['long-rest-1', Math.max(from, end - SOON_SEC), Math.min(from + 60, end)],
@@ -390,7 +418,6 @@ function longMoments(
       const to = Math.min(t + 300, end - 60);
       out.push({
         key: `long:steady:${i}:${n}`,
-        weight: 1,
         spans: [
           // "Find a pace": early in the block, and only where the screen does not set one.
           ...(n === 0 && seg.rpm === undefined && seg.effortStart > EASY_EFFORT
@@ -405,6 +432,34 @@ function longMoments(
     }
   });
   return out;
+}
+
+/**
+ * The same moments with one wording each (two in turn for a hard effort, and for the end of one on a
+ * trainer) and without the limit per kind of change: the measure of how much the voice may say.
+ */
+function plainly(all: Candidate[], seed: number): Candidate[] {
+  let efforts = seed;
+  let ends = seed;
+  return all
+    .filter((c) => c.priority !== 2)
+    .map(({ priority, weight, key, options, change }) => {
+      const hard = change === 'attack' ? efforts++ % 2 : 0;
+      return {
+        priority,
+        weight,
+        key,
+        options: options
+          .filter(({ ids }) => !/^pre-(add|ease)-trainer/.test(ids[0]!))
+          .map(({ atSec, ids }) => {
+            const end = ids[0] === 'ease-trainer' && ids.includes('recover-1') ? ends++ % 2 : 0;
+            // Recovery lines counted at 12 s, where fewer of them have room.
+            const at = priority === 3 ? atSec - 2 : atSec;
+            return { atSec: at, ids: [end ? 'recover-1' : ids[hard]!] };
+          }),
+      };
+    })
+    .filter((c) => c.options.length > 0);
 }
 
 /** The whole spoken script of a ride: ascending, never over the beeps, within the limits. */
@@ -471,9 +526,13 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       // "This is the last one" of the ride's hard work, not just of one series.
       const series = segments.findIndex((s, k) => k > i && s.rep !== seg.rep);
       const more = series > 0 && segments.slice(series).some((s) => top(s) >= WORK_EFFORT);
-      add(seg.reps > 2 ? 0 : 1, `last:${i}`, [
-        { atSec: now, ids: more ? ['last'] : ['last', 'last-2'] },
-      ]);
+      add(
+        seg.reps > 2 ? 0 : 1,
+        `last:${i}`,
+        [{ atSec: now, ids: more ? ['last'] : ['last', 'last-2'] }],
+        1,
+        'last',
+      );
     }
 
     let addSaid = false;
@@ -552,10 +611,13 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
         if (next && next.effortStart >= WORK_EFFORT && seg.durationSec <= SOON_SEC) {
           ids.push('recover-3');
         }
-        add(3, `recover:${i}`, [
-          ...(tips ? [{ atSec, ids: ['recover-2'] as const }] : []),
-          { atSec, ids },
-        ]);
+        add(
+          3,
+          `recover:${i}`,
+          [...(tips ? [{ atSec, ids: ['recover-2'] as const }] : []), { atSec, ids }],
+          1,
+          'recover',
+        );
       }
     }
 
@@ -609,9 +671,10 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
   for (const { key, atSec, cue } of screen) {
     if (cue.kind === 'silenceAhead') add(0, key, [{ atSec, ids: ['silence'] }]);
     else if (cue.kind === 'closing' && tips) {
-      const ids: VoiceLineId[] = ['hold-2', 'hold-4'];
-      if (cue.after === 'effort') ids.unshift('hold-1', 'hold-3');
-      add(4, key, [{ atSec, ids }]);
+      add(4, key, [
+        ...(cue.after === 'effort' ? [{ atSec, ids: ['hold-1', 'hold-3'] as const }] : []),
+        { atSec, ids: ['hold-2', 'hold-4'] },
+      ]);
     }
   }
   if (total >= HALF_MIN_RIDE_SEC) {
@@ -625,7 +688,9 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     );
   }
   if (tips) {
-    longMoments(segments, opts).forEach(({ key, weight, spans }, n) => {
+    longMoments(segments, opts).forEach(({ key, spans }, n) => {
+      // There is room for one or two: which kind of moment goes first differs from ride to ride.
+      const weight = 1 + ((LONG_KINDS.indexOf(key.split(':')[1]!) + seed) % LONG_KINDS.length);
       const turn = (seed + n) % spans.length;
       const options = [...spans.slice(turn), ...spans.slice(0, turn)].flatMap(([id, from, to]) =>
         Array.from({ length: Math.max(0, Math.floor((to - from) / 5) + 1) }, (_, k) => ({
@@ -661,15 +726,17 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       )
     );
   };
+  let longMax = 0;
   const longFits = (o: Option): boolean => {
     const others = chosen.filter(long);
     return (
-      others.length < VOICE_LONG_MAX &&
+      others.length < longMax &&
       others.every((c) => Math.abs(c.atSec - o.atSec) >= VOICE_LONG_GAP_SEC) &&
       calm(o)
     );
   };
-  const chosen: (Option & { key: string; change?: Change | undefined })[] = [];
+  type Chosen = Option & { key: string; tip: boolean; change?: Change | undefined };
+  let chosen: Chosen[] = [];
   const fits = (o: Option): boolean => {
     if (!clearOfBeeps(o) || (long(o) && !longFits(o))) return false;
     if (
@@ -686,31 +753,50 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     const calls = callsOf(change);
     return tooMany(secs, calls, VOICE_SAME_GAP_SEC) || tooMany(secs, calls * VOICE_SAME_MAX);
   };
+  const tipSaid = (o: Option): boolean =>
+    saidOnce(o.ids[0]!) && chosen.some((c) => tipOf(c.ids[0]!) === tipOf(o.ids[0]!));
   const worded = (o: Option): boolean => wordings([...chosen, o], seed) !== null;
   // Limits go to the big changes first. Among equals, each next line goes to the one far from what
   // is said already, so a dense ride is led to its end.
   const apart = (c: Candidate): number =>
     Math.min(...chosen.map((l) => Math.abs(l.atSec - c.options[0]!.atSec)), SPREAD_SEC);
-  for (const priority of [0, 1, 2, 3, 4] as const) {
-    const left = all.filter((c) => c.priority === priority);
-    while (left.length > 0) {
-      const scores = left.map((c) => c.weight * SPREAD_SEC * 2 + apart(c));
-      const [c] = left.splice(scores.indexOf(Math.max(...scores)), 1);
-      // A line said too often leaves its moment silent: the command does not stand in for it.
-      // Once-per-ride lines that are used up are no such case: the change goes on without them.
-      if (!c) break;
-      for (const o of c.options) {
-        if (calledEnough(c, o)) break;
-        if (!worded(o)) {
-          if (o.ids.every(saidOnce)) continue;
+  const choose = (from: Candidate[], longs: number, lines: number): void => {
+    chosen = [];
+    longMax = longs;
+    for (const priority of [0, 1, 2, 3, 4] as const) {
+      const left = from.filter((c) => c.priority === priority);
+      while (left.length > 0) {
+        const scores = left.map((c) => c.weight * SPREAD_SEC * 2 + apart(c));
+        const [c] = left.splice(scores.indexOf(Math.max(...scores)), 1);
+        // A line said too often leaves its moment silent: the command does not stand in for it.
+        // Once-per-ride lines that are used up are no such case: the change goes on without them.
+        if (!c) break;
+        const tip = priority === 2 || priority === 4;
+        if (chosen.length >= lines) return;
+        for (const o of c.options) {
+          if (calledEnough(c, o)) break;
+          if (tipSaid(o)) continue;
+          if (!worded(o)) {
+            if (o.ids.every(saidOnce)) continue;
+            break;
+          }
+          if (!fits(o)) continue;
+          chosen.push({
+            ...o,
+            key: c.key,
+            tip,
+            change: saidOnce(o.ids[0]!) ? undefined : c.change,
+          });
           break;
         }
-        if (!fits(o)) continue;
-        chosen.push({ ...o, key: c.key, change: saidOnce(o.ids[0]!) ? undefined : c.change });
-        break;
       }
     }
-  }
+  };
+  // More wordings must not mean more talk. The ride is planned first as a voice with one wording per
+  // moment would speak: that many lines it gets. Long lines take up to half of the places of tips.
+  choose(plainly(all, seed), 0, Infinity);
+  const tipCount = chosen.filter((c) => c.tip).length;
+  choose(all, Math.min(VOICE_LONG_MAX, Math.ceil(tipCount / 2)), chosen.length);
   const words = wordings(chosen, seed);
   return chosen
     .map((c) => ({ atSec: c.atSec, key: c.key, id: words!.get(c)! }))
@@ -730,8 +816,15 @@ export function wentBack(beforeSec: number, nowSec: number): boolean {
 }
 
 export interface VoiceGate {
-  /** The line to say now, if any. Call it with every state of the ride. */
-  tick(state: EngineState, plan: VoiceLine[]): VoiceLineId | null;
+  /**
+   * The line to say now, if any. Call it with every state of the ride. `may` tells whether a line is
+   * true right now (the trainer, the music); one that is not gives way to its neutral wording.
+   */
+  tick(
+    state: EngineState,
+    plan: VoiceLine[],
+    may?: (id: VoiceLineId) => boolean,
+  ): VoiceLineId | null;
   /** The rider jumped to another block, or back to the start of this one. */
   skipped(): void;
   /** The ride is over; the closing line, or null when the end was not ridden to. */
@@ -753,7 +846,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
   /** Ridden second at which each line began. */
   const said: { id: VoiceLineId; at: number }[] = [];
   let lastEnd = -Infinity;
-  const once = new Set<VoiceLineId>();
+  const once = new Set<string>();
 
   const allowed = (id: VoiceLineId): boolean => {
     const recent = said.filter((l) => l.at > ridden - VOICE_WINDOW_SEC);
@@ -763,19 +856,19 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
       recent.length < VOICE_MAX_LINES &&
       same.length < VOICE_SAME_MAX &&
       same.every((l) => ridden >= l.at + VOICE_SAME_GAP_SEC - LINE_WINDOW_SEC) &&
-      !once.has(id) &&
+      !(saidOnce(id) && once.has(tipOf(id))) &&
       !(isLong(id) && said.filter((l) => isLong(l.id)).length >= VOICE_LONG_MAX)
     );
   };
   const speak = (id: VoiceLineId): VoiceLineId => {
     said.push({ id, at: ridden });
     lastEnd = ridden + seconds[id];
-    if (saidOnce(id)) once.add(id);
+    if (saidOnce(id)) once.add(tipOf(id));
     return id;
   };
 
   return {
-    tick(state, plan) {
+    tick(state, plan, may = () => true) {
       const t = state.workoutElapsedSec;
       if (state.status !== 'running') {
         status = state.status;
@@ -789,14 +882,18 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
       if (resumed || jumped || t < elapsed || t - elapsed > 2) quietUntil = t + VOICE_QUIET_SEC;
       status = 'running';
       jumped = false;
+      // Less ridden than the clock says: a part was skipped, maybe before the ride was opened again.
+      if (ridden < t - SKIPPED_SEC) everJumped = true;
       elapsed = t;
       for (const line of plan) {
         if (line.atSec > t) return null;
         if (t >= line.atSec + LINE_WINDOW_SEC || line.key === lastKey) continue;
-        if (line.atSec < quietUntil || !allowed(line.id)) continue;
-        if (state.segmentRemainingSec < seconds[line.id] + BEEPS_SEC - 0.1) continue;
+        const id = may(line.id) ? line.id : NEUTRAL[line.id];
+        if (!id || (everJumped && PRAISE.has(id))) continue;
+        if (line.atSec < quietUntil || !allowed(id)) continue;
+        if (state.segmentRemainingSec < seconds[id] + BEEPS_SEC - 0.1) continue;
         lastKey = line.key;
-        return speak(line.id);
+        return speak(id);
       }
       return null;
     },

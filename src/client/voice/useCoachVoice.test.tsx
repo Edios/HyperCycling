@@ -6,6 +6,7 @@ import { flattenWorkout } from '../../domain/segments';
 import { COACH_VOICE_DEFAULTS, DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 import type { Workout } from '../../domain/workout';
 import { resetSettingsForTests } from '../data/useSettings';
+import type { ErgStatus } from '../devices/erg-driver';
 import { setLang } from '../i18n';
 import {
   configureSessionSideEffects,
@@ -63,7 +64,8 @@ async function open(
   on: boolean,
   players = 1,
   level: 'commands' | 'tips' = 'commands',
-  trainer = false,
+  ergStatus?: ErgStatus,
+  rideId = 'w',
 ) {
   cleanup(); // a ride opened earlier in the test
   resetSettingsForTests();
@@ -83,18 +85,18 @@ async function open(
     players: Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: 'R' }) as Player),
   });
   const music = { duck: vi.fn(), songPosition: () => null };
-  const runtime = store().runtime!;
+  const runtime = { ...store().runtime!, rideId }; // it picks the wordings
   const hook = renderHook(
-    ({ active }) =>
+    ({ active, status }) =>
       useCoachVoice({
         runtime,
         active,
-        trainerMode: trainer,
-        trainerSetsLoad: trainer,
+        trainerMode: ergStatus !== undefined,
+        ergStatus: status,
         musicHeard: false,
         music,
       }),
-    { initialProps: { active: true } },
+    { initialProps: { active: true, status: ergStatus } },
   );
   await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
   act(() => store().start(0));
@@ -148,7 +150,7 @@ it('off: loads and says nothing; not active (muted, live instructor): says nothi
   expect(spoken()).toEqual([]);
   store().stop();
   const hook = await open(true);
-  hook.rerender({ active: false });
+  hook.rerender({ active: false, status: undefined });
   ride(420);
   expect(spoken()).toEqual([]);
 });
@@ -166,11 +168,39 @@ it('a group hears commands, never tips', async () => {
 });
 
 it('on a trainer it speaks of the trainer, never of a knob', async () => {
-  await open(true, 1, 'commands', true);
+  await open(true, 1, 'commands', 'erg');
   ride(420);
   expect(spoken().length).toBeGreaterThan(1);
   expect(spoken().filter((id) => /^(pre-)?(add|ease)(-\d)?$|^start-1$/.test(id))).toEqual([]);
   expect(spoken().some((id) => id.includes('-trainer'))).toBe(true);
+});
+
+it.each<ErgStatus>(['manual', 'blocked', 'starting', 'resistance', 'free', 'paused', 'idle'])(
+  'a connected trainer that does not hold the target (%s) is never named',
+  async (status) => {
+    // Four ride ids: each starts with another wording.
+    for (const id of ['a', 'b', 'c', 'd']) {
+      await open(true, 1, 'commands', status, id);
+      ride(3);
+      store().stop();
+    }
+    expect(spoken()).toHaveLength(4);
+    expect(spoken()).not.toContain('start-trainer-2');
+  },
+);
+
+it('the trainer is named while it holds the target, asked when the line is due', async () => {
+  const heard = new Set<string>();
+  for (const id of ['a', 'b', 'c', 'd']) {
+    const hook = await open(true, 1, 'commands', 'starting', id);
+    const loads = vi.mocked(loadPack).mock.calls.length;
+    hook.rerender({ active: true, status: 'erg' });
+    expect(vi.mocked(loadPack).mock.calls.length).toBe(loads); // no new plan
+    ride(3);
+    spoken().forEach((x) => heard.add(x));
+    store().stop();
+  }
+  expect([...heard]).toContain('start-trainer-2');
 });
 
 it('the tap that resumes a ride unlocks the voice too', () => {

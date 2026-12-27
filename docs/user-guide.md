@@ -100,7 +100,7 @@ The control bar hides after a few seconds; tap or move the mouse to bring it bac
 
 ### Turn on the coach voice
 
-Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds short tips and, in calm stretches only, up to four longer lines in a ride.
+Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds a few short tips; in calm stretches a longer line may take the place of one.
 
 ### End and save a ride
 
