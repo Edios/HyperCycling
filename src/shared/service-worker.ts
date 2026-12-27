@@ -10,9 +10,10 @@ import type { Plugin } from 'vite';
  *   (fonts, icons, the manifest). Plan, Freestyle and Experience are built-in, so
  *   with the shell cached they work offline; music always comes from the network (or not at all).
  * - Never touches other origins (YouTube, Spotify, GetSongBPM...), `api/` (the local server's
- *   data), the help pages, the static description pages for search engines (about/,
- *   o-aplikacji/, robots.txt, sitemap.xml) or the opt-in Deezer bridge. It never reads or writes
- *   IndexedDB or localStorage: the rider's data stays exactly as it was.
+ *   data), the help pages, the coach voice (its own cache, see src/client/voice/files.ts), the
+ *   static description pages for search engines (about/, o-aplikacji/, robots.txt, sitemap.xml) or
+ *   the opt-in Deezer bridge. It never reads or writes IndexedDB or localStorage: the rider's data
+ *   stays exactly as it was.
  * - Pages and public files without a hash: network first, the cache when offline (so they never
  *   lag behind a fresh index.html). Content-hashed files (assets/): cache first. Lookups ignore
  *   `Vary` (a server sending `Vary: Origin` broke offline starts).
@@ -25,7 +26,7 @@ export function serviceWorkerSource(precache: readonly string[], version: string
 const VERSION = '${version}';
 const CACHE = 'hc-${version}';
 const PRECACHE = ${JSON.stringify(precache)};
-const BYPASS = /^(api\\/|docs\\/|about(\\/|$)|o-aplikacji(\\/|$)|robots\\.txt$|sitemap\\.xml$|deezer-bridge\\.)/;
+const BYPASS = /^(api\\/|docs\\/|voice\\/|about(\\/|$)|o-aplikacji(\\/|$)|robots\\.txt$|sitemap\\.xml$|deezer-bridge\\.)/;
 const HASHED = /^assets\\//;
 // Modules and fonts are CORS requests (an Origin header); a server that answers with
 // \`Vary: Origin\` would make them miss what cache.addAll stored without one.

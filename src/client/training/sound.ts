@@ -1,3 +1,5 @@
+import { primeVoice } from '../voice/player';
+
 export interface Sound {
   tick(): void;
   segment(): void;
@@ -22,6 +24,7 @@ let primed: AudioContext | undefined;
  * audio start only from a user gesture, and the single Start is pressed before that screen exists.
  */
 export function primeSound(): void {
+  primeVoice();
   try {
     if (typeof AudioContext === 'undefined') return;
     if (!primed || primed.state === 'closed') primed = new AudioContext();
@@ -78,6 +81,7 @@ export function createSound(ctx?: AudioContext): Sound {
       enabled = b;
     },
     unlock() {
+      primeVoice();
       context();
     },
     dispose() {

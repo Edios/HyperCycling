@@ -1,0 +1,72 @@
+import type { Lang } from '../../domain/lang';
+import type { CoachVoiceSettings } from '../../domain/settings';
+import { VOICE_LINES, type VoiceLineId } from '../../domain/coach-voice';
+import manifest from './manifest.json';
+
+/** Folder of one voice in `public/voice`. */
+export type VoicePack = 'pl-m' | 'pl-f' | 'en-m' | 'en-f';
+
+export function packFor(lang: Lang, voice: CoachVoiceSettings['voice']): VoicePack {
+  return `${lang}-${voice === 'female' ? 'f' : 'm'}`;
+}
+
+export function secondsOf(pack: VoicePack): Readonly<Record<VoiceLineId, number>> {
+  return manifest.seconds[pack];
+}
+
+/** Own cache, apart from the app's versions: an update of the app does not download them again. */
+const PREFIX = 'hypercycling-voice-';
+const CACHE = PREFIX + manifest.version;
+
+async function openCache(): Promise<Cache | undefined> {
+  try {
+    return typeof caches === 'undefined' ? undefined : await caches.open(CACHE);
+  } catch {
+    return undefined; // storage blocked: the recordings come from the network
+  }
+}
+
+/** One recording, from the cache or the network (then kept for offline rides). */
+export async function loadLine(pack: VoicePack, id: VoiceLineId): Promise<ArrayBuffer> {
+  const url = `${import.meta.env.BASE_URL}voice/${pack}/${id}.mp3`;
+  const cache = await openCache();
+  const hit = await cache?.match(url).catch(() => undefined);
+  if (hit) return hit.arrayBuffer();
+  const res = await fetch(url);
+  // A server that answers a missing file with a page must not fill the cache with it.
+  if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('audio/')) {
+    throw new Error(`Voice recording ${pack}/${id} is not available`);
+  }
+  await cache?.put(url, res.clone()).catch(() => undefined);
+  return res.arrayBuffer();
+}
+
+/** Every recording of a voice, a few at a time. A failed one is left out: that line is silent. */
+export async function loadPack(
+  pack: VoicePack,
+  onLine: (id: VoiceLineId, data: ArrayBuffer) => void | Promise<void> = () => undefined,
+  cancelled: () => boolean = () => false,
+): Promise<void> {
+  const queue = [...VOICE_LINES];
+  const worker = async (): Promise<void> => {
+    for (let id = queue.shift(); id && !cancelled(); id = queue.shift()) {
+      try {
+        await onLine(id, await loadLine(pack, id));
+      } catch (err) {
+        console.warn('Voice recording left out', err);
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+/** Drops the recordings of older versions. */
+export async function dropOldVoiceCaches(): Promise<void> {
+  try {
+    if (typeof caches === 'undefined') return;
+    const old = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
+    await Promise.all(old.map((k) => caches.delete(k)));
+  } catch {
+    // Only housekeeping.
+  }
+}
