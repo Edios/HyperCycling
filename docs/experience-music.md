@@ -48,7 +48,7 @@ Check your work with `npm test` (`src/content/neon-grid*.test.ts`) and `npm run 
 
 The workout clock leads and music follows: a song never moves a block. A slot plays its queue in order and cuts the last song at the end of the slot.
 
-**Source.** Set in **Settings → Sound and music** or **Check the music**: YouTube (default), Spotify with YouTube as backup, or Auto (Spotify when it is connected). Uploads that failed the last check on the device, up to 7 days ago, go to the end of the line.
+**Source.** Set in **Settings → Sound** or **Check the music**: YouTube (default), Spotify with YouTube as backup, or Auto (Spotify when it is connected). Uploads that failed the last check on the device, up to 7 days ago, go to the end of the line.
 
 **A recording fails.** `director.ts` tries the next recording of the same song at the same place in the song after a player error, no start within 7 s or a stall of over 8 s. When none is left it warns once, tries them all again after 3 s, then moves to the next song or the fallback track. Each attempt is in the diagnostics (**Settings → About**).
 

@@ -36,7 +36,7 @@ export const en = {
     },
   },
   nav: {
-    me: 'Me',
+    me: 'Profile',
     plan: 'Plan',
     trainings: 'Workouts',
     experience: 'Experience',
@@ -779,7 +779,7 @@ export const en = {
       noWatts: 'Bike without watts',
       noWattsBody: 'The plan goes by effort 1–10 and heart rate. No power measuring.',
       askWatts: 'My bike shows watts: ask about FTP',
-      bikeChange: 'Starting the plan changes your bike to “{bike}” (Settings > Devices).',
+      bikeChange: 'Starting the plan changes your bike to “{bike}” (Settings → Equipment).',
     },
     reason: {
       test: 'You start with a 20-minute test because we don’t know your FTP yet. Then {weeks} of gradual progress, {rhythm}, {minutes} min each.',
@@ -1150,7 +1150,7 @@ export const en = {
     spotifyOpenSettings: 'Open Settings',
   },
   profile: {
-    title: 'Me',
+    title: 'Profile',
     lead: 'Your details, rides, bike and the app’s settings.',
     places: 'More',
     rows: {
@@ -1172,7 +1172,6 @@ export const en = {
     saved: 'Saved.',
     invalid: 'Check the values: FTP 50–600 W, weight 30–250 kg, max heart rate 100–230 bpm.',
     wkg: '{wkg} W/kg',
-    onlyHere: 'This is the only place where you change them.',
     noMe: 'Nobody is marked as you yet. Add yourself among the players and tick “This is me”.',
     noMeLink: 'Players',
     history: 'Ride history',
@@ -1209,20 +1208,25 @@ export const en = {
   },
   settings: {
     title: 'Settings',
-    sections: 'Settings sections',
     nav: {
-      devices: 'Devices',
-      sound: 'Sound and music',
-      screen: 'Ride screen',
-      general: 'General',
-      data: 'Data',
-      about: 'About',
+      profile: 'Profile',
+      devices: 'Equipment',
+      sound: 'Sound',
+      screen: 'Screen',
+      app: 'App',
     },
-    profileHintBefore: 'How the app works. Your FTP, weight and max heart rate are under',
-    profileHintLink: 'Me',
-    profileHintAfter: '.',
+    navHint: {
+      profile: 'FTP, heart rate, zones',
+      devices: 'bike, strap, trainer',
+      sound: 'music, voice, signals',
+      screen: 'what the ride looks like',
+      app: 'language, data, about',
+    },
+    myData: {
+      title: 'My data',
+    },
     sound: {
-      title: 'Sounds and coach',
+      title: 'During the ride',
     },
     saveFailed: 'Could not save the setting. Try again.',
     about: {
@@ -1328,7 +1332,7 @@ export const en = {
       calcNoMe: 'Mark a rider as “me” on the Players screen to save the result.',
     },
     training: {
-      title: 'Ride screen',
+      title: 'When a ride starts',
       sounds: 'Sounds',
       coach: 'Coach cues',
       voice: {
@@ -1353,7 +1357,7 @@ export const en = {
       qualityAuto: 'Automatic',
       qualityHint:
         'Choose Low if the animation stutters. Automatic starts High and switches to Low once if it runs below 45 fps.',
-      defaultsTitle: 'Default start screen',
+      worldTitle: '3D world',
       defaultsHint: 'The setup screen starts with these choices.',
       background: 'Background',
       hud: 'Layout',
@@ -1380,7 +1384,7 @@ export const en = {
       hrCol: 'Heart rate',
       showHr: 'Show heart-rate zones',
       showHrHint:
-        'Adds a Z1–Z5 target next to the effort in training. Your max heart rate is set under Players.',
+        'Adds a Z1–Z5 target next to the effort in training. Your max heart rate is under My data.',
       saved: 'Saved',
     },
     data: {
@@ -1444,6 +1448,7 @@ export const en = {
     },
     music: {
       title: 'Music',
+      advancedTitle: 'Advanced music',
       intro:
         'Spotify plays through the Spotify app on one of your devices. YouTube needs no sign-in.',
       localhostTitle: 'Spotify does not accept “localhost”',
@@ -1476,7 +1481,7 @@ export const en = {
       library: {
         title: 'My song library',
         hint: 'Import songs from your own Spotify playlists and tag them with a tempo (BPM), so the editor can suggest songs for a block. The list stays on this device (title, artist, tempo; no audio). Only title and artist go to GetSongBPM and, if you turned it on, Deezer, and only when you press the tag button. Spotify lets an app read only playlists you own or collaborate on.',
-        connectFirst: 'Connect Spotify above to import a playlist.',
+        connectFirst: 'Connect Spotify (Advanced music) to import a playlist.',
         load: 'Load my playlists',
         playlist: 'Playlist',
         import: 'Import',
@@ -1819,7 +1824,7 @@ export const en = {
     see: 'See',
     monthRides: 'Rides: {count} · {time}',
     monthNone: 'No rides yet this month',
-    history: 'History in the Me tab',
+    history: 'History in the Profile tab',
     bpmCredit: 'Tempo data:',
     bpmSource: 'GetSongBPM',
     bpmSourceDeezer: 'Deezer',
@@ -2168,7 +2173,7 @@ export const en = {
       me: 'FTP, weight and heart rate, ride history, people, bike and devices, music, settings and help.',
     },
     topBar:
-      'In a window at least 761 px wide and 600 px tall the side bar also has Music and Editor. Otherwise (a phone, a low window) open Music from Me and the editor from Workouts. The logo at the top goes to Start.',
+      'In a window at least 761 px wide and 600 px tall the side bar also has Music and Editor. Otherwise (a phone, a low window) open Music from Profile and the editor from Workouts. The logo at the top goes to Start.',
     tourButton: 'Show me around',
     rideTitle: 'A ride in three steps',
     ride: {
@@ -2288,10 +2293,10 @@ export const en = {
         },
         tabs: {
           title: 'Five tabs',
-          body: 'Start, Workouts, Experience, Plan and Me. On a phone they sit at the bottom of the screen.',
+          body: 'Start, Workouts, Experience, Plan and Profile. On a phone they sit at the bottom of the screen.',
         },
         me: {
-          title: 'Me',
+          title: 'Profile',
           body: 'Your details and ride history, bike and devices, music, settings and How it works.',
         },
       },
@@ -2360,7 +2365,7 @@ export const en = {
       },
       err: {
         noKey:
-          'No tempo lookup is on. In Settings, Music, add a GetSongBPM key or turn on Deezer, or type the tempo.',
+          'No tempo lookup is on. In Settings, Sound, add a GetSongBPM key or turn on Deezer, or type the tempo.',
         unauthorized: 'GetSongBPM rejected the API key. Check it in Settings.',
         rateLimited: 'GetSongBPM request limit reached. Try again later.',
         forbidden:
@@ -2458,7 +2463,7 @@ export const en = {
     cardClose: 'Close',
     suggest: {
       title: 'Suggested',
-      empty: 'Suggested songs: import a playlist in Settings → Music.',
+      empty: 'Suggested songs: import a playlist in Settings → Sound.',
       none: 'No tagged song in your library fits {rpm} rpm.',
       exact: 'fits 2×',
       half: '1:1',

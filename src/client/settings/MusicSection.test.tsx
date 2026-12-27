@@ -21,7 +21,7 @@ vi.mock('../data/repositories', () => ({
 import { DEFAULT_SETTINGS } from '../../domain/settings';
 import { resetSettingsForTests } from '../data/useSettings';
 import { resetSharedSpotifyProviderForTests } from '../music/spotify/shared';
-import { loopbackUrl } from './MusicSection';
+import { loopbackUrl } from './MusicAdvancedSection';
 import { SettingsScreen } from './SettingsScreen';
 
 function renderScreen() {

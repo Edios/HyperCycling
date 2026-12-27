@@ -81,7 +81,7 @@ describe('setting', () => {
     expect(resolveCoachVoice(DEFAULT_SETTINGS)).toMatchObject({
       on: false,
       voice: 'female',
-      level: 'commands',
+      level: 'tips',
     });
   });
 

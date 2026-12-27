@@ -67,13 +67,14 @@ function renderScreen(entry = '/settings') {
   );
 }
 
-/** A section: its tab chosen, and opened first when it is a collapsed (rarely used) one. */
+/** A section: its group opened, and opened first when it is a collapsed (rarely used) one. */
 const section = async (id: string) => {
-  const tab = SETTINGS_TABS.find((x) => (x.blocks as readonly string[]).includes(id));
+  const tab = SETTINGS_TABS.find((x) => (x.columns.flat() as readonly string[]).includes(id));
   if (!tab) throw new Error(`no tab holds ${id}`);
-  fireEvent.click(await screen.findByTestId(`settings-tab-${tab.id}`));
+  const head = await screen.findByTestId(`settings-tab-${tab.id}`);
+  if (head.getAttribute('aria-expanded') === 'false') fireEvent.click(head);
   const el = await screen.findByTestId(`settings-${id}`);
-  const toggle = el.querySelector<HTMLButtonElement>('h2 > button[aria-expanded="false"]');
+  const toggle = el.querySelector<HTMLButtonElement>('h3 > button[aria-expanded="false"]');
   if (toggle) fireEvent.click(toggle);
   return el;
 };
@@ -94,71 +95,71 @@ afterEach(() => {
 });
 
 describe('Settings screen structure', () => {
-  it('has a nav entry for each of the six sections, Devices first', async () => {
-    renderScreen();
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    const names = within(nav)
-      .getAllByRole('button')
-      .map((b) => b.textContent);
-    expect(names).toEqual([
-      'Devices',
-      'Sound and music',
-      'Ride screen',
-      'General',
-      'Data',
-      'About',
-    ]);
-    expect(within(nav).getByRole('button', { name: 'Devices' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(await screen.findByTestId('settings-equipment')).toBeInTheDocument();
-    expect(screen.queryByTestId('settings-general')).not.toBeInTheDocument();
-  });
+  const heads = () => screen.getAllByTestId(/^settings-tab-/);
+  const openHeads = () =>
+    heads()
+      .filter((b) => b.getAttribute('aria-expanded') === 'true')
+      .map((b) => b.dataset.testid);
 
-  it('shows one section at a time and every block of the old settings in one of them', async () => {
+  it('has five groups, all closed on a phone, that open and close in place', async () => {
     renderScreen();
-    for (const id of [
-      'general',
-      'equipment',
-      'sound',
-      'training',
-      'zones',
-      'music',
-      'data',
-      'diagnostics',
-      'about',
-    ]) {
-      expect(await section(id)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => within(h).getByRole('button')),
+    ).toEqual(heads());
+    for (const name of ['Profile', 'Equipment', 'Sound', 'Screen', 'App']) {
+      expect(screen.getByRole('button', { name: new RegExp(`^${name} `) })).toBeInTheDocument();
     }
+    expect(openHeads()).toEqual([]);
+    fireEvent.click(screen.getByTestId('settings-tab-devices'));
+    fireEvent.click(screen.getByTestId('settings-tab-screen'));
+    expect(await screen.findByTestId('settings-equipment')).toBeInTheDocument();
+    expect(openHeads()).toEqual(['settings-tab-devices', 'settings-tab-screen']);
+    fireEvent.click(screen.getByTestId('settings-tab-devices'));
     expect(screen.queryByTestId('settings-equipment')).not.toBeInTheDocument();
+    expect(openHeads()).toEqual(['settings-tab-screen']);
   });
 
-  it('links to the Profile for FTP, weight and max heart rate', async () => {
-    renderScreen();
-    const hint = await screen.findByTestId('settings-profile-hint');
-    expect(within(hint).getByRole('link', { name: 'Me' })).toHaveAttribute('href', '/profile');
-    expect(screen.queryByTestId('my-ftp')).not.toBeInTheDocument();
+  it('keeps exactly one group open on a wide screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 800px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      renderScreen();
+      expect(await screen.findByTestId('settings-sound')).toBeInTheDocument();
+      expect(openHeads()).toEqual(['settings-tab-sound']);
+      fireEvent.click(screen.getByTestId('settings-tab-sound'));
+      expect(openHeads()).toEqual(['settings-tab-sound']);
+      fireEvent.click(screen.getByTestId('settings-tab-app'));
+      expect(openHeads()).toEqual(['settings-tab-app']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
-  it('opens the section an old ?section= link names, and a rare block in it', async () => {
+  it('has the FTP, weight and max heart rate form of the Profile', async () => {
+    db.players = [{ id: 'a', name: 'Ann', ftp: 210, isMe: true }];
+    renderScreen('/settings?section=profile');
+    const form = await screen.findByTestId('my-data');
+    fireEvent.change(within(form).getByLabelText('FTP (W)'), { target: { value: '220' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.players[0]?.ftp).toBe(220));
+  });
+
+  it('opens the group an old ?section= link names and scrolls to the block', async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     renderScreen('/settings?section=zones');
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(within(nav).getByRole('button', { name: 'Ride screen' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
     const zones = await screen.findByTestId('settings-zones');
+    expect(openHeads()).toEqual(['settings-tab-profile']);
     expect(within(zones).getByLabelText('% FTP for level 1')).toBeInTheDocument();
     expect(scroll).toHaveBeenCalled();
   });
 
-  it('maps the old equipment and music links to Devices and Sound and music', async () => {
-    renderScreen('/settings?section=music');
-    expect(await screen.findByTestId('settings-music')).toBeInTheDocument();
-    expect(screen.getByTestId('settings-sound')).toBeInTheDocument();
+  it('opens a collapsed block named by the link', async () => {
+    renderScreen('/settings?section=testMode');
+    expect(await screen.findByTestId('test-mode-section')).toBeInTheDocument();
   });
 });
 
@@ -192,8 +193,8 @@ describe('General', () => {
     localStorage.setItem('hc.flag.tabliczka', '0');
     try {
       renderScreen();
-      const general = await section('general');
-      fireEvent.click(within(general).getByRole('radio', { name: 'Light' }));
+      const world = await section('world');
+      fireEvent.click(within(world).getByRole('radio', { name: 'Light' }));
       await waitFor(() => expect(db.settings?.basicTheme).toBe('light'));
     } finally {
       localStorage.removeItem('hc.flag.tabliczka');
@@ -202,8 +203,8 @@ describe('General', () => {
 
   it('offers no theme with the new ride screen, which is always dark', async () => {
     renderScreen();
-    const general = await section('general');
-    expect(within(general).queryByRole('radio', { name: 'Light' })).toBeNull();
+    const world = await section('world');
+    expect(within(world).queryByRole('radio', { name: 'Light' })).toBeNull();
   });
 
   it('shows an error toast and goes back to the old language when saving fails', async () => {
@@ -231,14 +232,14 @@ describe('Devices', () => {
 });
 
 describe('Training', () => {
-  it('saves sounds and coach (Sound and music) and World quality (Ride screen)', async () => {
+  it('saves sounds and coach and World quality', async () => {
     renderScreen();
     const snd = await section('sound');
     fireEvent.click(within(snd).getByRole('switch', { name: 'Sounds' }));
     await waitFor(() => expect(db.settings?.sounds).toBe(false));
     fireEvent.click(within(snd).getByRole('switch', { name: 'Coach cues' }));
     await waitFor(() => expect(db.settings?.coach).toBe(false));
-    const tr = await section('training');
+    const tr = await section('world');
     fireEvent.click(within(tr).getByRole('radio', { name: 'Low' }));
     await waitFor(() => expect(db.settings?.worldQuality).toBe('low'));
     fireEvent.click(within(tr).getByRole('radio', { name: 'Automatic' }));
@@ -250,7 +251,7 @@ describe('Training', () => {
 
   it('saves the World world', async () => {
     renderScreen();
-    const tr = await section('training');
+    const tr = await section('world');
     expect(within(tr).getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
     fireEvent.click(within(tr).getByRole('radio', { name: 'Road' }));
     await waitFor(() => expect(db.settings?.worldScene).toBe('road'));
@@ -258,7 +259,7 @@ describe('Training', () => {
 
   it('saves the effects intensity as 0..1', async () => {
     renderScreen();
-    const tr = await section('training');
+    const tr = await section('world');
     fireEvent.change(within(tr).getByLabelText('Effects intensity'), { target: { value: '40' } });
     await waitFor(() => expect(db.settings?.effectsIntensity).toBe(0.4));
     expect(within(tr).getByText('40%')).toBeInTheDocument();
@@ -278,9 +279,18 @@ describe('Training', () => {
     await waitFor(() => expect(db.settings?.lastSession?.hud).toBe('column'));
   });
 
-  it('the music default toggle writes lastSession.music and keeps the rest', async () => {
+  it('saves the block axis, the setting the ride itself uses', async () => {
     renderScreen();
     const tr = await section('training');
+    expect(within(tr).getByRole('radio', { name: 'Whole ride' })).toBeChecked();
+    fireEvent.click(within(tr).getByRole('radio', { name: 'Follows the ride' }));
+    await waitFor(() => expect(db.settings?.axisMode).toBe('follow'));
+    expect(within(tr).getByRole('radio', { name: 'Follows the ride' })).toBeChecked();
+  });
+
+  it('the music default toggle writes lastSession.music and keeps the rest', async () => {
+    renderScreen();
+    const tr = await section('music');
     const toggle = await within(tr).findByRole('switch', { name: 'Music on by default' });
     expect(toggle).toBeChecked();
     fireEvent.click(toggle);
@@ -293,7 +303,7 @@ describe('Training', () => {
     const memory = () => ({ ...ride, playerIds: ['a'] });
     db.settings = { ...METERED_SETTINGS, rideMemory: { knobPower: memory(), smart: memory() } };
     renderScreen();
-    const tr = await section('training');
+    const tr = await section('music');
     fireEvent.click(await within(tr).findByRole('switch', { name: 'Music on by default' }));
     await waitFor(() => expect(db.settings?.rideMemory?.smart?.music).toBe(false));
     expect(db.settings?.rideMemory?.knobPower?.music).toBe(false);

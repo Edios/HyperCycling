@@ -71,7 +71,7 @@ test('the guide shows the five tabs and a ride in three steps, then tours Start'
   await page.goto('./#/how-it-works');
   const tabs = page.getByTestId('guide-tabs');
   await expect(tabs.locator('li[data-tab]')).toHaveCount(5);
-  for (const name of ['Start', 'Workouts', 'Experience', 'Plan', 'Me']) {
+  for (const name of ['Start', 'Workouts', 'Experience', 'Plan', 'Profile']) {
     await expect(tabs.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
   }
   const ride = page.getByTestId('guide-ride');
@@ -86,7 +86,7 @@ test('the guide shows the five tabs and a ride in three steps, then tours Start'
   await expect(page).toHaveURL(/#\/$/);
   const bubble = page.getByTestId('tour-bubble');
   await expect(bubble).toBeVisible();
-  const titles = ['Today’s ride', 'Three ways to ride', 'Five tabs', 'Me'];
+  const titles = ['Today’s ride', 'Three ways to ride', 'Five tabs', 'Profile'];
   for (const [i, title] of titles.entries()) {
     await expect(page.getByTestId('tour-count')).toHaveText(`Step ${i + 1} of ${titles.length}`);
     await expect(bubble.getByRole('heading', { name: title })).toBeVisible();

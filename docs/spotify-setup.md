@@ -20,7 +20,7 @@ You need **Spotify Premium**, the Spotify app open on a device (start any song o
 
 ## 2. Connect
 
-1. In HyperCycling open **Settings → Sound and music** and paste the Client ID.
+1. In HyperCycling open **Settings → Sound** and paste the Client ID.
 2. Press **Connect Spotify** and approve access.
 3. Optional: pick a **Playback device**. Automatic uses the active one.
 
@@ -36,7 +36,7 @@ Spotify accepts only `127.0.0.1`; YouTube videos play only on `localhost`. On hy
 | ------------------------------------ | ------------------------------------------------------------------------------ |
 | Spotify has no active device         | Open Spotify on a phone or computer and start any song.                        |
 | Spotify needs a Premium account      | Free accounts cannot be controlled.                                            |
-| Spotify is not connected             | Connect again in **Settings → Sound and music**.                               |
+| Spotify is not connected             | Connect again in **Settings → Sound**.                                         |
 | Access was not granted               | Try **Connect Spotify** again.                                                 |
 | INVALID_CLIENT: Invalid redirect URI | Compare the URI in the dashboard with the table above, with port and last `/`. |
 | Region not verified                  | Spotify did not say whether the song plays in your country. Try it first.      |

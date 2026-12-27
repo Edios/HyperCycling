@@ -60,7 +60,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
 
   await toggle.check({ force: true });
   await expect(card.getByRole('radio', { name: 'Female' })).toBeChecked();
-  await expect(card.getByRole('radio', { name: 'Commands', exact: true })).toBeChecked();
+  await expect(card.getByRole('radio', { name: 'Commands and tips' })).toBeChecked();
   await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(ALL_FILES);
   expect(files.every((f) => f.startsWith('en-f/'))).toBe(true);
 
@@ -68,7 +68,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await expect.poll(played).toBe(1);
 
   await card.getByRole('radio', { name: 'Male', exact: true }).check({ force: true });
-  await card.getByRole('radio', { name: 'Commands and tips' }).check({ force: true });
+  await card.getByRole('radio', { name: 'Commands', exact: true }).check({ force: true });
   await card.getByLabel('Voice volume').fill('60');
   await expect
     .poll(() => files.filter((f) => f.startsWith('en-m/')).length, { timeout: 30_000 })
@@ -79,7 +79,7 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   const before = files.length;
   await page.reload();
   await expect(card.getByRole('radio', { name: 'Male', exact: true })).toBeChecked();
-  await expect(card.getByRole('radio', { name: 'Commands and tips' })).toBeChecked();
+  await expect(card.getByRole('radio', { name: 'Commands', exact: true })).toBeChecked();
   await expect(card.getByLabel('Voice volume')).toHaveValue('60');
   await card.getByRole('button', { name: 'Listen' }).click();
   await expect.poll(played).toBe(1);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   musicPlayerShown,
+  resolveCoachVoice,
   sessionConfigSchema,
   settingsSchema,
 } from './settings';
@@ -186,5 +187,16 @@ describe('trainer settings', () => {
     });
     const parsed = settingsSchema.parse({ ...DEFAULT_SETTINGS, trainer: { sprintMode: 'yes' } });
     expect(parsed.trainer).toBeUndefined();
+  });
+});
+
+describe('resolveCoachVoice', () => {
+  it('is off, with hints, until the rider picks', () => {
+    expect(resolveCoachVoice({})).toMatchObject({ on: false, level: 'tips' });
+  });
+
+  it('keeps a saved level', () => {
+    const coachVoice = { on: true, voice: 'male', level: 'commands', volume: 1 } as const;
+    expect(resolveCoachVoice({ coachVoice }).level).toBe('commands');
   });
 });

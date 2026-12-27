@@ -29,7 +29,7 @@ test.beforeEach(({ browserName }, info) => {
 });
 
 test('settings: connect trainer and strap, see live values, disconnect', async ({ page }) => {
-  await openWithFake(page, '#/settings');
+  await openWithFake(page, '#/settings?section=equipment');
   const devices = page.getByTestId('equipment-devices');
   await expect(devices.getByRole('heading', { name: 'Bluetooth devices' })).toBeVisible();
 
@@ -58,7 +58,7 @@ test('unsupported browser: one clear sentence, no buttons', async ({ page }) => 
   await page.waitForFunction(() => window.__hcBle !== undefined);
   await page.evaluate(() => {
     window.__hcBle!.removeBluetooth();
-    location.hash = '#/settings';
+    location.hash = '#/settings?section=equipment';
   });
   const devices = page.getByTestId('equipment-devices');
   await expect(devices.getByTestId('devices-unsupported')).toBeVisible();
@@ -108,7 +108,7 @@ for (const vp of VIEWPORTS) {
     await idle.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${dir}/setup-idle-${vp.name}.png` });
 
-    await page.evaluate(() => (location.hash = '#/settings'));
+    await page.evaluate(() => (location.hash = '#/settings?section=equipment'));
     const devices = page.getByTestId('equipment-devices');
     await devices.getByRole('button', { name: 'Connect trainer' }).click();
     await devices.getByRole('button', { name: 'Connect strap' }).click();

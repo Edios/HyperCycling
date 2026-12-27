@@ -106,28 +106,30 @@ export function WorkoutPreview({
           <span>{t('free.musicHint')}</span> {hints.join(', ')}
         </p>
       )}
-      {(workout.songs?.length ?? 0) > 0 && (
-        <button
-          type="button"
-          className={styles.cardBtn}
-          data-testid="open-class-card"
-          onClick={() => setCard(true)}
-        >
-          {t('card.open')}
-        </button>
-      )}
-      {totalDurationSec(workout) >= MIN_WIZARD_SEC && (
-        <Link
-          to={`/soundtrack/${encodeURIComponent(workout.id)}?from=select`}
-          className={styles.cardBtn}
-          data-testid="workout-match-music"
-          onClick={() => useSoundtrackSession.getState().setWorkout(workout.id, undefined)}
-        >
-          {workout.musicCues.length > 0 || workout.fallbackPlaylist.length > 0
-            ? t('soundtrack.entryChange')
-            : t('soundtrack.entry')}
-        </Link>
-      )}
+      <div className={styles.extras}>
+        {(workout.songs?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            className={styles.cardBtn}
+            data-testid="open-class-card"
+            onClick={() => setCard(true)}
+          >
+            {t('card.open')}
+          </button>
+        )}
+        {totalDurationSec(workout) >= MIN_WIZARD_SEC && (
+          <Link
+            to={`/soundtrack/${encodeURIComponent(workout.id)}?from=select`}
+            className={styles.cardBtn}
+            data-testid="workout-match-music"
+            onClick={() => useSoundtrackSession.getState().setWorkout(workout.id, undefined)}
+          >
+            {workout.musicCues.length > 0 || workout.fallbackPlaylist.length > 0
+              ? t('soundtrack.entryChange')
+              : t('soundtrack.entry')}
+          </Link>
+        )}
+      </div>
       {card && (
         <Modal title={t('card.title')} onClose={() => setCard(false)}>
           <ClassCard workout={workout} lang={lang} table={settings.effortTable} name={name} />

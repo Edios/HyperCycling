@@ -1,18 +1,13 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { SessionConfig } from '../../domain/settings';
-import { bikeOf } from '../../domain/bike';
 import { useSettings } from '../data/useSettings';
-import { useDeviceStore, useDevicesState } from '../devices/useDevices';
-import { asSessionConfig, editMemories, rememberedRide } from '../setup/ride-memory';
 import { useT, type MessageKey } from '../i18n';
-import { flagEnabled } from '../world/flags';
-import { WORLD_CHOICES } from '../world/world-options';
 import { Segmented } from '../ui/Segmented';
-import { Toggle } from '../ui/Toggle';
 import { effectiveHud, layoutOptions, type Background } from '../setup/model';
 import { defaultLayout, pickedLayout } from '../training/overlay-layouts';
 import { usePhoneShape } from '../training/usePhoneShape';
+import { AXIS_PHONE_QUERY, defaultAxisMode } from '../training/hud/axis';
+import { useRideDefaults } from './useRideDefaults';
 import { useSave } from './save';
 import { Button } from '../ui/Button';
 import { useMediaQuery } from '../training/useMediaQuery';
@@ -26,19 +21,13 @@ import {
 } from '../training/hud/v3/custom-layout';
 import styles from './Settings.module.css';
 
-const FALLBACK_SESSION: SessionConfig = {
-  background: 'basic',
-  hud: 'solo',
-  playerIds: [],
-  music: true,
-};
-
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'basic', labelKey: 'setup.backgroundBasic' },
   { value: 'world', labelKey: 'setup.backgroundWorld' },
   { value: 'youtube', labelKey: 'setup.backgroundYoutube' },
 ];
 
+/** What a ride opens with: the layout, the block axis and the background. */
 export function TrainingSection() {
   const t = useT();
   const save = useSave();
@@ -55,42 +44,12 @@ export function TrainingSection() {
     saveHudLayouts(next);
     setHudLayouts(next);
   };
-  // The defaults shown are what the current bike opens with; a connected trainer is the bike, as on
-  // the setup screen.
-  const devices = useDevicesState(useDeviceStore());
-  const bike = devices.trainer.status === 'connected' ? 'smart' : bikeOf(settings);
-  // Without a ride yet the new HUD opens the World, as the setup does (P10).
-  const [newHud] = useState(() => flagEnabled('tabliczka'));
-  const last = asSessionConfig(
-    rememberedRide(settings, bike) ?? {
-      ...FALLBACK_SESSION,
-      ...(newHud ? { background: 'world' as const } : {}),
-    },
-  );
-  /** A default changed here is the newest choice: every bike's remembered ride takes it. */
-  const saveDefaults = (patch: Partial<SessionConfig>): void => {
-    const memories = editMemories(settings.rideMemory, (ride) => Object.assign(ride, patch));
-    void save({
-      lastSession: { ...last, ...patch },
-      ...(memories ? { rideMemory: memories } : {}),
-    });
-  };
+  const { last, newHud, saveDefaults } = useRideDefaults();
   const hasPlayers = last.playerIds.length > 0;
   // The new HUD opens a group in Kokpit on Basic too (H28).
   const group = newHud && last.playerIds.length > 1;
   // A saved Solo means "riders panel off"; any other saved layout shows riders when there are any.
   const ridersWanted = last.showRiders ?? last.hud !== 'solo';
-
-  // The slider moves smoothly on a local value; writes are queued so the last one always wins.
-  const [draft, setDraft] = useState<number | undefined>();
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const pct = Math.round((draft ?? settings.effectsIntensity) * 100);
-  const setEffects = (value: number): void => {
-    setDraft(value);
-    queue.current = queue.current
-      .then(() => save({ effectsIntensity: value / 100 }))
-      .then(() => setDraft((d) => (d === value ? undefined : d)));
-  };
 
   const phoneShape = usePhoneShape();
   const setBackground = (background: Background): void => {
@@ -99,122 +58,72 @@ export function TrainingSection() {
     saveDefaults({ background, hud });
   };
 
+  const layout =
+    pickedLayout(last.hud, last.background, false, group) ??
+    defaultLayout(last.background, false, group, phoneShape);
+  // The same setting as before the ride and on the ride's control bar.
+  const axisPhone = useMediaQuery(AXIS_PHONE_QUERY);
+  const axisMode =
+    settings.axisMode ?? (newHud && layout === 'bottom' ? 'follow' : defaultAxisMode(axisPhone));
+
   return (
     <div className={styles.stack}>
+      <p className={styles.note}>{t('settings.training.defaultsHint')}</p>
       <div className={styles.field}>
-        <label htmlFor="effects-intensity" className={styles.fieldLabel}>
-          {t('settings.training.effects')}
-        </label>
-        <div className={styles.sliderRow}>
-          <input
-            id="effects-intensity"
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={pct}
-            aria-valuetext={t('settings.training.effectsValue', { pct })}
-            onChange={(e) => setEffects(Number(e.target.value))}
-            className={styles.slider}
-            style={{ '--fill': `${pct}%` } as React.CSSProperties}
-          />
-          <output htmlFor="effects-intensity" className={styles.sliderValue}>
-            {t('settings.training.effectsValue', { pct })}
-          </output>
-        </div>
-      </div>
-
-      <div className={styles.field}>
-        <span className={styles.fieldLabel}>{t('settings.training.quality')}</span>
+        <span className={styles.fieldLabel}>{t('settings.training.hud')}</span>
         <Segmented
-          label={t('settings.training.quality')}
-          value={settings.worldQuality}
+          label={t('settings.training.hud')}
+          value={layout}
+          options={layoutOptions(last.background).map((o) => ({
+            value: o.value,
+            label: t(o.labelKey),
+          }))}
+          onChange={(kind) => {
+            const hud = effectiveHud(last.background, kind, hasPlayers, ridersWanted, group);
+            saveDefaults({ hud });
+          }}
+        />
+      </div>
+      {HUD_LAYOUT_EDITOR && (
+        <div className={styles.field} data-testid="settings-hud-own">
+          <span className={styles.fieldLabel}>{t('hudEditor.use')}</span>
+          {hudDevice ? (
+            <>
+              {hudLayouts[hudDevice].slots.some((x) => x !== null) && (
+                <OwnLayoutPick layouts={hudLayouts[hudDevice]} onChange={pickOwn} />
+              )}
+              <span className={styles.note}>{t('hudEditor.openHint')}</span>
+              <div>
+                <Button onClick={() => void navigate('/hud-editor')} data-testid="hud-editor-open">
+                  {t('hudEditor.open')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <span className={styles.note}>{t('hudEditor.openPortrait')}</span>
+          )}
+        </div>
+      )}
+      <div className={styles.field}>
+        <span className={styles.fieldLabel}>{t('setup.axis')}</span>
+        <Segmented
+          label={t('setup.axis')}
+          value={axisMode}
           options={[
-            { value: 'high', label: t('settings.training.qualityHigh') },
-            { value: 'low', label: t('settings.training.qualityLow') },
-            { value: 'auto', label: t('settings.training.qualityAuto') },
+            { value: 'follow', label: t('setup.axisFollow') },
+            { value: 'fixed', label: t('setup.axisWhole') },
           ]}
-          onChange={(worldQuality) => void save({ worldQuality, worldQualityPicked: true })}
+          onChange={(next) => void save({ axisMode: next })}
         />
-        <span className={styles.note}>{t('settings.training.qualityHint')}</span>
       </div>
-
       <div className={styles.field}>
-        <span className={styles.fieldLabel}>{t('settings.training.worldScene')}</span>
+        <span className={styles.fieldLabel}>{t('settings.training.background')}</span>
         <Segmented
-          label={t('settings.training.worldScene')}
-          value={settings.worldScene}
-          options={WORLD_CHOICES.map((w) => ({ value: w.value, label: t(w.labelKey) }))}
-          onChange={(worldScene) =>
-            void save({
-              worldScene,
-              rideMemory: editMemories(settings.rideMemory, (r) => delete r.world),
-            })
-          }
+          label={t('settings.training.background')}
+          value={last.background}
+          options={BACKGROUNDS.map((b) => ({ value: b.value, label: t(b.labelKey) }))}
+          onChange={setBackground}
         />
-      </div>
-
-      <div className={styles.defaults}>
-        <h3 className={styles.subTitle}>{t('settings.training.defaultsTitle')}</h3>
-        <p className={styles.note}>{t('settings.training.defaultsHint')}</p>
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t('settings.training.background')}</span>
-          <Segmented
-            label={t('settings.training.background')}
-            value={last.background}
-            options={BACKGROUNDS.map((b) => ({ value: b.value, label: t(b.labelKey) }))}
-            onChange={setBackground}
-          />
-        </div>
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t('settings.training.hud')}</span>
-          <Segmented
-            label={t('settings.training.hud')}
-            value={
-              pickedLayout(last.hud, last.background, false, group) ??
-              defaultLayout(last.background, false, group, phoneShape)
-            }
-            options={layoutOptions(last.background).map((o) => ({
-              value: o.value,
-              label: t(o.labelKey),
-            }))}
-            onChange={(kind) => {
-              const hud = effectiveHud(last.background, kind, hasPlayers, ridersWanted, group);
-              saveDefaults({ hud });
-            }}
-          />
-        </div>
-        {HUD_LAYOUT_EDITOR && (
-          <div className={styles.field} data-testid="settings-hud-own">
-            <span className={styles.fieldLabel}>{t('hudEditor.use')}</span>
-            {hudDevice ? (
-              <>
-                {hudLayouts[hudDevice].slots.some((x) => x !== null) && (
-                  <OwnLayoutPick layouts={hudLayouts[hudDevice]} onChange={pickOwn} />
-                )}
-                <span className={styles.note}>{t('hudEditor.openHint')}</span>
-                <div>
-                  <Button
-                    onClick={() => void navigate('/hud-editor')}
-                    data-testid="hud-editor-open"
-                  >
-                    {t('hudEditor.open')}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <span className={styles.note}>{t('hudEditor.openPortrait')}</span>
-            )}
-          </div>
-        )}
-        <div className={styles.field}>
-          <Toggle
-            label={t('settings.training.music')}
-            checked={last.music}
-            onChange={(music) => saveDefaults({ music })}
-          />
-          <span className={styles.note}>{t('settings.training.musicHint')}</span>
-        </div>
       </div>
     </div>
   );

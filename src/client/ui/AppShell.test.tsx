@@ -101,7 +101,7 @@ describe('AppShell', () => {
       'Workouts',
       'Experience',
       'Plan',
-      'Me',
+      'Profile',
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',

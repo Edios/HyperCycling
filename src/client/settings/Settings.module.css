@@ -18,21 +18,22 @@
   line-height: 1.1;
 }
 
+/* A block of a group: a small heading and its settings. */
 .section {
-  background: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  padding: 1.5rem 1.75rem;
+  min-width: 0;
+  scroll-margin-top: 1rem;
 }
 
 .sectionTitle {
-  margin: 0 0 1rem;
-  font-family: var(--font-display);
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  font-size: 2rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
 }
 
-/* A rarely used section (audit N-10): the title opens it; closed, it is one quiet line. */
+/* A rarely used block (audit N-10): the title opens it; closed, it is one quiet line. */
 .sectionToggle {
   display: flex;
   align-items: center;
@@ -46,6 +47,8 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  text-transform: inherit;
+  letter-spacing: inherit;
   cursor: pointer;
 }
 
@@ -64,21 +67,11 @@
   transform: rotate(180deg);
 }
 
-.sectionClosed {
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-
-.sectionClosed .sectionTitle {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .subTitle {
   margin: 0 0 0.5rem;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .stack {
@@ -237,114 +230,151 @@
   user-select: all;
 }
 
-/* Layout: section list beside the sections on wide screens, above them on narrow ones. */
-.layout {
-  display: grid;
-  grid-template-columns: 12.5rem minmax(0, 1fr);
-  gap: 2rem;
-  align-items: start;
-}
-
-.nav {
-  position: sticky;
-  top: 1rem;
-}
-
-.nav ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Five groups (redesign v3). Phone: each opens in place, under its own header. */
+.groups {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--line);
+  gap: 0.625rem;
 }
 
-.navItem {
+.group {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.groupOn {
+  border-color: var(--act);
+}
+
+.groupHead {
+  margin: 0;
+  font: inherit;
+}
+
+.groupButton {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
   width: 100%;
-  text-align: left;
-  margin-left: -1px;
+  min-height: max(44px, 3.75rem);
   padding: 0.625rem 1rem;
   border: 0;
-  border-left: 3px solid transparent;
+  border-radius: 1rem;
   background: none;
-  color: var(--mut);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.3125rem;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-/* Touch screens and a phone on its side (rem is small there): 44 px targets. */
-@media (pointer: coarse), (max-height: 500px) {
-  .navItem {
-    min-height: 44px;
-  }
-}
-
-.navItem:hover {
-  color: var(--fg);
-}
-
-.navItem:focus-visible {
+.groupButton:focus-visible {
   outline: 2px solid var(--act);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
-.navOn {
-  color: var(--fg);
-  border-left-color: var(--act);
-}
-
-.sections {
+.groupText {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+}
+
+.groupName {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.groupHint {
+  color: var(--mut);
+  font-size: 0.875rem;
+}
+
+.groupButton[aria-expanded='true'] .groupChevron {
+  transform: rotate(180deg);
+}
+
+.groupBody {
+  display: grid;
+  gap: 1.75rem;
+  padding: 0.5rem 1rem 1.25rem;
+}
+
+.groupBody[hidden] {
+  display: none;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
   min-width: 0;
 }
 
-.section {
-  scroll-margin-top: 1rem;
+/* A long choice (the layouts) wraps into rows instead of running out of its column. */
+.column [role='radiogroup'] {
+  flex-wrap: wrap;
 }
 
-@media (max-width: 52rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+.column [role='radiogroup'] > label {
+  flex: 1 1 auto;
+}
+
+.stack > .note,
+.aboutText > .note,
+.aboutLegal > .note {
+  margin: 0;
+}
+
+/* The bike beside its devices, when there is room for two. */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.75rem 2rem;
+  align-items: start;
+}
+
+/* PC: the groups on the left, the open one beside them in two columns (WIDE_QUERY). */
+@media (min-width: 800px) {
+  .groups {
+    display: grid;
+    grid-template-columns: 16.25rem minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 1.25rem;
   }
-  .nav {
-    position: static;
+
+  .group {
+    display: contents;
   }
-  /* Phone and tablet: the sections as a row of chips that scrolls sideways (redesign v3). */
-  .nav {
-    margin: 0 -1rem;
-    overflow-x: auto;
-    scrollbar-width: none;
+
+  .groupHead {
+    grid-column: 1;
+    background: var(--s1);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
   }
-  .nav ul {
-    flex-direction: row;
-    gap: 0.5rem;
-    padding: 0 1rem 0.25rem;
-    border-left: 0;
-    width: max-content;
-    min-width: 100%;
+
+  .groupOn .groupHead {
+    border-color: var(--act);
   }
-  .navItem {
-    width: auto;
-    min-height: max(44px, 2.75rem);
-    margin: 0;
-    padding: 0 1rem;
-    border: 1px solid var(--line2);
-    border-radius: 999px;
-    white-space: nowrap;
-    font-size: 1.0625rem;
+
+  .groupHead .groupChevron {
+    display: none;
   }
-  .navItem:focus-visible {
-    outline-offset: 2px;
-  }
-  .navOn {
-    border-color: var(--fg);
-    background: var(--fg);
-    color: var(--bg);
+
+  .groupBody {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1.75rem 2rem;
+    align-items: start;
+    align-content: start;
+    padding: 1.25rem 1.5rem 1.5rem;
+    background: var(--s1);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
   }
 }
 
@@ -577,18 +607,6 @@
   font-size: 1.5rem;
 }
 
-.defaults {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  padding-top: 1.125rem;
-  border-top: 1px solid var(--line);
-}
-
-.defaults .subTitle {
-  margin: 0;
-}
-
 /* Zones: the bar in each row is the zone colour scaled to its % FTP. */
 .zones {
   width: 100%;
@@ -726,37 +744,35 @@
   line-height: 1.45;
 }
 
-/* Phone: the zones table must fit without sideways scroll. */
-@media (max-width: 760px) {
-  .zones td,
-  .zones th {
-    padding-right: 0.375rem;
-  }
+/* The zones table fits a phone and a column of a wide screen without sideways scroll. */
+.zones td,
+.zones th {
+  padding-right: 0.375rem;
+}
 
-  .zoneLevel {
-    width: 2rem;
-  }
+.zoneLevel {
+  width: 2rem;
+}
 
-  .zoneInput {
-    width: 4.5rem;
-  }
+.zoneInput {
+  width: 4.5rem;
+}
 
-  .swatchTrack {
-    min-width: 2.5rem;
-  }
+.swatchTrack {
+  min-width: 2.5rem;
+}
 
-  /* Redirect URIs: label on its own line, the long address wraps inside the row. */
-  .uri {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
+/* Redirect URIs: label on its own line, the long address wraps inside the row. */
+.uri {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
 
-  .uriLabel {
-    grid-column: 1 / -1;
-  }
+.uriLabel {
+  grid-column: 1 / -1;
+}
 
-  .uri code {
-    overflow-wrap: anywhere;
-  }
+.uri code {
+  overflow-wrap: anywhere;
 }
 
 .about {

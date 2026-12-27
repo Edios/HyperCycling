@@ -274,6 +274,31 @@ a.cardBtn {
   text-decoration: none;
 }
 
+/* The buttons under the description ("Class card", "Match music"). */
+.extras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* On a phone: one under the other, equally wide, with a frame that is easy to see. */
+@media (max-width: 760px) {
+  .extras {
+    align-items: stretch;
+  }
+
+  .extras .cardBtn {
+    align-self: stretch;
+    justify-content: center;
+    min-height: 3rem;
+    --frame: var(--mut);
+  }
+
+  .extras .cardBtn:hover {
+    --frame: var(--fg);
+  }
+}
+
 /* "✓ Done today": the ride was saved today (after "Done" on its summary). */
 .done {
   color: var(--plan);

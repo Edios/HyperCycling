@@ -9,6 +9,7 @@ import {
   difficultyOf,
   filterLibrary,
   groupLibrary,
+  minutesOf,
   normalizeText,
   primaryTag,
   rotationHint,
@@ -188,5 +189,22 @@ describe('cadence coach in the library', () => {
     expect(primaryTag(coach)).toBe('cadence-coach');
     expect(primaryTag(make({ tags: ['test', 'cadence', 'cadence-coach'] }))).toBe('cadence-coach');
     expect(primaryTag(make({ tags: ['cadence'] }))).toBe('cadence');
+  });
+});
+
+describe('minutesOf', () => {
+  const lasting = (name: string, sec: number): number =>
+    minutesOf(make({ name, blocks: block(sec) }));
+
+  it('shows the length in the name when the real one is within a minute', () => {
+    expect(lasting('Class: Endurance 45', 44 * 60)).toBe(45);
+    expect(lasting('Easy Zone 2, 30 min', 29 * 60)).toBe(30);
+    expect(lasting('20-Minute FTP Test', 21 * 60)).toBe(20);
+  });
+
+  it('shows the real length otherwise', () => {
+    expect(lasting('Class: Endurance 45', 43 * 60)).toBe(43);
+    expect(lasting('Sweet Spot 2 x 10', 36 * 60)).toBe(36);
+    expect(lasting('Ride', 44 * 60)).toBe(44);
   });
 });
