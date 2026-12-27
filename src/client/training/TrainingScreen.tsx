@@ -774,7 +774,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     giveCue(hit.cue);
   }, [coachOn, giveCue, cuePlan, state.status, state.workoutElapsedSec]);
 
-  // The spoken coach (off by default). Without on-screen cues a live instructor leads: no voice.
+  // The spoken coach (on by default). Without on-screen cues a live instructor leads: no voice.
   useCoachVoice({
     runtime,
     active: soundsOn && !muted && coachOn,

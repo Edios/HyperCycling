@@ -32,7 +32,7 @@ import {
   type SessionRuntime,
 } from '../training/session-store';
 import { createDuck } from './duck';
-import { loadPack, packFor, secondsOf, VOICE_FILES, type VoiceFileId } from './files';
+import { dropOldVoiceCaches, loadPack, packFor, secondsOf, VOICE_FILES, type VoiceFileId } from './files';
 import { decodeVoice, playPhrase, playVoice, stopVoice } from './player';
 
 /** The closing line waits for the finish sound (1.3 s). */
@@ -140,6 +140,7 @@ export function useCoachVoice({
       ...(counts.length > 0 ? [...COUNT_BASE, ...new Set(pieces)] : []),
     ];
     void (async () => {
+      await dropOldVoiceCaches();
       await loadPack(
         pack,
         async (id, data) => void ready.set(`${pack}/${id}`, await decodeVoice(data)),

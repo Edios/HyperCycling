@@ -8,8 +8,8 @@ import { startFromSetup } from './start-from-setup';
 import { tinyWorld } from './tiny-world';
 import { openPart } from './setup-parts';
 
-// The spoken coach: off by default and then nothing is downloaded; on = the female voice, kept for
-// offline, heard in a ride. What is said when is covered by src/domain/coach-voice.test.ts.
+// The spoken coach: on by default with the female voice, yet nothing is downloaded before a ride or
+// the rider's own choice; kept for offline, heard in a ride. What is said when is covered by src/domain/coach-voice.test.ts.
 
 const ALL_FILES = VOICE_LINES.length + COUNT_CLIPS.length;
 
@@ -51,7 +51,7 @@ async function countPlayed(page: Page): Promise<() => Promise<number>> {
   return () => page.evaluate(() => (window as unknown as { voicePlayed: number }).voicePlayed);
 }
 
-test('coach voice: off by default, the female voice first, remembered, in the app language', async ({
+test('coach voice: on by default, the female voice first, remembered, in the app language', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -62,13 +62,16 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
   await page.goto('./#/settings?section=sound');
   const card = page.getByTestId('coach-voice');
   const toggle = card.getByRole('switch', { name: 'Coach voice' });
-  await expect(toggle).not.toBeChecked();
-  await expect(card.getByRole('radio')).toHaveCount(0);
-  expect(files).toEqual([]);
-
-  await toggle.check({ force: true });
+  await expect(toggle).toBeChecked();
   await expect(card.getByRole('radio', { name: 'Female' })).toBeChecked();
   await expect(card.getByRole('radio', { name: 'Commands and tips' })).toBeChecked();
+  await page.waitForLoadState('networkidle');
+  expect(files).toEqual([]);
+  expect(await played()).toBe(0);
+
+  await toggle.uncheck({ force: true });
+  await expect(card.getByRole('radio')).toHaveCount(0);
+  await toggle.check({ force: true });
   await expect.poll(() => new Set(files).size, { timeout: 30_000 }).toBe(ALL_FILES);
   expect(files.every((f) => f.startsWith('en-f/'))).toBe(true);
 
@@ -97,14 +100,14 @@ test('coach voice: off by default, the female voice first, remembered, in the ap
 });
 
 for (const on of [true, false]) {
-  test(`coach voice: a ride with the voice ${on ? 'on speaks' : 'off is silent and loads nothing'}`, async ({
+  test(`coach voice: a ride with the voice ${on ? 'on by default speaks' : 'saved off is silent and loads nothing'}`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'local', 'the dev menu is in the local build');
     const files = voiceFiles(page);
     const played = await countPlayed(page);
     await seedSettings(page, info, null, {
-      ...(on ? { coachVoice: { on, voice: 'female', level: 'commands', volume: 1 } } : {}),
+      ...(on ? {} : { coachVoice: { on, voice: 'female', level: 'tips', volume: 1 } }),
     });
     await page.goto('./?dev#/dev');
     const row = page.getByTestId('workout-row').filter({ hasText: 'Demo mix' });

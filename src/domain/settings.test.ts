@@ -191,8 +191,13 @@ describe('trainer settings', () => {
 });
 
 describe('resolveCoachVoice', () => {
-  it('is off, with hints, until the rider picks', () => {
-    expect(resolveCoachVoice({})).toMatchObject({ on: false, level: 'tips' });
+  it('is on, with hints, until the rider picks', () => {
+    expect(resolveCoachVoice({})).toMatchObject({ on: true, level: 'tips' });
+  });
+
+  it('keeps a saved off', () => {
+    const coachVoice = { on: false, voice: 'female', level: 'tips', volume: 1 } as const;
+    expect(resolveCoachVoice({ coachVoice }).on).toBe(false);
   });
 
   it('keeps a saved level', () => {

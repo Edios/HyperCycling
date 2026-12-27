@@ -645,7 +645,12 @@ describe('SetupScreen: three buttons, sheets, sticky Ride', () => {
     expect(signals.getByRole('switch', { name: 'Beeps' })).toBeChecked();
     expect(signals.getByRole('switch', { name: 'On-screen cues' })).toBeChecked();
     // The voice is the setting from Settings: stored at once, said on the button.
-    fireEvent.click((await openSheet('voice')).getByRole('switch', { name: 'Coach voice' }));
+    const toggle = async () =>
+      fireEvent.click((await openSheet('voice')).getByRole('switch', { name: 'Coach voice' }));
+    await toggle(); // on by default
+    await vi.waitFor(() => expect(saved.at(-1)?.coachVoice).toMatchObject({ on: false }));
+    expect(screen.getByTestId('tile-sound')).not.toHaveTextContent('coach voice');
+    await toggle();
     await vi.waitFor(() => expect(saved.at(-1)?.coachVoice).toMatchObject({ on: true }));
     expect(screen.getByTestId('tile-sound')).toHaveTextContent('coach voice');
     fireEvent.click((await openSheet('voice')).getByRole('radio', { name: 'Male' }));
