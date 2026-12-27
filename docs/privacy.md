@@ -13,7 +13,7 @@ Workouts, plans, history, settings, FTP, max heart rate and zones, and any API k
 
 ## External services
 
-Music is on by default and plays from YouTube, so a ride with music contacts YouTube. Set **Music** to **Off** before a ride to avoid it. The other services are contacted only after you connect them, turn them on or add a key.
+Music is on by default and plays from YouTube, so a ride with music contacts YouTube. Set **Music** to **Off** before a ride to avoid it. The other services are contacted only after you connect them, turn them on, add a key or paste a Spotify link.
 
 | Service    | When                                                                                                                     | What it receives                                                                                                                                                                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

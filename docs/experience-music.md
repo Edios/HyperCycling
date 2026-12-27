@@ -40,7 +40,7 @@ Songs are in `src/content/music-hints/`: `neon-grid.json` and `pustynia.json` (D
 | `explicit`        | The explicit version is fine; otherwise a clean one is preferred                              |
 | `loopable`        | Instrumental: its ending may repeat to close a short gap                                      |
 
-Give each song at least three uploads. Never put Spotify ids or links here: Spotify songs are matched on the rider's own account and kept in the browser (`hypercycling.experience.music`).
+Give each song several uploads: a test requires three for Neon Grid; the Desert songs have two or three. Never put Spotify ids or links here: Spotify songs are matched on the rider's own account and kept in the browser (`hypercycling.experience.music`).
 
 Check your work with `npm test` (`src/content/neon-grid*.test.ts`) and `npm run check:music`, which asks YouTube whether each video still exists. The second also runs every week in CI and blocks nothing.
 

@@ -37,6 +37,8 @@ npm start        # builds the app and opens http://127.0.0.1:5175
 npm run dev      # development, with hot reload
 ```
 
+YouTube does not play on `127.0.0.1`. For its music open http://localhost:5175 instead; Spotify needs `127.0.0.1`. See [Spotify setup](docs/spotify-setup.md#running-locally-127001-or-localhost).
+
 ## Documentation
 
 - [User guide](docs/user-guide.md), [Importing workouts](docs/importing-workouts.md), [Spotify setup](docs/spotify-setup.md)

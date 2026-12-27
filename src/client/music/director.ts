@@ -83,6 +83,11 @@ export interface MusicDirector {
   /** Mute/unmute: 0..1. Applies to the current track and to those that follow. */
   setVolume(v: number): void;
   /**
+   * Lowers the music under the spoken coach: a share (0..1) of the volume, 1 = back to normal.
+   * Only for YouTube: Spotify's volume is the rider's own device, set over the network.
+   */
+  duck(share: number): void;
+  /**
    * "Next song": the song playing now ends here, as if its recording had ended (the rest of its
    * queue moves up, then the gap is filled like any other). The workout is untouched. False when
    * nothing plays, the song is over within 2 s anyway, or nothing would play after it (the last
@@ -175,6 +180,11 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
 
   let current: Playing | null = null;
   let volume = options.volume ?? 1;
+  /** Share of the volume left while the coach speaks, and whether it was ever used. */
+  let duckShare = 1;
+  let ducked = false;
+  const levelFor = (provider: MusicProvider): number =>
+    provider.kind === 'youtube' ? volume * duckShare : volume;
   let disposed = false;
   let started = false;
   let running = false;
@@ -381,7 +391,11 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
   async function tryCandidate(
     desired: ScheduledTrack,
     cand: TrackRef,
-  ): Promise<{ stale: true; wait?: boolean } | { error: unknown } | { provider: MusicProvider }> {
+  ): Promise<
+    | { stale: true; wait?: boolean }
+    | { error: unknown }
+    | { provider: MusicProvider; level: number }
+  > {
     const provider = options.getProvider(cand.provider);
     try {
       if (!provider) throw new Error(`No ${cand.provider} music provider available`);
@@ -409,7 +423,11 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
         cand.startAtSec + (fresh.offsetSec - desired.track.startAtSec) + join,
       );
       // A muted session must not start audible: set the level before the track begins.
-      if (volume !== 1) await quietly('volume', () => provider.setVolume(volume));
+      // (After ducking, a provider may still hold the lowered level of the previous song.)
+      const level = levelFor(provider);
+      if (level !== 1 || (ducked && provider.kind === 'youtube')) {
+        await quietly('volume', () => provider.setVolume(level));
+      }
       const playId = ++playCounter;
       latestPlay.set(provider, playId);
       await bounded(
@@ -424,7 +442,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
           }
         },
       );
-      return { provider };
+      return { provider, level };
     } catch (err) {
       return { error: err };
     }
@@ -461,7 +479,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
         emit({ track: cand, index, total: chain.length, outcome: 'failed', error: result.error });
         continue;
       }
-      const { provider } = result;
+      const { provider, level } = result;
       failures.delete(desired.key);
       // `failedCandidates` stays: if this recording breaks later, the ones that already failed
       // are not tried again (it is cleared only when the whole chain failed and is retried).
@@ -478,6 +496,10 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       };
       current = playing;
       first = undefined;
+      // Muted, unmuted or ducked while the song was starting: nobody told this provider yet.
+      if (levelFor(provider) !== level) {
+        void quietly('volume', () => provider.setVolume(levelFor(provider)));
+      }
       provider.setFailureHandler?.((err) => onPlaybackFailure(playing, err));
       provider.setEndHandler?.(() => onPlaybackEnded(playing));
       emit({ track: cand, index, total: chain.length, outcome: 'played' });
@@ -682,8 +704,18 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       volume = next;
       const playing = current;
       if (playing && !disposed) {
-        void quietly('volume', () => playing.provider.setVolume(volume));
+        void quietly('volume', () => playing.provider.setVolume(levelFor(playing.provider)));
       }
+    },
+
+    duck(share) {
+      const next = Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 1;
+      if (next === duckShare) return;
+      duckShare = next;
+      ducked = true;
+      const playing = current;
+      if (!playing || disposed || volume === 0 || playing.provider.kind !== 'youtube') return;
+      void quietly('volume', () => playing.provider.setVolume(levelFor(playing.provider)));
     },
 
     skip() {

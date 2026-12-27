@@ -98,6 +98,10 @@ The control bar hides after a few seconds; tap or move the mouse to bring it bac
 | ?            | show the shortcuts                            |
 | Esc          | end the workout (asks first)                  |
 
+### Turn on the coach voice
+
+Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming.
+
 ### End and save a ride
 
 Press **Menu** or Esc, then **End and see summary** or **Leave without saving**. The summary has your time and, with sensors, power, cadence and heart rate. **Download FIT file** gives you a file for other training apps.
