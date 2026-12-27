@@ -104,3 +104,21 @@ test('editor (v3): the restyled palette still adds a block, on PC and on a phone
   }
   expect(errors).toEqual([]);
 });
+
+test('workout sheet on a phone: "Class card" and "Match music" are stacked and equally wide', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, info, null);
+  await page.goto('./#/freestyle');
+  await page.getByTestId('workout-card').filter({ hasText: 'Class: Endurance 45' }).click();
+  const sheet = page.getByTestId('preview-sheet');
+  await expect(sheet).toContainText('45 min');
+  const card = (await sheet.getByTestId('open-class-card').boundingBox())!;
+  const music = (await sheet.getByTestId('workout-match-music').boundingBox())!;
+  expect(music.y).toBeGreaterThanOrEqual(card.y + card.height);
+  expect(Math.round(music.x)).toBe(Math.round(card.x));
+  expect(Math.round(music.width)).toBe(Math.round(card.width));
+  expect(card.width).toBeGreaterThan(300);
+  if (process.env.SHEET_SHOT) await page.screenshot({ path: process.env.SHEET_SHOT });
+});

@@ -77,7 +77,7 @@ export interface CoachVoiceSettings {
 export const COACH_VOICE_DEFAULTS: CoachVoiceSettings = {
   on: false,
   voice: 'female',
-  level: 'commands',
+  level: 'tips',
   volume: 1,
 };
 

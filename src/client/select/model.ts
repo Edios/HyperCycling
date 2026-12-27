@@ -127,8 +127,18 @@ export function tagEffectKey(tag: PrimaryTag): MessageKey {
   return `tagEffect.${tag}`;
 }
 
+/** A length written in a name: "… 45" at its end, or "20-minute", "30 min". */
+const NAMED_MINUTES = /(?:\s(\d+)$)|(?:\b(\d+)[\s-]?min)/i;
+
+/**
+ * Minutes shown for a workout. A name that carries its length wins when the real length is within
+ * a minute of it ("Endurance 45" lasting 44 min shows 45). Display only.
+ */
 export function minutesOf(w: Workout): number {
-  return Math.round(totalDurationSec(w) / 60);
+  const sec = totalDurationSec(w);
+  const match = NAMED_MINUTES.exec(w.name.trim());
+  const named = Number(match?.[1] ?? match?.[2]);
+  return Math.abs(named * 60 - sec) <= 60 ? named : Math.round(sec / 60);
 }
 
 /**
