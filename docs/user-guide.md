@@ -56,18 +56,18 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. On an 
 ### Connect a smart trainer
 
 1. Turn the trainer on, pedal for a moment and close other apps that may hold it. It must support Bluetooth FTMS.
-2. Press **Connect trainer** in **Settings → Devices** or **Before the ride**.
+2. Press **Connect trainer** in **Settings → Equipment** or **Before the ride**.
 3. The first time, run **Test the trainer (1 min)**.
 
 The app sets the watts (ERG) from the FTP of the rider picked for the ride; **−5%** and **+5%** adjust them. When you stop pedalling for about 10 seconds the ride pauses, and it goes on when you pedal again. If the signal is lost, choose **Reconnect** or **Ride without the trainer**.
 
 ### Connect a heart rate strap
 
-Wear it, then press **Connect strap** in the same places. For zones, enter your max heart rate under **Me**.
+Wear it, then press **Connect strap** in the same places. For zones, enter your max heart rate under **Profile**.
 
 ### Set or test your FTP
 
-FTP is the power you can hold for about an hour. You need it only for watts. Enter it under **Me**, or use the **FTP test guide** there:
+FTP is the power you can hold for about an hour. You need it only for watts. Enter it under **Profile**, or use the **FTP test guide** there:
 
 | Test                     | What to note                          | FTP                            |
 | ------------------------ | ------------------------------------- | ------------------------------ |
@@ -102,7 +102,7 @@ Effort and cadence share one tile. To go back to the previous ride screen, open 
 
 ### Turn on the coach voice
 
-Switch on **Coach voice** in **Settings → Sound and music**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds a few short tips; in calm stretches a longer line may take the place of one.
+Switch on **Coach voice** in **Settings → Sound**; it is off by default. A synthetic voice, female or male, then says what is coming. It speaks of the bigger changes only (small one-level steps are just shown) and does not repeat a line soon; the wording of a moment changes from one time to the next. **Commands and tips** adds a few short tips; in calm stretches a longer line may take the place of one.
 
 ### End and save a ride
 
@@ -116,10 +116,10 @@ Music is on by default: the app picks songs that fit the tempo of the ride from 
 
 - **Choose the kind of music, or turn it off:** **Sound** in **Before the ride**: **Automatic**, **Genres** or **Off**.
 - **Change single songs:** **See and change songs** in the same place. **Replace** one, **Lock** the ones you like, **Shuffle** the rest.
-- **Add your own songs:** the **Music** screen, **Add song**: a YouTube link, a title and the tempo in BPM. On a phone, open **Music** from **Me**.
+- **Add your own songs:** the **Music** screen, **Add song**: a YouTube link, a title and the tempo in BPM. On a phone, open **Music** from **Profile**.
 - **Use Spotify:** needs Premium and a short setup, see [Spotify setup](spotify-setup.md). It plays songs you match or pin yourself.
 - **See what is playing:** tap the title during a ride to open the song on YouTube.
-- **Show or hide the YouTube player:** **Settings → Sound and music** or the quick settings. It is shown on a computer and hidden on a phone or tablet at first. YouTube's terms ask for a visible player, so hiding it is your own choice and responsibility.
+- **Show or hide the YouTube player:** **Settings → Sound** or the quick settings. It is shown on a computer and hidden on a phone or tablet at first. YouTube's terms ask for a visible player, so hiding it is your own choice and responsibility.
 
 HyperCycling is for personal use. Playing music for a group may need a licence for your venue.
 
@@ -137,14 +137,14 @@ To use a `.zwo`, `.erg` or `.mrc` file, press **Import file** in **Workouts**; s
 
 ## Your data and the app
 
-- **See or delete past rides:** **Me**, **Ride history**. Tap a ride for its details.
-- **Back up or move to another device:** **Settings → Data → Export data**, then **Import data** on the other one. Import replaces everything there. The file holds health data, so keep it private; Spotify tokens and API keys are left out.
-- **Erase everything:** **Settings → Data → Clear all data**. It asks twice.
-- **Install the app:** **Settings → General**. On an iPhone or iPad: Share in Safari, then **Add to Home Screen**.
+- **See or delete past rides:** **Profile**, **Ride history**. Tap a ride for its details.
+- **Back up or move to another device:** **Settings → App → Export data**, then **Import data** on the other one. Import replaces everything there. The file holds health data, so keep it private; Spotify tokens and API keys are left out.
+- **Erase everything:** **Settings → App → Clear all data**. It asks twice.
+- **Install the app:** **Settings → App**. On an iPhone or iPad: Share in Safari, then **Add to Home Screen**.
 - **Ride offline:** open the app once with a connection. Music still needs the internet.
-- **Change language (English or Polish):** **Settings → General**.
-- **Change the watts of each effort level:** the zones in **Settings → Ride screen**.
-- **Try everything without a bike:** **Settings → About → Test mode** opens a separate demo profile with a simulated trainer and strap. Your own data stays untouched.
-- **Report a problem:** turn on **Diagnostics** in **Settings → About**, copy the report and open an [issue](https://github.com/Edios/HyperCycling/issues).
+- **Change language (English or Polish):** **Settings → App**.
+- **Change the watts of each effort level:** the zones in **Settings → Profile**.
+- **Try everything without a bike:** **Settings → App → Test mode** opens a separate demo profile with a simulated trainer and strap. Your own data stays untouched.
+- **Report a problem:** turn on **Diagnostics** in **Settings → App**, copy the report and open an [issue](https://github.com/Edios/HyperCycling/issues).
 
 The web version keeps data in your browser only. The version you [run locally](../README.md#run-it-locally) keeps it in `data/hypercycling.db`, with a copy in `data/backups/` before each import (the 10 newest).

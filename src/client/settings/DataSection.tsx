@@ -140,7 +140,7 @@ export function DataSection({
   return (
     <div className={styles.stack}>
       <div className={styles.dataBlock}>
-        <h3 className={styles.subTitle}>{t('settings.data.exportTitle')}</h3>
+        <h4 className={styles.subTitle}>{t('settings.data.exportTitle')}</h4>
         <p className={styles.note}>{t('settings.data.exportBody')}</p>
         {lastExport !== undefined && (
           <p className={styles.note} data-testid="last-export">
@@ -162,7 +162,7 @@ export function DataSection({
       </div>
 
       <div className={styles.dataBlock}>
-        <h3 className={styles.subTitle}>{t('settings.data.importTitle')}</h3>
+        <h4 className={styles.subTitle}>{t('settings.data.importTitle')}</h4>
         <p className={styles.note}>{t('settings.data.importBody')}</p>
         <div>
           <input
@@ -209,7 +209,7 @@ export function DataSection({
       </div>
 
       <div className={styles.dataBlock}>
-        <h3 className={styles.subTitle}>{t('settings.data.locationTitle')}</h3>
+        <h4 className={styles.subTitle}>{t('settings.data.locationTitle')}</h4>
         <p className={styles.note} data-testid="data-location">
           {where?.kind === 'server' && t('settings.data.locationServer', { path: where.path })}
           {where?.kind === 'browser' && t('settings.data.locationBrowser')}
@@ -223,7 +223,7 @@ export function DataSection({
       </div>
 
       <div className={styles.dataBlock}>
-        <h3 className={styles.subTitle}>{t('settings.data.youtubeTitle')}</h3>
+        <h4 className={styles.subTitle}>{t('settings.data.youtubeTitle')}</h4>
         <p className={styles.note}>
           {t('settings.data.youtubeCount', { n: settings.recentYoutubeUrls.length })}
         </p>

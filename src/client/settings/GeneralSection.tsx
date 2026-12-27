@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { LANGS, type Lang } from '../../domain/lang';
-import { useSettings } from '../data/useSettings';
 import { getLang, setLang, useT } from '../i18n';
 import { InstallApp } from '../pwa/InstallApp';
+import { useMediaQuery } from '../training/useMediaQuery';
 import { Segmented } from '../ui/Segmented';
-import { flagEnabled } from '../world/flags';
 import { useSave } from './save';
 import { ShortcutsCard } from './ShortcutsCard';
 import styles from './Settings.module.css';
@@ -15,9 +13,9 @@ const LANG_NAMES: Record<Lang, string> = { pl: 'Polski', en: 'English' };
 export function GeneralSection() {
   const t = useT();
   const save = useSave();
-  const { settings } = useSettings();
   const lang = getLang();
-  const [newHud] = useState(() => flagEnabled('tabliczka'));
+  // The keys are for a keyboard: not listed on a phone.
+  const phone = useMediaQuery('(max-width: 760px) and (pointer: coarse)');
 
   const changeLang = (next: Lang): void => {
     const previous = getLang();
@@ -38,29 +36,13 @@ export function GeneralSection() {
           onChange={changeLang}
         />
       </div>
-      {/* The new ride screen is always dark: the theme is for the old one's plain tiles. */}
-      {!newHud && (
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t('settings.general.theme')}</span>
-          <Segmented
-            label={t('settings.general.theme')}
-            value={settings.basicTheme}
-            options={[
-              { value: 'dark', label: t('settings.general.dark') },
-              { value: 'light', label: t('settings.general.light') },
-            ]}
-            onChange={(basicTheme) => void save({ basicTheme })}
-          />
-          <span className={styles.note}>{t('settings.general.themeHint')}</span>
-        </div>
-      )}
       <div className={styles.field}>
         <a href={`${import.meta.env.BASE_URL}docs/`} target="_blank" rel="noreferrer">
           {t('settings.general.help')}
         </a>
       </div>
       <InstallApp />
-      <ShortcutsCard />
+      {!phone && <ShortcutsCard />}
     </div>
   );
 }

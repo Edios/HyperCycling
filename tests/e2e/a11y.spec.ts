@@ -25,6 +25,11 @@ const ROUTES = [
   '#/experiences/neon-grid-30?step=chapters',
   '#/players',
   '#/settings',
+  '#/settings?section=profile',
+  '#/settings?section=devices',
+  '#/settings?section=sound',
+  '#/settings?section=screen',
+  '#/settings?section=app',
   '#/profile',
   '#/how-it-works',
   '#/whats-new',
@@ -77,7 +82,7 @@ for (const vp of VIEWPORTS) {
           // The count-in's number fades out every second: its contrast is read at rest.
           await page.emulateMedia({ reducedMotion: 'reduce' });
           if (theme === 'light') {
-            await page.goto('./#/settings?section=general');
+            await page.goto('./#/settings?section=world');
             await page.getByText(/^(Jasny|Light)$/).click();
           }
           await page.goto('./#/setup/demo-mixed');
@@ -110,8 +115,15 @@ for (const vp of VIEWPORTS) {
         }, info) => {
           test.skip(info.project.name !== 'pages', 'runs on the pages build only');
           test.setTimeout(90_000);
-          await page.goto('./#/settings?section=general');
-          if (old) await page.getByText(/^(Jasny|Light)$/).click();
+          if (old) {
+            await page.goto('./#/settings?section=world');
+            await page.getByText(/^(Jasny|Light)$/).click();
+            await expect(page.getByRole('radio', { name: /^(Jasny|Light)$/ })).toBeChecked();
+          }
+          // A fresh page: the Screen group reads the devices, and the app keeps the Bluetooth it
+          // found first, which has to be the fake one installed below.
+          await page.goto('./#/how-it-works');
+          await page.reload();
           await page.waitForFunction(() => window.__hcBle !== undefined);
           await page.evaluate(() => {
             const hook = window.__hcBle!;

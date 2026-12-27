@@ -50,14 +50,13 @@ test('Music in landscape: the side panel fits the screen and its end can be reac
   await expectReachable(page, controls.last());
 });
 
-test('Settings in landscape: every section in the side list can be reached', async ({ page }) => {
+test('Settings in landscape: every group can be reached and opened', async ({ page }) => {
   await page.setViewportSize(LANDSCAPE);
   await page.goto('./#/settings');
-  const nav = page.getByTestId('settings-screen').locator('nav');
-  await expect(nav).toBeVisible();
-  await expectFitsViewport(nav);
-  const last = page.getByTestId('settings-tab-about');
-  await expectReachable(page, last);
-  await last.click();
-  await expect(last).toHaveAttribute('aria-current', /.+/);
+  for (const id of ['profile', 'devices', 'sound', 'screen', 'app']) {
+    const group = page.getByTestId(`settings-tab-${id}`);
+    await expectReachable(page, group);
+    if ((await group.getAttribute('aria-expanded')) === 'false') await group.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+  }
 });

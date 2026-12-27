@@ -62,7 +62,7 @@ test('Manual knob: asked about cadence, never FTP, nothing to calibrate (390px: 
   await expect(page.getByTestId('bike-wizard')).toBeHidden();
   await expect(page.getByTestId('start-notice')).toHaveCount(0);
 
-  await page.goto('./#/settings');
+  await page.goto('./#/settings?section=equipment');
   await expect(page.getByTestId('bike-redo')).toBeAttached();
   await expect(page.getByText('S1')).toHaveCount(0);
 });

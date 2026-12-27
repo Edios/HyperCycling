@@ -918,7 +918,7 @@ function SetupForm({
                 <p>{t('setup.sourceHelp')}</p>
                 {!spotifyConnected && (
                   <p>
-                    <Link to="/settings?section=music" data-testid="exp-music-connect">
+                    <Link to="/settings?section=musicAdvanced" data-testid="exp-music-connect">
                       {t('experience.music.connect')}
                     </Link>
                   </p>

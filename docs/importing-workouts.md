@@ -38,7 +38,7 @@ Text files with `minutes value` pairs. Two equal values make a steady block, two
 
 ## Effort levels
 
-Each block keeps its exact %FTP and gets the nearest effort level (a tie goes up). The defaults, which you can change in **Settings → Ride screen**:
+Each block keeps its exact %FTP and gets the nearest effort level (a tie goes up). The defaults, which you can change in **Settings → Profile**:
 
 | Level | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10  |
 | ----- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

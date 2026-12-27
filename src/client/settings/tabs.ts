@@ -1,15 +1,20 @@
 import type { MessageKey } from '../i18n';
+import type { IconName } from '../ui/Icon';
 
-/** The Settings tabs, in menu order: how the app works (who you are lives in the Profile). */
-export type SettingsTabId = 'devices' | 'sound' | 'screen' | 'general' | 'data' | 'about';
+/** The Settings groups, in menu order. */
+export type SettingsTabId = 'profile' | 'devices' | 'sound' | 'screen' | 'app';
 
-/** A titled block inside a tab; its id keeps the `settings-<id>` test id and old `?section=` links. */
+/** A titled block inside a group; its id is the `settings-<id>` test id and a `?section=` value. */
 export type SettingsBlockId =
+  | 'myData'
+  | 'zones'
   | 'equipment'
   | 'sound'
+  | 'voice'
   | 'music'
+  | 'musicAdvanced'
   | 'training'
-  | 'zones'
+  | 'world'
   | 'general'
   | 'data'
   | 'about'
@@ -19,28 +24,64 @@ export type SettingsBlockId =
 export interface SettingsTab {
   id: SettingsTabId;
   labelKey: MessageKey;
-  blocks: readonly SettingsBlockId[];
+  hintKey: MessageKey;
+  icon: IconName;
+  /** The blocks by column: side by side on a wide screen, one under another on a phone. */
+  columns: readonly (readonly SettingsBlockId[])[];
 }
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
-  { id: 'devices', labelKey: 'settings.nav.devices', blocks: ['equipment'] },
-  { id: 'sound', labelKey: 'settings.nav.sound', blocks: ['sound', 'music'] },
-  { id: 'screen', labelKey: 'settings.nav.screen', blocks: ['training', 'zones'] },
-  { id: 'general', labelKey: 'settings.nav.general', blocks: ['general'] },
-  { id: 'data', labelKey: 'settings.nav.data', blocks: ['data'] },
-  { id: 'about', labelKey: 'settings.nav.about', blocks: ['about', 'diagnostics', 'testMode'] },
+  {
+    id: 'profile',
+    labelKey: 'settings.nav.profile',
+    hintKey: 'settings.navHint.profile',
+    icon: 'profile',
+    columns: [['myData'], ['zones']],
+  },
+  {
+    id: 'devices',
+    labelKey: 'settings.nav.devices',
+    hintKey: 'settings.navHint.devices',
+    icon: 'bike',
+    columns: [['equipment']],
+  },
+  {
+    id: 'sound',
+    labelKey: 'settings.nav.sound',
+    hintKey: 'settings.navHint.sound',
+    icon: 'music',
+    columns: [['sound', 'voice', 'music'], ['musicAdvanced']],
+  },
+  {
+    id: 'screen',
+    labelKey: 'settings.nav.screen',
+    hintKey: 'settings.navHint.screen',
+    icon: 'layout',
+    columns: [['training'], ['world']],
+  },
+  {
+    id: 'app',
+    labelKey: 'settings.nav.app',
+    hintKey: 'settings.navHint.app',
+    icon: 'settings',
+    columns: [
+      ['general', 'data'],
+      ['about', 'diagnostics', 'testMode'],
+    ],
+  },
 ];
 
-export const DEFAULT_SETTINGS_TAB: SettingsTabId = 'devices';
+/** The group a wide screen shows when the link names none (a phone starts with all closed). */
+export const DEFAULT_SETTINGS_TAB: SettingsTabId = 'sound';
 
 /**
- * The tab a `?section=` value opens: a tab id, or the id of a block inside a tab (the section ids
- * of the single-page settings, still used by links such as `?section=equipment` or `zones`).
+ * The group a `?section=` value opens: a group id, or the id of a block inside a group (older
+ * links such as `?section=equipment`, `zones`, `general` or `data`).
  */
 export function tabForSection(section: string | null | undefined): SettingsTabId | undefined {
   if (!section) return undefined;
   const tab = SETTINGS_TABS.find(
-    (t) => t.id === section || (t.blocks as readonly string[]).includes(section),
+    (t) => t.id === section || (t.columns.flat() as readonly string[]).includes(section),
   );
   return tab?.id;
 }

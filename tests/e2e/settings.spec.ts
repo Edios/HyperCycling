@@ -30,7 +30,7 @@ test('settings: language switch applies at once, on other screens and after relo
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
 
   // Another screen is in Polish too.
-  await page.getByRole('link', { name: 'Ja', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Profil', exact: true }).first().click();
   const lead = page.getByText('Twoje dane, jazdy, sprzęt i ustawienia aplikacji.');
   await expect(lead).toBeVisible();
 
@@ -74,7 +74,6 @@ test('profile: the FTP calculator saves the result as my FTP', async ({ page }) 
 test('settings: zones reject a non-increasing table and keep valid edits after a reload', async ({
   page,
 }) => {
-  // Zones are a rarely used section: collapsed unless asked for.
   await page.goto('./#/settings?section=zones');
   const level5 = page.getByLabel('% FTP for level 5', { exact: true });
   await level5.fill('60');

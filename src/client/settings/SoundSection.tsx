@@ -2,7 +2,6 @@ import { useSettings } from '../data/useSettings';
 import { useT } from '../i18n';
 import { editMemories } from '../setup/ride-memory';
 import { Toggle } from '../ui/Toggle';
-import { CoachVoiceSettings } from '../voice/CoachVoiceSettings';
 import { useSave } from './save';
 import styles from './Settings.module.css';
 
@@ -33,7 +32,6 @@ export function SoundSection() {
           })
         }
       />
-      <CoachVoiceSettings />
     </div>
   );
 }

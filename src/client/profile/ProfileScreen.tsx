@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { givenFtp, type Player } from '../../domain/player';
+import type { Player } from '../../domain/player';
 import type { SessionLog } from '../../domain/session-log';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
 import { useLibrary } from '../data/useLibrary';
 import { NewDot } from '../guide/NewDot';
 import { useLang, useT } from '../i18n';
-import { FtpTestGuide } from '../settings/FtpTestGuide';
 import { useMePlayer } from '../settings/useMePlayer';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { formatDuration, monthSummary, parseMyData, recentRides, wattsPerKg } from './model';
+import { formatDuration, monthSummary, recentRides } from './model';
+import { MyData } from './MyData';
 import { RideDetails } from './RideDetails';
 import styles from './ProfileScreen.module.css';
 
@@ -84,7 +83,7 @@ export function ProfileScreen() {
 const PLACES = [
   { id: 'devices', to: '/settings?section=devices', icon: 'trainer', testId: 'profile-devices' },
   { id: 'music', to: '/music', icon: 'music', testId: 'me-music' },
-  { id: 'settings', to: '/settings?section=sound', icon: 'settings', testId: 'nav-settings' },
+  { id: 'settings', to: '/settings', icon: 'settings', testId: 'nav-settings' },
   { id: 'help', to: '/how-it-works', icon: 'help', testId: 'nav-how-it-works' },
   { id: 'news', to: '/whats-new', icon: 'bolt', testId: 'me-whats-new' },
 ] as const;
@@ -109,117 +108,6 @@ function Places() {
         </Link>
       ))}
     </nav>
-  );
-}
-
-function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
-  const t = useT();
-  const { me, loaded, saveMe, saveFtp } = mePlayer;
-  const [draft, setDraft] = useState<{ ftp: string; weight: string; hrMax: string } | undefined>();
-  const [bad, setBad] = useState<readonly string[]>([]);
-  const [status, setStatus] = useState<'saved' | 'failed' | undefined>();
-
-  if (!loaded) return <Card className={styles.card} aria-busy="true" />;
-  if (!me) {
-    return (
-      <Card className={styles.card} data-testid="profile-no-me">
-        <span className={styles.eyebrow}>{t('profile.myData')}</span>
-        <p className={styles.lead}>
-          {t('profile.noMe')}{' '}
-          <Link to="/players" className={`${styles.link} ${styles.inText}`}>
-            {t('profile.noMeLink')}
-          </Link>
-        </p>
-        <FtpTestGuide canSave={false} onSave={() => Promise.resolve(false)} />
-      </Card>
-    );
-  }
-
-  const values = draft ?? {
-    ftp: String(givenFtp(me) ?? ''),
-    weight: me.weightKg === undefined ? '' : String(me.weightKg),
-    hrMax: me.hrMax === undefined ? '' : String(me.hrMax),
-  };
-  const change = (key: keyof typeof values, value: string): void => {
-    setDraft({ ...values, [key]: value });
-    setBad([]);
-    setStatus(undefined);
-  };
-  // No FTP given yet (a placeholder): the field is empty, and the rest can be saved without it.
-  const noFtp = me.ftpGuess === true && values.ftp.trim() === '';
-  const parsed = parseMyData(noFtp ? { ...values, ftp: String(me.ftp) } : values);
-  const shownFtp = noFtp ? undefined : parsed.ok ? parsed.ftp : givenFtp(me);
-  const wkg =
-    shownFtp === undefined
-      ? undefined
-      : wattsPerKg(shownFtp, parsed.ok ? parsed.weightKg : me.weightKg);
-
-  const submit = async (e: FormEvent): Promise<void> => {
-    e.preventDefault();
-    if (!parsed.ok) {
-      setBad(parsed.fields);
-      setStatus(undefined);
-      return;
-    }
-    const ok = await saveMe({
-      ...(noFtp ? {} : { ftp: parsed.ftp }),
-      weightKg: parsed.weightKg,
-      hrMax: parsed.hrMax,
-    });
-    setStatus(ok ? 'saved' : 'failed');
-    if (ok) setDraft(undefined);
-  };
-
-  const field = (key: 'ftp' | 'weight' | 'hrMax', label: string, optional: boolean) => (
-    <Field
-      label={label}
-      {...(optional ? { hint: t('profile.optional') } : {})}
-      {...(bad.includes(key) ? { error: t('profile.invalid') } : {})}
-    >
-      {(id) => (
-        <input
-          id={id}
-          inputMode={key === 'weight' ? 'decimal' : 'numeric'}
-          value={values[key]}
-          aria-invalid={bad.includes(key)}
-          onChange={(e) => change(key, e.target.value)}
-        />
-      )}
-    </Field>
-  );
-
-  return (
-    <Card className={styles.card}>
-      <form className={styles.form} onSubmit={(e) => void submit(e)} data-testid="my-data">
-        <span className={styles.eyebrow}>{t('profile.myData')}</span>
-        <div className={styles.fields}>
-          {field('ftp', t('profile.ftp'), false)}
-          {field('weight', t('profile.weight'), true)}
-          {field('hrMax', t('profile.hrMax'), true)}
-        </div>
-        <p className={styles.note}>
-          {wkg !== undefined && <b data-testid="profile-wkg">{t('profile.wkg', { wkg })} · </b>}
-          {t('profile.onlyHere')}
-        </p>
-        <div className={styles.actions}>
-          <Button type="submit" variant="primary">
-            {t('profile.save')}
-          </Button>
-          <span role="status" className={styles.note}>
-            {status === 'saved' && t('profile.saved')}
-            {status === 'failed' && t('settings.saveFailed')}
-          </span>
-        </div>
-      </form>
-      <FtpTestGuide
-        canSave
-        onSave={async (ftp) => {
-          const ok = await saveFtp(ftp);
-          if (ok) setDraft(undefined);
-          return ok;
-        }}
-      />
-    </Card>
   );
 }
 

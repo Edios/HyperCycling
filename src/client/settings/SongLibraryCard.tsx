@@ -142,7 +142,7 @@ export function SongLibraryCard() {
   const progress = tag.progress;
   return (
     <div className={styles.card} data-testid="song-library">
-      <h3 className={styles.title}>{t('settings.music.library.title')}</h3>
+      <h4 className={styles.title}>{t('settings.music.library.title')}</h4>
       <p className={styles.note}>{t('settings.music.library.hint')}</p>
 
       {!connected ? (
