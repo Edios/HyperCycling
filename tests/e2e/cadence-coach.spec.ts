@@ -83,13 +83,17 @@ test('phone sideways, Column: the ERG buttons keep their room', async ({ page })
     if ((await ride.getAttribute('data-status')) === 'idle') await page.keyboard.press('Space');
     await expect(ride).toHaveAttribute('data-status', 'running', { timeout: 1500 });
   }).toPass({ timeout: 20_000 });
-  const hud = page.locator('[data-hud="v3"]');
+  const hud = page.locator('[data-hud]');
   await expect(async () => {
     if ((await hud.getAttribute('data-layout')) !== 'column') await page.keyboard.press('KeyH');
     await expect(hud).toHaveAttribute('data-layout', 'column', { timeout: 400 });
   }).toPass({ timeout: 10_000 });
-  // The readout is there once there is something to say, and steps aside here.
+  // The readout is there once there is something to say; the woken controls take its place.
   await expect(page.getByTestId('rhythm-live-pct')).toHaveText(/\d+ %/, { timeout: 15_000 });
+  await expect(page.getByTestId('rhythm-line')).toBeVisible({ timeout: 10_000 });
+  await page.mouse.move(300, 5);
+  await page.mouse.move(309, 9);
+  await expect(page.getByTestId('controls')).toHaveAttribute('data-hidden', 'false');
   await expect(page.getByTestId('rhythm-line')).toBeHidden();
   for (const id of ['erg-easier', 'erg-harder']) {
     const hit = await page.getByTestId(id).evaluate((button) => {

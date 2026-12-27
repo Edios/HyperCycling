@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // R2: the "~85% FTP" effort name must never overlap the position badge, in any HUD layout, on
 // desktop or a phone (pages build only: sessions autosave to the shared local database).
 

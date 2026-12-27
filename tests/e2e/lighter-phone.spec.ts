@@ -13,7 +13,8 @@ async function startExperience(page: Page): Promise<void> {
 }
 
 test.describe('HUD on a phone in portrait (390x844)', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  // About the old ride screen (HUD v3), behind the `tabliczka` switch.
+  test.use({ viewport: { width: 390, height: 844 }, oldRideScreen: true });
 
   test('the controls are one row of big buttons under the NEXT bar, above the chart', async ({
     page,

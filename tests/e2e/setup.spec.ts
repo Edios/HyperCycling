@@ -88,7 +88,7 @@ test('Ride settings opens setup; Start rides it; reload mid-session offers Resum
   await expect(setup.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('setup-badge')).toContainText('Progress · week 1');
   await openPart(page, 'screen');
-  await expect(page.getByRole('radio', { name: 'Classic' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
   await expect(page.getByRole('button', { name: /^World/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /YouTube/ })).toBeEnabled();
   await startFromSetup(page);
@@ -99,8 +99,8 @@ test('Ride settings opens setup; Start rides it; reload mid-session offers Resum
   await page.clock.runFor(3200);
   await expect(training).toHaveAttribute('data-status', 'running');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
-  const timer = (await page.getByTestId('timeline').textContent()) ?? '';
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
+  const timer = (await page.getByTestId('block-counter').textContent()) ?? '';
   await page.keyboard.press('Space');
   await expect(training).toHaveAttribute('data-status', 'paused');
   await expect.poll(() => hasActiveSession(page, info)).toBe(true);
@@ -114,7 +114,7 @@ test('Ride settings opens setup; Start rides it; reload mid-session offers Resum
 
   await expect(training).toBeVisible();
   await expect(training).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
   expect(timer).toContain('block 2 of');
 
   // Ending the workout forgets the stored session, so later tests start clean.

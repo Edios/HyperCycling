@@ -5,6 +5,9 @@ import { rideKeysReady } from './ride-keys';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 // Music UI end to end. Sessions autosave to the shared local database, so this runs on the pages
 // build only (its own IndexedDB per test). Nothing touches the real network: Spotify, its login
 // and YouTube's oEmbed answer from route mocks.

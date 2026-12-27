@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { assertSafeE2eDbPath } from '../../src/server/e2e-db-guard';
+import { tinyWorld } from './tiny-world';
 
 /** Asks the OS for a free TCP port (so parallel e2e runs on one machine never collide). */
 function freePort(): Promise<number> {
@@ -48,6 +49,10 @@ export const test = base.extend<
     seedEditorTour: void;
     meteredBike: boolean;
     seedMeteredBike: void;
+    oldRideScreen: boolean;
+    seedRideScreen: void;
+    smallWorld: boolean;
+    worldSize: void;
   },
   { localServer: string | null }
 >({
@@ -124,6 +129,39 @@ export const test = base.extend<
           }
         });
       }
+      await use();
+    },
+    { auto: true },
+  ],
+  /**
+   * The new ride HUD is the default; the specs about the old ride screen (HUD v3, still there behind
+   * the `tabliczka` switch) ask for it with `test.use({ oldRideScreen: true })`.
+   */
+  oldRideScreen: [false, { option: true }],
+  seedRideScreen: [
+    async ({ context, oldRideScreen }, use) => {
+      if (oldRideScreen) {
+        await context.addInitScript(() => {
+          try {
+            localStorage.setItem('hc.flag.tabliczka', '0');
+          } catch {
+            // Storage unavailable: the default screen.
+          }
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+  /**
+   * A first ride opens in the World, and the test machines have no graphics card: its canvas is a
+   * few pixels big (see tiny-world.ts). A spec that looks at the picture says
+   * `test.use({ smallWorld: false })`.
+   */
+  smallWorld: [true, { option: true }],
+  worldSize: [
+    async ({ page, smallWorld }, use) => {
+      if (smallWorld) await tinyWorld(page);
       await use();
     },
     { auto: true },

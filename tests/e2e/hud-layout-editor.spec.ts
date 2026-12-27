@@ -4,6 +4,9 @@ import { expect, test } from './fixtures';
 import { packAtMinimum, storeWith } from './hud-fit';
 import { startFromSetup } from './start-from-setup';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // R15: the HUD layout editor. Edit a layout (keyboard on a PC, a finger on a phone held
 // sideways), save it in a slot, and the ride draws it; with nothing saved the ride is unchanged.
 // Pages build only (its own IndexedDB and localStorage per test). Set SHOTS_DIR to save the PR

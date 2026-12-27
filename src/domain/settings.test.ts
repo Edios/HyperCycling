@@ -151,8 +151,13 @@ describe('settingsSchema diagnostics and automatic quality', () => {
       false,
     );
   });
-  it('accepts the automatic quality value; the default stays high', () => {
-    expect(DEFAULT_SETTINGS.worldQuality).toBe('high');
+  it('starts on the automatic quality; a stored High counts only when the rider picked it', () => {
+    expect(DEFAULT_SETTINGS.worldQuality).toBe('auto');
+    const read = (extra: object) => settingsSchema.parse({ ...DEFAULT_SETTINGS, ...extra });
+    // Every save used to store the default High with it.
+    expect(read({ worldQuality: 'high' }).worldQuality).toBe('auto');
+    expect(read({ worldQuality: 'high', worldQualityPicked: true }).worldQuality).toBe('high');
+    expect(read({ worldQuality: 'low' }).worldQuality).toBe('low');
     const r = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, worldQuality: 'auto' });
     expect(r.success && r.data.worldQuality).toBe('auto');
     expect(settingsSchema.safeParse({ ...DEFAULT_SETTINGS, worldQuality: 'ultra' }).success).toBe(

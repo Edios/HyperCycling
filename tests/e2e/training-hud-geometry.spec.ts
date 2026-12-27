@@ -12,6 +12,9 @@ import {
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // Training screen geometry on phones and wide screens, with the now-playing chip on screen:
 // the chip is visible in every layout (portrait too), the control buttons are 1:1 circles of a
 // touch size, no text is cut by the screen or its panel, nothing overlaps, and the Column card

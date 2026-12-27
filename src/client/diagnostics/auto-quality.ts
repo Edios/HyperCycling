@@ -7,6 +7,43 @@ const LOW_WINDOWS = 2;
 /** A longer gap between frames means the tab was hidden: it says nothing about speed. */
 const PAUSE_MS = 1000;
 
+/** Frames this long are a stall, not a slow ride: nobody can follow a World at 12 fps. */
+const STALL_FRAME_MS = 80;
+const STALL_MS = 3000;
+const STALL_FRAMES = 3;
+/** Past this gap the tab was hidden; the weakest devices take over a second for one frame. */
+const STALL_PAUSE_MS = 4000;
+
+/**
+ * The short way to Low (true once) for a device that cannot draw the World at all (a few frames a second): true
+ * after three seconds of nothing but stalled frames, without waiting for the resolution steps and
+ * the two windows of `createAutoQuality`. One fast frame starts the count again, so neither loading
+ * nor a glance at another tab triggers it.
+ */
+export function createStallGuard(): AutoQuality {
+  let origin: number | undefined;
+  let last = 0;
+  let since = 0;
+  let frames = 0;
+  let done = false;
+  return {
+    onFrame(now) {
+      if (done) return false;
+      const dt = now - last;
+      last = now;
+      if (origin === undefined || dt > STALL_PAUSE_MS) origin = now;
+      if (dt < STALL_FRAME_MS || now - origin < AUTO_WARM_UP_MS) {
+        since = now;
+        frames = 0;
+        return false;
+      }
+      frames += 1;
+      done = frames >= STALL_FRAMES && now - since >= STALL_MS;
+      return done;
+    },
+  };
+}
+
 export interface AutoQuality {
   /** Feed every frame timestamp (ms). True exactly once: after two consecutive windows under 45 fps. */
   onFrame(nowMs: number): boolean;

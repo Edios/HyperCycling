@@ -43,7 +43,11 @@ test.describe('phone 390x844', () => {
   }) => {
     await page.goto('./#/setup/demo-mixed');
     const tiles = page.getByTestId('setup-tiles').getByRole('button');
-    await expect(tiles).toHaveText([/Sound/, /Screen.*Classic · Basic/, /Devices.*Nobody picked/]);
+    await expect(tiles).toHaveText([
+      /Sound/,
+      /Screen.*(Classic|Cockpit|Column|Top bar) · World/,
+      /Devices.*Nobody picked/,
+    ]);
     // The bike is one line, not a button like these, and nothing here needs scrolling.
     await expect(page.getByTestId('setup-bike')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('start')).toBeInViewport({ ratio: 1 });

@@ -75,10 +75,10 @@ test('ride shortcuts: "?" help, media play/pause, trainer keys without a trainer
   await expect(screen).toHaveAttribute('data-status', 'running');
 
   // No trainer: ↑ / ↓ / + / - and N leave the ride as it is.
-  const block = (await page.getByTestId('timeline').textContent()) ?? '';
+  const block = (await page.getByTestId('block-counter').textContent()) ?? '';
   for (const key of ['ArrowUp', 'ArrowDown', 'Equal', 'Minus', 'KeyN'])
     await page.keyboard.press(key);
   await expect(screen).toHaveAttribute('data-status', 'running');
-  await expect(page.getByTestId('timeline')).toContainText(block.slice(0, 12));
+  await expect(page.getByTestId('block-counter')).toContainText(block.slice(0, 12));
   expect(errors).toEqual([]);
 });

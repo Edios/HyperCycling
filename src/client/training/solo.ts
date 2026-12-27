@@ -20,6 +20,30 @@ export function phoneRidesAlone(newHud: boolean): boolean {
   return !(newHud && DUET_HUD_OPTIONS.phoneGroup);
 }
 
+/** Whether the last ride started on this phone was a group's. */
+const PHONE_GROUP_KEY = 'hc.phoneGroup';
+
+/**
+ * A phone used to be ridden alone while the bike remembered the whole group of the big screen, so
+ * the riders remembered there open a group on a phone only after a group ride on that phone.
+ */
+export function phoneRodeGroup(): boolean {
+  try {
+    return localStorage.getItem(PHONE_GROUP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberPhoneGroup(group: boolean): void {
+  try {
+    if (group) localStorage.setItem(PHONE_GROUP_KEY, '1');
+    else localStorage.removeItem(PHONE_GROUP_KEY);
+  } catch {
+    // storage blocked: the next ride opens with one rider
+  }
+}
+
 export function soloReason(phone: boolean, trainer: boolean): SoloReason | null {
   if (phone) return 'phone';
   if (trainer) return 'trainer';

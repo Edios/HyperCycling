@@ -262,14 +262,16 @@ describe('SetupScreen', () => {
       'aria-pressed',
       'true',
     );
-    expect((await openSheet('screen')).getByRole('radio', { name: 'Classic' })).toBeChecked();
+    // No ride yet: the World, in Cockpit, stored as "nothing picked".
+    expect((await openSheet('screen')).getByRole('radio', { name: 'Cockpit' })).toBeChecked();
     expect(
       (await openSheet('screen')).getByRole('switch', { name: 'Show riders' }),
     ).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
-      hud: 'solo',
+      background: 'world',
+      hud: 'players',
       playerIds: ['p1'],
     });
   });
@@ -310,6 +312,7 @@ describe('SetupScreen', () => {
   it('layout: every layout is offered on Basic; Show riders can be switched off', async () => {
     renderSetup(`/setup/${scalable.id}`);
     await screen.findByRole('heading', { level: 1 });
+    fireEvent.click((await openSheet('screen')).getByRole('button', { name: /Basic/ }));
     expect((await openSheet('screen')).getByRole('switch', { name: 'Show riders' })).toBeDisabled();
     for (const name of ['Classic', 'Cockpit', 'Column']) {
       expect((await openSheet('screen')).getByRole('radio', { name })).toBeEnabled();
@@ -338,7 +341,8 @@ describe('SetupScreen', () => {
 
   it('offers the world only for World and saves the choice on start', async () => {
     renderSetup(`/setup/${scalable.id}`);
-    await (await openSheet('screen')).findByRole('button', { name: /^World/ });
+    await screen.findByRole('heading', { level: 1 });
+    fireEvent.click((await openSheet('screen')).getByRole('button', { name: /Basic/ }));
     expect((await openSheet('screen')).queryByRole('radio', { name: 'Road' })).toBeNull();
     fireEvent.click((await openSheet('screen')).getByRole('button', { name: /^World/ }));
     expect((await openSheet('screen')).getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
@@ -487,13 +491,14 @@ describe('SetupScreen', () => {
     expect((await openSheet('who')).getByRole('button', { name: /Rider10 / })).toBeDisabled();
   });
 
-  it('on a phone one rider rides: picking another replaces the first, no group switch', async () => {
+  it('old ride screen: on a phone one rider rides: picking another replaces the first, no group switch', async () => {
     const original = window.matchMedia;
     window.matchMedia = ((q: string) => ({
       matches: q.includes('pointer: coarse'),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     })) as unknown as typeof window.matchMedia;
+    localStorage.setItem('hc.flag.tabliczka', '0');
     try {
       db.settings = {
         ...DEFAULT_SETTINGS,
@@ -522,6 +527,7 @@ describe('SetupScreen', () => {
       expect(useSessionStore.getState().runtime!.players).toEqual([ania]);
       expect(useSessionStore.getState().runtime!.config.playerIds).toEqual(['p2']);
     } finally {
+      localStorage.removeItem('hc.flag.tabliczka');
       window.matchMedia = original;
     }
   });
@@ -574,7 +580,7 @@ describe('SetupScreen: three buttons, sheets, sticky Ride', () => {
       'tile-screen',
       'tile-devices',
     ]);
-    expect(screen.getByTestId('tile-screen')).toHaveTextContent('Classic · Basic');
+    expect(screen.getByTestId('tile-screen')).toHaveTextContent('Cockpit · World');
     expect(screen.getByTestId('tile-devices')).toHaveTextContent('Nobody picked');
     expect(screen.getByTestId('setup-bike')).toHaveTextContent('Bike:');
     expect(within(screen.getByTestId('start-bar')).getAllByRole('button')).toHaveLength(1);
@@ -632,7 +638,7 @@ describe('SetupScreen: three buttons, sheets, sticky Ride', () => {
     })) as unknown as typeof window.matchMedia;
     try {
       db.settings = knobSettings();
-      db.players = [mirek];
+      db.players = [{ ...mirek, isMe: true }];
       renderSetup(`/setup/${scalable.id}`);
       fireEvent.click(await screen.findByTestId('tile-devices'));
       expect(screen.getByTestId('sheet-devices')).toBeInTheDocument();

@@ -66,24 +66,26 @@ async function startRide(page: Page): Promise<void> {
   });
 }
 
+/** The ERG buttons come and go with the control bar. */
+async function wakeControls(page: Page): Promise<void> {
+  await page.mouse.move(300, 200);
+  await page.mouse.move(310, 210);
+  await expect(page.getByTestId('controls')).toHaveAttribute('data-hidden', 'false');
+}
+
 const targetOf = async (page: Page): Promise<number> => {
-  const name = (await page.getByTestId('effort-name').first().textContent()) ?? '';
-  return Number(/target (\d+) W/.exec(name)?.[1]);
+  const goal = (await page.getByTestId('power-target').textContent()) ?? '';
+  return Number(/\d+/.exec(goal)?.[0]);
 };
 
 test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no signal', async ({
   page,
 }) => {
   await rideWithSensors(page);
-  const ring = page.getByTestId('effort-group').first();
-  await expect(ring).toHaveAttribute('data-trainer', 'true');
-  // One rider on the Classic tiles: no riders column, the ring carries the target.
+  await expect(page.locator('[data-hud]')).toHaveAttribute('data-trainer', 'true');
+  // One rider: no riders column, the target stands under the ring.
   await expect(page.getByTestId('players-list')).toHaveCount(0);
-  await expect(page.getByTestId('layout-solo')).toBeVisible();
-  // One scale: watts and the target, no E-level in the name.
-  await expect(page.getByTestId('effort-name').first()).not.toContainText('(E');
-  // HUD v3: a bolt and the unit under the watts instead of a word.
-  await expect(page.getByTestId('effort-ring-word')).toHaveText('W');
+  await expect(page.getByTestId('effort-group')).toContainText('Power W');
   await expect(page.getByTestId('rpm-value-number')).toHaveText('90');
   await expect(page.getByTestId('live-hr')).toHaveText('148');
   await expect(page.getByTestId('live-power')).toHaveCount(0); // power lives in the ring now
@@ -102,6 +104,7 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
   expect(writes.some((w) => w[0] === 0x05 && w[1]! + w[2]! * 256 === target)).toBe(true);
 
   // +5 %: a new target, and the trainer follows.
+  await wakeControls(page);
   await page.getByTestId('erg-harder').click();
   await expect(page.getByTestId('erg-bias')).toHaveText('105%');
   const harder = await targetOf(page);
@@ -119,9 +122,11 @@ test('trainer mode: watts in the ring, ERG holds the target, ±5 %, ERG off, no 
   await expect(page.getByTestId('erg-bias')).toHaveText('105%');
 
   // ERG off by hand: free ride on a flat road.
+  await wakeControls(page);
   await page.getByTestId('erg-toggle').click();
   await expect(controls).toHaveAttribute('data-status', 'manual');
   await expect(page.getByTestId('erg-toggle')).toHaveText('ERG off');
+  await wakeControls(page);
   await page.getByTestId('erg-toggle').click();
   await expect(controls).toHaveAttribute('data-status', 'erg');
 
@@ -349,8 +354,8 @@ for (const vp of VIEWPORTS) {
       timeout: 10_000,
     });
     await page.mouse.move(vp.width / 2, vp.height / 2);
-    // Range bars stay thin bars in every layout (a flex quirk once made one a tall blob).
-    for (const id of ['power-bar', 'cadence-bar']) {
+    // The range bar stays a thin bar in every layout (a flex quirk once made one a tall blob).
+    for (const id of ['power-bar']) {
       const box = await page.getByTestId(id).first().boundingBox();
       expect(box, id).not.toBeNull();
       expect(box!.height, id).toBeLessThanOrEqual(16);
@@ -372,8 +377,9 @@ test.describe('fresh profile', () => {
   test('picking the smart trainer and connecting it rides in trainer mode', async ({ page }) => {
     await rideWithSensors(page, true);
     await startRide(page);
+    await wakeControls(page);
     await expect(page.getByTestId('erg-controls')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('trainer-power')).toBeVisible();
-    await expect(page.getByTestId('effort-group').first()).toHaveAttribute('data-trainer', 'true');
+    await expect(page.locator('[data-hud]')).toHaveAttribute('data-trainer', 'true');
   });
 });

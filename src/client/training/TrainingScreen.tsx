@@ -1,5 +1,4 @@
 import {
-  createElement,
   useCallback,
   useContext,
   useEffect,
@@ -80,7 +79,7 @@ import { ChoreoCall } from './hud/ChoreoCall';
 import { Countdown } from './hud/Countdown';
 import { EdgeFlash } from './hud/EdgeFlash';
 import { HudV3 } from './hud/v3/HudV3';
-import { useHudV4 } from './hud/v4/useHudV4';
+import { HudV4 } from './hud/v4/HudV4';
 import { cueNow, type GivenCue } from './hud/v4/cue';
 import { v4LayoutFor, type Backdrop } from './hud/v4/model';
 import { AXIS_PHONE_QUERY, defaultAxisMode, type AxisMode } from './hud/axis';
@@ -107,6 +106,7 @@ import { backTarget, originStore, readOrigin } from './ride-origin';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
 import { createSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
+import { useToastClearance } from './useToastClearance';
 import { useReducedMotion } from './useReducedMotion';
 import { useSessionLoop } from './useSessionLoop';
 import { pausesAtStandstill, useStandstillPause } from './useStandstillPause';
@@ -254,7 +254,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // A group of the new HUD: Kokpit is its default on Basic too, so Classic is stored outright.
   const v4Group = newHud && runtime.players.length > 1;
   const kind =
-    picked ?? defaultLayout(runtime.config.background, isExperience, v4Group, phoneShape);
+    picked ?? defaultLayout(runtime.config.background, isExperience, v4Group, phoneShape, newHud);
   // Saved Solo means "no riders panel"; every other stored layout shows riders when there are any.
   const [showPlayers, setShowPlayers] = useState(
     hasPlayers && (runtime.config.showRiders ?? runtime.config.hud !== 'solo'),
@@ -973,10 +973,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     renderKind,
     portraitPhone || (tabletPortrait && renderKind !== 'focus'),
   );
-  // The new HUD (flag); until its file is there HUD v3 draws the ride.
-  const HudV4 = useHudV4(newHud);
+  // The new HUD is the default; `?tabliczka=0` keeps HUD v3.
   const v4Layout =
-    HudV4 && !ownSlot ? v4LayoutFor(renderKind, portraitPhone || tabletPortrait) : null;
+    newHud && !ownSlot ? v4LayoutFor(renderKind, portraitPhone || tabletPortrait) : null;
+  const cueShown = cueNow(cue.given, state.workoutElapsedSec, state.segmentIndex) !== null;
+  useToastClearance(
+    rootRef,
+    v4Layout !== null,
+    `${v4Layout}-${portraitPhone || tabletPortrait}-${cueShown}-${controlsIdle}-${state.status}`,
+  );
   // Focus of the new HUD lists the riders too.
   const roomForRiders = useCallback(
     (k: LayoutKind): boolean => supportsRiders(k) || (newHud && k === 'focus'),
@@ -1332,15 +1337,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   };
   const hudLayer = (
     <div className={styles.layout} data-hud-layer={v4Layout ? 'v4' : 'v3'}>
-      {HudV4 && v4Layout ? (
-        createElement(HudV4, {
-          ...hudProps,
-          layout: v4Layout,
-          upright: portraitPhone || tabletPortrait,
-          paused: status === 'paused',
-          ...(backdrop ? { backdrop } : {}),
-          ...(riderFtp !== undefined ? { riderFtp } : {}),
-        })
+      {v4Layout ? (
+        <HudV4
+          {...hudProps}
+          layout={v4Layout}
+          upright={portraitPhone || tabletPortrait}
+          paused={status === 'paused'}
+          {...(backdrop ? { backdrop } : {})}
+          {...(riderFtp !== undefined ? { riderFtp } : {})}
+        />
       ) : (
         <HudV3 {...hudProps} layout={hudLayout} {...(ownSlot ? { custom: ownSlot.items } : {})} />
       )}
@@ -1685,7 +1690,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
                 ? 'setup.ridersHint.solo'
                 : hasPlayers && !showsWatts
                   ? 'setup.ridersHint.noWatts'
-                  : ridersHintKey(kind, hasPlayers)
+                  : ridersHintKey(kind, hasPlayers, newHud)
           }
           onRiders={(on) => {
             if (on !== playersOn) togglePlayers();

@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // Review v3, the cadence ring: without a cadence reading the block's target cadence sits inside a
 // ring that pulses once per crank turn (in every ride, no music needed); it stands still in a
 // pause and with reduced motion; a smart trainer (live cadence) keeps the number and the bar.

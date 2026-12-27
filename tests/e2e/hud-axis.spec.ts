@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // R9: the block axis follows the ride on a phone and shows all of it on a PC; a quiet icon in the
 // control bar (audit A7) changes it; with a smart trainer the ghost line of actual power is drawn over the bars. Fake
 // trainer from the e2e build hook. Pages build only. Set SHOTS_DIR to save the PR screenshots.

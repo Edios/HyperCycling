@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // F2 (owner): the Next block on a phone is read from the saddle. In portrait and held sideways, in
 // every layout: its effort ring and lines at least as big as the block time's label, the next
 // effort clearly visible, the RPM unit shown, nothing cut and nothing over the ring, the clock or

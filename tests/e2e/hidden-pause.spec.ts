@@ -38,7 +38,7 @@ test.describe('phone', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     await rideRunning(page);
     const status = page.getByTestId('training-screen');
-    const timer = page.getByTestId('block-timer');
+    const timer = page.getByTestId('block-timer-value');
 
     await setVisibility(page, 'hidden');
     await expect(status).toHaveAttribute('data-status', 'paused');
@@ -93,8 +93,8 @@ test('computer: the time it slept is not ridden; Resume goes on from there', asy
   const status = page.getByTestId('training-screen');
   await page.clock.fastForward(20 * 60_000); // the lid was closed
   await expect(status).toHaveAttribute('data-status', 'paused');
-  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 1 of');
   await page.getByTestId('hidden-pause').getByRole('button', { name: 'Resume' }).click();
   await expect(status).toHaveAttribute('data-status', 'running');
-  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 1 of');
 });

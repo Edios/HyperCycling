@@ -1,7 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
+
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true, smallWorld: false });
 
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
 // background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden
@@ -181,12 +184,23 @@ async function checkGeometry(page: Page, device: Device): Promise<void> {
   const zones = page.locator('[data-hud="v3"] [data-zone]');
   const count = await zones.count();
   expect(count).toBeGreaterThanOrEqual(4);
-  const coach = await page.getByTestId('coach-slot').boundingBox();
+  // All boxes in one go: the rows move for a moment (a cue comes, the controls go), and a plate
+  // measured before that and a zone measured after it overlap although they never do on screen.
+  const { coach, boxes } = await zones.evaluateAll((els) => {
+    const rect = (el: Element | null): Box | null => {
+      const r = el?.getBoundingClientRect();
+      return r && r.width > 0 && r.height > 0
+        ? { x: r.x, y: r.y, width: r.width, height: r.height }
+        : null;
+    };
+    type Box = { x: number; y: number; width: number; height: number };
+    return {
+      coach: rect(document.querySelector('[data-testid="coach-slot"]')),
+      boxes: els.map((el) => ({ name: el.getAttribute('data-zone'), box: rect(el) })),
+    };
+  });
   expect(coach).not.toBeNull();
-  for (let i = 0; i < count; i++) {
-    const zone: Locator = zones.nth(i);
-    const name = await zone.getAttribute('data-zone');
-    const box = await zone.boundingBox();
+  for (const { name, box } of boxes) {
     expect(box, `zone ${name}`).not.toBeNull();
     expect(box!.x, `zone ${name} left`).toBeGreaterThanOrEqual(-1);
     expect(box!.y, `zone ${name} top`).toBeGreaterThanOrEqual(-1);

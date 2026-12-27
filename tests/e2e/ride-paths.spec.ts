@@ -12,24 +12,23 @@ import { closeSheet, openPart } from './setup-parts';
 const training = (page: Page) => page.getByTestId('training-screen');
 
 /**
- * Setup → Start → countdown (by itself) → running. With the World background the countdown is
+ * Setup → Start → countdown (by itself) → running. The ride opens in the World, so the countdown is
  * jumped over (`fastForward`) instead of replayed (`runFor`): `runFor` renders every World frame
  * of those seconds under the fake clock, which used up the test's whole time.
  */
-async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> {
+async function rideFromSetup(page: Page): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await closeSheet(page);
   await page.getByTestId('start').click();
-  await countDown(page, { world });
+  await countDown(page);
 }
 
 /** The countdown a press of Ride or Start begins, to the running ride. */
-async function countDown(page: Page, { world = false } = {}): Promise<void> {
-  if (!world) await page.clock.runFor(100); // the start is deferred a tick
+async function countDown(page: Page): Promise<void> {
+  await page.clock.runFor(100); // the start is deferred a tick
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
-  await expect(training(page)).toHaveAttribute('data-background', world ? 'world' : 'basic');
-  if (world) await page.clock.fastForward(10_200);
-  else await page.clock.runFor(10_200);
+  await expect(training(page)).toHaveAttribute('data-background', 'world');
+  await page.clock.fastForward(10_200);
   await expect(training(page)).toHaveAttribute('data-status', 'running');
 }
 
@@ -126,7 +125,7 @@ test('from an Experience link: Escape pauses, "Leave without saving" returns to 
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
-  await rideFromSetup(page, { world: true });
+  await rideFromSetup(page);
   await page.clock.fastForward(5000); // World frames are not replayed
 
   const dialog = await escapeToPause(page);

@@ -31,15 +31,15 @@ test('solo: countdown, running, block change, pause, skip, finish, summary', asy
   await expect(page.getByTestId('countdown')).toHaveText('2');
   await page.clock.runFor(2100);
   await expect(status(page)).toHaveAttribute('data-status', 'running');
-  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 1 of');
 
   // Skip the 2-minute warm-up ramp, then let the 30 s push block end on its own.
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('timeline')).toContainText('block 2 of');
-  await expect(page.getByTestId('effort-value')).toContainText('7');
+  await expect(page.getByTestId('block-counter')).toContainText('block 2 of');
+  await expect(page.getByTestId('effort-value-number')).toContainText('7');
   await page.clock.runFor(30_500);
-  await expect(page.getByTestId('timeline')).toContainText('block 3 of');
-  await expect(page.getByTestId('effort-value')).toContainText('3');
+  await expect(page.getByTestId('block-counter')).toContainText('block 3 of');
+  await expect(page.getByTestId('effort-value-number')).toContainText('3');
 
   // Space pauses: time stays frozen while the clock runs.
   await page.keyboard.press('Space');
@@ -52,7 +52,7 @@ test('solo: countdown, running, block change, pause, skip, finish, summary', asy
 
   // ArrowRight skips to the next block.
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('timeline')).toContainText('block 4 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 4 of');
 
   // Ridden to the end. Two blocks were skipped: over a fifth of it was not ridden.
   await rideToTheEnd(page);
@@ -93,8 +93,8 @@ test('players: shows target watts for both players', async ({ page }) => {
   await expect(list).toContainText('Mirek');
   await expect(list).toContainText('Ania');
   // Ramp starts at effort 2 (55 % FTP): 270 -> 149 W, 190 -> 105 W.
-  await expect(list).toContainText('149 W');
-  await expect(list).toContainText('105 W');
+  await expect(list).toContainText('149');
+  await expect(list).toContainText('105');
 
   await page.keyboard.press('KeyG');
   await expect(page.getByTestId('layout-solo')).toBeVisible();
@@ -109,82 +109,86 @@ const inside = (
   inner.x + inner.width <= outer.x + outer.width + 0.5 &&
   inner.y + inner.height <= outer.y + outer.height + 0.5;
 
-for (const size of [
-  { width: 1920, height: 1080 },
-  { width: 1280, height: 720 },
-]) {
-  for (const [name, text] of [
-    ['Long block 59:59', '59:59'],
-    ['Long block 1:00:00', '1:00:00'],
-  ] as const) {
-    for (const button of ['Ride', 'Ride with players'] as const) {
-      test(`big numbers fit their tiles: ${text} ${button} at ${size.width}x${size.height}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize(size);
-        await page.clock.install();
-        await page.goto('./?dev#/dev');
-        const row = page.getByTestId('workout-row').filter({ hasText: name });
-        await row.getByRole('button', { name: button, exact: true }).click();
-        await expect(page.getByTestId('training-screen')).toBeVisible();
+// The new ride screen's own numbers are measured in training-hud-v4.spec.ts.
+test.describe('the old ride screen', () => {
+  test.use({ oldRideScreen: true });
+  for (const size of [
+    { width: 1920, height: 1080 },
+    { width: 1280, height: 720 },
+  ]) {
+    for (const [name, text] of [
+      ['Long block 59:59', '59:59'],
+      ['Long block 1:00:00', '1:00:00'],
+    ] as const) {
+      for (const button of ['Ride', 'Ride with players'] as const) {
+        test(`big numbers fit their tiles: ${text} ${button} at ${size.width}x${size.height}`, async ({
+          page,
+        }) => {
+          await page.setViewportSize(size);
+          await page.clock.install();
+          await page.goto('./?dev#/dev');
+          const row = page.getByTestId('workout-row').filter({ hasText: name });
+          await row.getByRole('button', { name: button, exact: true }).click();
+          await expect(page.getByTestId('training-screen')).toBeVisible();
 
-        await expect(page.getByTestId('block-timer-value')).toHaveText(text);
-        await page.evaluate(() => document.fonts.ready);
-        // Each big number (the text, not its box) stays inside its panel with padding to spare.
-        for (const [valueId, tileId] of [
-          ['block-timer-value', 'block-timer'],
-          ['rpm-value-number', 'rpm-value'],
-        ] as const) {
-          // Polled: the first measurement can land before the web font and the fitted size settle.
-          await expect
-            .poll(
-              async () => {
-                const tile = (await page.getByTestId(tileId).boundingBox())!;
-                const box = await page.getByTestId(valueId).evaluate((el) => {
-                  const r = document.createRange();
-                  r.selectNodeContents(el);
-                  const b = r.getBoundingClientRect();
-                  return { x: b.x, y: b.y, width: b.width, height: b.height };
-                });
-                return (
-                  inside(box, tile) &&
-                  box.x - tile.x > tile.width * 0.03 &&
-                  tile.x + tile.width - (box.x + box.width) > tile.width * 0.03
-                );
-              },
-              { message: valueId },
-            )
-            .toBe(true);
-        }
-        // The effort number sits inside its ring.
-        await expect(page.getByTestId('effort-value-number')).toContainText('10');
-        const ring = (await page
-          .getByTestId('effort-value')
-          .getByTestId('effort-ring')
-          .boundingBox())!;
-        const digits = (await page.getByTestId('effort-value-number').boundingBox())!;
-        expect(inside(digits, ring)).toBe(true);
-        // HUD v3: the word 'Effort' sits in the ring's opening, under the digits.
-        const word = (await page.getByTestId('effort-ring-word').boundingBox())!;
-        expect(inside(word, ring)).toBe(true);
-        expect(word.y).toBeGreaterThanOrEqual(digits.y + digits.height * 0.6);
+          await expect(page.getByTestId('block-timer-value')).toHaveText(text);
+          await page.evaluate(() => document.fonts.ready);
+          // Each big number (the text, not its box) stays inside its panel with padding to spare.
+          for (const [valueId, tileId] of [
+            ['block-timer-value', 'block-timer'],
+            ['rpm-value-number', 'rpm-value'],
+          ] as const) {
+            // Polled: the first measurement can land before the web font and the fitted size settle.
+            await expect
+              .poll(
+                async () => {
+                  const tile = (await page.getByTestId(tileId).boundingBox())!;
+                  const box = await page.getByTestId(valueId).evaluate((el) => {
+                    const r = document.createRange();
+                    r.selectNodeContents(el);
+                    const b = r.getBoundingClientRect();
+                    return { x: b.x, y: b.y, width: b.width, height: b.height };
+                  });
+                  return (
+                    inside(box, tile) &&
+                    box.x - tile.x > tile.width * 0.03 &&
+                    tile.x + tile.width - (box.x + box.width) > tile.width * 0.03
+                  );
+                },
+                { message: valueId },
+              )
+              .toBe(true);
+          }
+          // The effort number sits inside its ring.
+          await expect(page.getByTestId('effort-value-number')).toContainText('10');
+          const ring = (await page
+            .getByTestId('effort-value')
+            .getByTestId('effort-ring')
+            .boundingBox())!;
+          const digits = (await page.getByTestId('effort-value-number').boundingBox())!;
+          expect(inside(digits, ring)).toBe(true);
+          // HUD v3: the word 'Effort' sits in the ring's opening, under the digits.
+          const word = (await page.getByTestId('effort-ring-word').boundingBox())!;
+          expect(inside(word, ring)).toBe(true);
+          expect(word.y).toBeGreaterThanOrEqual(digits.y + digits.height * 0.6);
 
-        // Klasyczny: Time on the left, the ring in the middle, cadence and Next on the right.
-        const effort = (await page.getByTestId('effort-group').boundingBox())!;
-        const timer = (await page.getByTestId('block-timer').boundingBox())!;
-        expect(effort.x).toBeGreaterThan(timer.x + timer.width - 0.5);
-        const nextBox = (await page.getByTestId('next-block').boundingBox())!;
-        expect(nextBox.x).toBeGreaterThan(effort.x + effort.width - 0.5);
+          // Klasyczny: Time on the left, the ring in the middle, cadence and Next on the right.
+          const effort = (await page.getByTestId('effort-group').boundingBox())!;
+          const timer = (await page.getByTestId('block-timer').boundingBox())!;
+          expect(effort.x).toBeGreaterThan(timer.x + timer.width - 0.5);
+          const nextBox = (await page.getByTestId('next-block').boundingBox())!;
+          expect(nextBox.x).toBeGreaterThan(effort.x + effort.width - 0.5);
 
-        // Layout: the controls bar is centred, right above the block axis.
-        const controls = (await page.getByTestId('controls').boundingBox())!;
-        const axis = (await page.getByTestId('timeline').boundingBox())!;
-        expect(controls.y + controls.height).toBeLessThanOrEqual(axis.y + 0.5);
-        expect(Math.abs(controls.x + controls.width / 2 - size.width / 2)).toBeLessThan(2);
-      });
+          // Layout: the controls bar is centred, right above the block axis.
+          const controls = (await page.getByTestId('controls').boundingBox())!;
+          const axis = (await page.getByTestId('timeline').boundingBox())!;
+          expect(controls.y + controls.height).toBeLessThanOrEqual(axis.y + 0.5);
+          expect(Math.abs(controls.x + controls.width / 2 - size.width / 2)).toBeLessThan(2);
+        });
+      }
     }
   }
-}
+});
 
 test('pause, switch background in quick settings, resume: the time carries on', async ({
   page,
@@ -221,7 +225,7 @@ test('pause, switch background in quick settings, resume: the time carries on', 
   await expect(status(page)).toHaveAttribute('data-status', 'running');
   await page.clock.runFor(3000);
   await expect(page.getByTestId('block-timer')).not.toHaveText(frozen);
-  await expect(page.getByTestId('timeline')).toContainText('block 1 of');
+  await expect(page.getByTestId('block-counter')).toContainText('block 1 of');
 });
 
 test('Menu: leave without saving goes back to the tab it came from and forgets the ride', async ({

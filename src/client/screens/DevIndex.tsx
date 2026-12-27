@@ -1,18 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDevT } from './dev-strings';
-import { FLAG_KEYS, setFlag, type WorldFlag } from '../world/flags';
+import { flagStored, setFlag, type WorldFlag } from '../world/flags';
 
 /** The old demo ride list (rides with demo players): only for dev builds and `?dev`. */
 const DevHome = lazy(() => import('./DevHome').then((m) => ({ default: m.DevHome })));
-
-function readFlag(flag: WorldFlag): boolean {
-  try {
-    return localStorage.getItem(FLAG_KEYS[flag]) === '1';
-  } catch {
-    return false;
-  }
-}
 
 /**
  * /dev on every build, the deployed app included: the developer previews of the World and
@@ -22,14 +14,14 @@ function readFlag(flag: WorldFlag): boolean {
 export function DevIndex({ withRides }: { withRides: boolean }) {
   const dt = useDevT();
   const [flags, setFlags] = useState(() => ({
-    musicClock: readFlag('musicClock'),
-    sceneKit: readFlag('sceneKit'),
-    pustynia: readFlag('pustynia'),
-    tabliczka: readFlag('tabliczka'),
+    musicClock: flagStored('musicClock'),
+    sceneKit: flagStored('sceneKit'),
+    pustynia: flagStored('pustynia'),
+    tabliczka: flagStored('tabliczka'),
   }));
   const toggle = (flag: WorldFlag, on: boolean): void => {
     setFlag(flag, on);
-    setFlags((f) => ({ ...f, [flag]: readFlag(flag) }));
+    setFlags((f) => ({ ...f, [flag]: flagStored(flag) }));
   };
   return (
     <main

@@ -3,6 +3,9 @@ import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// About the old ride screen (HUD v3), behind the `tabliczka` switch.
+test.use({ oldRideScreen: true });
+
 // Review v3 (owner, 29.11): a phone is ridden alone. On a touch phone the setup keeps one rider
 // (a new pick replaces the last one, no group switch) and the HUD never shows the riders panel;
 // in portrait cadence and heart rate are the big numbers under the ring and the next section is

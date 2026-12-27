@@ -6,6 +6,9 @@ import { DEFAULT_SETTINGS, type Settings } from '../../src/domain/settings';
 import { startFromSetup } from './start-from-setup';
 import { openPart } from './setup-parts';
 
+// Looks at the World as it is drawn.
+test.use({ smallWorld: false });
+
 // Starts a workout, so it autosaves a session: the fixture clears it before each test and the
 // test clears it again at the end, which keeps the shared local database tidy.
 
@@ -76,7 +79,11 @@ async function startRoad(
   quality: 'high' | 'low',
   world = 'Road',
 ): Promise<void> {
-  await seedSettings(page, info, { ...DEFAULT_SETTINGS, worldQuality: quality });
+  await seedSettings(page, info, {
+    ...DEFAULT_SETTINGS,
+    worldQuality: quality,
+    worldQualityPicked: true,
+  });
   await page.goto('./#/setup/demo-mixed');
   await openPart(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
