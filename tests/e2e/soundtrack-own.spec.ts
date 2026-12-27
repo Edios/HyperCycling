@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { openPart } from './setup-parts';
 
 // The rider's own songs in "Match music" (Soundtrack Match PR 6): added in step 1, kept on the
 // device (the local build: the server's SQLite; the pages build: IndexedDB), and picked by the
@@ -56,10 +57,12 @@ test('own songs: added in step 1, picked in the plan, still there after a reload
 
   await page.getByTestId('soundtrack-next').click();
   await page.getByRole('button', { name: 'To the ride' }).click();
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
 
   // A reload: the saved plan compiles with the own songs read from the device again.
   await page.reload();
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
 
   // The list is still there, and the switch is remembered (the section opens by itself then).

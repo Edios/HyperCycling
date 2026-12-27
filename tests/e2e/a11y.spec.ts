@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // M24d: axe-core on every route and on the training screen, on a desktop and on a phone (touch,
 // 390 px), with zero serious or critical violations. Pages build only (rides autosave to the shared
@@ -80,7 +81,7 @@ for (const vp of VIEWPORTS) {
             await page.getByText(/^(Jasny|Light)$/).click();
           }
           await page.goto('./#/setup/demo-mixed');
-          await page.getByRole('button', { name: /^(Start|Rozpocznij)$/ }).click();
+          await page.getByTestId('start').click();
           await expect(page.getByTestId('countdown-card')).toBeVisible();
           expect(await seriousViolations(page), 'countdown').toEqual([]);
           await rideKeysReady(page);
@@ -126,6 +127,7 @@ for (const vp of VIEWPORTS) {
             location.hash = '#/setup/demo-mixed';
           });
           const setup = page.getByTestId('setup-screen');
+          await openPart(page, 'bike');
           await setup.getByRole('button', { name: 'Connect trainer' }).click();
           await setup.getByRole('button', { name: 'Connect strap' }).click();
           await expect(setup.getByText('148 bpm')).toBeVisible();
@@ -133,6 +135,7 @@ for (const vp of VIEWPORTS) {
             ['Ania', '250'],
             ['Tomek', '300'],
           ] as const) {
+            await openPart(page, 'who');
             await page.getByRole('button', { name: 'Add', exact: true }).click();
             const form = page.getByTestId('add-player-form');
             await form.getByLabel('Name').fill(name);

@@ -1,0 +1,112 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+/* Redesign v3 chip, grown up: square corners, a 1 px line, small bold capitals. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 7rem;
+  padding: 0.875rem 0.375rem 0.75rem;
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  background: var(--card-bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile > svg {
+  flex: none;
+  color: var(--acc);
+}
+
+.label {
+  max-width: 100%;
+  font-size: max(13px, 0.9375rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+/* Three lines, then an ellipsis (ten riders). */
+.value {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--mut);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.attention {
+  border-color: var(--z7);
+}
+
+.attention .value {
+  color: var(--z7);
+}
+
+@media (hover: hover) {
+  .tile:hover {
+    border-color: var(--acc);
+  }
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--focus, var(--fg));
+  outline-offset: 2px;
+}
+
+.sheet {
+  /* The new-rider form stacks its fields when the sheet is narrow. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* A phone held upright has the height: big targets for a hand on the bars. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .tile {
+    min-height: 8.5rem;
+    /* From the top, so the three names stand in one line whatever the values wrap to. */
+    padding-top: 1.5rem;
+  }
+
+  .tile > svg {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+}
+
+/* The narrowest phones: the capitals need the room of the spacing. */
+@media (max-width: 400px) {
+  .tiles {
+    gap: 0.5rem;
+  }
+
+  .label {
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Phone on its side: lower buttons, so Ride is seen under them. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tile {
+    gap: 0.25rem;
+    min-height: 5.5rem;
+    padding: 0.5rem 0.375rem;
+  }
+}

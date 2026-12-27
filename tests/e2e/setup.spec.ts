@@ -2,11 +2,13 @@ import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { startFromSetup } from './start-from-setup';
+import { startFromSetup, stopCountdown } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 /** Stores settings through the storage the project's build uses (HTTP API or IndexedDB) and loads the app. */
 async function seedSettings(page: Page, info: TestInfo, activePlanId: string): Promise<void> {
-  const settings = { ...DEFAULT_SETTINGS, activePlanId };
+  // The bike is known: "Ride" does not stop to ask for it.
+  const settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true, activePlanId };
   if (info.project.name.startsWith('local')) {
     const res = await page.request.put('/api/settings', { data: settings });
     expect(res.ok()).toBe(true);
@@ -71,7 +73,7 @@ async function startCountdown(page: Page): Promise<void> {
   }).toPass({ timeout: 15_000 });
 }
 
-test('Ride opens setup; Start rides it; reload mid-session offers Resume at the same block', async ({
+test('Ride settings opens setup; Start rides it; reload mid-session offers Resume at the same block', async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -79,12 +81,13 @@ test('Ride opens setup; Start rides it; reload mid-session offers Resume at the 
 
   await page.clock.install();
   await seedSettings(page, info, 'build-form');
-  await page.getByRole('button', { name: 'Ride', exact: true }).click();
+  await page.getByTestId('plan-ride-settings').click();
 
   const setup = page.getByTestId('setup-screen');
   await expect(setup).toBeVisible();
   await expect(setup.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('setup-badge')).toContainText('Progress · week 1');
+  await openPart(page, 'screen');
   await expect(page.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
   await expect(page.getByRole('button', { name: /^World/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /YouTube/ })).toBeEnabled();
@@ -128,7 +131,7 @@ test('a plan session skipped to its end is not ticked off and logs only the time
   await page.clock.install();
   await seedSettings(page, info, 'build-form');
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await startFromSetup(page);
+  await stopCountdown(page);
   await startCountdown(page);
   await page.clock.runFor(3200);
   const training = page.getByTestId('training-screen');
@@ -150,7 +153,7 @@ test('Discard on the resume prompt forgets the session', async ({ page }, info) 
   await page.clock.install();
   await seedSettings(page, info, 'build-form');
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await startFromSetup(page);
+  await stopCountdown(page);
   await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'idle');
   await startCountdown(page);
   await page.clock.runFor(3200);
@@ -176,7 +179,7 @@ test('plan ride to the summary counts toward the plan; the Plan tab shows it don
   await seedSettings(page, info, 'build-form');
   await expect(page.getByTestId('week-1-progres')).toHaveAttribute('data-status', 'open');
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await startFromSetup(page);
+  await stopCountdown(page);
   const training = page.getByTestId('training-screen');
   await expect(training).toHaveAttribute('data-status', 'idle');
   await startCountdown(page);

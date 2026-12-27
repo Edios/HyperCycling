@@ -10,6 +10,7 @@ import {
   wakeControls,
 } from './music-player';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -128,11 +129,14 @@ async function ride(
   await page.goto('./#/freestyle');
   await page.getByRole('button', { name: 'Mine', exact: true }).click();
   await page.getByTestId('workout-card').filter({ hasText: name }).click();
-  await page.getByTestId('workout-ride').click();
+  await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  if (world) await page.getByRole('button', { name: /^World/ }).click();
-  const music = page.getByRole('switch', { name: 'Music' });
-  if (!(await music.isChecked())) await music.check();
+  if (world) {
+    await openPart(page, 'screen');
+    await page.getByRole('button', { name: /^World/ }).click();
+  }
+  await openPart(page, 'music');
+  await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
   if (beforeStart) await beforeStart(page);
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();
@@ -343,9 +347,11 @@ async function sensorsOn(page: Page): Promise<void> {
 async function connectSensorsAndRider(page: Page): Promise<void> {
   await sensorsOn(page);
   const setupScreen = page.getByTestId('setup-screen');
+  await openPart(page, 'bike');
   await setupScreen.getByRole('button', { name: 'Connect trainer' }).click();
   await setupScreen.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setupScreen.getByText('148 bpm')).toBeVisible();
+  await openPart(page, 'who');
   await setupScreen.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill('Mirek');
@@ -532,7 +538,10 @@ async function playerRide(
 ): Promise<void> {
   await stubYoutube(page);
   await matchMusicInSetup(page, 'tempo-30');
-  if (world) await page.getByRole('button', { name: /^World/ }).click();
+  if (world) {
+    await openPart(page, 'screen');
+    await page.getByRole('button', { name: /^World/ }).click();
+  }
   if (beforeStart) await beforeStart(page);
   await startRunningWithMusic(page);
 }

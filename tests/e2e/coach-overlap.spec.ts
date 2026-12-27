@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // The big coach cue of an Experience ride must never overlap the control buttons or the timeline
 // (owner report: on a phone in portrait the text ran over both). Pages build only.
@@ -176,7 +177,8 @@ for (const size of [
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     await page.goto('./#/setup/demo-mixed');
-    await page.getByRole('button', { name: /Basic/ }).first().click();
+    await openPart(page, 'screen');
+    await page.getByRole('button', { name: /Basic/ }).last().click();
     await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');
     await expect(async () => {

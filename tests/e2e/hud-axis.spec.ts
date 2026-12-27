@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -37,8 +38,10 @@ async function ride(page: Page, trainer: boolean): Promise<void> {
   });
   const setup = page.getByTestId('setup-screen');
   if (trainer) {
+    await openPart(page, 'bike');
     await setup.getByRole('button', { name: 'Connect trainer' }).click();
     // The line puts watts on the effort scale: it needs the rider's FTP.
+    await openPart(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill('Mirek');
@@ -140,6 +143,7 @@ for (const size of [
     test.setTimeout(90_000);
     await page.setViewportSize(size);
     await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
+    await openPart(page, 'music');
     await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
     await startFromSetup(page);
     const screenEl = page.getByTestId('training-screen');

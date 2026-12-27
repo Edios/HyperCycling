@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -31,6 +32,7 @@ async function rideFocus(page: Page): Promise<void> {
     ['Ania', '250'],
     ['Tomek', '300'],
   ] as const) {
+    await openPart(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill(name);
@@ -39,10 +41,10 @@ async function rideFocus(page: Page): Promise<void> {
     await field.press('Enter');
     await expect(form).toBeHidden();
   }
-  await page.getByTestId('bar-layout').click();
-  const dialog = page.getByRole('dialog', { name: 'Screen layout' });
+  await openPart(page, 'screen');
+  const dialog = page.getByRole('dialog', { name: 'Screen' });
   await dialog.getByText('Top bar', { exact: true }).click();
-  await expect(page.getByTestId('bar-layout')).toContainText('Top bar');
+  await expect(page.getByTestId('tile-screen')).toContainText('Top bar');
   await startFromSetup(page);
   const screenEl = page.getByTestId('training-screen');
   await expect(async () => {

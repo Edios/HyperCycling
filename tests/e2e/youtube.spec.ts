@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // Sessions autosave to the shared local database, so this runs on the pages build only
 // (it has its own IndexedDB per test). The real YouTube API is replaced by a stub script.
@@ -45,8 +46,9 @@ async function stubYoutube(page: Page, errorCode?: number): Promise<void> {
 
 async function startYoutube(page: Page): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
+  await openPart(page, 'screen');
   await page.getByRole('button', { name: /YouTube/ }).click();
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+  await expect(page.getByTestId('start')).toBeDisabled();
   await page.getByLabel('YouTube link').fill('https://youtu.be/dQw4w9WgXcQ?t=1m30s');
   await expect(page.getByRole('radio', { name: 'Column' })).toBeChecked();
   await startFromSetup(page);

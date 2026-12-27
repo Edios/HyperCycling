@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // T1 test mode: Settings → About → Test mode switches this device to a demo profile with
 // simulated devices and a ×10 ride clock. A scenario prepares the setup in one tap; the rider's
@@ -73,6 +74,7 @@ test('test mode rides a demo profile at ×10 and leaves the rider data alone', a
   await page.getByTestId('scenario-start-smartErg').click();
   const setup = page.getByTestId('setup-screen');
   await expect(setup).toBeVisible();
+  await openPart(page, 'bike');
   await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
   await startFromSetup(page);
   const ride = page.getByTestId('training-screen');

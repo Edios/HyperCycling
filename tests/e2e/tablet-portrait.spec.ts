@@ -8,6 +8,7 @@ import {
   wakeControls,
 } from './music-player';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -51,8 +52,8 @@ for (const [name, size, layout] of [
 test('tablet upright: a chosen Focus stays Focus', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('./#/setup/demo-mixed');
-  await page.getByTestId('bar-layout').click();
-  const dialog = page.getByRole('dialog', { name: 'Screen layout' });
+  await openPart(page, 'screen');
+  const dialog = page.getByRole('dialog', { name: 'Screen' });
   await dialog.getByText('Top bar', { exact: true }).click();
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();

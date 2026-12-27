@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPart } from './setup-parts';
 
 // Pairing UI on the fake navigator.bluetooth from the e2e build hook. Pages build only (the UI
 // is the same in both builds). Set SHOTS_DIR to also save screenshots for the PR.
@@ -44,6 +45,7 @@ test('settings: connect trainer and strap, see live values, disconnect', async (
 
   // The setup screen shares the same connections.
   await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
+  await openPart(page, 'bike');
   const setupTrainer = page.getByTestId('setup-screen').getByTestId('device-trainer');
   await expect(setupTrainer).toHaveAttribute('data-status', 'connected');
   await expect(setupTrainer.getByText(/\d+ W · 90 rpm/)).toBeVisible();
@@ -77,6 +79,7 @@ test.describe('iPhone (no Web Bluetooth)', () => {
       window.__hcBle!.removeBluetooth();
       location.hash = '#/setup/demo-mixed';
     });
+    await openPart(page, 'bike');
     const hint = page.getByTestId('setup-screen').getByTestId('devices-ios-hint');
     await expect(hint).toContainText('Bluefy');
     await expect(page.getByRole('button', { name: 'Connect trainer' })).toHaveCount(0);
@@ -99,6 +102,7 @@ for (const vp of VIEWPORTS) {
     test.skip(!dir, 'set SHOTS_DIR to save PR screenshots');
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openWithFake(page, '#/setup/demo-mixed');
+    await openPart(page, 'bike');
     const idle = page.getByTestId('setup-screen').getByTestId('devices');
     await expect(idle.getByRole('button', { name: 'Connect trainer' })).toBeVisible();
     await idle.scrollIntoViewIfNeeded();
@@ -114,6 +118,7 @@ for (const vp of VIEWPORTS) {
     await page.screenshot({ path: `${dir}/settings-${vp.name}.png` });
 
     await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
+    await openPart(page, 'bike');
     const setupDevices = page.getByTestId('setup-screen').getByTestId('devices');
     await expect(setupDevices.getByText('120 bpm')).toBeVisible();
     await setupDevices.scrollIntoViewIfNeeded();

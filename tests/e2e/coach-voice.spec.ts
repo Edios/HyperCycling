@@ -5,6 +5,7 @@ import { rideKeysReady } from './ride-keys';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
 import { tinyWorld } from './tiny-world';
+import { openPart } from './setup-parts';
 
 // The spoken coach: off by default and then nothing is downloaded; on = the female voice, kept for
 // offline, heard in a ride. What is said when is covered by src/domain/coach-voice.test.ts.
@@ -129,6 +130,7 @@ for (const { exp, text } of [
       coachVoice: { on: true, voice: 'female', level: 'commands', volume: 1 },
     });
     await page.goto(`./#/setup/class-${exp}?exp=${exp}`);
+    await openPart(page, 'music');
     await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
     await startFromSetup(page);
     const screen = page.getByTestId('training-screen');

@@ -9,6 +9,7 @@ import {
   stubYoutube,
   wakeControls,
 } from './music-player';
+import { openPart } from './setup-parts';
 
 // "Match music" end to end: the wizard from a workout preview, the visible YouTube player in the
 // preview and in the ride, and the ride with the matched songs. Rides autosave to the shared local
@@ -147,6 +148,7 @@ test.describe('Match music', () => {
     await shot(page, 'soundtrack-step3-pc');
     await page.getByRole('button', { name: 'To the ride' }).click();
     await expect(page.getByTestId('setup-screen')).toBeVisible();
+    await openPart(page, 'music');
     await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
     await expect(page.getByTestId('setup-soundtrack')).toContainText('Chosen songs (');
     expect(errors).toEqual([]);
@@ -163,6 +165,7 @@ test.describe('Match music', () => {
     await page.getByTestId('soundtrack-next').click();
     await page.getByTestId('soundtrack-next').click();
     await page.getByRole('button', { name: 'To the ride' }).click();
+    await openPart(page, 'music');
     await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
     await startRunningWithMusic(page);
 

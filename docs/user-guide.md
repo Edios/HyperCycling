@@ -19,7 +19,7 @@ Find what you want to do. Everything works on a computer, a TV, a tablet and a p
 2. Pick a ride from **Start**, **Workouts**, **Experience** or **Plan**.
 3. Press **Ride**. A countdown starts; **Start now** skips it and **Cancel** goes back. If something is missing, the app says what, and **Start anyway** goes on without it.
 
-**Ride settings** opens **Before the ride**: who is riding, the bike and devices, music, the screen layout and the background. Choices there are for that ride, and the app remembers them for each bike. Defaults are in **Settings → Ride screen**.
+**Ride settings** opens **Before the ride**, with three buttons over **Ride**: **Sound** (music, coach voice, beeps, on-screen cues), **Screen** (layout, block axis, background) and **Devices** (heart rate strap, trainer, who is riding). The app remembers your choices for each bike. The bike itself is picked at the top of **Start**. Defaults are in **Settings → Ride screen**.
 
 ![Before the ride](images/before-ride.jpg)
 
@@ -47,7 +47,7 @@ Open one in the **Experience** tab and choose the length. **The whole script** l
 
 ### Ride as a group
 
-Use a laptop or a TV. In **Before the ride**, pick up to 10 riders under **Who is riding?**; each gets targets from their own FTP. The ride waits until you press Start. The **Top bar** layout is a strip for the whole room, with the riders under it. A smart trainer is for one rider.
+Use a laptop or a TV. In **Before the ride**, open **Devices** and pick up to 10 riders under **Who is riding?**; each gets targets from their own FTP. The ride waits until you press Start. The **Top bar** layout is a strip for the whole room, with the riders under it. A smart trainer is for one rider.
 
 ## Connect devices
 
@@ -114,7 +114,7 @@ If the ride was interrupted, the app offers **Resume**, **End and save** or **Di
 
 Music is on by default: the app picks songs that fit the tempo of the ride from a catalogue of 264 songs and plays them from YouTube. The app contains links only, no audio. If a song cannot play, the ride goes on.
 
-- **Choose the kind of music, or turn it off:** **Music** in **Before the ride**: **Automatic**, **Genres** or **Off**.
+- **Choose the kind of music, or turn it off:** **Sound** in **Before the ride**: **Automatic**, **Genres** or **Off**.
 - **Change single songs:** **See and change songs** in the same place. **Replace** one, **Lock** the ones you like, **Shuffle** the rest.
 - **Add your own songs:** the **Music** screen, **Add song**: a YouTube link, a title and the tempo in BPM. On a phone, open **Music** from **Me**.
 - **Use Spotify:** needs Premium and a short setup, see [Spotify setup](spotify-setup.md). It plays songs you match or pin yourself.

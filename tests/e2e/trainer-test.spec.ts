@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPart } from './setup-parts';
 
 // "Test the trainer in a minute" on the fake navigator.bluetooth of the e2e build: reads, one ERG
 // step, a verdict in words and a copied report. Pages build only (real time, about 30 s).
@@ -36,6 +37,7 @@ test('the setup links to the test; the test reads, steps ERG and says "All good"
   test.setTimeout(150_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await withFakeDevices(page, '#/setup/demo-mixed');
+  await openPart(page, 'bike');
   await page.getByTestId('trainer-test-link').click();
   const test1 = page.getByTestId('trainer-test');
   await expect(test1).toBeVisible();

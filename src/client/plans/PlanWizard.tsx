@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { bpmRange, estimateHrMax, HR_ZONES } from '../../domain/hr-zones';
 import type { Plan, PlanProgress, PlanSettings } from '../../domain/plan';
-import type { Player } from '../../domain/player';
+import { givenFtp, type Player } from '../../domain/player';
 import {
   GOAL_PLAN,
   recommendPlan,
@@ -111,7 +111,7 @@ function Wizard({ me }: { me: Player | undefined }) {
   const [pickedKind, setPickedKind] = useState<FtpKind | undefined>();
   // A bike that shows no watts skips the FTP step (nothing to measure); the summary offers it back.
   const [askFtp, setAskFtp] = useState(false);
-  const [ftpText, setFtpText] = useState(me ? String(me.ftp) : '');
+  const [ftpText, setFtpText] = useState(String(givenFtp(me) ?? ''));
   const [hrText, setHrText] = useState(me?.hrMax !== undefined ? String(me.hrMax) : '');
   const [ageText, setAgeText] = useState('');
   const [confirming, setConfirming] = useState<false | 'choose' | 'reset'>(false);
@@ -422,7 +422,9 @@ function Wizard({ me }: { me: Player | undefined }) {
                     {t('wizard.ftp.error')}
                   </small>
                 ) : (
-                  me && <small className={styles.note}>{t('wizard.ftp.yesHint')}</small>
+                  givenFtp(me) !== undefined && (
+                    <small className={styles.note}>{t('wizard.ftp.yesHint')}</small>
+                  )
                 )}
               </div>
               <div className={styles.ftpCard} data-checked={ftpKind === 'unknown'}>

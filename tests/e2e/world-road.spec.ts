@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { DEFAULT_SETTINGS, type Settings } from '../../src/domain/settings';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // Looks at the World as it is drawn.
 test.use({ smallWorld: false });
@@ -84,6 +85,7 @@ async function startRoad(
     worldQualityPicked: true,
   });
   await page.goto('./#/setup/demo-mixed');
+  await openPart(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   await page.getByRole('radio', { name: world }).click();
   await expect(page.getByRole('radio', { name: world })).toBeChecked();

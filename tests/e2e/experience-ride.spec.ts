@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // The keydown binding can land just after the screen shows; press again until the countdown starts.
 async function startCountdown(page: Page): Promise<void> {
@@ -37,6 +38,7 @@ test('Neon Grid 45: Home tile → picker → Setup → ride (shortened) → summ
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
   // The Experience's music is on by default; this ride is about the chapters and must stay silent.
+  await openPart(page, 'music');
   const music = page.getByRole('switch', { name: 'Music in this ride' });
   await expect(music).toBeChecked();
   await music.setChecked(false);

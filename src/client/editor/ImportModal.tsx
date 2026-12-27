@@ -1,3 +1,4 @@
+import { givenFtp } from '../../domain/player';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { Workout } from '../../domain/workout';
 import { getRepositories } from '../data/repositories';
@@ -32,7 +33,8 @@ export function ImportModal({ onClose, onOpen }: ImportModalProps) {
       try {
         const repos = await getRepositories();
         const me = (await repos.players.list()).find((p) => p.isMe);
-        if (live && me) setFtp(String(me.ftp));
+        const known = givenFtp(me);
+        if (live && known !== undefined) setFtp(String(known));
       } catch {
         // no players yet or storage unavailable: the field stays empty
       }

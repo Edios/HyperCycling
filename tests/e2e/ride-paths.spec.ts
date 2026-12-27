@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
+import { closeSheet, openPart } from './setup-parts';
 
 // Redesign R11, the paths after a ride (prototype v3 "Ścieżki"): "Done" goes back to the tab the
 // ride came from, "Ride again" goes straight into the countdown, Escape in a ride pauses (never
@@ -17,7 +18,14 @@ const training = (page: Page) => page.getByTestId('training-screen');
  */
 async function rideFromSetup(page: Page): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await closeSheet(page);
+  await page.getByTestId('start').click();
+  await countDown(page);
+}
+
+/** The countdown a press of Ride or Start begins, to the running ride. */
+async function countDown(page: Page): Promise<void> {
+  await page.clock.runFor(100); // the start is deferred a tick
   await expect(training(page)).toHaveAttribute('data-status', 'countdown');
   await expect(training(page)).toHaveAttribute('data-background', 'world');
   await page.clock.fastForward(10_200);
@@ -35,16 +43,19 @@ async function escapeToPause(page: Page) {
 
 test('from Freestyle: Done returns to Freestyle with "done today"; Ride again counts down at once; Escape on the summary is Done', async ({
   page,
-}) => {
+}, info) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install();
+  // A rider whose bike is known: Ride has nothing to ask.
+  await seedSettings(page, info, null);
   await page.goto('./#/freestyle?w=demo-mixed');
   const preview = page.getByTestId('workout-preview');
   await expect(preview.getByRole('heading', { name: 'Demo mix' })).toBeVisible();
+  // One press: no setup in between.
   await preview.getByTestId('workout-ride').click();
-  await rideFromSetup(page);
+  await countDown(page);
   await rideToTheEnd(page);
   await expect(page.getByTestId('summary-screen')).toBeVisible();
   await expect(page.getByTestId('summary-status')).toHaveText('Completed');
@@ -76,7 +87,7 @@ test('from Plan: Escape pauses; "End and see summary" saves it as ended early; D
   await seedSettings(page, info, 'build-form');
   await expect(page.getByTestId('next-session')).toBeVisible();
   await page.getByRole('button', { name: 'Ride', exact: true }).click();
-  await rideFromSetup(page);
+  await countDown(page);
   await page.clock.runFor(20_000);
 
   const dialog = await escapeToPause(page);
@@ -112,6 +123,7 @@ test('from an Experience link: Escape pauses, "Leave without saving" returns to 
   await expect(training(page)).toHaveCount(0);
   await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
+  await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await rideFromSetup(page);
   await page.clock.fastForward(5000); // World frames are not replayed

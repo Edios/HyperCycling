@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPart } from './setup-parts';
 
 // Bike setup (review v3 V9): first the bike, then only what fits it. One test per bike kind:
 // the bike chosen in Settings decides the card, the questions and which devices the ride setup
@@ -56,6 +57,7 @@ test('knob bike: no trainer anywhere, only the heart rate strap', async ({ page 
   await expect(page.getByTestId('trainer-test-open')).toHaveCount(0);
 
   await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
+  await openPart(page, 'bike');
   const setup = page.getByTestId('setup-screen').getByTestId('devices');
   await expect(setup.getByTestId('device-hr')).toBeVisible();
   await expect(setup.getByTestId('device-trainer')).toHaveCount(0);
@@ -67,6 +69,7 @@ test('knob + power meter: the trainer row is offered for the meter', async ({ pa
   await chooseBike(page, 'knobPower');
   await expect(page.getByTestId('bike-card')).toContainText('Bike with a power meter');
   await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
+  await openPart(page, 'bike');
   const setup = page.getByTestId('setup-screen').getByTestId('devices');
   await expect(setup.getByRole('button', { name: 'Connect trainer' })).toBeVisible();
 });
@@ -75,6 +78,7 @@ test('smart trainer: connect it on the setup, the test link is there', async ({ 
   await openWithFake(page, '#/settings?section=equipment');
   await chooseBike(page, 'smart');
   await page.evaluate(() => (location.hash = '#/setup/demo-mixed'));
+  await openPart(page, 'bike');
   const trainer = page.getByTestId('setup-screen').getByTestId('device-trainer');
   await trainer.getByRole('button', { name: 'Connect trainer' }).click();
   await expect(trainer).toHaveAttribute('data-status', 'connected');

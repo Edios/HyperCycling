@@ -10,7 +10,7 @@ import {
   type PlanSettings,
   planSettingsSchema,
 } from '../../domain/plan';
-import type { Player } from '../../domain/player';
+import { givenFtp, type Player } from '../../domain/player';
 import { scaleForPlan } from '../../domain/scale';
 import { flattenWorkout } from '../../domain/segments';
 import type { Workout } from '../../domain/workout';
@@ -126,9 +126,7 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
 
   const [cfg, setCfg] = useState<PlanSettings>(initial);
   const [pickWeek, setPickWeek] = useState(initial.startWeek > 1);
-  const [ftpText, setFtpText] = useState(
-    handedFtp !== undefined ? String(handedFtp) : data.me ? String(data.me.ftp) : '',
-  );
+  const [ftpText, setFtpText] = useState(String(handedFtp ?? givenFtp(data.me) ?? ''));
   const [confirming, setConfirming] = useState<false | 'choose' | 'reset'>(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -151,7 +149,7 @@ function Editor({ plan, data }: { plan: Plan; data: Loaded }) {
   const lightWeeks = plan.weeks.flatMap((w, i) => (w.light ? [i + 1] : []));
 
   const ftpValue = Number(ftpText);
-  const ftpDirty = ftpText.trim() !== '' && ftpValue !== data.me?.ftp;
+  const ftpDirty = ftpText.trim() !== '' && ftpValue !== givenFtp(data.me);
   const ftpError = ftpDirty && (!Number.isInteger(ftpValue) || ftpValue < 50 || ftpValue > 600);
 
   const set = (patch: Partial<PlanSettings>): void => setCfg((c) => ({ ...c, ...patch }));

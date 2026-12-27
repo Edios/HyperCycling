@@ -28,6 +28,8 @@ import { useActivePlan } from './useActivePlan';
 import { buildWeek, shownWeek, weekTotals, type WeekDay } from './plan-week';
 import { PlanWeek, type SessionInfo } from './PlanWeek';
 import { WeekProgress } from './WeekProgress';
+import { clearRideNow } from '../training/ride-again';
+import { useRideNow } from '../training/useRideNow';
 import { rhythmKey, rideDays, workoutPeakLevel } from '../plans/model';
 import { PlanGallery } from '../plans/PlanGallery';
 import styles from './PlanTab.module.css';
@@ -80,6 +82,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
   const t = useT();
   const [lang] = useLang();
   const navigate = useNavigate();
+  const rideNow = useRideNow();
   const { settings } = useSettings();
   const { workouts, loaded: libraryLoaded } = useLibrary();
   const [swapping, setSwapping] = useState(false);
@@ -330,12 +333,25 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
                   size="big"
                   disabled={!nextWorkout}
                   onClick={() =>
-                    navigate(setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle))
+                    rideNow(
+                      setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle),
+                      next.workoutId,
+                    )
                   }
                 >
                   {t('plan.ride')}
                 </Button>
               </div>
+              {nextWorkout && (
+                <Link
+                  to={setupUrl(next.workoutId, plan.id, next.week, next.slot, next.cycle)}
+                  className={styles.settingsLink}
+                  data-testid="plan-ride-settings"
+                  onClick={clearRideNow}
+                >
+                  {t('home.rideSettings')} ›
+                </Link>
+              )}
             </div>
           </Card>
         )}
@@ -346,14 +362,20 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
             selected={selectedDay}
             onSelect={setPicked}
             info={info}
-            onOpen={(d) => {
-              if (d.free) {
-                navigate(`/setup/${EASY_RIDE_ID}?extra=${encodeURIComponent(plan.id)}`);
+            onOpen={(d, ride) => {
+              const id = d.free ? EASY_RIDE_ID : d.workoutId;
+              if (id === undefined) return;
+              let url = `/setup/${EASY_RIDE_ID}?extra=${encodeURIComponent(plan.id)}`;
+              if (!d.free) {
+                if (d.slot === undefined || shownWeekNo === undefined) return;
+                url = setupUrl(id, plan.id, shownWeekNo, d.slot, next?.cycle ?? 1);
+              }
+              if (ride) {
+                rideNow(url, id);
                 return;
               }
-              if (d.workoutId === undefined || d.slot === undefined || shownWeekNo === undefined)
-                return;
-              navigate(setupUrl(d.workoutId, plan.id, shownWeekNo, d.slot, next?.cycle ?? 1));
+              clearRideNow();
+              navigate(url);
             }}
           />
         )}
@@ -450,7 +472,7 @@ function ActivePlanView({ plan, progress }: { plan: Plan; progress: PlanProgress
           title={next.slot === 'freestyle' ? t('plan.swapTitle') : t('plan.swapProgres')}
           options={swapOptions}
           onClose={() => setSwapping(false)}
-          onPick={(w) => navigate(setupUrl(w.id, plan.id, next.week, next.slot, next.cycle))}
+          onPick={(w) => rideNow(setupUrl(w.id, plan.id, next.week, next.slot, next.cycle), w.id)}
         />
       )}
     </div>

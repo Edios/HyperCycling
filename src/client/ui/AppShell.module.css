@@ -52,8 +52,11 @@
   text-overflow: ellipsis;
 }
 
-.tab:hover {
-  color: var(--fg);
+/* Only for a real pointer: after a tap on Ride a phone kept the tab under the finger lit. */
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--fg);
+  }
 }
 
 .on {

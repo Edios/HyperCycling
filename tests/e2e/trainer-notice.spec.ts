@@ -43,12 +43,12 @@ for (const vp of VIEWPORTS) {
       if (dir) await page.screenshot({ path: `${dir}/trainer-${vp.name.replace(' ', '-')}.png` });
 
       await notice.getByRole('button', { name: 'Connect' }).click();
-      await expect(page.getByTestId('device-trainer')).toHaveAttribute('data-status', 'connected');
+      await expect(page.getByTestId('tile-devices')).toContainText('Trainer connected');
       await expect(notice).toHaveCount(0);
       await expect(start).toBeEnabled();
     });
 
-    test('"Start anyway" rides, and the trainer is connected on the ride screen', async ({
+    test('"Ride anyway" rides, and the trainer is connected on the ride screen', async ({
       page,
     }, info) => {
       test.skip(info.project.name !== 'pages', 'runs once, on the Pages build');
@@ -68,7 +68,7 @@ for (const vp of VIEWPORTS) {
         location.hash = '#/';
       });
       await page.getByTestId('home-ride').click();
-      const anyway = page.getByRole('button', { name: 'Start anyway' });
+      const anyway = page.getByRole('button', { name: 'Ride anyway' });
       await expect(anyway).toBeInViewport({ ratio: 1 });
       const notices = page.getByTestId('start-notice');
       await expect(notices).toHaveCount(2); // the trainer, and nobody picked

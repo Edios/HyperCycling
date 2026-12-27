@@ -1,3 +1,4 @@
+import { givenFtp } from '../../domain/player';
 import { useState } from 'react';
 import { BIKE_KINDS, bikeOf, bikePreset, bikeSettings, type BikeKind } from '../../domain/bike';
 import { isValidFtp } from '../../domain/ftp-test';
@@ -41,7 +42,7 @@ export function BikeWizard({ onClose }: { onClose: () => void }) {
   // A manual knob has no watts, so it is never asked for FTP (effort is a relative 1-10 scale).
   const asksFtp = bikePreset(kind).showsWatts;
   const asksCadence = kind !== 'smart';
-  const ftpText = ftp ?? (me ? String(me.ftp) : '');
+  const ftpText = ftp ?? String(givenFtp(me) ?? '');
 
   const skip = (): void => {
     void updateSettings({ bikeSetupDone: true }).catch(() => undefined);

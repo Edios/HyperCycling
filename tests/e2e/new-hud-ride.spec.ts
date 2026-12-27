@@ -5,6 +5,7 @@ import { hudFindings } from './hud-checks';
 import { seedRiders } from './hud-ride';
 import { rideToTheEnd } from './ride-clock';
 import { rideKeysReady } from './ride-keys';
+import { closeSheet, openPart } from './setup-parts';
 import { seedSettings } from './seed-settings';
 import { shrinkWorld } from './tiny-world';
 
@@ -64,20 +65,27 @@ async function openRide(page: Page, info: TestInfo, ride: Ride): Promise<void> {
     experience ? '#/setup/class-neon-grid-30?exp=neon-grid-30' : '#/setup/demo-mixed',
   );
   const setup = page.getByTestId('setup-screen');
+  if (sensors) await openPart(page, 'bike');
   if (trainer) await setup.getByRole('button', { name: 'Connect trainer', exact: true }).click();
   if (sensors) {
     await setup.getByRole('button', { name: 'Connect strap', exact: true }).click();
     await expect(setup.getByText('148').first()).toBeVisible();
   }
   if (['basic', 'strap', 'trainer'].includes(ride))
-    await setup.getByRole('button', { name: /Basic/ }).first().click();
+    await (await openPart(page, 'screen')).getByRole('button', { name: /Basic/ }).click();
+  // A phone with one rider in the app rides with them: nobody to pick.
+  const who = await openPart(page, 'who');
   for (const name of names) {
-    const chip = setup.getByRole('button', { name: new RegExp(name) });
+    if (names.length === 1 && (await who.count()) === 0) break;
+    const chip = who.getByRole('button', { name: new RegExp(name) });
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   }
-  const music = page.getByRole('switch', { name: 'Music in this ride' });
-  if (experience && (await music.count())) await music.setChecked(false);
+  if (experience) {
+    const music = await openPart(page, 'music');
+    await music.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
+  }
+  await closeSheet(page);
   await page.getByTestId('start').click();
   const screen = page.getByTestId('training-screen');
   await expect(screen).toBeVisible();

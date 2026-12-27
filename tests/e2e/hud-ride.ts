@@ -8,6 +8,7 @@ import type { Settings } from '../../src/domain/settings';
 import { expect } from './fixtures';
 import type { WorstContent } from './hud-checks';
 import { seedSettings } from './seed-settings';
+import { closeSheet, openPart } from './setup-parts';
 
 // The ride the HUD matrices measure: a real one, with fake sensors, standing still at a block with
 // a target cadence.
@@ -110,18 +111,21 @@ export async function startRide(page: Page, info: TestInfo, bike: Bike, lang: La
   const setup = page.getByTestId('setup-screen');
   const connect = (key: 'devices.connectTrainer' | 'devices.connectHr') =>
     setup.getByRole('button', { name: t(key, undefined, lang), exact: true }).click();
+  await openPart(page, 'bike');
   if (trainer) await connect('devices.connectTrainer');
   await connect('devices.connectHr');
   await expect(setup.getByText('148').first()).toBeVisible();
+  const who = await openPart(page, 'who');
   for (const name of names) {
-    const chip = setup.getByRole('button', { name: new RegExp(`${name}(?!\\d)`) });
+    const chip = who.getByRole('button', { name: new RegExp(`${name}(?!\\d)`) });
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   }
   const bottom = t('setup.layoutBottom', undefined, lang);
-  await setup.getByTestId('bar-layout').click();
+  await openPart(page, 'screen');
   await page.getByRole('dialog').getByText(bottom, { exact: true }).click();
-  await expect(setup.getByTestId('bar-layout')).toContainText(bottom);
+  await expect(setup.getByTestId('tile-screen')).toContainText(bottom);
+  await closeSheet(page);
   await page.getByRole('button', { name: t('setup.start', undefined, lang), exact: true }).click();
   const screen = page.getByTestId('training-screen');
   await expect(screen).toBeVisible();

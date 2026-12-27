@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { playerSchema, validatePlayers } from './player';
+import { playerSchema, validatePlayers, withRealFtp } from './player';
+
+describe('a placeholder FTP', () => {
+  it('is stored with its mark, and any FTP the rider gives removes it', () => {
+    const p = playerSchema.parse({ id: 'p1', name: 'Ola', ftp: 200, ftpGuess: true });
+    expect(p.ftpGuess).toBe(true);
+    expect(withRealFtp(p, 200)).toEqual({ id: 'p1', name: 'Ola', ftp: 200 });
+  });
+});
 
 describe('playerSchema', () => {
   it('accepts a valid player and trims the name', () => {

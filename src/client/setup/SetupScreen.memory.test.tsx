@@ -49,6 +49,7 @@ import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
 import { PHONE_QUERY } from '../training/solo';
+import { openSheet } from './open-sheet';
 import { SetupScreen } from './SetupScreen';
 
 // No built-in workout pins songs: a copy of one with a song.
@@ -86,7 +87,6 @@ function renderSetup(url: string) {
 }
 
 beforeEach(() => {
-  localStorage.setItem('hypercycling.setup.advanced', '1');
   db.settings = {
     ...DEFAULT_SETTINGS,
     equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: true },
@@ -101,7 +101,7 @@ beforeEach(() => {
 
 /** Starts a ride and comes back to a freshly loaded app holding what was stored. */
 async function rideAndReturn(): Promise<void> {
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
   await screen.findByTestId('where');
   await vi.waitFor(() => expect(saved.at(-1)?.rideMemory).toBeDefined());
   db.settings = saved.at(-1);
@@ -109,27 +109,32 @@ async function rideAndReturn(): Promise<void> {
   resetSettingsForTests();
 }
 
-const musicSwitch = () => screen.findByRole('switch', { name: 'Music in this ride' });
+const musicRow = () => screen.findByTestId('tile-sound');
+const musicOff = async () =>
+  fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Off' }));
 
 describe('the ride memory', () => {
   it('a fresh profile has music on when the workout has music', async () => {
     renderSetup(`/setup/${withCues.id}`);
-    expect(await musicSwitch()).toBeChecked();
+    expect(await musicRow()).toHaveTextContent('Automatic');
   });
 
   it('the second ride opens with the same choices', async () => {
     renderSetup(`/setup/${withCues.id}`);
-    fireEvent.click(await screen.findByRole('button', { name: /Ania/ }));
-    fireEvent.click(await musicSwitch());
-    fireEvent.click(screen.getByRole('switch', { name: 'Beeps' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Top bar' }));
+    fireEvent.click(await (await openSheet('who')).findByRole('button', { name: /Ania/ }));
+    await musicOff();
+    fireEvent.click((await openSheet('signals')).getByRole('switch', { name: 'Beeps' }));
+    fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Top bar' }));
     await rideAndReturn();
 
     renderSetup(`/setup/${withCues.id}`);
-    expect(await musicSwitch()).not.toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Top bar' })).toBeChecked();
-    expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(await musicRow()).toHaveTextContent('No music');
+    expect((await openSheet('signals')).getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
+    expect((await openSheet('screen')).getByRole('radio', { name: 'Top bar' })).toBeChecked();
+    expect((await openSheet('who')).getByRole('button', { name: /Ania/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('a solo ride keeps the group and puts the rider picked first', async () => {
@@ -150,33 +155,36 @@ describe('the ride memory', () => {
     try {
       renderSetup(`/setup/${withCues.id}`);
       // The group of the big screen does not open one here: the first rider only.
-      const ania = await screen.findByRole('button', { name: /Ania/ });
-      expect(ania).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: /Mirek/ })).toHaveAttribute(
+      const who = await openSheet('who');
+      expect(await who.findByRole('button', { name: /Ania/ })).toHaveAttribute(
         'aria-pressed',
-        'false',
+        'true',
       );
-      fireEvent.click(ania);
-      fireEvent.click(screen.getByRole('button', { name: /Mirek/ }));
+      expect(who.getByRole('button', { name: /Mirek/ })).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(who.getByRole('button', { name: /Ania/ }));
+      fireEvent.click(who.getByRole('button', { name: /Mirek/ }));
       await rideAndReturn();
       expect(db.settings.rideMemory?.knobPower?.playerIds).toEqual(['p1', 'p2']);
 
       renderSetup(`/setup/${withCues.id}`);
-      expect(await screen.findByRole('button', { name: /Mirek/ })).toHaveAttribute(
+      expect(
+        await (await openSheet('who')).findByRole('button', { name: /Mirek/ }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect((await openSheet('who')).getByRole('button', { name: /Ania/ })).toHaveAttribute(
         'aria-pressed',
-        'true',
+        'false',
       );
-      expect(screen.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'false');
 
       // A group ridden on this phone is offered again.
-      fireEvent.click(screen.getByRole('button', { name: /Ania/ }));
+      fireEvent.click((await openSheet('who')).getByRole('button', { name: /Ania/ }));
       await rideAndReturn();
       renderSetup(`/setup/${withCues.id}`);
-      expect(await screen.findByRole('button', { name: /Ania/ })).toHaveAttribute(
+      const again = await openSheet('who');
+      expect(await again.findByRole('button', { name: /Ania/ })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      expect(screen.getByRole('button', { name: /Mirek/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(again.getByRole('button', { name: /Mirek/ })).toHaveAttribute('aria-pressed', 'true');
     } finally {
       localStorage.removeItem('hc.phoneGroup');
       window.matchMedia = original;
@@ -185,12 +193,12 @@ describe('the ride memory', () => {
 
   it('each bike type keeps its own memory', async () => {
     renderSetup(`/setup/${withCues.id}`);
-    fireEvent.click(await musicSwitch());
+    await musicOff();
     await rideAndReturn();
     db.settings = { ...db.settings!, resistanceMode: 'smart' };
 
     renderSetup(`/setup/${withCues.id}`);
-    expect(await musicSwitch()).toBeChecked();
+    expect(await musicRow()).toHaveTextContent('Automatic');
     await rideAndReturn();
     expect(db.settings.rideMemory?.knobPower?.music).toBe(false);
     expect(db.settings.rideMemory?.smart?.music).toBe(true);
@@ -204,7 +212,7 @@ describe('the ride memory', () => {
       },
     };
     renderSetup(`/setup/${withCues.id}`);
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Ride' })).toBeEnabled();
   });
 });
 
@@ -213,7 +221,7 @@ describe('a group that last rode on Basic (H28)', () => {
     const ride = { background: 'basic' as const, hud, playerIds, music: false };
     db.settings = { ...db.settings!, lastSession: ride, rideMemory: { knobPower: ride } };
   };
-  const layout = async () => (await screen.findByTestId('bar-layout')).textContent;
+  const layout = async () => (await screen.findByTestId('tile-screen')).textContent;
   afterEach(() => localStorage.removeItem('hc.flag.tabliczka'));
 
   it('opens in Cockpit with the new HUD, on the same background', async () => {
@@ -221,7 +229,7 @@ describe('a group that last rode on Basic (H28)', () => {
     lastRide('players', ['p1', 'p2']);
     renderSetup('/setup/with-song');
     expect(await layout()).toContain('Cockpit');
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime?.config).toMatchObject({
       background: 'basic',

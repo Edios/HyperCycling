@@ -82,7 +82,7 @@ import { HudV3 } from './hud/v3/HudV3';
 import { HudV4 } from './hud/v4/HudV4';
 import { cueNow, type GivenCue } from './hud/v4/cue';
 import { v4LayoutFor, type Backdrop } from './hud/v4/model';
-import { defaultAxisMode, type AxisMode } from './hud/axis';
+import { AXIS_PHONE_QUERY, defaultAxisMode, type AxisMode } from './hud/axis';
 import { useGhostLine } from './useGhostLine';
 import { hudLayoutFor } from './hud/v3/model';
 import {
@@ -294,13 +294,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     '(min-width: 761px) and (max-width: 1100px) and (orientation: portrait)',
   );
   // Block axis (R9): a phone (either way round) follows the ride, a PC shows all of it; the
-  // rider's choice in the axis caption holds for this ride, also across a rotation.
-  const phoneScreen = useMediaQuery('(max-width: 760px), (max-height: 500px)');
+  // rider's choice (Screen before the ride, or the control bar) is a setting and wins.
+  const phoneScreen = useMediaQuery(AXIS_PHONE_QUERY);
   const phone = useMediaQuery(PHONE_QUERY);
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
   // The new HUD's Pasek has room for a short axis only: it follows the ride on every screen.
   const autoAxis = newHud && kind === 'bottom' ? 'follow' : defaultAxisMode(phoneScreen);
-  const axisMode = axisChoice ?? autoAxis;
+  const axisMode = axisChoice ?? settings.axisMode ?? autoAxis;
   // Own layouts (R15) of this screen, kept on the device: none saved, nothing changes. Picking a
   // layout of the menu or H switches the own one off for this ride.
   const [hudLayouts, setHudLayouts] = useState(loadHudLayouts);
@@ -318,10 +318,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     },
     [hudLayouts, hudDevice, setOwnOff],
   );
-  const toggleAxis = useCallback(
-    () => setAxisChoice((c) => ((c ?? autoAxis) === 'follow' ? 'fixed' : 'follow')),
-    [autoAxis],
-  );
+  const toggleAxis = useCallback((): void => {
+    const next = axisMode === 'follow' ? 'fixed' : 'follow';
+    setAxisChoice(next); // holds for this ride also when the setting cannot be stored
+    void updateSettings({ axisMode: next }).catch((err) =>
+      console.warn('Saving the axis choice failed', err),
+    );
+  }, [axisMode, updateSettings]);
   const playerShown = useMusicPlayerShown();
   const setPlayerShown = useCallback(
     (on: boolean): void => {

@@ -1,6 +1,6 @@
 import type { Plan, PlanProgress, PlanSettings } from '../../domain/plan';
 import { newId } from '../../domain/ids';
-import type { Player } from '../../domain/player';
+import { withRealFtp, type Player } from '../../domain/player';
 import { getRepositories } from '../data/repositories';
 import { updateSettings } from '../data/useSettings';
 
@@ -30,7 +30,11 @@ export async function saveMe(
   const mine = (await repos.players.list()).find((p) => p.isMe);
   const ftp = values.ftp ?? mine?.ftp;
   if (ftp === undefined) return async () => undefined;
-  const player: Player = mine ? { ...mine, ftp } : { id: newId(), name: meName, ftp, isMe: true };
+  const player: Player = mine
+    ? values.ftp === undefined
+      ? { ...mine }
+      : withRealFtp(mine, ftp)
+    : { id: newId(), name: meName, ftp, isMe: true };
   if (values.hrMax !== undefined) player.hrMax = values.hrMax;
   await repos.players.put(player);
   return async () => {

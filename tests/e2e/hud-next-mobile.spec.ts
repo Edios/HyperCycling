@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -33,6 +34,7 @@ async function startRide(page: Page, sensors: boolean): Promise<void> {
   });
   const setup = page.getByTestId('setup-screen');
   if (sensors) {
+    await openPart(page, 'bike');
     await setup.getByRole('button', { name: 'Connect trainer' }).click();
     await setup.getByRole('button', { name: 'Connect strap' }).click();
     await expect(setup.getByText('148 bpm')).toBeVisible();

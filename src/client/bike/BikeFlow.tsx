@@ -1,3 +1,4 @@
+import { givenFtp } from '../../domain/player';
 import { useState } from 'react';
 import { BIKE_KINDS, bikeOf, type BikeKind } from '../../domain/bike';
 import { isValidFtp } from '../../domain/ftp-test';
@@ -89,7 +90,7 @@ export function BikeFlow({
     void run(async () => {
       if (!first) await storeBike(kind);
       if (kind === 'smart') onStep('connect');
-      else if (kind === 'knobPower' && !me) onStep('ftp');
+      else if (kind === 'knobPower' && givenFtp(me) === undefined) onStep('ftp');
       else {
         if (first) await storeBike(kind);
         onDone();

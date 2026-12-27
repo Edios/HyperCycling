@@ -43,6 +43,7 @@
 
 .close:focus-visible,
 .ride:focus-visible,
+.settings:focus-visible,
 .ib:focus-visible {
   outline: 2px solid var(--act);
   outline-offset: 2px;
@@ -102,10 +103,11 @@
   bottom: 0;
   z-index: 1;
   display: flex;
-  gap: 0.625rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
   align-items: center;
   margin-top: auto;
-  padding: 1.5rem 0 1.25rem;
+  padding: 1.5rem 0 0.5rem;
   background: linear-gradient(to bottom, transparent, var(--card-solid) 1.25rem);
 }
 
@@ -117,8 +119,10 @@
   height: max(44px, 3.25rem);
   /* v3 primary: the mode's colour, slanted ends. */
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  border: 0;
   background: var(--free);
   color: var(--on-acc);
+  cursor: pointer;
   font-family: var(--font-display);
   font-weight: 800;
   font-style: italic;
@@ -130,6 +134,23 @@
 
 .ride:hover {
   filter: brightness(1.08);
+}
+
+/* The quiet way to the ride's settings, on a line of its own under Ride. */
+.settings {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--fg);
+  font: 600 max(15px, 1rem) var(--font-body);
+  text-decoration: none;
+}
+
+.settings:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .ib {

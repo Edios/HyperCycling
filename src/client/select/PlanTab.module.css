@@ -116,9 +116,10 @@
 
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
 }
 
 .foot .mut {
@@ -148,6 +149,22 @@
   font-size: 1.625rem;
 }
 
+/* The quiet way to the ride's settings, beside or under Ride. */
+.settingsLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--fg);
+  font: 600 max(15px, 1rem) var(--font-body);
+  text-decoration: none;
+}
+
+.settingsLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .mutLink {
   color: var(--mut);
   font-size: 0.9375rem;
@@ -159,6 +176,7 @@
 }
 
 .mutLink:focus-visible,
+.settingsLink:focus-visible,
 .cta:focus-visible {
   outline: 2px solid var(--act);
   outline-offset: 2px;

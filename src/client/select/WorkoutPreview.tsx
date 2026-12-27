@@ -14,6 +14,8 @@ import { Modal } from '../ui/Modal';
 import { ProfileChart } from '../ui/ProfileChart';
 import { difficultyOf, minutesOf, musicHintsOf, primaryTag, tagKey } from './model';
 import { DifficultyTicks } from './WorkoutList';
+import { clearRideNow } from '../training/ride-again';
+import { useRideNow } from '../training/useRideNow';
 import { useDoneToday } from './done-today';
 import styles from './WorkoutPreview.module.css';
 
@@ -38,6 +40,8 @@ export function WorkoutPreview({
   const [lang] = useLang();
   const { settings } = useSettings();
   const navigate = useNavigate();
+  const rideNow = useRideNow();
+  const setupUrl = `/setup/${encodeURIComponent(workout.id)}`;
   const [busy, setBusy] = useState(false);
   const [card, setCard] = useState(false);
   const { name, description } = localizedText(workout, lang);
@@ -133,13 +137,14 @@ export function WorkoutPreview({
         </Modal>
       )}
       <div className={styles.actions}>
-        <Link
-          to={`/setup/${encodeURIComponent(workout.id)}`}
+        <button
+          type="button"
           className={styles.ride}
           data-testid="workout-ride"
+          onClick={() => rideNow(setupUrl, workout.id)}
         >
           {t('free.ride')}
-        </Link>
+        </button>
         {workout.source.kind === 'user' && (
           <Link
             to={`/editor/${encodeURIComponent(workout.id)}`}
@@ -165,6 +170,14 @@ export function WorkoutPreview({
             <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
           </svg>
         </button>
+        <Link
+          to={setupUrl}
+          className={styles.settings}
+          data-testid="workout-ride-settings"
+          onClick={clearRideNow}
+        >
+          {t('home.rideSettings')} ›
+        </Link>
       </div>
     </div>
   );

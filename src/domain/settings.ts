@@ -135,6 +135,11 @@ export interface Settings {
   recentYoutubeUrls: string[];
   /** Smart trainer control; absent = defaults (TRAINER_DEFAULTS). */
   trainer?: TrainerSettings;
+  /**
+   * The block axis of the ride: follow the ride, or show all of it. Absent = by the screen (a phone
+   * follows, a computer shows the whole ride).
+   */
+  axisMode?: 'follow' | 'fixed';
   /** Focus mode of the ride HUD (R10): only the ring, power, the clock and the coach, bigger. */
   hudFocus?: boolean;
 }
@@ -246,6 +251,7 @@ const settingsObject = z.object({
     .object({ sprintMode: z.boolean(), cadenceGuard: z.boolean() })
     .optional()
     .catch(undefined),
+  axisMode: z.enum(['follow', 'fixed']).optional().catch(undefined),
   hudFocus: z.boolean().optional().catch(undefined),
 });
 

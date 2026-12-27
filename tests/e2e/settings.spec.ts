@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPart } from './setup-parts';
 
 async function addMe(page: Page, name: string, ftp: string): Promise<void> {
   await page.goto('./#/players');
@@ -101,6 +102,7 @@ test('settings: the default background is preselected on the setup screen', asyn
   await page.reload();
   await page.goto('./#/setup/ramp-test');
   // HUD v3: World opens in Cockpit (each background has its default layout).
+  await openPart(page, 'screen');
   await expect(page.getByRole('radio', { name: 'Cockpit', checked: true })).toBeVisible();
 
   // Put Basic back for the other tests.

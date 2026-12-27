@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
+import { openPart } from './setup-parts';
 
-// The simplified Experience flow: one door per world, a lean setup ("Who is riding?" and Start), and
-// the advanced settings as four named groups with a "?" under the rows that need an explanation.
+// The simplified Experience flow: one door per world, a lean setup (the ride and Start), and
+// its settings as rows, with a "?" under the rows that need an explanation.
 // Nothing here starts a ride, so no sound is ever played.
 
-const FLAG = 'hypercycling.setup.advanced';
 const SHOTS = process.env.SHOTS_DIR;
 
 // Pages build only: the local project shares one database between parallel tests.
@@ -14,15 +14,6 @@ const SHOTS = process.env.SHOTS_DIR;
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== 'pages', 'pages build only: needs its own storage');
 });
-
-async function closedAccordion(page: Page): Promise<void> {
-  await page.addInitScript((key) => {
-    if (sessionStorage.getItem('exp-seeded') === null) {
-      sessionStorage.setItem('exp-seeded', '1');
-      localStorage.setItem(key, '0');
-    }
-  }, FLAG);
-}
 
 const noHorizontalScroll = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -32,10 +23,9 @@ for (const [name, size] of [
   ['phone', { width: 390, height: 844 }],
   ['phone-landscape', { width: 844, height: 390 }],
 ] as const) {
-  test(`Experience: door → lean setup → advanced groups (${name})`, async ({ page }, info) => {
+  test(`Experience: door → lean setup → settings (${name})`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await closedAccordion(page);
     await page.setViewportSize(size);
     await seedSettings(page, info, null, { bikeSetupDone: true });
 
@@ -53,27 +43,17 @@ for (const [name, size] of [
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-picker-${name}.png` });
     await page.keyboard.press('Escape');
 
-    // Setup: the title and who rides; everything else waits in the closed accordion.
+    // Setup: the title, and three buttons with their values.
     await page.getByTestId('experience-settings').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
-    await expect(page.getByRole('heading', { level: 2, name: 'Who is riding?' })).toBeVisible();
-    const toggle = page.getByTestId('advanced-toggle');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByTestId('start-bar').getByTestId('start-status')).toContainText(
-      /Music: .* · on/,
-    );
-    await expect(page.getByRole('switch', { name: 'Lite (weaker device)' })).toHaveCount(0);
+    await expect(page.getByTestId('nav-experience')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('setup-tiles').getByRole('button')).toHaveCount(3);
+    await expect(page.getByTestId('tile-sound')).toContainText(/YouTube|Spotify|Auto/);
+    await expect(page.getByRole('switch')).toHaveCount(0);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-setup-closed-${name}.png` });
 
-    // Advanced: four named groups, in order from the most to the least often changed.
-    await toggle.click();
-    await expect(page.getByRole('heading', { level: 3 })).toHaveText([
-      'Music',
-      'Screen',
-      'Coach',
-      'Equipment',
-    ]);
+    await openPart(page, 'screen');
     // No riders switch, no layout tiles that wrap: one list for the layout.
     await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
     const layout = page.getByRole('combobox', { name: 'Screen layout' });
@@ -90,6 +70,7 @@ for (const [name, size] of [
     ).toBeVisible();
     await help.press('Escape');
     await expect(help).toHaveAttribute('aria-expanded', 'false');
+    await openPart(page, 'music');
     await page.getByRole('button', { name: 'Help: Check the music' }).click();
     await expect(page.getByRole('note').filter({ hasText: 'The test is silent' })).toBeVisible();
 

@@ -3,6 +3,7 @@ import type { Settings } from '../../src/domain/settings';
 import { expect, test } from './fixtures';
 import { seedRiders } from './hud-ride';
 import { seedSettings } from './seed-settings';
+import { closeSheet, openPart } from './setup-parts';
 
 // The largest group (ten riders): everybody is on the ride screen, and the waiting room's "Back"
 // can be clicked whatever the HUD draws under it.
@@ -20,15 +21,16 @@ async function openLobby(page: Page, info: TestInfo): Promise<void> {
   );
   await page.reload();
   await page.goto('./#/setup/demo-mixed');
-  const setup = page.getByTestId('setup-screen');
+  const who = await openPart(page, 'who');
   for (const name of NAMES) {
-    const chip = setup.getByRole('button', { name: new RegExp(name) });
+    const chip = who.getByRole('button', { name: new RegExp(name) });
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   }
-  await setup.getByTestId('bar-layout').click();
+  await openPart(page, 'screen');
   await page.getByRole('dialog').getByText('Bottom bar (experimental)', { exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await closeSheet(page);
+  await page.getByTestId('start').click();
   await expect(page.getByTestId('lobby').getByRole('listitem')).toHaveCount(NAMES.length);
 }
 

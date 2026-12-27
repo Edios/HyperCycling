@@ -288,6 +288,8 @@ export function PlayersScreen() {
       const current = await repos.players.get(p.id); // re-read: never write a stale isMe
       if (current) {
         const next: Player = { ...current, name: v.player.name, ftp: v.player.ftp };
+        // Only a changed FTP is the rider's answer: a new name says nothing about the watts.
+        if (next.ftp !== current.ftp) delete next.ftpGuess;
         if (v.player.hrMax !== undefined) next.hrMax = v.player.hrMax;
         else delete next.hrMax;
         await repos.players.put(next);

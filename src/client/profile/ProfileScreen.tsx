@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import type { Player } from '../../domain/player';
+import { givenFtp, type Player } from '../../domain/player';
 import type { SessionLog } from '../../domain/session-log';
 import { localizedText } from '../data/localized';
 import { getRepositories } from '../data/repositories';
@@ -136,7 +136,7 @@ function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
   }
 
   const values = draft ?? {
-    ftp: String(me.ftp),
+    ftp: String(givenFtp(me) ?? ''),
     weight: me.weightKg === undefined ? '' : String(me.weightKg),
     hrMax: me.hrMax === undefined ? '' : String(me.hrMax),
   };
@@ -145,8 +145,14 @@ function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
     setBad([]);
     setStatus(undefined);
   };
-  const parsed = parseMyData(values);
-  const wkg = parsed.ok ? wattsPerKg(parsed.ftp, parsed.weightKg) : wattsPerKg(me.ftp, me.weightKg);
+  // No FTP given yet (a placeholder): the field is empty, and the rest can be saved without it.
+  const noFtp = me.ftpGuess === true && values.ftp.trim() === '';
+  const parsed = parseMyData(noFtp ? { ...values, ftp: String(me.ftp) } : values);
+  const shownFtp = noFtp ? undefined : parsed.ok ? parsed.ftp : givenFtp(me);
+  const wkg =
+    shownFtp === undefined
+      ? undefined
+      : wattsPerKg(shownFtp, parsed.ok ? parsed.weightKg : me.weightKg);
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
@@ -155,7 +161,11 @@ function MyData({ mePlayer }: { mePlayer: ReturnType<typeof useMePlayer> }) {
       setStatus(undefined);
       return;
     }
-    const ok = await saveMe({ ftp: parsed.ftp, weightKg: parsed.weightKg, hrMax: parsed.hrMax });
+    const ok = await saveMe({
+      ...(noFtp ? {} : { ftp: parsed.ftp }),
+      weightKg: parsed.weightKg,
+      hrMax: parsed.hrMax,
+    });
     setStatus(ok ? 'saved' : 'failed');
     if (ok) setDraft(undefined);
   };

@@ -1,20 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
 import styles from './StartBar.module.css';
-
-interface Shortcut {
-  label: string;
-  icon: IconName;
-  /** Accessible name when the visible text is not enough. */
-  ariaLabel?: string;
-  /** A toggle shortcut reports its state; an opener leaves this out. */
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  testId: string;
-}
 
 export interface StartNotice {
   text: string;
@@ -22,13 +10,6 @@ export interface StartNotice {
 }
 
 interface Props {
-  /** `shortcuts`: chips above Start (Plan, Freestyle). `status`: one status line and Start (Experience). */
-  variant: 'shortcuts' | 'status';
-  music: Shortcut;
-  layout?: Shortcut;
-  more?: Shortcut;
-  /** The one line above Start in the `status` variant. */
-  status?: string;
   /** Why Start is off, or what the ride will miss, each with the way out if there is one now. */
   notices?: readonly StartNotice[];
   /** "Ride" stopped here for the reasons above: Start says that it goes on in spite of them. */
@@ -37,23 +18,6 @@ interface Props {
   waiting?: string;
   disabled: boolean;
   onStart: () => void;
-}
-
-function Chip({ s }: { s: Shortcut }) {
-  return (
-    <button
-      type="button"
-      className={`${styles.chip} ${s.pressed ? styles.chipOn : ''}`}
-      {...(s.pressed !== undefined ? { 'aria-pressed': s.pressed } : {})}
-      {...(s.ariaLabel ? { 'aria-label': s.ariaLabel } : {})}
-      disabled={s.disabled === true}
-      onClick={s.onClick}
-      data-testid={s.testId}
-    >
-      <Icon name={s.icon} size={18} />
-      <span>{s.label}</span>
-    </button>
-  );
 }
 
 const TEXT_TYPES = new Set(['text', 'url', 'number', 'search', 'email', 'tel', 'password']);
@@ -110,7 +74,10 @@ function useKeepFocusClear(bar: React.RefObject<HTMLDivElement | null>, away: bo
       const target = e.target;
       if (!(target instanceof HTMLElement) || el.contains(target)) return;
       const rect = target.getBoundingClientRect();
-      const limit = el.getBoundingClientRect().top - 8;
+      const own = el.getBoundingClientRect();
+      const limit = own.top - 8;
+      // On a wide screen it stands in a column: what is beside it is never under it.
+      if (rect.right <= own.left || rect.left >= own.right) return;
       if (rect.bottom > limit && rect.top < limit) {
         window.scrollBy(0, Math.max(0, Math.min(rect.bottom - limit, rect.top)));
       }
@@ -125,21 +92,10 @@ function useKeepFocusClear(bar: React.RefObject<HTMLDivElement | null>, away: bo
 }
 
 /**
- * The sticky bottom bar of the ride setup: optional shortcuts (music on/off, screen layout, more
- * settings) over a big Start in the mode's colour. It keeps clear of the phone's home indicator.
+ * The sticky bottom bar of the ride setup: what is missing, over a big Start in the mode's colour.
+ * It keeps clear of the phone's home indicator.
  */
-export function StartBar({
-  variant,
-  music,
-  layout,
-  more,
-  status,
-  notices = [],
-  anyway = false,
-  waiting,
-  disabled,
-  onStart,
-}: Props) {
+export function StartBar({ notices = [], anyway = false, waiting, disabled, onStart }: Props) {
   const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const typing = useTypingOnShortViewport();
@@ -174,20 +130,6 @@ export function StartBar({
               )}
             </p>
           ))}
-        {variant === 'shortcuts' ? (
-          <div className={styles.chips}>
-            <Chip s={music} />
-            {layout && <Chip s={layout} />}
-            {more && <Chip s={more} />}
-          </div>
-        ) : (
-          status && (
-            <p className={styles.status} data-testid="start-status">
-              <Icon name="music" size={16} />
-              <span>{status}</span>
-            </p>
-          )
-        )}
         <Button
           variant="primary"
           size="big"

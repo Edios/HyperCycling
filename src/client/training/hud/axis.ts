@@ -22,6 +22,9 @@ const FOLLOW: AxisSpan = { back: AXIS_FOLLOW_BACK_SEC, span: AXIS_FOLLOW_SPAN_SE
 /** The short axis inside Pasek na dole: hardly anything behind, the next three minutes ahead. */
 export const AXIS_SHORT: AxisSpan = { back: 8, span: 188 };
 
+/** A phone's screen, either way round (also a narrow window). */
+export const AXIS_PHONE_QUERY = '(max-width: 760px), (max-height: 500px)';
+
 /** The default for a screen: a phone (portrait or landscape) follows, a PC shows the whole ride. */
 export function defaultAxisMode(phone: boolean): AxisMode {
   return phone ? 'follow' : 'fixed';

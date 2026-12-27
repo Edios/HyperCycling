@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Settings } from '../../src/domain/settings';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // The second ride opens with the first one's choices. Start opens the ride screen on its own Start
 // button, which is not pressed, so no sound is ever played.
@@ -34,9 +35,11 @@ test.beforeEach(({}, info) => {
 
 test('the second ride has the same choices', async ({ page }) => {
   await page.goto('./#/setup/demo-mixed');
+  await openPart(page, 'signals');
   const coach = page.getByRole('switch', { name: 'On-screen cues' });
   await expect(coach).toBeChecked();
   await coach.click();
+  await openPart(page, 'screen');
   await page.getByRole('button', { name: 'World', exact: true }).click();
   await startFromSetup(page);
   await expect(page).toHaveURL(/#\/train/);
@@ -45,7 +48,9 @@ test('the second ride has the same choices', async ({ page }) => {
 
   await page.goto('./#/setup/demo-mixed');
   await page.reload();
+  await openPart(page, 'signals');
   await expect(page.getByRole('switch', { name: 'On-screen cues' })).not.toBeChecked();
+  await openPart(page, 'screen');
   await expect(
     page.getByRole('button', { name: 'World', exact: true, pressed: true }),
   ).toBeVisible();

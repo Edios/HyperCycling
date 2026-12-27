@@ -26,10 +26,11 @@ import {
  */
 export function AppShell() {
   const t = useT();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const extras = useMediaQuery(EXTRAS_QUERY);
-  const current = activeTab(pathname, extras);
-  useRememberTab(current);
+  const current = activeTab(pathname, extras, search);
+  // The setup is a step of a flow, not a place the app opens on again.
+  useRememberTab(isFlowScreen(pathname) ? undefined : current);
   // The tab a ride starts from: "Done" on its summary comes back here (training/ride-origin.ts).
   useEffect(() => rememberOrigin(originStore(), pathname), [pathname]);
   const entry = (tab: Tab<SectionId>, className = '') => {

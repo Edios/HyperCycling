@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
+import { openPart } from './setup-parts';
 
 // About the old ride screen (HUD v3), behind the `tabliczka` switch.
 test.use({ oldRideScreen: true });
@@ -10,6 +11,7 @@ test.use({ oldRideScreen: true });
 
 async function startRide(page: Page, background: RegExp): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
+  await openPart(page, 'screen');
   await page.getByRole('button', { name: background }).click();
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();

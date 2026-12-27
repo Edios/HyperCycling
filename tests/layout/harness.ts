@@ -18,15 +18,6 @@ export const STATE_FILE = path.join(OUT_DIR, 'state.json');
 const FREEZE_CSS = `*, *::before, *::after { caret-color: transparent !important; }`;
 
 export async function prepare(page: Page): Promise<void> {
-  // Same as the e2e fixtures: the ride setup keeps "Advanced settings" closed unless remembered.
-  await page.addInitScript(() => {
-    try {
-      if (localStorage.getItem('hypercycling.setup.advanced') === null)
-        localStorage.setItem('hypercycling.setup.advanced', '1');
-    } catch {
-      // storage blocked: the accordion just starts closed
-    }
-  });
   await page.addInitScript((css) => {
     const add = (): void => {
       const s = document.createElement('style');
@@ -127,7 +118,7 @@ export async function startPlainRide(page: Page): Promise<void> {
 
 export async function startExperienceRide(page: Page): Promise<void> {
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
-  await page.getByRole('button', { name: /^Start$/ }).click();
+  await page.getByTestId('start').click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await pressSpaceUntilRunning(page);
 }
@@ -255,12 +246,10 @@ export async function startMusicRide(page: Page): Promise<void> {
   await page.goto('./#/freestyle');
   await page.getByRole('button', { name: /^(Mine|Moje)$/ }).click();
   await page.getByTestId('workout-card').filter({ hasText: 'Bardzo długa' }).click();
-  await page.getByTestId('workout-ride').click();
+  await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  // Music is on by default when the workout has tracks; turn it on if the switch says otherwise.
-  const music = page.getByRole('switch', { name: /Music|Muzyk/ }).first();
-  if ((await music.count()) > 0 && !(await music.isChecked())) await music.check();
-  await page.getByRole('button', { name: /^Start$/ }).click();
+  // Music is on by default when the workout has tracks.
+  await page.getByTestId('start').click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await pressSpaceUntilRunning(page);
   await page

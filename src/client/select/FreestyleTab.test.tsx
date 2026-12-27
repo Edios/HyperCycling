@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { Workout } from '../../domain/workout';
@@ -27,6 +27,7 @@ vi.mock('../data/repositories', () => ({
 vi.setConfig({ testTimeout: 60_000 });
 
 import { visibleWorkouts } from '../experience/visible';
+import { clearRideNow, rideNowRequested } from '../training/ride-again';
 import { FreestyleTab } from './FreestyleTab';
 import { GROUP_LIMIT, groupLibrary } from './model';
 
@@ -159,13 +160,20 @@ describe('FreestyleTab', () => {
     expect(screen.getByTestId('group-recommended')).toBeInTheDocument();
   });
 
-  it('the first row is selected and the preview Ride button links to setup', async () => {
+  it('the first row is selected; Ride rides it at once, Ride settings only opens them', async () => {
     renderTab();
     await screen.findAllByTestId('workout-card');
     expect(cards()[0]).toHaveAttribute('aria-selected', 'true');
-    const ride = screen.getByTestId('workout-ride');
-    expect(ride.getAttribute('href')).toMatch(/^\/setup\/.+/);
-    expect(ride).toHaveTextContent('Ride');
+    const link = screen.getByTestId('workout-ride-settings');
+    const id = /^\/setup\/(.+)$/.exec(link.getAttribute('href') ?? '')![1]!;
+    fireEvent.click(screen.getByTestId('workout-ride'));
+    expect(rideNowRequested(id)).toBe(true);
+    clearRideNow();
+    cleanup();
+    renderTab();
+    await screen.findAllByTestId('workout-card');
+    fireEvent.click(screen.getByTestId('workout-ride-settings'));
+    expect(rideNowRequested(id)).toBe(false);
   });
 
   it('clicking a row moves the preview; arrows move the selection and Enter rides', async () => {

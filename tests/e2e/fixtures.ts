@@ -45,7 +45,6 @@ const EDITOR_TOUR_KEY = 'tour.editor.v1';
 export const test = base.extend<
   {
     cleanActiveSession: void;
-    advancedOpen: void;
     editorTourSeen: boolean;
     seedEditorTour: void;
     meteredBike: boolean;
@@ -107,26 +106,6 @@ export const test = base.extend<
     await use(localServer ?? baseURL);
   },
 
-  /**
-   * The ride setup keeps "Ride settings" closed until the rider opens it (and remembers that).
-   * Most tests work with the options inside it, so they start with it open; the specs about the
-   * closed layout reset the stored flag in their own init script (see setup-flow.spec.ts).
-   */
-  advancedOpen: [
-    async ({ page }, use) => {
-      await page.addInitScript(() => {
-        try {
-          if (localStorage.getItem('hypercycling.setup.advanced') === null) {
-            localStorage.setItem('hypercycling.setup.advanced', '1');
-          }
-        } catch {
-          // storage blocked: the accordion just starts closed
-        }
-      });
-      await use();
-    },
-    { auto: true },
-  ],
   /**
    * The editor tutorial opens by itself on the first visit, which would sit on top of every editor
    * test. It is marked as seen up front; a test of the first visit opts out with
