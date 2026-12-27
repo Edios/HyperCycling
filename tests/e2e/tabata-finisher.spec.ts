@@ -20,7 +20,9 @@ test('on for one ride: the coach announces it, a reload resumes it, the next rid
 }, info) => {
   test.slow();
   await page.clock.install();
-  await seedSettings(page, info, null, { rideMemory: { knobPower: { background: 'basic', hud: 'solo', playerIds: [], music: false } } });
+  await seedSettings(page, info, null, {
+    rideMemory: { knobPower: { background: 'basic', hud: 'solo', playerIds: [], music: false } },
+  });
   await page.goto('./#/setup/demo-mixed');
   const toggle = page.getByRole('switch', { name: 'Tabata finisher' });
   await expect(toggle).not.toBeChecked();
