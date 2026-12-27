@@ -7,6 +7,7 @@ import {
   stepPreCue,
   type CoachCue,
 } from './coach';
+import { finisherStart, type Finisher } from './finisher';
 import type { EngineState } from './session-engine';
 import { intensityAt, positionOf, type Segment } from './segments';
 
@@ -242,6 +243,12 @@ const PRAISE: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>([
   'long-after-2',
   'long-cool-2',
 ]);
+
+/**
+ * Recordings that announce a finisher ("Tabata coming up"). Empty until they are recorded: the
+ * voice then announces a hard effort, which is just as true. Add the ids to VOICE_LINES and here.
+ */
+const FINISHER_LINES: Readonly<Record<Finisher, readonly VoiceLineId[]>> = { tabata: [] };
 
 /** The announcement and the command of a change the coach calls on screen. */
 function linesFor(
@@ -554,7 +561,9 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       const options: Option[] = [];
       if (called) {
         const pre = announced.get(`pre:${i - 1}`);
-        if (pre !== undefined) options.push({ atSec: pre, ids: called.pre });
+        const finisher = finisherStart(seg);
+        const own = finisher ? FINISHER_LINES[finisher] : [];
+        if (pre !== undefined) options.push({ atSec: pre, ids: own.length ? own : called.pre });
         options.push({ atSec: now, ids: called.now });
       } else if (loaded && load === 'add') {
         if (opts.knob) {

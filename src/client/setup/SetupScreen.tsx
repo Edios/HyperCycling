@@ -26,6 +26,7 @@ import { DEFAULT_PLAN_SETTINGS, easyRideSettings, type PlanSettings } from '../.
 import { playerSchema, withRealFtp, type Player } from '../../domain/player';
 import { ftpTestKindOf, isValidFtp } from '../../domain/ftp-test';
 import { flattenWorkout } from '../../domain/segments';
+import { canAddTabata, finisherSec, withTabata } from '../../domain/finisher';
 import { getRepositories } from '../data/repositories';
 import { localizedText } from '../data/localized';
 import { useLibrary } from '../data/useLibrary';
@@ -98,6 +99,7 @@ import {
   ridersHintKey,
   totalSec,
   type Background,
+  type SetupState,
 } from './model';
 import type { LayoutKind } from '../training/overlay-layouts';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
@@ -259,12 +261,12 @@ function SetupForm({
   const [coach, setCoach] = useState(init.coach);
   // What the rider wants, which is what is remembered: a ride without songs does not switch it off.
   const [musicWanted, setMusicWanted] = useState(
-    (location.state as { musicOn?: boolean } | null)?.musicOn ?? init.music,
+    (location.state as SetupState | null)?.musicOn ?? init.music,
   );
   // An Experience is built around its music, so it starts on; the rider can switch it off here.
   // Songs just taken over in "Match music" switch the ride's music on.
   // Leaving that screen without a change brings back what was on here.
-  const musicChosen = (location.state as { musicOn?: boolean } | null)?.musicOn;
+  const musicChosen = (location.state as SetupState | null)?.musicOn;
   const [music, setMusic] = useState(musicChosen ?? init.music);
   const [world, setWorld] = useState<WorldSettingId>(init.world);
   const [youtubeUrl, setYoutubeUrl] = useState(init.youtubeUrl);
@@ -373,9 +375,25 @@ function SetupForm({
     [workout, experience, matched, musicSource, spotifyConnected],
   );
   const unplayable = experience ? redSlots(experience, workout, chains, checked) : [];
+  // The Tabata finisher is for this ride only: off each time, never remembered. It goes in after the
+  // music, so the songs matched to the workout still fit it; its own minutes get the next songs.
+  const [tabataWanted, setTabataWanted] = useState(
+    (location.state as SetupState | null)?.tabata === true,
+  );
+  const canTabata = !experience && canAddTabata(scaledBase);
+  const tabata = canTabata && tabataWanted;
+  const withFinisher = useMemo(
+    () => withTabata(scaled, settings.effortTable),
+    [scaled, settings.effortTable],
+  );
+  const ride = tabata ? withFinisher : scaled;
   const segments = useMemo(
-    () => flattenWorkout(scaled, settings.effortTable, resolveResistanceMode(settings)),
-    [scaled, settings],
+    () => flattenWorkout(ride, settings.effortTable, resolveResistanceMode(settings)),
+    [ride, settings],
+  );
+  const tabataMin = useMemo(
+    () => finisherSec(flattenWorkout(withFinisher, settings.effortTable)) / 60,
+    [withFinisher, settings.effortTable],
   );
   const cues = effectiveMusicCues(scaled);
   const cueCount = cues.length;
@@ -586,7 +604,7 @@ function SetupForm({
       },
       hasCues,
     );
-    const runtime = buildRuntime(scaled, segments, config, pickPlayers(players, riders), plan);
+    const runtime = buildRuntime(ride, segments, config, pickPlayers(players, riders), plan);
     // One write with everything Start remembers: two at once can reach the server out of order and
     // the older one would win. Never awaited: a failed write must not hold up the ride.
     const patch: Partial<Settings> = {
@@ -790,7 +808,7 @@ function SetupForm({
    * goes along whole: the plan session or the Experience the ride belongs to comes back with it.
    */
   const openMusicScreen = (view?: 'songs'): void => {
-    const state = { musicOn: music };
+    const state: SetupState = { musicOn: music, ...(tabata ? { tabata } : {}) };
     const query = new URLSearchParams(location.search);
     query.set('from', 'setup');
     if (view) query.set('view', view);
@@ -1439,6 +1457,14 @@ function SetupForm({
               {t('setup.bikeChange')}
             </button>
           </p>
+          {canTabata && (
+            <div className={`${styles.finisher} ${tabata ? styles.finisherOn : ''}`}>
+              <Toggle label={t('setup.tabata')} checked={tabata} onChange={setTabataWanted} />
+              <p className={styles.note} data-testid="setup-tabata-note">
+                {t(tabataMin > 4 ? 'setup.tabataNoteRest' : 'setup.tabataNote', { min: tabataMin })}
+              </p>
+            </div>
+          )}
           <StartBar
             notices={notices}
             anyway={startAnyway}

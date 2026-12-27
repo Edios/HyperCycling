@@ -19,7 +19,7 @@ Find what you want to do. Everything works on a computer, a TV, a tablet and a p
 2. Pick a ride from **Start**, **Workouts**, **Experience** or **Plan**.
 3. Press **Ride**. A countdown starts; **Start now** skips it and **Cancel** goes back. If something is missing, the app says what, and **Start anyway** goes on without it.
 
-**Ride settings** opens **Before the ride**, with three buttons over **Ride**: **Sound** (music, coach voice, beeps, on-screen cues), **Screen** (layout, block axis, background) and **Devices** (heart rate strap, trainer, who is riding). The app remembers your choices for each bike. The bike itself is picked at the top of **Start**. Defaults are in **Settings → Ride screen**.
+**Ride settings** opens **Before the ride**, with three buttons over **Ride**: **Sound** (music, coach voice, beeps, on-screen cues), **Screen** (layout, block axis, background) and **Devices** (heart rate strap, trainer, who is riding). The app remembers your choices for each bike. **Tabata finisher** adds 8 × (20 s hard, 10 s easy) to this ride only, before the cool-down; it is off each time, and classes led by music, Experiences and FTP tests do not offer it. The bike itself is picked at the top of **Start**. Defaults are in **Settings → Ride screen**.
 
 ![Before the ride](images/before-ride.jpg)
 

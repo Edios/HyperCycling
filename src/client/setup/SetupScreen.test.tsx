@@ -122,6 +122,37 @@ describe('SetupScreen', () => {
     expect(screen.getByTestId('setup-time')).toBeInTheDocument();
   });
 
+  it('the Tabata finisher is off by default and adds itself to this ride only', async () => {
+    lastRideWithoutMusic();
+    renderSetup('/setup/demo-mixed');
+    const toggle = await screen.findByRole('switch', { name: 'Tabata finisher' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByTestId('setup-time')).toHaveTextContent('9:00');
+    expect(screen.getByTestId('setup-blocks')).toHaveTextContent('10');
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('setup-time')).toHaveTextContent('13:00');
+    expect(screen.getByTestId('setup-blocks')).toHaveTextContent('26');
+    expect(screen.getByTestId('setup-tabata-note')).toHaveTextContent('+4 min');
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
+    await screen.findByTestId('where');
+    const runtime = useSessionStore.getState().runtime!;
+    expect(totalDurationSec(runtime.workout)).toBe(780);
+    expect(runtime.segments).toHaveLength(26);
+    expect(JSON.stringify(saved)).not.toMatch(/tabata/i);
+    const demo = builtinWorkouts.find((w) => w.id === 'demo-mixed')!;
+    expect(totalDurationSec(demo)).toBe(540);
+  });
+
+  it('offers no Tabata in a class led by its songs, nor in an FTP test', async () => {
+    const first = renderSetup('/setup/class-hiit-30');
+    await screen.findByRole('button', { name: 'Ride' });
+    expect(screen.queryByRole('switch', { name: 'Tabata finisher' })).toBeNull();
+    first.unmount();
+    renderSetup('/setup/ftp-test-20');
+    await screen.findByRole('button', { name: 'Ride' });
+    expect(screen.queryByRole('switch', { name: 'Tabata finisher' })).toBeNull();
+  });
+
   it('the optional easy ride takes the plan length, not its difficulty, and is no plan session', async () => {
     lastRideWithoutMusic();
     db.progress = [progress({ ...DEFAULT_PLAN_SETTINGS, sessionMinutes: 30, difficulty: 5 })];
