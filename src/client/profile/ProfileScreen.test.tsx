@@ -158,6 +158,17 @@ describe('Profile: my data', () => {
     expect(db.players[0]?.ftp).toBe(200);
   });
 
+  it('the people list shows no watts for a placeholder FTP', async () => {
+    db.players = [
+      { id: 'b', name: 'Marek', ftp: 200, isMe: true, ftpGuess: true },
+      { id: 'c', name: 'Ola', ftp: 200, ftpGuess: true },
+    ];
+    renderScreen();
+    const people = await screen.findByTestId('profile-people');
+    await waitFor(() => expect(within(people).getAllByText('no FTP')).toHaveLength(2));
+    expect(people).not.toHaveTextContent('200');
+  });
+
   it('rejects values out of range and saves nothing', async () => {
     db.players = [{ id: 'b', name: 'Marek', ftp: 250, isMe: true }];
     renderScreen();

@@ -29,11 +29,19 @@ const voiceFiles = (page: Page): string[] => {
 const rideLinesAsked = (files: string[]): Promise<void> =>
   expect.poll(() => files.some((f) => f.endsWith('/finish-3.mp3')), { timeout: 30_000 }).toBe(true);
 
-/** Counts the recordings that start to play. */
+/**
+ * Counts the recordings that start to play. The ride sounds are files too: they are withheld here,
+ * so the ride beeps instead and only the voice is counted.
+ */
 async function countPlayed(page: Page): Promise<() => Promise<number>> {
   await page.addInitScript(() => {
     const w = window as unknown as { voicePlayed: number };
     w.voicePlayed = 0;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) =>
+      typeof input === 'string' && input.includes('/sfx/')
+        ? Promise.reject(new TypeError('No ride sounds in this test'))
+        : realFetch(input, init);
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       w.voicePlayed++;

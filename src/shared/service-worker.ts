@@ -7,7 +7,7 @@ import type { Plugin } from 'vite';
  * The service worker of the installable app (PWA), written into every production build as `sw.js`.
  *
  * - Precaches the app shell: every file Vite emitted plus the public files the app needs to start
- *   (fonts, icons, the manifest). Plan, Freestyle and Experience are built-in, so
+ *   (fonts, icons, the ride sounds, the manifest). Plan, Freestyle and Experience are built-in, so
  *   with the shell cached they work offline; music always comes from the network (or not at all).
  * - Never touches other origins (YouTube, Spotify, GetSongBPM...), `api/` (the local server's
  *   data), the help pages, the coach voice (its own cache, see src/client/voice/files.ts), the
@@ -152,6 +152,7 @@ export function publicShellFiles(publicDir: string): string[] {
     'icon-maskable-512.png',
     'apple-touch-icon.png',
     ...fonts,
+    ...['tick', 'go', 'up', 'down', 'finish'].map((s) => `sfx/${s}.mp3`),
   ];
 }
 

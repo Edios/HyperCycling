@@ -74,7 +74,9 @@ describe('PlayersScreen', () => {
     renderScreen();
     expect(await screen.findByText('Add your first player')).toBeInTheDocument();
     expect(
-      screen.getByText('FTP is the power you can hold for about an hour; it sets the target watts. Update it after a test.'),
+      screen.getByText(
+        'FTP is the power you can hold for about an hour; it sets the target watts. Update it after a test.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -255,6 +257,33 @@ describe('PlayersScreen', () => {
       'maxlength',
       '24',
     );
+  });
+
+  it('a placeholder FTP reads as not set, and only a typed one makes it theirs', async () => {
+    db.players = [{ id: 'a', name: 'Ola', ftp: 200, ftpGuess: true }];
+    renderScreen();
+    const row = await screen.findByTestId('player-row');
+    expect(row).toHaveTextContent('no FTP');
+    expect(row).not.toHaveTextContent('200');
+
+    const open = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^Edit Ol/ }));
+      return screen.getByTestId('player-edit');
+    };
+    let edit = await open();
+    expect(within(edit).getByLabelText('FTP (W)')).toHaveValue(null);
+    setValue(within(edit).getByLabelText('Name'), 'Olga');
+    fireEvent.click(within(edit).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(db.players[0]).toEqual({ id: 'a', name: 'Olga', ftp: 200, ftpGuess: true }),
+    );
+
+    // Typed by the rider, the placeholder's number is their own.
+    edit = await open();
+    setValue(within(edit).getByLabelText('FTP (W)'), '200');
+    fireEvent.click(within(edit).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.players[0]).toEqual({ id: 'a', name: 'Olga', ftp: 200 }));
+    await waitFor(() => expect(screen.getByTestId('player-row')).toHaveTextContent('200 W FTP'));
   });
 
   it('deleting a player prunes it from the last session', async () => {

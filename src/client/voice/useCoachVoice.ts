@@ -35,8 +35,8 @@ import { createDuck } from './duck';
 import { loadPack, packFor, secondsOf, VOICE_FILES, type VoiceFileId } from './files';
 import { decodeVoice, playPhrase, playVoice, stopVoice } from './player';
 
-/** The closing line waits for the three closing tones. */
-const AFTER_TONES_MS = 900;
+/** The closing line waits for the finish sound (1.3 s). */
+const AFTER_TONES_MS = 1400;
 /** Not in the plan: which one is said is known at the end. */
 const CLOSING: readonly VoiceLineId[] = ['finish-1', 'finish-2', 'finish-3'];
 const ABOUT_MUSIC: ReadonlySet<VoiceLineId> = new Set<VoiceLineId>(['silence', 'long-steady-3']);

@@ -104,7 +104,7 @@ import { setupPath } from '../summary/model';
 import { formatClock } from './format';
 import { backTarget, originStore, readOrigin } from './ride-origin';
 import { subscribeSessionEvents, useSessionStore, type SessionRuntime } from './session-store';
-import { createSound, type Sound } from './sound';
+import { createSound, sectionSound, type Sound } from './sound';
 import { useIdleHide } from './useIdleHide';
 import { useToastClearance } from './useToastClearance';
 import { useReducedMotion } from './useReducedMotion';
@@ -860,11 +860,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Engine events: beeps, edge flash, coach cue, finish.
   useEffect(() => {
     const { segments } = runtime;
-    return subscribeSessionEvents((e) => {
+    // The engine has no event for the start of the ride: the countdown giving way is it.
+    const offStart = useSessionStore.subscribe(({ state }, prev) => {
+      if (prev.state.status === 'countdown' && state.status === 'running') sound.segment('go');
+    });
+    const offEvents = subscribeSessionEvents((e) => {
       if (e.type === 'countdownTick') {
         sound.tick();
       } else if (e.type === 'segmentChanged') {
-        if (!e.skipped) sound.segment();
+        if (!e.skipped) sound.segment(sectionSound(segments[e.from], segments[e.to]));
         setFlash((n) => n + 1);
         const next = segments[e.to];
         if (coachOn && next) {
@@ -878,6 +882,10 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         leave(true);
       }
     });
+    return () => {
+      offStart();
+      offEvents();
+    };
   }, [runtime, sound, coachOn, giveCue, settings.equipment.showsCadence, leave]);
 
   // The first song loads from the rider's tap on; the ride waits for it a few seconds at most.

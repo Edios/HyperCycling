@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { estimateHrMax } from '../../domain/hr-zones';
-import { playerSchema, type Player } from '../../domain/player';
+import { givenFtp, playerSchema, withRealFtp, type Player } from '../../domain/player';
 import { DashLine } from '../brand';
 import { getRepositories } from '../data/repositories';
 import { useSettings } from '../data/useSettings';
@@ -282,14 +282,16 @@ export function PlayersScreen() {
     ftp: string,
     hrMax: string,
   ): Promise<Errors | undefined> => {
-    const v = validate(p.id, name, ftp, hrMax);
+    // No FTP given yet and the field left empty: the rest is saved, the placeholder stays.
+    const noFtp = p.ftpGuess === true && ftp.trim() === '';
+    const v = validate(p.id, name, noFtp ? String(p.ftp) : ftp, hrMax);
     if (!v.ok) return v.errors;
     await persist(async (repos) => {
       const current = await repos.players.get(p.id); // re-read: never write a stale isMe
       if (current) {
-        const next: Player = { ...current, name: v.player.name, ftp: v.player.ftp };
-        // Only a changed FTP is the rider's answer: a new name says nothing about the watts.
-        if (next.ftp !== current.ftp) delete next.ftpGuess;
+        // A typed FTP is the rider's answer, even when it equals the placeholder.
+        const next: Player = noFtp ? { ...current } : withRealFtp(current, v.player.ftp);
+        next.name = v.player.name;
         if (v.player.hrMax !== undefined) next.hrMax = v.player.hrMax;
         else delete next.hrMax;
         await repos.players.put(next);
@@ -360,7 +362,7 @@ export function PlayersScreen() {
                   <PlayerForm
                     initial={{
                       name: p.name,
-                      ftp: String(p.ftp),
+                      ftp: String(givenFtp(p) ?? ''),
                       ...(p.hrMax !== undefined ? { hrMax: String(p.hrMax) } : {}),
                     }}
                     submitLabel={t('players.save')}
@@ -373,7 +375,13 @@ export function PlayersScreen() {
                 <li key={p.id} data-testid="player-row" className={styles.row}>
                   <span className={styles.name}>{p.name}</span>
                   <span className={styles.ftp}>
-                    <b>{p.ftp}</b> <small>{t('players.ftpUnit')}</small>
+                    {p.ftpGuess ? (
+                      <small>{t('players.noFtp')}</small>
+                    ) : (
+                      <>
+                        <b>{p.ftp}</b> <small>{t('players.ftpUnit')}</small>
+                      </>
+                    )}
                     {p.hrMax !== undefined && (
                       <>
                         {' · '}
