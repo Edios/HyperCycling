@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // The simplified Experience flow: one door per world, a lean setup (the ride and Start), and
 // its settings as rows, with a "?" under the rows that need an explanation.
@@ -43,17 +43,17 @@ for (const [name, size] of [
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-picker-${name}.png` });
     await page.keyboard.press('Escape');
 
-    // Setup: the title, and every setting as a row with its value.
+    // Setup: the title, and three buttons with their values.
     await page.getByTestId('experience-settings').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 45');
     await expect(page.getByTestId('nav-experience')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByTestId('setup-rows').getByRole('button')).toHaveCount(6);
-    await expect(page.getByTestId('row-music')).toContainText(/YouTube|Spotify|Auto/);
+    await expect(page.getByTestId('setup-tiles').getByRole('button')).toHaveCount(3);
+    await expect(page.getByTestId('tile-sound')).toContainText(/YouTube|Spotify|Auto/);
     await expect(page.getByRole('switch')).toHaveCount(0);
     expect(await noHorizontalScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/experience-setup-closed-${name}.png` });
 
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     // No riders switch, no layout tiles that wrap: one list for the layout.
     await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
     const layout = page.getByRole('combobox', { name: 'Screen layout' });
@@ -70,7 +70,7 @@ for (const [name, size] of [
     ).toBeVisible();
     await help.press('Escape');
     await expect(help).toHaveAttribute('aria-expanded', 'false');
-    await openRow(page, 'music');
+    await openPart(page, 'music');
     await page.getByRole('button', { name: 'Help: Check the music' }).click();
     await expect(page.getByRole('note').filter({ hasText: 'The test is silent' })).toBeVisible();
 

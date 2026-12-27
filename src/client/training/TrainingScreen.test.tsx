@@ -3,10 +3,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../../domain/player';
 import { flattenWorkout } from '../../domain/segments';
-import { type Settings, type SessionConfig } from '../../domain/settings';
+import { DEFAULT_SETTINGS, type Settings, type SessionConfig } from '../../domain/settings';
 import { METERED_SETTINGS } from '../test-settings';
 import type { Workout } from '../../domain/workout';
-import { resetSettingsForTests } from '../data/useSettings';
+import { getSettingsSnapshot, resetSettingsForTests } from '../data/useSettings';
 import { useLastResult } from './last-result';
 import {
   configureSessionSideEffects,
@@ -105,6 +105,31 @@ afterEach(() => {
   configureSessionSideEffects(null);
   resetSessionClock();
   vi.unstubAllGlobals();
+});
+
+describe('the block axis setting', () => {
+  // Longer than the window a following axis shows, or it is drawn whole either way.
+  const long = {
+    ...workout,
+    blocks: [{ kind: 'steady', id: 'a', durationSec: 1200, intensity: { effort: 3 } }],
+  } as unknown as Workout;
+
+  it('picked before the ride, it is how the ride is drawn; the control bar changes the setting', async () => {
+    stored = { ...DEFAULT_SETTINGS, axisMode: 'follow' };
+    load();
+    useSessionStore.getState().load({
+      ...useSessionStore.getState().runtime!,
+      workout: long,
+      segments: flattenWorkout(long),
+    });
+    await renderScreen();
+    await waitFor(() =>
+      expect(screen.getByTestId('timeline')).toHaveAttribute('data-mode', 'follow'),
+    );
+    fireEvent.click(screen.getByTestId('axis-mode'));
+    expect(screen.getByTestId('timeline')).toHaveAttribute('data-mode', 'fixed');
+    expect(getSettingsSnapshot().axisMode).toBe('fixed');
+  });
 });
 
 describe('TrainingScreen', () => {

@@ -33,6 +33,11 @@ export function withRealFtp(player: Player, ftp: number): Player {
   return next;
 }
 
+/** The FTP a rider gave; undefined for a placeholder, which no form may offer as their answer. */
+export function givenFtp(player: Player | undefined): number | undefined {
+  return player === undefined || player.ftpGuess ? undefined : player.ftp;
+}
+
 /** True when no more than one player is marked `isMe`. */
 export function atMostOneMe(players: readonly Player[]): boolean {
   return players.filter((p) => p.isMe).length <= 1;

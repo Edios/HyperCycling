@@ -85,8 +85,8 @@ const SCENARIOS: Scenario[] = [
     tags: ['phone', 'wide'],
     run: async (page, check) => {
       await open(page, './#/setup/demo-mixed', '[data-testid="setup-screen"]');
-      await check('rows', PAGE);
-      await page.getByTestId('row-screen').click();
+      await check('buttons', PAGE);
+      await page.getByTestId('tile-screen').click();
       await check('screen-sheet', PAGE);
     },
   },

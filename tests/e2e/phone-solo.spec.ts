@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Review v3 (owner, 29.11): a phone is ridden alone. On a touch phone the setup keeps one rider
 // (a new pick replaces the last one, no group switch) and the HUD never shows the riders panel;
@@ -16,7 +16,7 @@ test.beforeEach(({ browserName }, info) => {
 test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 
 async function addRider(page: Page, name: string, ftp: string): Promise<void> {
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill(name);
@@ -39,15 +39,15 @@ async function rideAlone(page: Page): Promise<void> {
     location.hash = '#/setup/demo-mixed';
   });
   const setup = page.getByTestId('setup-screen');
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
   await addRider(page, 'Ania', '250');
   await addRider(page, 'Tomek', '300');
   // One rider: the second pick replaced the first, and there is no group switch.
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
-  const who = await openRow(page, 'who');
+  const who = await openPart(page, 'who');
   const ania = who.getByRole('button', { name: /Ania/ });
   const tomek = who.getByRole('button', { name: /Tomek/ });
   await expect(tomek).toHaveAttribute('aria-pressed', 'true');

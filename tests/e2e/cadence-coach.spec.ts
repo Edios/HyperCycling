@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Cadence coach: a ride of a cadence workout with a (simulated) trainer is judged by rhythm; the
 // summary shows the share of time in the band, the best streak and a chart of cadence vs target.
@@ -17,7 +17,7 @@ test('a cadence-coach ride with a trainer is scored on rhythm in the summary', a
   await expect(page.getByTestId('scenarios-page')).toBeVisible();
   await page.getByTestId('scenario-start-cadenceCoach').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
   await startFromSetup(page);
   const ride = page.getByTestId('training-screen');
@@ -75,7 +75,7 @@ test('phone sideways, Column: the ERG buttons keep their room', async ({ page })
   await page.goto('./#/settings?section=testMode');
   await page.getByTestId('test-mode-enter').click();
   await page.getByTestId('scenario-start-cadenceCoach').click();
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   await expect(page.getByTestId('device-trainer-state')).toContainText(/connected/i);
   await startFromSetup(page);
   const ride = page.getByTestId('training-screen');

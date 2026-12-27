@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openRow } from './setup-rows';
+import { closeSheet, openPart } from './setup-parts';
 
 // Lighter ride setup (UI audit N-05, N-06, N-07) and the plain mode captions on the start page.
 // Pages build only (the UI is the same in both builds).
@@ -22,13 +22,13 @@ test('a new rider is not asked for FTP on the default bike; the field has a "?" 
   page,
 }) => {
   await page.goto('./#/setup/demo-mixed');
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByTestId('add-player-form')).toBeVisible();
   await expect(page.getByLabel('FTP (W)', { exact: true })).toHaveCount(0);
 });
 
-test('a connected trainer is the bike: the row says so and FTP is asked with a "?"', async ({
+test('a connected trainer is the bike: the button says so and FTP is asked with a "?"', async ({
   page,
 }) => {
   await page.goto('./');
@@ -39,21 +39,22 @@ test('a connected trainer is the bike: the row says so and FTP is asked with a "
     setInterval(() => fake.pump(Date.now()), 500);
     location.hash = '#/setup/demo-mixed';
   });
-  await expect(page.getByTestId('row-bike')).toContainText('Manual knob');
-  await openRow(page, 'bike');
+  await expect(page.getByTestId('setup-bike')).toContainText('Manual knob');
+  await openPart(page, 'bike');
   // A plain knob bike is never offered a trainer: the rider says it is a smart trainer first.
   await expect(page.getByTestId('setup-screen').getByTestId('device-trainer')).toHaveCount(0);
+  await closeSheet(page);
   await page.getByTestId('setup-bike-edit').click();
   await page.getByTestId('bike-kind-smart').click();
   await page.getByTestId('bike-next').click();
   await page.getByTestId('bike-ftp-unknown').click();
   await expect(page.getByTestId('bike-wizard')).toBeHidden();
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   const trainer = page.getByTestId('setup-screen').getByTestId('device-trainer');
   await trainer.getByRole('button', { name: 'Connect trainer' }).click();
   await expect(trainer).toHaveAttribute('data-status', 'connected');
-  await expect(page.getByTestId('row-bike')).toContainText('· connected');
-  await openRow(page, 'who');
+  await expect(page.getByTestId('tile-devices')).toContainText('Trainer connected');
+  await openPart(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByLabel('FTP (W)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Help: FTP/ }).click();

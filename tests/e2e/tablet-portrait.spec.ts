@@ -8,7 +8,7 @@ import {
   wakeControls,
 } from './music-player';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // HUD audit: a tablet held upright (768 x 1024) gets the portrait HUD - the one a phone upright
 // has - so the numbers are read at a size that suits the screen; a laptop and a TV keep their
@@ -49,7 +49,7 @@ for (const [name, size, layout] of [
 test('tablet upright: a chosen Focus stays Focus', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('./#/setup/demo-mixed');
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   const dialog = page.getByRole('dialog', { name: 'Screen' });
   await dialog.getByText('Top bar', { exact: true }).click();
   await startFromSetup(page);

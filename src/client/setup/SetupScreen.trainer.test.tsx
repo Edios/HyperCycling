@@ -143,7 +143,7 @@ describe('"Ride" that stops on the setup says why', () => {
   const pressRide = async (store: DeviceStore): Promise<HTMLElement> => {
     requestRideNow(builtinWorkouts[0]!.id);
     await renderSetup(store);
-    await screen.findByRole('button', { name: 'Start anyway' });
+    await screen.findByRole('button', { name: 'Ride anyway' });
     return screen.getAllByTestId('start-notice')[0]!;
   };
 
@@ -185,13 +185,13 @@ describe('"Ride" that stops on the setup says why', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
-  it('a trainer that is not connected: "Start anyway" rides, after saying what is missing', async () => {
+  it('a trainer that is not connected: "Ride anyway" rides, after saying what is missing', async () => {
     db.players = [ania];
     const notice = await pressRide(supported());
     expect(screen.queryByTestId('train')).toBeNull();
     expect(notice).toHaveTextContent('will not set the resistance until you connect it');
     expect(within(notice).getByRole('button', { name: 'Connect' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride anyway' }));
     expect(await screen.findByTestId('train')).toBeInTheDocument();
   });
 
@@ -203,16 +203,16 @@ describe('"Ride" that stops on the setup says why', () => {
     expect(texts[1]).toContain('Nobody is picked');
   });
 
-  it('"Start anyway" also without Bluetooth, and plain "Start" once nothing is missing', async () => {
+  it('"Ride anyway" also without Bluetooth, and plain "Start" once nothing is missing', async () => {
     db.players = [ania];
     const store = supported();
     await pressRide(store);
     await act(async () => void (await store.connect('trainer')));
     expect(screen.queryByTestId('start-notice')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ride' })).toBeInTheDocument();
     cleanup();
     await pressRide(noBluetooth());
-    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride anyway' }));
     expect(await screen.findByTestId('train')).toBeInTheDocument();
   });
 
@@ -224,7 +224,7 @@ describe('"Ride" that stops on the setup says why', () => {
     };
     const notice = await pressRide(supported());
     expect(notice).toHaveTextContent('plain background');
-    fireEvent.click(screen.getByRole('button', { name: 'Start anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride anyway' }));
     expect(await screen.findByTestId('train')).toBeInTheDocument();
     expect(useSessionStore.getState().runtime?.config.background).toBe('basic');
     expect(getSettingsSnapshot().rideMemory?.knob?.background).toBe('youtube');
@@ -239,11 +239,11 @@ describe('"Ride" never starts with targets nobody gave', () => {
     db.players = [guess];
     requestRideNow(builtinWorkouts[0]!.id);
     await renderSetup(supported());
-    await screen.findByRole('button', { name: 'Start anyway' });
+    await screen.findByRole('button', { name: 'Ride anyway' });
     expect(screen.queryByTestId('train')).toBeNull();
     const notice = screen.getByTestId('start-notice');
     expect(notice).toHaveTextContent('No FTP yet: Ola');
-    expect(screen.getByTestId('row-who')).toHaveTextContent('Ola · no FTP');
+    expect(screen.getByTestId('tile-devices')).toHaveTextContent('Ola · no FTP');
     fireEvent.click(within(notice).getByRole('button', { name: 'Enter FTP' }));
     const form = screen.getByTestId('ftp-form');
     fireEvent.click(within(form).getByRole('button', { name: 'Save FTP' }));
@@ -253,7 +253,7 @@ describe('"Ride" never starts with targets nobody gave', () => {
     await vi.waitFor(() => expect(puts).toEqual([{ id: 'p1', name: 'Ola', ftp: 165 }]));
     await vi.waitFor(() => expect(screen.queryByTestId('start-notice')).toBeNull());
     fireEvent.click(screen.getByTestId('sheet-done'));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('train');
     expect(useSessionStore.getState().runtime?.players[0]?.ftp).toBe(165);
   });
@@ -280,7 +280,7 @@ describe('"Ride" never starts with targets nobody gave', () => {
     db.players = [{ id: 'p1', name: 'Ola', ftp: 180 }];
     requestRideNow('ramp-test');
     await renderSetup(supported(), 'ramp-test');
-    await screen.findByRole('button', { name: 'Start anyway' });
+    await screen.findByRole('button', { name: 'Ride anyway' });
     expect(screen.getByTestId('start-notice')).toHaveTextContent('This test measures power');
     expect(screen.queryByTestId('train')).toBeNull();
   });

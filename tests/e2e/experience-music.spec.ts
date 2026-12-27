@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // "Match songs from Spotify" for an Experience, end to end on the pages build. Spotify answers
 // from route mocks (nothing touches the network): every suggestion is found, except one that is
@@ -77,7 +77,7 @@ test('matches the suggested songs to Spotify, approves them and keeps them', asy
   const queries = await mockSpotify(page);
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
   // Not connected yet: no Spotify row; the link to Settings is in the help of the music source.
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('exp-music-connect')).toHaveCount(0);
   await page.getByRole('button', { name: 'Help: Music source' }).click();
   await expect(page.getByTestId('exp-music-connect')).toBeVisible();
@@ -90,7 +90,7 @@ test('matches the suggested songs to Spotify, approves them and keeps them', asy
   await expect(page.getByTestId('spotify-status')).toHaveAttribute('data-connected', 'true');
 
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByTestId('exp-music-match').click();
   await expect(page.getByTestId('exp-music-row')).toHaveCount(11);
   expect(queries.every((q) => q.endsWith('market=from_token'))).toBe(true);
@@ -112,7 +112,7 @@ test('matches the suggested songs to Spotify, approves them and keeps them', asy
 
   // The choice survives a reload (kept in this browser).
   await page.reload();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('exp-music-state')).toContainText('11');
   await expect(page.getByTestId('setup-experience')).toBeVisible();
 });

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Choreography in Neon Grid 30: the summit song is moved so that its drop starts with the first
 // standing block, and the HUD counts the stand in on the song's beat. YouTube is a stub whose
@@ -71,13 +71,13 @@ test('Neon Grid 30: the drop of the summit song meets the stand, counted in on t
   await seedSettings(page, info, null);
   await page.goto('./#/setup/class-neon-grid-30?exp=neon-grid-30');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neon Grid 30');
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByRole('switch', { name: 'Music in this ride' })).toBeChecked();
   // Lite: the plain screen instead of the Scenes world (same workout, music and HUD). The world is
   // not under test here, and with the page clock every frame it draws is replayed: in software
   // WebGL that is ~120 ms of real time per 16 ms frame, so the ride crawled (1-3 min per run) and
   // the clock, which also runs on its own, drifted past the windows the test looks at.
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await page.getByRole('switch', { name: 'Lite (weaker device)' }).setChecked(true);
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();

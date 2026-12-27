@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // The matched music is kept on the device (Soundtrack Match PR 5). Pages build only: its own
 // IndexedDB per test.
@@ -61,7 +61,7 @@ test('a ride setup of a workout without a saved music plan logs no error in the 
   });
   await page.goto('./#/setup/music-climbs');
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
@@ -76,7 +76,7 @@ test('the matched music is saved on the device: it is there after a reload, unti
   await page.getByTestId('soundtrack-next').click();
   await page.getByTestId('soundtrack-next').click();
   await page.getByRole('button', { name: 'To the ride' }).click();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   const row = page.getByTestId('setup-soundtrack');
   await expect(row).toHaveAttribute('data-state', 'ready');
   const chosen = (await row.getByRole('button', { name: /^Chosen songs/ }).textContent()) ?? '';
@@ -85,7 +85,7 @@ test('the matched music is saved on the device: it is there after a reload, unti
   await expectStoredPlans(page, info, 1);
   await page.reload();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
   await expect(
     page.getByTestId('setup-soundtrack').getByRole('button', { name: /^Chosen songs/ }),
@@ -97,7 +97,7 @@ test('the matched music is saved on the device: it is there after a reload, unti
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
   await expectStoredPlans(page, info, 0);
   await page.reload();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'none');
 });
 
@@ -107,7 +107,7 @@ test('Music switched to Automatic without songs matches them, lists them and kee
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('./#/setup/music-climbs');
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   const row = page.getByTestId('setup-soundtrack');
   await expect(row).toHaveAttribute('data-state', 'none');
   const auto = page.getByRole('radio', { name: 'Automatic' });
@@ -124,7 +124,7 @@ test('Music switched to Automatic without songs matches them, lists them and kee
   // Kept on the device like a plan from "Match music".
   await expectStoredPlans(page, info, 1);
   await page.reload();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
   // Leave the worker's database as found (the local project shares it between tests).
   await page.getByRole('button', { name: /^Chosen songs/ }).click();

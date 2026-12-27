@@ -141,6 +141,23 @@ describe('Profile: my data', () => {
     expect(await within(form).findByText('Saved.')).toBeInTheDocument();
   });
 
+  it('a placeholder FTP is not shown as theirs, and saving the weight does not make it real', async () => {
+    db.players = [{ id: 'b', name: 'Marek', ftp: 200, isMe: true, ftpGuess: true }];
+    renderScreen();
+    const form = await screen.findByTestId('my-data');
+    expect(within(form).getByLabelText('FTP (W)')).toHaveValue('');
+    fireEvent.change(within(form).getByLabelText(/Weight \(kg\)/), { target: { value: '80' } });
+    expect(screen.queryByTestId('profile-wkg')).not.toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.players[0]).toMatchObject({ weightKg: 80, ftpGuess: true }));
+
+    // Given by the rider, even the same number is theirs.
+    fireEvent.change(within(form).getByLabelText('FTP (W)'), { target: { value: '200' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.players[0]).not.toHaveProperty('ftpGuess'));
+    expect(db.players[0]?.ftp).toBe(200);
+  });
+
   it('rejects values out of range and saves nothing', async () => {
     db.players = [{ id: 'b', name: 'Marek', ftp: 250, isMe: true }];
     renderScreen();

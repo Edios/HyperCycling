@@ -50,7 +50,7 @@ import { builtinWorkouts } from '../data/builtin';
 import { resetSettingsForTests } from '../data/useSettings';
 import { useSessionStore } from '../training/session-store';
 import { resetSoundtrackSessionForTests } from '../soundtrack/session';
-import { openSheet } from './open-sheet';
+import { closeSheet, openSheet } from './open-sheet';
 import { SetupScreen } from './SetupScreen';
 
 const scalable = builtinWorkouts.find((w) => w.scaling && w.musicCues.length === 0)!;
@@ -126,7 +126,7 @@ describe('SetupScreen', () => {
     lastRideWithoutMusic();
     db.progress = [progress({ ...DEFAULT_PLAN_SETTINGS, sessionMinutes: 30, difficulty: 5 })];
     renderSetup('/setup/zone2-cadence-60?extra=plan-x');
-    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     const easy = builtinWorkouts.find((w) => w.id === 'zone2-cadence-60')!;
     const runtime = useSessionStore.getState().runtime!;
@@ -149,7 +149,7 @@ describe('SetupScreen', () => {
 
     fireEvent.click(await (await openSheet('who')).findByRole('button', { name: /Mirek/ }));
     fireEvent.click((await openSheet('signals')).getByRole('switch', { name: 'Beeps' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
 
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     const runtime = useSessionStore.getState().runtime!;
@@ -232,7 +232,7 @@ describe('SetupScreen', () => {
     expect((await openSheet('music')).getByTestId('music-hint')).toHaveTextContent(
       /no pinned tracks/i,
     );
-    expect(screen.getByTestId('row-music')).toHaveTextContent('No tracks');
+    expect(screen.getByTestId('tile-sound')).toHaveTextContent('No tracks');
     expect(screen.queryByRole('radio', { name: 'Automatic' })).not.toBeInTheDocument();
     db.workouts = undefined;
   });
@@ -244,16 +244,10 @@ describe('SetupScreen', () => {
     expect((await openSheet('music')).getByRole('radio', { name: 'Automatic' })).toBeEnabled();
   });
 
-  it('says that Start remembers the choices', async () => {
-    lastRideWithoutMusic();
-    renderSetup(`/setup/${scalable.id}`);
-    expect(await screen.findByText(/Start remembers these choices/i)).toBeInTheDocument();
-  });
-
   it('a freestyle start without plan or players is solo and unscaled', async () => {
     lastRideWithoutMusic();
     renderSetup(`/setup/${scalable.id}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     const runtime = useSessionStore.getState().runtime!;
     expect(runtime.workout).toEqual(scalable);
@@ -272,7 +266,7 @@ describe('SetupScreen', () => {
     expect(
       (await openSheet('screen')).getByRole('switch', { name: 'Show riders' }),
     ).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       hud: 'solo',
@@ -325,7 +319,7 @@ describe('SetupScreen', () => {
     fireEvent.click((await openSheet('who')).getByRole('button', { name: /Mirek/ }));
     expect((await openSheet('screen')).getByRole('switch', { name: 'Show riders' })).toBeChecked();
     fireEvent.click((await openSheet('screen')).getByRole('switch', { name: 'Show riders' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       hud: 'solo',
@@ -349,7 +343,7 @@ describe('SetupScreen', () => {
     fireEvent.click((await openSheet('screen')).getByRole('button', { name: /^World/ }));
     expect((await openSheet('screen')).getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
     fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Road' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.options?.world).toBe('road');
     await new Promise((r) => setTimeout(r, 20));
@@ -369,7 +363,7 @@ describe('SetupScreen', () => {
       expect((await openSheet('screen')).getByRole('radio', { name })).toBeEnabled();
     }
     fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Column' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'world',
@@ -382,7 +376,7 @@ describe('SetupScreen', () => {
     if (!withCues) return;
     renderSetup(`/setup/${withCues.id}`);
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Automatic' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
@@ -523,7 +517,7 @@ describe('SetupScreen', () => {
       fireEvent.click(who.getByRole('button', { name: /Ania/ }));
       expect(who.getByRole('button', { name: /Ania/ })).toHaveAttribute('aria-pressed', 'true');
       expect(who.getByRole('button', { name: /Mirek/ })).toHaveAttribute('aria-pressed', 'false');
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
       expect(await screen.findByTestId('where')).toHaveTextContent('/train');
       expect(useSessionStore.getState().runtime!.players).toEqual([ania]);
       expect(useSessionStore.getState().runtime!.config.playerIds).toEqual(['p2']);
@@ -565,73 +559,107 @@ describe('SetupScreen edit link (H3)', () => {
   });
 });
 
-describe('SetupScreen: rows with values, sheets, sticky Start', () => {
+describe('SetupScreen: three buttons, sheets, sticky Ride', () => {
   const knobSettings = (): Settings => ({
     ...DEFAULT_SETTINGS,
     equipment: { ...DEFAULT_SETTINGS.equipment, showsWatts: false },
   });
 
-  it('shows every setting as a row with its value now, and nothing else', async () => {
+  it('three big buttons with their value now, the bike in one line, then Ride', async () => {
     localStorage.clear();
     renderSetup(`/setup/${scalable.id}`);
-    await screen.findByTestId('setup-rows');
-    const rows = within(screen.getByTestId('setup-rows')).getAllByRole('button');
-    expect(rows.map((r) => r.dataset.testid)).toEqual([
-      'row-who',
-      'row-bike',
-      'row-music',
-      'row-voice',
-      'row-signals',
-      'row-screen',
+    const tiles = within(await screen.findByTestId('setup-tiles')).getAllByRole('button');
+    expect(tiles.map((b) => b.dataset.testid)).toEqual([
+      'tile-sound',
+      'tile-screen',
+      'tile-devices',
     ]);
-    expect(screen.getByTestId('row-who')).toHaveTextContent('Nobody picked');
-    expect(screen.getByTestId('row-voice')).toHaveTextContent('Coach voice Off');
-    expect(screen.getByTestId('row-signals')).toHaveTextContent('On');
-    expect(screen.getByTestId('row-screen')).toHaveTextContent('Classic · Basic');
+    expect(screen.getByTestId('tile-screen')).toHaveTextContent('Classic · Basic');
+    expect(screen.getByTestId('tile-devices')).toHaveTextContent('Nobody picked');
+    expect(screen.getByTestId('setup-bike')).toHaveTextContent('Bike:');
     expect(within(screen.getByTestId('start-bar')).getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  it('a row follows what is changed in its sheet', async () => {
+  it('the bike is not repeated in a sheet: its line opens the bike question', async () => {
+    renderSetup(`/setup/${scalable.id}`);
+    const sheet = await openSheet('who');
+    expect(sheet.queryByTestId('setup-bike-edit')).not.toBeInTheDocument();
+    closeSheet();
+    fireEvent.click(screen.getByTestId('setup-bike-edit'));
+    expect(screen.getByTestId('bike-wizard')).toBeInTheDocument();
+  });
+
+  it('a button follows what is changed in its sheet', async () => {
     renderSetup(`/setup/${scalable.id}`);
     fireEvent.click((await openSheet('who')).getByRole('button', { name: /Mirek/ }));
-    expect(screen.getByTestId('row-who')).toHaveTextContent('Mirek');
-    fireEvent.click((await openSheet('signals')).getByRole('switch', { name: 'Beeps' }));
-    expect(screen.getByTestId('row-signals')).toHaveTextContent('On-screen cues');
+    expect(screen.getByTestId('tile-devices')).toHaveTextContent('Mirek');
     fireEvent.click((await openSheet('screen')).getByRole('radio', { name: 'Column' }));
-    expect(screen.getByTestId('row-screen')).toHaveTextContent('Column');
+    expect(screen.getByTestId('tile-screen')).toHaveTextContent('Column');
     fireEvent.click(screen.getByTestId('sheet-done'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('Coach voice is the setting from Settings: stored at once, shown on the row', async () => {
+  it('Sound holds the music, the coach voice, the beeps and the on-screen cues', async () => {
     renderSetup(`/setup/${scalable.id}`);
+    expect((await openSheet('music')).getByTestId('music-sheet')).toBeInTheDocument();
+    const signals = await openSheet('signals');
+    expect(signals.getByRole('switch', { name: 'Beeps' })).toBeChecked();
+    expect(signals.getByRole('switch', { name: 'On-screen cues' })).toBeChecked();
+    // The voice is the setting from Settings: stored at once, said on the button.
     fireEvent.click((await openSheet('voice')).getByRole('switch', { name: 'Coach voice' }));
     await vi.waitFor(() => expect(saved.at(-1)?.coachVoice).toMatchObject({ on: true }));
-    expect(screen.getByTestId('row-voice')).toHaveTextContent('Female · Commands');
+    expect(screen.getByTestId('tile-sound')).toHaveTextContent('coach voice');
     fireEvent.click((await openSheet('voice')).getByRole('radio', { name: 'Male' }));
     await vi.waitFor(() => expect(saved.at(-1)?.coachVoice).toMatchObject({ voice: 'male' }));
-    expect(screen.getByTestId('row-voice')).toHaveTextContent('Male · Commands');
   });
 
-  it('Start stays disabled without a YouTube link and the bar says where to fix it', async () => {
+  it('the block axis is a setting: by the screen until picked, then stored at once', async () => {
+    renderSetup(`/setup/${scalable.id}`);
+    const sheet = await openSheet('screen');
+    expect(sheet.getByRole('radio', { name: 'Whole ride' })).toBeChecked();
+    fireEvent.click(sheet.getByRole('radio', { name: 'Follows the ride' }));
+    await vi.waitFor(() => expect(saved.at(-1)?.axisMode).toBe('follow'));
+    expect(sheet.getByRole('radio', { name: 'Follows the ride' })).toBeChecked();
+  });
+
+  it('a phone with one rider in the app has nobody to pick', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('pointer: coarse'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      db.settings = knobSettings();
+      db.players = [mirek];
+      renderSetup(`/setup/${scalable.id}`);
+      fireEvent.click(await screen.findByTestId('tile-devices'));
+      expect(screen.getByTestId('sheet-devices')).toBeInTheDocument();
+      expect(screen.queryByTestId('part-who')).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('Ride stays disabled without a YouTube link and the bar says where to fix it', async () => {
     db.settings = {
       ...DEFAULT_SETTINGS,
       lastSession: { background: 'youtube', hud: 'immersive', playerIds: [], music: false },
     };
     renderSetup(`/setup/${scalable.id}`);
     const bar = await screen.findByTestId('start-bar');
-    expect(within(bar).getByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(within(bar).getByRole('button', { name: 'Ride' })).toBeDisabled();
     fireEvent.click(within(bar).getByRole('button', { name: 'Fix it' }));
     expect(screen.getByRole('dialog', { name: 'Screen' })).toBeInTheDocument();
     expect((await openSheet('screen')).getByLabelText('YouTube link')).toBeInTheDocument();
   });
 
-  it('an Experience starts with music on, said on its row', async () => {
+  it('an Experience starts with music on, said on its button', async () => {
     renderSetup('/setup/class-neon-grid-45?exp=neon-grid-45');
     const bar = await screen.findByTestId('start-bar');
-    expect(screen.getByTestId('row-music')).toHaveTextContent('YouTube');
-    fireEvent.click(within(bar).getByRole('button', { name: 'Start' }));
+    expect(screen.getByTestId('tile-sound')).toHaveTextContent('YouTube');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
@@ -683,7 +711,7 @@ describe('SetupScreen: rows with values, sheets, sticky Start', () => {
     fireEvent.click((await openSheet('who')).getByRole('button', { name: /Mirek/ }));
     const layout = (await openSheet('screen')).getByRole('combobox', { name: 'Screen layout' });
     fireEvent.change(layout, { target: { value: 'column' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'world',
@@ -715,7 +743,7 @@ describe('SetupScreen: rows with values, sheets, sticky Start', () => {
     expect(
       (await openSheet('music')).getByRole('switch', { name: 'Music in this ride' }),
     ).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'world',

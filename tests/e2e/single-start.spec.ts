@@ -1,7 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
-import { closeRow, openRow } from './setup-rows';
+import { closeSheet, openPart } from './setup-parts';
 
 /**
  * Redesign V3 stage 3b: one Start. Setup's Start counts down (3 s on a phone, 10 s on a big
@@ -45,7 +45,7 @@ test.describe('computer', () => {
       ['Ania', '180'],
       ['Tomek', '260'],
     ] as const) {
-      await openRow(page, 'who');
+      await openPart(page, 'who');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       const form = page.getByTestId('add-player-form');
       await form.getByLabel('Name').fill(name);
@@ -54,8 +54,8 @@ test.describe('computer', () => {
       await form.getByRole('button', { name: 'Add rider' }).click();
     }
     // Saved and picked before Start.
-    await expect(page.getByTestId('row-who')).toContainText('Ania, Tomek');
-    await closeRow(page);
+    await expect(page.getByTestId('tile-devices')).toContainText('Ania, Tomek');
+    await closeSheet(page);
     await start(page).click();
     await expect(page.getByTestId('lobby')).toContainText('Tomek');
     await expect(training(page)).toHaveAttribute('data-status', 'idle');
@@ -119,7 +119,7 @@ test('"Ride" with a smart trainer that is not connected stays on setup', async (
   await page.getByTestId('home-ride').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   await expect(training(page)).toHaveCount(0);
-  await start(page, 'Start anyway').click();
+  await start(page, 'Ride anyway').click();
   await expect(training(page)).toBeVisible();
 });
 
@@ -132,9 +132,9 @@ test('Cancel returns to the Experience setup also on the Lite background', async
   await expect(page.getByTestId('setup-experience')).toBeVisible();
   const url = page.url();
   expect(url).toContain('exp=neon-grid-45');
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await page.getByRole('switch', { name: 'Lite (weaker device)' }).check({ force: true });
-  await closeRow(page);
+  await closeSheet(page);
   await start(page).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page).toHaveURL(url);
@@ -156,9 +156,11 @@ test.describe('Workouts: one press from the preview', () => {
     await page.getByTestId('workout-ride').first().click();
     await expect(training(page)).toHaveAttribute('data-status', /countdown|running/);
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByTestId('row-screen')).toContainText('Column');
-    await expect(page.getByTestId('row-signals')).toContainText('On-screen cues');
-    await expect(page.getByTestId('row-music')).toContainText('Off');
+    await expect(page.getByTestId('tile-screen')).toContainText('Column');
+    const signals = await openPart(page, 'signals');
+    await expect(signals.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
+    await closeSheet(page);
+    await expect(page.getByTestId('tile-sound')).toContainText('No music');
     await page.goBack();
     await expect(page).toHaveURL(/#\/freestyle/);
     await expect(training(page)).toHaveCount(0);
@@ -170,7 +172,7 @@ test.describe('Workouts: one press from the preview', () => {
     await seedSettings(page, info, null, { bikeSetupDone: true, resistanceMode: 'smart' });
     await page.goto('./#/freestyle?w=demo-mixed');
     await page.getByTestId('workout-ride').first().click();
-    await expect(page.getByRole('button', { name: 'Start anyway' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ride anyway' })).toBeVisible();
     await expect(page.getByTestId('start-notice').first()).toBeVisible();
     await expect(training(page)).toHaveCount(0);
   });

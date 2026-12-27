@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // F2 (owner): the Next block on a phone is read from the saddle. In portrait and held sideways, in
 // every layout: its effort ring and lines at least as big as the block time's label, the next
@@ -31,7 +31,7 @@ async function startRide(page: Page, sensors: boolean): Promise<void> {
   });
   const setup = page.getByTestId('setup-screen');
   if (sensors) {
-    await openRow(page, 'bike');
+    await openPart(page, 'bike');
     await setup.getByRole('button', { name: 'Connect trainer' }).click();
     await setup.getByRole('button', { name: 'Connect strap' }).click();
     await expect(setup.getByText('148 bpm')).toBeVisible();

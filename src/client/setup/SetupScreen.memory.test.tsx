@@ -101,7 +101,7 @@ beforeEach(() => {
 
 /** Starts a ride and comes back to a freshly loaded app holding what was stored. */
 async function rideAndReturn(): Promise<void> {
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
   await screen.findByTestId('where');
   await vi.waitFor(() => expect(saved.at(-1)?.rideMemory).toBeDefined());
   db.settings = saved.at(-1);
@@ -109,7 +109,7 @@ async function rideAndReturn(): Promise<void> {
   resetSettingsForTests();
 }
 
-const musicRow = () => screen.findByTestId('row-music');
+const musicRow = () => screen.findByTestId('tile-sound');
 const musicOff = async () =>
   fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Off' }));
 
@@ -128,7 +128,7 @@ describe('the ride memory', () => {
     await rideAndReturn();
 
     renderSetup(`/setup/${withCues.id}`);
-    expect(await musicRow()).toHaveTextContent('Off');
+    expect(await musicRow()).toHaveTextContent('No music');
     expect((await openSheet('signals')).getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
     expect((await openSheet('screen')).getByRole('radio', { name: 'Top bar' })).toBeChecked();
     expect((await openSheet('who')).getByRole('button', { name: /Ania/ })).toHaveAttribute(
@@ -192,7 +192,7 @@ describe('the ride memory', () => {
       },
     };
     renderSetup(`/setup/${withCues.id}`);
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Ride' })).toBeEnabled();
   });
 });
 
@@ -201,7 +201,7 @@ describe('a group that last rode on Basic (H28)', () => {
     const ride = { background: 'basic' as const, hud, playerIds, music: false };
     db.settings = { ...db.settings!, lastSession: ride, rideMemory: { knobPower: ride } };
   };
-  const layout = async () => (await screen.findByTestId('row-screen')).textContent;
+  const layout = async () => (await screen.findByTestId('tile-screen')).textContent;
   afterEach(() => localStorage.removeItem('hc.flag.tabliczka'));
 
   it('opens in Cockpit with the new HUD, on the same background', async () => {
@@ -209,7 +209,7 @@ describe('a group that last rode on Basic (H28)', () => {
     lastRide('players', ['p1', 'p2']);
     renderSetup('/setup/with-song');
     expect(await layout()).toContain('Cockpit');
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime?.config).toMatchObject({
       background: 'basic',

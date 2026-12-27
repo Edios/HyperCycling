@@ -154,6 +154,15 @@ describe('PlanWizard steps', () => {
     await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(245));
   });
 
+  it('a placeholder FTP is never offered as the answer', async () => {
+    db.players = [{ id: 'me', name: 'Me', ftp: 200, isMe: true, ftpGuess: true }];
+    renderWizard();
+    await toFtpStep();
+    expect(screen.getByRole('spinbutton')).toHaveValue(null);
+    fireEvent.click(screen.getByRole('radio', { name: /Yes, I know it/ }));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
   it('a bike without watts skips the FTP step; the summary can still ask for it', async () => {
     db.settings = {
       ...METERED_SETTINGS,

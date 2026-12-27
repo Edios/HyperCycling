@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { startFromSetup, stopCountdown } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 /** Stores settings through the storage the project's build uses (HTTP API or IndexedDB) and loads the app. */
 async function seedSettings(page: Page, info: TestInfo, activePlanId: string): Promise<void> {
@@ -87,7 +87,7 @@ test('Ride settings opens setup; Start rides it; reload mid-session offers Resum
   await expect(setup).toBeVisible();
   await expect(setup.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('setup-badge')).toContainText('Progress · week 1');
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await expect(page.getByRole('radio', { name: 'Classic' })).toBeChecked();
   await expect(page.getByRole('button', { name: /^World/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /YouTube/ })).toBeEnabled();

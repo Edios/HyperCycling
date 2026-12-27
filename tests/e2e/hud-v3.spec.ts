@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // HUD v3 (redesign R8): the five zones on a phone (portrait and landscape) and a PC, over each
 // background (Basic, World, Experience, YouTube), with ERG on and off. A smart trainer is ridden
@@ -63,7 +63,7 @@ async function webgl(page: Page): Promise<boolean> {
 }
 
 async function addRider(page: Page, name: string, ftp: string): Promise<void> {
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill(name);
@@ -77,7 +77,7 @@ async function addRider(page: Page, name: string, ftp: string): Promise<void> {
 }
 
 async function pick(page: Page, name: RegExp): Promise<void> {
-  const chip = (await openRow(page, 'who')).getByRole('button', { name });
+  const chip = (await openPart(page, 'who')).getByRole('button', { name });
   if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
 }
@@ -102,7 +102,7 @@ async function openRide(page: Page, bg: Background, trainer: boolean): Promise<v
     location.hash = '#/setup/demo-mixed';
   });
   const setup = page.getByTestId('setup-screen');
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   if (trainer) await setup.getByRole('button', { name: 'Connect trainer' }).click();
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
@@ -112,7 +112,7 @@ async function openRide(page: Page, bg: Background, trainer: boolean): Promise<v
       location.hash = '#/setup/class-neon-grid-45?exp=neon-grid-45';
     });
     await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
-    await openRow(page, 'music');
+    await openPart(page, 'music');
     const music = page.getByRole('switch', { name: 'Music in this ride' });
     await music.setChecked(false);
   }
@@ -121,11 +121,11 @@ async function openRide(page: Page, bg: Background, trainer: boolean): Promise<v
   await pick(page, /Ania/);
   await pick(page, /Tomek/);
   if (bg === 'world') {
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     await page.getByRole('button', { name: /^World/ }).click();
   }
   if (bg === 'youtube') {
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     await page.getByRole('button', { name: /YouTube/ }).click();
     const link = page.getByLabel('YouTube link');
     await link.fill('https://youtu.be/dQw4w9WgXcQ');
@@ -134,16 +134,16 @@ async function openRide(page: Page, bg: Background, trainer: boolean): Promise<v
   }
   if (trainer) {
     // Solo: the last pick replaced the first, and there is no group switch.
-    const who = await openRow(page, 'who');
+    const who = await openPart(page, 'who');
     await expect(who.getByRole('button', { name: /Ania/ })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     await expect(page.getByTestId('solo-note')).toHaveAttribute('data-solo', 'trainer');
-    if (bg !== 'experience') await openRow(page, 'screen');
+    if (bg !== 'experience') await openPart(page, 'screen');
     await expect(page.getByRole('switch', { name: 'Show riders' })).toHaveCount(0);
   } else if (bg !== 'experience') {
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     const riders = page.getByRole('switch', { name: 'Show riders' });
     if (!(await riders.isChecked())) await riders.click();
   }

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { rideToTheEnd } from './ride-clock';
 import { seedSettings } from './seed-settings';
-import { closeRow, openRow } from './setup-rows';
+import { closeSheet, openPart } from './setup-parts';
 
 // Redesign R11, the paths after a ride (prototype v3 "Ścieżki"): "Done" goes back to the tab the
 // ride came from, "Ride again" goes straight into the countdown, Escape in a ride pauses (never
@@ -18,8 +18,8 @@ const training = (page: Page) => page.getByTestId('training-screen');
  */
 async function rideFromSetup(page: Page, { world = false } = {}): Promise<void> {
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await closeRow(page);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await closeSheet(page);
+  await page.getByRole('button', { name: 'Ride', exact: true }).click();
   await countDown(page, { world });
 }
 
@@ -124,7 +124,7 @@ test('from an Experience link: Escape pauses, "Leave without saving" returns to 
   await expect(training(page)).toHaveCount(0);
   await page.getByTestId('experience-settings').click();
   await expect(page.getByTestId('setup-experience')).toHaveText('Experience');
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
   await rideFromSetup(page, { world: true });
   await page.clock.fastForward(5000); // World frames are not replayed

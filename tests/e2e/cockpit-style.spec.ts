@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // HUD v3 style checks over World (pages build only: sessions autosave to the shared local
 // database). The zones, backgrounds and devices are in hud-v3.spec.ts.
@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'parallel' });
 
 async function startOverlay(page: Page): Promise<void> {
   await page.goto('./#/setup/demo-mixed');
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await page.getByRole('button', { name: /^World/ }).click();
   await startFromSetup(page);
   await expect(page.getByTestId('training-screen')).toBeVisible();

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { seedSettings } from './seed-settings';
-import { closeRow, openRow } from './setup-rows';
+import { closeSheet, openPart } from './setup-parts';
 
 // The ride setup: every setting a row with its value, a sheet behind each, and a sticky Start bar.
 // Nothing here starts a ride, so no sound is ever played.
@@ -38,23 +38,19 @@ async function seriousViolations(page: Page): Promise<string[]> {
 test.describe('phone 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('every setting is a row with its value; each opens a sheet that fits the phone', async ({
+  test('three buttons with their values; each opens a sheet that fits the phone', async ({
     page,
   }) => {
     await page.goto('./#/setup/demo-mixed');
-    const rows = page.getByTestId('setup-rows').getByRole('button');
-    await expect(rows).toHaveText([
-      /Who is riding\?/,
-      /Bike/,
-      /Music/,
-      /Coach voice.*Off/,
-      /Beeps and cues.*On/,
-      /Screen.*Classic · Basic/,
-    ]);
+    const tiles = page.getByTestId('setup-tiles').getByRole('button');
+    await expect(tiles).toHaveText([/Sound/, /Screen.*Classic · Basic/, /Devices.*Nobody picked/]);
+    // The bike is one line, not a button like these, and nothing here needs scrolling.
+    await expect(page.getByTestId('setup-bike')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('start')).toBeInViewport({ ratio: 1 });
     // Nothing else to press beside Start.
     await expect(page.getByTestId('start-bar').getByRole('button')).toHaveCount(1);
-    for (const id of ['who', 'bike', 'music', 'voice', 'signals', 'screen'] as const) {
-      await openRow(page, id);
+    for (const id of ['music', 'who', 'screen'] as const) {
+      await openPart(page, id);
       const panel = (await page.getByRole('dialog').boundingBox())!;
       expect(panel.x, id).toBeGreaterThanOrEqual(0);
       expect(panel.x + panel.width, id).toBeLessThanOrEqual(390);
@@ -74,17 +70,17 @@ test.describe('phone 390x844', () => {
         )
         .toBe(true);
     }
-    // The focus returns to the row.
-    await closeRow(page);
-    await expect(page.getByTestId('row-screen')).toBeFocused();
+    // The focus returns to the button.
+    await closeSheet(page);
+    await expect(page.getByTestId('tile-screen')).toBeFocused();
   });
 
   test('Coach voice: the same setting here and in Settings', async ({ page }) => {
     await page.goto('./#/setup/demo-mixed');
-    const sheet = await openRow(page, 'voice');
+    const sheet = await openPart(page, 'voice');
     await sheet.getByRole('switch', { name: 'Coach voice' }).check({ force: true });
     await sheet.getByRole('radio', { name: 'Male', exact: true }).check({ force: true });
-    await expect(page.getByTestId('row-voice')).toContainText('Male · Commands');
+    await expect(page.getByTestId('tile-sound')).toContainText('coach voice');
     await expect(sheet.getByRole('button', { name: 'Listen' })).toBeVisible();
     await page.goto('./#/settings?section=sound');
     const card = page.getByTestId('coach-voice');
@@ -117,7 +113,7 @@ test.describe('phone 390x844', () => {
     expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     expect(Math.abs((await bottomOf()) - bottom)).toBeLessThanOrEqual(1);
-    await expect(bar.getByRole('button', { name: 'Start' })).toBeInViewport();
+    await expect(bar.getByRole('button', { name: 'Ride' })).toBeInViewport();
     expect(await noHorizontalScroll(page)).toBe(true);
 
     // A tab leaves the setup for its screen.
@@ -151,7 +147,7 @@ test.describe('phone 390x844', () => {
     ['Freestyle', '#/setup/demo-mixed'],
     ['Experience', '#/setup/class-neon-grid-45?exp=neon-grid-45'],
   ] as const) {
-    test(`${name} setup, its rows and its sheets, has no serious or critical axe violations`, async ({
+    test(`${name} setup, its buttons and its sheets, has no serious or critical axe violations`, async ({
       page,
     }) => {
       test.setTimeout(150_000);
@@ -162,28 +158,28 @@ test.describe('phone 390x844', () => {
       // bar rests in its own place and covers nothing; higher up it always covers whatever is
       // scrolled beneath it, which depends on the font (CI vs a laptop) and is not a defect.
       await toEnd(page);
-      expect(await seriousViolations(page), 'rows').toEqual([]);
-      for (const id of ['who', 'bike', 'music', 'voice', 'signals', 'screen'] as const) {
-        await openRow(page, id);
+      expect(await seriousViolations(page), 'buttons').toEqual([]);
+      for (const id of ['music', 'who', 'screen'] as const) {
+        await openPart(page, id);
         expect(await seriousViolations(page), id).toEqual([]);
       }
     });
   }
 });
 
-test('Experience: music is on by default, said on its row; the check waits in the sheet', async ({
+test('Experience: music is on by default, said on its button; the check waits in the sheet', async ({
   page,
 }) => {
   await page.goto('./#/setup/class-neon-grid-45?exp=neon-grid-45');
   await expect(page.getByTestId('setup-experience')).toBeVisible();
-  const row = page.getByTestId('row-music');
+  const row = page.getByTestId('tile-sound');
   await expect(row).toContainText(/YouTube|Spotify|Auto/);
   await expect(page.getByTestId('start')).toBeEnabled();
   await expect(page.getByTestId('exp-check')).toHaveCount(0);
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('exp-check-notrun')).toBeVisible();
   await page.getByRole('switch', { name: 'Music in this ride' }).uncheck({ force: true });
-  await expect(row).toContainText('Off');
+  await expect(row).toContainText('No music');
 });
 
 test('a manual-knob bike is never asked for watts when adding a rider', async ({ page }, info) => {
@@ -192,16 +188,16 @@ test('a manual-knob bike is never asked for watts when adding a rider', async ({
     bikeSetupDone: true,
   });
   await page.goto('./#/setup/demo-mixed');
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByLabel('Name')).toBeVisible();
   await expect(page.getByLabel('FTP (W)', { exact: true })).toHaveCount(0);
   await page.getByLabel('Name').fill('Kasia');
   await page.getByRole('button', { name: 'Add rider' }).click();
-  const chip = page.getByTestId('sheet-who').getByRole('button', { name: 'Kasia' });
+  const chip = page.getByTestId('part-who').getByRole('button', { name: 'Kasia' });
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(chip).not.toContainText(' W');
-  await expect(page.getByTestId('row-bike')).toContainText('Manual knob');
+  await expect(page.getByTestId('setup-bike')).toContainText('Manual knob');
 });
 
 /**
@@ -249,7 +245,7 @@ for (const vp of [
       test(`${name}: no focused control ends up under the bar`, async ({ page }) => {
         test.setTimeout(90_000);
         await page.goto(`./${route}`);
-        await expect(page.getByTestId('setup-rows')).toBeVisible();
+        await expect(page.getByTestId('setup-tiles')).toBeVisible();
         expect(await obscuredByBar(page)).toEqual([]);
       });
     }
@@ -263,14 +259,14 @@ test.describe('on-screen keyboard (short viewport)', () => {
     await page.goto('./#/setup/demo-mixed');
     const bar = page.getByTestId('start-bar');
     await expect(bar).toBeVisible();
-    const who = await openRow(page, 'who');
+    const who = await openPart(page, 'who');
     await who.getByRole('button', { name: 'Add', exact: true }).click();
     const name = page.getByLabel('Name');
     await expect(name).toBeFocused();
     await expect(bar).toBeHidden();
     await name.fill('Kasia');
     await expect(name).toBeInViewport();
-    await closeRow(page);
+    await closeSheet(page);
     await expect(bar).toBeVisible();
   });
 });
@@ -278,10 +274,10 @@ test.describe('on-screen keyboard (short viewport)', () => {
 test.describe('Polish labels', () => {
   test.use({ locale: 'pl-PL', viewport: { width: 390, height: 844 } });
 
-  test('the row labels are never cut off', async ({ page }) => {
+  test('the button labels are never cut off', async ({ page }) => {
     await page.goto('./#/setup/demo-mixed');
-    const rows = page.getByTestId('setup-rows');
-    await expect(rows.getByTestId('row-voice')).toHaveText(/Głos prowadzącego\s*Wyłączone/);
+    const rows = page.getByTestId('setup-tiles');
+    await expect(rows.getByRole('button')).toHaveText([/Dźwięk/, /Ekran/, /Sprzęt/]);
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await noHorizontalScroll(page), `${width}px`).toBe(true);

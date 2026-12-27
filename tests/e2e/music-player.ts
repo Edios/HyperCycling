@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
 import { rideKeysReady } from './ride-keys';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Shared by soundtrack.spec.ts and training-hud-geometry.spec.ts: YouTube's IFrame API stub, the
 // way to a ride with matched music (a visible YouTube player) and the geometry the HUD must keep
@@ -69,13 +69,13 @@ export async function stubYoutube(page: Page): Promise<void> {
 /** Match music for a workout (defaults of the wizard) and come back to its ride setup. */
 export async function matchMusicInSetup(page: Page, workoutId: string): Promise<void> {
   await page.goto(`./#/setup/${workoutId}`);
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByTestId('setup-match-music').click();
   await expect(page.getByTestId('soundtrack-wizard')).toBeVisible();
   await page.getByTestId('soundtrack-next').click();
   await page.getByTestId('soundtrack-next').click();
   await page.getByRole('button', { name: 'To the ride' }).click();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
 }
 

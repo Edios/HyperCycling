@@ -179,7 +179,7 @@ async function goTo(page: Page, route: string, ready: string): Promise<void> {
 
 /** Turns the music of the ride off: YouTube is blocked here, and its warning would be in the way. */
 async function musicOff(page: Page): Promise<void> {
-  await page.getByTestId('row-music').click();
+  await page.getByTestId('tile-sound').click();
   if (page.url().includes('exp=')) {
     await page
       .getByRole('switch', { name: /^(Music in this ride|Muzyka w tej jeździe)$/ })

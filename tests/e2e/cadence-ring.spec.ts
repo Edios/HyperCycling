@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Review v3, the cadence ring: without a cadence reading the block's target cadence sits inside a
 // ring that pulses once per crank turn (in every ride, no music needed); it stands still in a
@@ -30,10 +30,10 @@ async function ride(page: Page, trainer = false): Promise<void> {
   });
   const setup = page.getByTestId('setup-screen');
   if (trainer) {
-    await openRow(page, 'bike');
+    await openPart(page, 'bike');
     await setup.getByRole('button', { name: 'Connect trainer' }).click();
     // ERG needs the rider's FTP.
-    await openRow(page, 'who');
+    await openPart(page, 'who');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const form = page.getByTestId('add-player-form');
     await form.getByLabel('Name').fill('Mirek');

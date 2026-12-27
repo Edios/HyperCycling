@@ -61,7 +61,7 @@ beforeEach(() => {
 describe('SetupScreen YouTube background', () => {
   it('validates the link and blocks Start until it is valid', async () => {
     const input = await pickYoutube();
-    const start = screen.getByRole('button', { name: 'Start' });
+    const start = screen.getByRole('button', { name: 'Ride' });
     expect(start).toBeDisabled();
     fireEvent.change(input, { target: { value: 'https://example.com/x' } });
     expect(screen.getByText('This does not look like a YouTube video link.')).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('SetupScreen YouTube background', () => {
     };
     const input = await pickYoutube();
     fireEvent.change(input, { target: { value: ` ${GOOD} ` } });
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config).toMatchObject({
       background: 'youtube',
@@ -101,7 +101,7 @@ describe('SetupScreen YouTube background', () => {
     const input = await pickYoutube();
     fireEvent.click((await openSheet('screen')).getByRole('button', { name: GOOD }));
     expect(input).toHaveValue(GOOD);
-    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Ride' })).toBeEnabled();
   });
 
   it('a failed settings save does not stop the session from starting', async () => {
@@ -109,7 +109,7 @@ describe('SetupScreen YouTube background', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const input = await pickYoutube();
     fireEvent.change(input, { target: { value: GOOD } });
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     warn.mockRestore();
   });

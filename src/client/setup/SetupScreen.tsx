@@ -103,12 +103,13 @@ import type { LayoutKind } from '../training/overlay-layouts';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { DevicesPanel } from '../devices/DevicesPanel';
 import { BikeWizard } from '../bike/BikeWizard';
-import { SetupRows, type SetupRow } from './SetupRows';
+import { SetupTiles, type SetupTile } from './SetupTiles';
 import { StartBar, type StartNotice } from './StartBar';
 import styles from './SetupScreen.module.css';
 import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
 import { primeSound } from '../training/sound';
 import { Icon } from '../ui/Icon';
+import { AXIS_PHONE_QUERY, defaultAxisMode } from '../training/hud/axis';
 import { useMediaQuery } from '../training/useMediaQuery';
 import { usePhoneShape } from '../training/usePhoneShape';
 import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason, soloRiders } from '../training/solo';
@@ -120,8 +121,8 @@ const BIKE_LABEL: Record<BikeKind, MessageKey> = {
   smart: 'bike.shortSmart',
 };
 
-/** The settings of a ride, in the order of the screen. */
-type RowId = 'who' | 'bike' | 'music' | 'voice' | 'signals' | 'screen';
+/** The three big buttons, in the order of the screen; each opens one sheet. */
+type SheetId = 'sound' | 'screen' | 'devices';
 
 const BACKGROUNDS: readonly { value: Background; labelKey: MessageKey }[] = [
   { value: 'basic', labelKey: 'setup.backgroundBasic' },
@@ -225,6 +226,7 @@ function SetupForm({
   const [players, setPlayers] = useState(initialPlayers);
 
   const [newHud] = useState(() => flagEnabled('tabliczka'));
+  const axisPhone = useMediaQuery(AXIS_PHONE_QUERY);
   // What the screen opens with: this bike's last ride, else the saved defaults (see openingSetup).
   const openingFor = (bike: BikeKind) => {
     const last = rememberedRide(settings, bike);
@@ -292,7 +294,9 @@ function SetupForm({
       set(value);
     };
   const [adding, setAdding] = useState(false);
-  const [openRow, setOpenRow] = useState<RowId | undefined>();
+  const [openSheet, setOpenSheet] = useState<SheetId | undefined>();
+  // A notice sent the rider to "Who is riding?": the sheet opens there, not on its first button.
+  const [toRiders, setToRiders] = useState(false);
   const [bikeOpen, setBikeOpen] = useState(false);
   const showsWatts = bikeShowsWatts(settings.equipment, trainerConnected);
   // A phone or a smart trainer is a solo ride (review v3): one rider, picked like a radio button.
@@ -552,7 +556,7 @@ function SetupForm({
   // "Ride" stopped here: the reasons are said above Start for as long as they hold.
   const [rideStopped, setRideStopped] = useState(false);
   const start = (replace = false): void => {
-    // Without a working link "Start anyway" rides on the plain background (the notice says so).
+    // Without a working link "Ride anyway" rides on the plain background (the notice says so).
     if (youtubeInvalid && !rideStopped) return;
     if (music && canMatch && soundtrack.state === 'ready') void keepPlan(workout.id);
     cinemaPick.stop(); // the ride never waits for the measurement
@@ -604,7 +608,7 @@ function SetupForm({
 
   // "Ride" on the Start screen: go on by itself, unless something is missing (the bike is not
   // known, a smart trainer is not connected, nobody to show watts for, a video or a song). Then
-  // this screen stays, with the way to fix it, and Start becomes "Start anyway".
+  // this screen stays, with the way to fix it, and Start becomes "Ride anyway".
   const [rideNow, setRideNow] = useState(() => rideNowRequested(workout.id));
   const startRef = useRef(start);
   useEffect(() => {
@@ -649,7 +653,8 @@ function SetupForm({
       : undefined;
   const pickRider = (): void => {
     if (players.length === 0) setAdding(true);
-    setOpenRow('who');
+    setToRiders(true);
+    setOpenSheet('devices');
   };
   const bikeNotice = {
     text: t('setup.stopBike'),
@@ -661,7 +666,7 @@ function SetupForm({
   };
   const ftpNotice = {
     text: t('setup.stopFtp', { name: noFtp.map((p) => p.name).join(', ') }),
-    action: { label: t('setup.stopFtpFix'), onClick: () => setOpenRow('who') },
+    action: { label: t('setup.stopFtpFix'), onClick: () => setOpenSheet('devices') },
   };
   const testNotice = {
     text: t('setup.stopTest'),
@@ -685,11 +690,11 @@ function SetupForm({
   };
   const videoNotice = {
     text: t(startAnyway ? 'setup.stopVideo' : 'setup.youtubeNeeded'),
-    action: { label: t('setup.fix'), onClick: () => setOpenRow('screen') },
+    action: { label: t('setup.fix'), onClick: () => setOpenSheet('screen') },
   };
   const unplayableNotice = {
     text: t(startAnyway ? 'setup.stopMusic' : 'setup.musicBlocked'),
-    action: { label: t('setup.fix'), onClick: () => setOpenRow('music') },
+    action: { label: t('setup.fix'), onClick: () => setOpenSheet('sound') },
   };
   // Start can go on in spite of all of these, so after a stop each one is said, not only the
   // first. A missing Bluetooth cannot be fixed here, so it comes after those that can.
@@ -879,7 +884,7 @@ function SetupForm({
     </div>
   );
 
-  const musicSheet = (): ReactNode => {
+  const musicPart = (): ReactNode => {
     if (experience) {
       return (
         <>
@@ -984,6 +989,27 @@ function SetupForm({
       );
 
   const layoutOpts = layoutOptions(background, experience !== undefined);
+  // The block axis is a setting (stored at once), the same one the ride's control bar changes.
+  const axisMode =
+    settings.axisMode ?? (newHud && layout === 'bottom' ? 'follow' : defaultAxisMode(axisPhone));
+  const axisPart = (
+    <div data-testid="part-axis">
+      <h3 className={styles.label}>{t('setup.axis')}</h3>
+      <Segmented
+        label={t('setup.axis')}
+        value={axisMode}
+        options={[
+          { value: 'follow', label: t('setup.axisFollow') },
+          { value: 'fixed', label: t('setup.axisWhole') },
+        ]}
+        onChange={(next) =>
+          void updateSettings({ axisMode: next }).catch((err) =>
+            console.warn('Saving the axis choice failed', err),
+          )
+        }
+      />
+    </div>
+  );
   // An Experience keeps to what matters: a layout and Lite. The riders appear on their own once
   // someone is picked, and the world and its scenes are fixed by the scenario.
   const experienceScreenSheet = (): ReactNode => (
@@ -1003,6 +1029,7 @@ function SetupForm({
           ))}
         </select>
       </SettingRow>
+      {axisPart}
       <SettingRow topic={t('experience.lite')} help={t('experience.liteHint')}>
         <Toggle
           label={t('experience.lite')}
@@ -1035,7 +1062,7 @@ function SetupForm({
   const screenSheet = (): ReactNode => (
     <>
       <div>
-        <h4 className={styles.label}>{t('setup.layout')}</h4>
+        <h3 className={styles.label}>{t('setup.layout')}</h3>
         <div className={styles.layoutSeg}>
           <Segmented
             label={t('setup.layout')}
@@ -1065,8 +1092,10 @@ function SetupForm({
         )}
       </div>
 
+      {axisPart}
+
       <div>
-        <h4 className={styles.label}>{t('setup.background')}</h4>
+        <h3 className={styles.label}>{t('setup.background')}</h3>
         <div className={styles.tiles}>
           {BACKGROUNDS.map((b) => {
             const enabled = ENABLED_BACKGROUNDS.includes(b.value);
@@ -1094,7 +1123,7 @@ function SetupForm({
       </div>
       {!experience && background === 'world' && (
         <div>
-          <h4 className={styles.label}>{t('setup.world')}</h4>
+          <h3 className={styles.label}>{t('setup.world')}</h3>
           <Segmented
             label={t('setup.world')}
             value={world}
@@ -1129,7 +1158,7 @@ function SetupForm({
           <YouTubeTerms />
           {settings.recentYoutubeUrls.length > 0 && (
             <div>
-              <h5 className={styles.recentTitle}>{t('setup.youtubeRecent')}</h5>
+              <h4 className={styles.recentTitle}>{t('setup.youtubeRecent')}</h4>
               <ul className={styles.recent} aria-label={t('setup.youtubeRecent')}>
                 {settings.recentYoutubeUrls.map((u) => (
                   <li key={u}>
@@ -1146,7 +1175,7 @@ function SetupForm({
     </>
   );
 
-  const signalsSheet = (): ReactNode => (
+  const signalsPart = (): ReactNode => (
     <>
       <SettingRow>
         <Toggle label={t('setup.beeps')} checked={beeps} onChange={byHand(setBeeps)} />
@@ -1157,8 +1186,9 @@ function SetupForm({
     </>
   );
 
-  const whoSheet = (): ReactNode => (
-    <>
+  const whoPart = (): ReactNode => (
+    <section className={styles.part} data-testid="part-who">
+      <h3 className={styles.label}>{t('setup.who')}</h3>
       <div className={styles.chips}>
         {players.map((p, i) => {
           const on = riders.includes(p.id);
@@ -1169,8 +1199,8 @@ function SetupForm({
               className={styles.person}
               disabled={!solo && !on && selected.length >= MAX_SESSION_PLAYERS}
               onClick={() => togglePlayer(p.id)}
-              // The sheet opens on the riders, or on the form when it is open already.
-              {...(i === 0 && !adding ? { 'data-autofocus': true } : {})}
+              // "Pick a rider" opens the sheet on the riders, or on the form when it is open.
+              {...(i === 0 && toRiders && !adding ? { 'data-autofocus': true } : {})}
             >
               <span className={styles.avatar} aria-hidden="true">
                 {p.name.trim().charAt(0).toUpperCase()}
@@ -1211,115 +1241,111 @@ function SetupForm({
       {noFtp.map((p) => (
         <FtpForm key={p.id} player={p} onSave={saveFtp} />
       ))}
-    </>
+    </section>
   );
 
-  const bikeSheet = (): ReactNode => (
+  // A phone that carries one rider has nobody to pick: the part shows only when there is a choice
+  // (two people in the app) or something to ask for. Once seen, it stays until the sheet closes.
+  const picksRiders =
+    solo !== 'phone' ||
+    players.length > 1 ||
+    adding ||
+    (showsWatts && (!hasPlayers || noFtp.length > 0));
+  const [ridersKept, setRidersKept] = useState(false);
+  const showSheet = (id: SheetId | undefined): void => {
+    setOpenSheet(id);
+    setRidersKept(id !== undefined && picksRiders);
+    if (id !== undefined) return;
+    setAdding(false);
+    setToRiders(false);
+  };
+
+  const soundSheet = (): ReactNode => (
     <>
-      <div className={styles.gearRow}>
-        <span>{t('setup.bikeRow')}</span>
-        <button
-          type="button"
-          className={styles.linkBtn}
-          onClick={() => {
-            setOpenRow(undefined);
-            setBikeOpen(true);
-          }}
-          data-testid="setup-bike-edit"
-          aria-label={`${t('setup.bikeEdit')}: ${bikeName}`}
-        >
-          {bikeName} <Icon name="edit" size={15} />
-        </button>
-      </div>
-      {/* Only the devices this bike can use: a plain knob bike is never offered a trainer. */}
-      <DevicesPanel
-        variant="compact"
-        showTrainer={bikePairsTrainer(bikeKind)}
-        showWatts={showsWatts}
-        testLink
-      />
+      <section className={styles.part} data-testid="part-music">
+        <h3 className={styles.label}>{t('musicSheet.title')}</h3>
+        {musicPart()}
+      </section>
+      {/* The same setting as in Settings, stored at once: no copy of it here. */}
+      <section className={styles.part} data-testid="part-voice">
+        <CoachVoiceSettings />
+      </section>
+      <section className={styles.part} data-testid="part-signals">
+        {signalsPart()}
+      </section>
     </>
   );
 
-  const voice = resolveCoachVoice(settings);
-  const signals = [beeps && t('setup.beeps'), coach && t('setup.coachCues')].filter(Boolean);
-  const off = t('setup.off');
-  const musicValue = !musicAvailable
-    ? t('setup.musicStatusNone')
-    : !musicOn
-      ? t('musicSheet.off')
-      : [
-          experience ? t(`setup.source.${sourceKey ?? 'youtube'}`) : t(`musicSheet.${musicChoice}`),
-          !experience && songs.length > 0 && songsLabel(songs.length),
-        ]
-          .filter(Boolean)
-          .join(' · ');
-  // One entry is one row and its sheet; the order here is the order on screen.
-  const rows: SetupRow<RowId>[] = [
+  const devicesSheet = (): ReactNode => (
+    <>
+      {/* Only the devices this bike can use: a plain knob bike is never offered a trainer. */}
+      <section className={styles.part} data-testid="part-bike">
+        <DevicesPanel
+          variant="compact"
+          showTrainer={bikePairsTrainer(bikeKind)}
+          showWatts={showsWatts}
+          testLink
+        />
+        {!devices.supported && devices.unsupportedReason !== 'ios' && (
+          <p className={styles.note}>{t('setup.noBluetooth')}</p>
+        )}
+      </section>
+      {(picksRiders || ridersKept) && whoPart()}
+    </>
+  );
+
+  const soundValue = [
+    !musicAvailable
+      ? t('setup.musicStatusNone')
+      : !musicOn
+        ? t('setup.noMusic')
+        : experience
+          ? t(`setup.source.${sourceKey ?? 'youtube'}`)
+          : t(`musicSheet.${musicChoice}`),
+    musicOn && !experience && songs.length > 0 && songsLabel(songs.length),
+    resolveCoachVoice(settings).on && t('setup.voiceOn'),
+  ];
+  const screenValue = [
+    layoutLabel,
+    experience
+      ? background === 'basic' && t('setup.lite')
+      : t(BACKGROUNDS.find((b) => b.value === background)!.labelKey),
+  ];
+  const riderNames = pickPlayers(players, riders)
+    .map((p) => (showsWatts && p.ftpGuess ? t('setup.noFtp', { name: p.name }) : p.name))
+    .join(', ');
+  const devicesValue = [
+    bikeKind === 'smart' && t(trainerConnected ? 'setup.trainerRowOn' : 'setup.trainerRowOff'),
+    devices.hr.status === 'connected' && t('devices.hr'),
+    picksRiders && (hasPlayers ? riderNames : showsWatts && t('setup.nobody')),
+  ];
+  const line = (parts: readonly (string | false)[]): string => parts.filter(Boolean).join(' · ');
+  const tiles: SetupTile<SheetId>[] = [
     {
-      id: 'who',
-      icon: 'players',
-      label: t('setup.who'),
-      value: hasPlayers
-        ? pickPlayers(players, riders)
-            .map((p) => (showsWatts && p.ftpGuess ? t('setup.noFtp', { name: p.name }) : p.name))
-            .join(', ')
-        : t('setup.nobody'),
-      attention: showsWatts && (!hasPlayers || noFtp.length > 0),
-      sheet: whoSheet,
-    },
-    {
-      id: 'bike',
-      icon: 'bike',
-      label: t('setup.bikeRow'),
-      value: [
-        bikeName,
-        bikeKind === 'smart' && t(trainerConnected ? 'setup.trainerRowOn' : 'setup.trainerRowOff'),
-        devices.hr.status === 'connected' && t('devices.hr'),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      attention: bikeUnknown || (bikeKind === 'smart' && !trainerConnected),
-      sheet: bikeSheet,
-    },
-    {
-      id: 'music',
+      id: 'sound',
       icon: 'music',
-      label: t('musicSheet.title'),
-      value: musicValue,
-      sheet: musicSheet,
-    },
-    {
-      id: 'voice',
-      icon: 'volume',
-      label: t('settings.training.voice.title'),
-      value: voice.on
-        ? `${t(`settings.training.voice.${voice.voice}`)} · ${t(`settings.training.voice.${voice.level}`)}`
-        : off,
-      // The same setting as in Settings, stored at once: no copy of it here.
-      sheet: () => <CoachVoiceSettings />,
-    },
-    {
-      id: 'signals',
-      icon: 'bolt',
-      label: t('setup.signals'),
-      value: signals.length === 0 ? off : signals.length === 2 ? t('setup.on') : `${signals[0]}`,
-      sheet: signalsSheet,
+      label: t('setup.sound'),
+      value: line(soundValue),
+      attention: unplayable.length > 0 || (picksStale && !matching),
+      sheet: soundSheet,
     },
     {
       id: 'screen',
       icon: 'layout',
       label: t('setup.screen'),
-      value: [
-        layoutLabel,
-        experience
-          ? background === 'basic' && t('setup.lite')
-          : t(BACKGROUNDS.find((b) => b.value === background)!.labelKey),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      value: line(screenValue),
       attention: youtubeInvalid,
       sheet: experience ? experienceScreenSheet : screenSheet,
+    },
+    {
+      id: 'devices',
+      icon: 'heart',
+      label: t('setup.devices'),
+      value: line(devicesValue) || t('setup.noDevices'),
+      attention:
+        (showsWatts && (!hasPlayers || noFtp.length > 0)) ||
+        (bikeKind === 'smart' && !trainerConnected),
+      sheet: devicesSheet,
     },
   ];
 
@@ -1380,27 +1406,33 @@ function SetupForm({
         </Card>
 
         <div className={styles.options}>
-          <SetupRows
-            rows={rows}
-            open={openRow}
-            onOpen={(id) => {
-              setOpenRow(id);
-              if (id === undefined) setAdding(false);
-            }}
-            note={t('setup.remembered')}
+          <SetupTiles tiles={tiles} open={openSheet} onOpen={showSheet} />
+          {/* The bike is picked on top of Start: here it is only said, with a way to change it. */}
+          <p className={styles.bikeLine} data-testid="setup-bike">
+            <span>
+              {t('setup.bikeRow')}: {bikeName}
+            </span>
+            <button
+              type="button"
+              className={styles.linkBtn}
+              onClick={() => setBikeOpen(true)}
+              data-testid="setup-bike-edit"
+              aria-label={`${t('setup.bikeEdit')}: ${bikeName}`}
+            >
+              {t('setup.bikeChange')}
+            </button>
+          </p>
+          <StartBar
+            notices={notices}
+            anyway={startAnyway}
+            {...(startWaits || (rideNow && music && loadingSongs)
+              ? { waiting: t('setup.startWaits') }
+              : {})}
+            disabled={!startAnyway && (youtubeInvalid || unplayable.length > 0)}
+            onStart={pressStart}
           />
         </div>
       </div>
-
-      <StartBar
-        notices={notices}
-        anyway={startAnyway}
-        {...(startWaits || (rideNow && music && loadingSongs)
-          ? { waiting: t('setup.startWaits') }
-          : {})}
-        disabled={!startAnyway && (youtubeInvalid || unplayable.length > 0)}
-        onStart={pressStart}
-      />
 
       {bikeOpen && <BikeWizard onClose={() => setBikeOpen(false)} />}
     </main>

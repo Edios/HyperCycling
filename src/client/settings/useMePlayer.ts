@@ -41,6 +41,7 @@ export function useMePlayer(): MePlayer {
       const me = state.me;
       if (!me) return false;
       const next: Player = { ...me, ...patch };
+      // Callers pass an FTP only when the rider gave it, so it is no placeholder any more.
       if (patch.ftp !== undefined) delete next.ftpGuess;
       // An emptied optional field is removed, not stored as undefined.
       for (const key of ['weightKg', 'hrMax'] as const) {

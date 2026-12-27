@@ -96,7 +96,7 @@ describe('Experience quality on the setup screen', () => {
   it('Start never waits: it stops the measurement and the ride is Light', async () => {
     await open('pustynia-30');
     await measuring();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('riding');
     expect(runs[0]!.stop).toHaveBeenCalled();
     await act(async () => runs[0]!.end({ cinema: true, gpu: 'A' }));

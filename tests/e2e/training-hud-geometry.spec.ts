@@ -10,7 +10,7 @@ import {
   wakeControls,
 } from './music-player';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Training screen geometry on phones and wide screens, with the now-playing chip on screen:
 // the chip is visible in every layout (portrait too), the control buttons are 1:1 circles of a
@@ -129,10 +129,10 @@ async function ride(
   await page.getByTestId('workout-ride-settings').click();
   await expect(page.getByTestId('setup-screen')).toBeVisible();
   if (world) {
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     await page.getByRole('button', { name: /^World/ }).click();
   }
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByRole('radio', { name: 'Automatic' }).check({ force: true });
   if (beforeStart) await beforeStart(page);
   await startFromSetup(page);
@@ -344,11 +344,11 @@ async function sensorsOn(page: Page): Promise<void> {
 async function connectSensorsAndRider(page: Page): Promise<void> {
   await sensorsOn(page);
   const setupScreen = page.getByTestId('setup-screen');
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   await setupScreen.getByRole('button', { name: 'Connect trainer' }).click();
   await setupScreen.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setupScreen.getByText('148 bpm')).toBeVisible();
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await setupScreen.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill('Mirek');
@@ -536,7 +536,7 @@ async function playerRide(
   await stubYoutube(page);
   await matchMusicInSetup(page, 'tempo-30');
   if (world) {
-    await openRow(page, 'screen');
+    await openPart(page, 'screen');
     await page.getByRole('button', { name: /^World/ }).click();
   }
   if (beforeStart) await beforeStart(page);

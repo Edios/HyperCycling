@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // Live trainer and strap values in the training HUD, on the fake navigator.bluetooth from the e2e
 // build hook. Pages build only. Set SHOTS_DIR to also save screenshots for the PR.
@@ -39,17 +39,16 @@ async function rideWithSensors(page: Page, pickSmart = false): Promise<void> {
   const setup = page.getByTestId('setup-screen');
   if (pickSmart) {
     // A plain knob bike is never offered a trainer: the rider says it is a smart trainer first.
-    await openRow(page, 'bike');
     await page.getByTestId('setup-bike-edit').click();
     await page.getByTestId('bike-kind-smart').click();
     await page.getByTestId('bike-next').click();
     await page.getByTestId('bike-ftp-unknown').click();
   }
-  await openRow(page, 'bike');
+  await openPart(page, 'bike');
   await setup.getByRole('button', { name: 'Connect trainer' }).click();
   await setup.getByRole('button', { name: 'Connect strap' }).click();
   await expect(setup.getByText('148 bpm')).toBeVisible();
-  await openRow(page, 'who');
+  await openPart(page, 'who');
   await setup.getByRole('button', { name: 'Add', exact: true }).click();
   const form = page.getByTestId('add-player-form');
   await form.getByLabel('Name').fill('Mirek');

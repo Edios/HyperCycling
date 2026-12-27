@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { seedSettings } from './seed-settings';
-import { closeRow, openRow } from './setup-rows';
+import { closeSheet, openPart } from './setup-parts';
 
 test('Desert 30: the directed ride draws and the coach says its short text', async ({
   page,
@@ -15,10 +15,10 @@ test('Desert 30: the directed ride draws and the coach says its short text', asy
   await seedSettings(page, info, null);
   await page.goto('./#/setup/class-pustynia-30?exp=pustynia-30');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Desert 30');
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
-  await closeRow(page);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await closeSheet(page);
+  await page.getByRole('button', { name: 'Ride', exact: true }).click();
   const screen = page.getByTestId('training-screen');
   await expect(screen).toBeVisible();
   await expect(page.getByTestId('world-canvas')).toBeVisible();
@@ -112,7 +112,7 @@ test('Desert 30: the Quality switch is remembered, and the ride starts with Cine
   await seedSettings(page, info, null);
   const setup = './#/setup/class-pustynia-30?exp=pustynia-30';
   await page.goto(setup);
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   const quality = page.getByRole('radiogroup', { name: 'Quality' });
   await expect(quality.getByRole('radio', { name: 'Auto' })).toBeChecked();
   // the test browser draws in software: Auto settles on Light by itself
@@ -122,12 +122,12 @@ test('Desert 30: the Quality switch is remembered, and the ride starts with Cine
   await quality.getByText('Cinematic').click();
   await expect(quality.getByRole('radio', { name: 'Cinematic' })).toBeChecked();
   await page.reload();
-  await openRow(page, 'screen');
+  await openPart(page, 'screen');
   await expect(quality.getByRole('radio', { name: 'Cinematic' })).toBeChecked();
-  await openRow(page, 'music');
+  await openPart(page, 'music');
   await page.getByRole('switch', { name: 'Music in this ride' }).setChecked(false);
-  await closeRow(page);
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await closeSheet(page);
+  await page.getByRole('button', { name: 'Ride', exact: true }).click();
   await expect(page.getByTestId('training-screen')).toBeVisible();
   await expect(page.getByTestId('world-canvas')).toBeVisible();
 });

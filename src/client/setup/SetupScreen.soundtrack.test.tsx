@@ -156,7 +156,7 @@ describe('the ride setup with matched music', () => {
     ).toBeInTheDocument();
     expect(within(row).getByTestId('setup-match-music')).toHaveTextContent('Change');
     expect(screen.getByRole('radio', { name: 'Off' })).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     const runtime = useSessionStore.getState().runtime!;
     expect(runtime.config.music).toBe(true);
@@ -178,7 +178,7 @@ describe('the ride setup with matched music', () => {
     expect(
       within(row).getByRole('button', { name: `Chosen songs (${songs})` }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     const cues = effectiveMusicCues(useSessionStore.getState().runtime!.workout);
     expect(cues.length).toBe(plan.sections.length);
@@ -207,16 +207,16 @@ describe('the ride setup with matched music', () => {
     expect(within(screen.getByTestId('setup-song-list')).getAllByRole('listitem')).toHaveLength(
       songs,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
 
   it('the Music row opens the sheet: Automatic matches songs, Genres others, Off stops', async () => {
     renderSetup();
-    const chip = await screen.findByTestId('row-music');
+    const chip = await screen.findByTestId('tile-sound');
     expect(chip).toBeEnabled();
-    expect(chip).toHaveTextContent('Off');
+    expect(chip).toHaveTextContent('No music');
     fireEvent.click(chip);
     const planned = () => useSoundtrackSession.getState().plans[workout.id];
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Automatic' }));
@@ -229,7 +229,7 @@ describe('the ride setup with matched music', () => {
     const songs = (await openSheet('music')).getByTestId('music-sheet-songs');
     await waitFor(() => expect(songs).toBeEnabled());
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Off' }));
-    expect(chip).toHaveTextContent('Off');
+    expect(chip).toHaveTextContent('No music');
     expect((await openSheet('music')).queryByTestId('music-sheet-songs')).not.toBeInTheDocument();
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Genres' }));
     fireEvent.click(await (await openSheet('music')).findByTestId('music-sheet-songs'));
@@ -316,7 +316,7 @@ describe('the ride setup with matched music', () => {
     const row = await (await openSheet('music')).findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'stale'));
     expect(row).toHaveTextContent('The ride changed since you matched the music.');
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     expect(effectiveMusicCues(useSessionStore.getState().runtime!.workout)).toHaveLength(0);
   });
@@ -364,9 +364,9 @@ describe('music by default', () => {
     renderSetup();
     const row = await (await openSheet('music')).findByTestId('setup-soundtrack');
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'ready'));
-    expect(screen.getByTestId('row-music')).toHaveTextContent('Automatic');
+    expect(screen.getByTestId('tile-sound')).toHaveTextContent('Automatic');
     expect(db.saved.size).toBe(0); // looking at a ride writes nothing
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     const runtime = useSessionStore.getState().runtime!;
     expect(runtime.config.music).toBe(true);
@@ -376,7 +376,7 @@ describe('music by default', () => {
 
   it('Start pressed while the songs are still being matched waits for them', async () => {
     renderSetup();
-    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ride' }));
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
     expect(useSessionStore.getState().runtime!.config.music).toBe(true);
   });
@@ -387,7 +387,7 @@ describe('music by default', () => {
       release = resolve;
     });
     renderSetup();
-    const start = await screen.findByRole('button', { name: 'Start' });
+    const start = await screen.findByRole('button', { name: 'Ride' });
     const said = screen.getByTestId('start-waiting'); // there before the text: it is announced
     expect(said).toBeEmptyDOMElement();
     fireEvent.click(start);
@@ -413,7 +413,7 @@ describe('music by default', () => {
     await waitFor(() => expect(row).toHaveAttribute('data-state', 'none'));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(row).toHaveAttribute('data-state', 'none');
-    expect(screen.getByTestId('row-music')).toHaveTextContent('Off');
+    expect(screen.getByTestId('tile-sound')).toHaveTextContent('No music');
   });
 
   it('does not match by itself offline', async () => {
@@ -448,7 +448,7 @@ describe('songs picked by hand', () => {
     expect(notice).toHaveTextContent('the songs you picked no longer fit it');
     await settle();
     expect(inSession()).toBe(record.plan);
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await screen.findByTestId('where');
     await settle();
     expect(db.saved.get(workout.id)).toBe(record);
@@ -476,7 +476,7 @@ describe('songs picked by hand', () => {
   it('stay when an own song of theirs is removed, and when another genre is tapped', async () => {
     useSoundtrackSession.getState().setPlan(workout.id, picked);
     renderSetup();
-    fireEvent.click(await screen.findByTestId('row-music'));
+    fireEvent.click(await screen.findByTestId('tile-sound'));
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Genres' }));
     fireEvent.click(await (await openSheet('music')).findByTestId('music-sheet-rock'));
     const ask = await (await openSheet('music')).findByTestId('music-sheet-ask');
@@ -526,8 +526,8 @@ describe('leaving the songs without a change', () => {
         </Routes>
       </MemoryRouter>,
     );
-    const chip = await screen.findByTestId('row-music');
-    expect(chip).toHaveTextContent('Off');
+    const chip = await screen.findByTestId('tile-sound');
+    expect(chip).toHaveTextContent('No music');
     fireEvent.click(chip);
     fireEvent.click((await openSheet('music')).getByRole('radio', { name: 'Automatic' }));
     const songs = await (await openSheet('music')).findByTestId('music-sheet-songs');
@@ -535,7 +535,7 @@ describe('leaving the songs without a change', () => {
     fireEvent.click(songs);
     await screen.findByRole('heading', { name: 'Songs in this ride' });
     leave();
-    expect(await screen.findByTestId('row-music')).toHaveTextContent('Automatic');
+    expect(await screen.findByTestId('tile-sound')).toHaveTextContent('Automatic');
   });
 });
 
@@ -557,7 +557,7 @@ describe('"Ride" from Start', () => {
 
   it('waits for the saved music plan, so the ride has its music', async () => {
     const release = rideWithSlowPlan();
-    await screen.findByTestId('row-music');
+    await screen.findByTestId('tile-sound');
     // Not a silent wait: the screen says what it waits for.
     expect(screen.getByTestId('start-waiting')).toHaveTextContent('Getting your songs ready');
     await tick();
@@ -571,7 +571,7 @@ describe('"Ride" from Start', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       rideWithSlowPlan();
-      await screen.findByTestId('row-music');
+      await screen.findByTestId('tile-sound');
       await act(() => vi.advanceTimersByTimeAsync(7000));
       expect(useSessionStore.getState().runtime).toBeUndefined();
       await act(() => vi.advanceTimersByTimeAsync(1500));
@@ -587,7 +587,7 @@ describe('"Ride" from Start', () => {
     ['a scroll', () => fireEvent.wheel(document.body)],
   ])('%s while the songs load keeps the rider on setup', async (_name, act) => {
     const release = rideWithSlowPlan();
-    const row = await screen.findByTestId('row-music');
+    const row = await screen.findByTestId('tile-sound');
     act();
     release();
     await waitFor(() => expect(row).toHaveTextContent('songs'));

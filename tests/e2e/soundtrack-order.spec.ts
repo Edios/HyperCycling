@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { matchMusicInSetup, stubYoutube } from './music-player';
 import { startFromSetup } from './start-from-setup';
-import { openRow } from './setup-rows';
+import { openPart } from './setup-parts';
 
 // The song order of the next ride (backlog "save the song order after a ride"): the ride setup of
 // a workout with saved music plays it again unless "New order" draws other songs, and after a ride
@@ -33,7 +33,7 @@ test('song order: draw a new one in the setup, save it after the ride, it plays 
 
     // Opened again: the saved music plays again unless "New order" draws other songs.
     await page.reload();
-    await openRow(page, 'music');
+    await openPart(page, 'music');
     const row = page.getByTestId('setup-soundtrack');
     await expect(row).toHaveAttribute('data-state', 'ready');
     await expect(
@@ -69,7 +69,7 @@ test('song order: draw a new one in the setup, save it after the ride, it plays 
     // The next ride of the workout plays the saved (new) order again.
     await page.goto(`./#/setup/${WORKOUT}`);
     await page.reload();
-    await openRow(page, 'music');
+    await openPart(page, 'music');
     await expect(page.getByTestId('setup-soundtrack')).toHaveAttribute('data-state', 'ready');
     // The saved songs, not a drawn order.
     await expect(page.getByTestId('setup-song-order')).toHaveCount(0);
