@@ -30,6 +30,7 @@ First time: `npx playwright install chromium`. The e2e `local` project starts on
 - Code, comments, commits and docs are in English.
 - Session time comes from the injected clock; do not add `setInterval` countdowns.
 - Music and YouTube failures must never pause or change the workout.
+- The GetSongBPM link stays in `index.html` and in the footer of Start: their terms ask for it.
 - Built-in workouts and plans are original content. Do not copy content or parsers from services with restrictive terms.
 - The local server binds to `127.0.0.1` and the app is opened on `127.0.0.1`, never `localhost` (Spotify rule).
 - Router is a hash router; the Pages build needs `VITE_BASE=/` (custom domain https://hypercycling.app/).
@@ -50,14 +51,16 @@ Sign off each commit (`git commit -s`) to confirm the [Developer Certificate of 
 
 ## Docs and screenshots
 
-Docs are Markdown in `docs/`; the small page `public/docs/index.html` links to them and is shipped with the app at `/docs/`. Regenerate the screenshots in `docs/images/` (1280x720, demo riders, fixed clock) after a UI change:
+Docs are Markdown in `docs/`. `README.pl.md` says the same as `README.md`: change both. The page `public/docs/index.html` links to the docs and ships with the app at `/docs/`.
+
+After a UI change regenerate the pictures in `docs/images/` (demo rider, fixed clock) and look at each one:
 
 ```
 npm run docs:screenshots
 ```
 
-It builds the static variant, serves it on port 5177 and drives it with Playwright. Keep each PNG small.
+It builds the static variant, serves it on port 5177 (`PORT` changes it) and drives it with Playwright. It needs a graphics card for the 3D picture.
 
-## Releasing to GitHub Pages
+## Releasing
 
-`.github/workflows/pages.yml` builds `npm run build:pages` and deploys on every push to `main`. One-time repository setting: Settings, Pages, Source = GitHub Actions. The app is then at `https://<owner>.github.io/HyperCycling/` and the help page at `.../HyperCycling/docs/`.
+`.github/workflows/pages.yml` builds `npm run build:pages` and deploys it to https://hypercycling.app/ on every push to `main`. A fork needs Settings, Pages, Source = GitHub Actions, and its own address: `VITE_BASE` in `build:pages` when it is served from a subfolder.
