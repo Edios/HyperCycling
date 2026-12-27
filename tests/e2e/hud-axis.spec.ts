@@ -60,13 +60,17 @@ async function ride(page: Page, trainer: boolean): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
-/** The axis icon lives in the auto-hidden control bar (A7): wake the bar, then press it. */
-async function pressAxis(page: Page): Promise<void> {
+/** The axis is chosen in the Screen sheet, behind the auto-hidden control bar: wake it first. */
+async function pickAxis(page: Page, name: 'Follows the ride' | 'Whole ride'): Promise<void> {
+  const sheet = page.getByTestId('sheet-screen');
   await expect(async () => {
     await page.mouse.move(3, 3);
     await page.mouse.move(9, 9);
-    await page.getByTestId('axis-mode').click({ timeout: 1500 });
+    if (!(await sheet.isVisible())) await page.getByTestId('ride-screen').click({ timeout: 1500 });
+    await expect(sheet).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
+  await sheet.getByRole('radio', { name }).check({ force: true });
+  await sheet.getByRole('button', { name: 'Close' }).click();
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -109,13 +113,13 @@ for (const [device, size, mode] of [
     expect(line!.x).toBeGreaterThanOrEqual(track!.x - 1);
     await shot(page, `axis-${device}-${mode}`);
 
-    // The icon in the control bar: the other mode, and back. Space still pauses afterwards.
+    // The Screen sheet: the other mode, and back. Space still pauses afterwards.
     const other = mode === 'follow' ? 'fixed' : 'follow';
-    await pressAxis(page);
+    await pickAxis(page, other === 'fixed' ? 'Whole ride' : 'Follows the ride');
     await expect(axis).toHaveAttribute('data-mode', other);
     await expect(page.getByTestId('ghost-line')).toBeVisible();
     await shot(page, `axis-${device}-${other}`);
-    await pressAxis(page);
+    await pickAxis(page, mode === 'fixed' ? 'Whole ride' : 'Follows the ride');
     await expect(axis).toHaveAttribute('data-mode', mode);
     await page.keyboard.press('Space');
     await expect(page.getByTestId('training-screen')).toHaveAttribute('data-status', 'paused');
@@ -160,7 +164,6 @@ for (const size of [
     const panel = (await axis.boundingBox())!;
     expect(panel.width).toBeGreaterThan(0);
     await expect(axis.getByTestId('axis-mode')).toHaveCount(0);
-    await expect(page.getByTestId('controls').getByTestId('axis-mode')).toHaveCount(1);
     // Nothing in the caption runs past the panel's padding either.
     const overflow = await axis.evaluate((el) => {
       const right =

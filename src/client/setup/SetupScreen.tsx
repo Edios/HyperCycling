@@ -49,7 +49,6 @@ import { cinemaUndecided, experienceQualityOf } from '../world/cinema';
 import { useCinemaPick } from '../world/useCinemaPick';
 import { CoachVoiceSettings } from '../voice/CoachVoiceSettings';
 import { useSongsLabel } from '../experience/useSongsLabel';
-import { WORLD_CHOICES } from '../world/world-options';
 import { useSessionStore } from '../training/session-store';
 import {
   keepPlan,
@@ -107,6 +106,7 @@ import { DevicesPanel } from '../devices/DevicesPanel';
 import { BikeWizard } from '../bike/BikeWizard';
 import { SetupTiles, type SetupTile } from './SetupTiles';
 import { StartBar, type StartNotice } from './StartBar';
+import { AxisChoice, LayoutChoice, LiteChoice, SignalsChoice, WorldChoice } from './RideSheetParts';
 import styles from './SetupScreen.module.css';
 import { clearRideNow, requestAutostart, rideNowRequested } from '../training/ride-again';
 import { RideHold } from './RideHold';
@@ -1016,26 +1016,18 @@ function SetupForm({
       );
 
   const layoutOpts = layoutOptions(background, experience !== undefined);
-  // The block axis is a setting (stored at once), the same one the ride's control bar changes.
+  // The block axis is a setting (stored at once), the same one the ride's Screen sheet changes.
   const axisMode =
     settings.axisMode ?? (newHud && layout === 'bottom' ? 'follow' : defaultAxisMode(axisPhone));
   const axisPart = (
-    <div data-testid="part-axis">
-      <h3 className={styles.label}>{t('setup.axis')}</h3>
-      <Segmented
-        label={t('setup.axis')}
-        value={axisMode}
-        options={[
-          { value: 'follow', label: t('setup.axisFollow') },
-          { value: 'fixed', label: t('setup.axisWhole') },
-        ]}
-        onChange={(next) =>
-          void updateSettings({ axisMode: next }).catch((err) =>
-            console.warn('Saving the axis choice failed', err),
-          )
-        }
-      />
-    </div>
+    <AxisChoice
+      value={axisMode}
+      onChange={(next) =>
+        void updateSettings({ axisMode: next }).catch((err) =>
+          console.warn('Saving the axis choice failed', err),
+        )
+      }
+    />
   );
   // An Experience keeps to what matters: a layout and Lite. The riders appear on their own once
   // someone is picked, and the world and its scenes are fixed by the scenario.
@@ -1057,13 +1049,10 @@ function SetupForm({
         </select>
       </SettingRow>
       {axisPart}
-      <SettingRow topic={t('experience.lite')} help={t('experience.liteHint')}>
-        <Toggle
-          label={t('experience.lite')}
-          checked={background === 'basic'}
-          onChange={(on) => byHand(setBackground)(on ? 'basic' : 'world')}
-        />
-      </SettingRow>
+      <LiteChoice
+        on={background === 'basic'}
+        onChange={(on) => byHand(setBackground)(on ? 'basic' : 'world')}
+      />
       {hasCinema && (
         <SettingRow
           topic={t('experience.quality.label')}
@@ -1089,18 +1078,11 @@ function SetupForm({
   const screenSheet = (): ReactNode => (
     <>
       <div>
-        <h3 className={styles.label}>{t('setup.layout')}</h3>
-        <div className={styles.layoutSeg}>
-          <Segmented
-            label={t('setup.layout')}
-            value={layout}
-            options={layoutOptions(background, experience !== undefined).map((o) => ({
-              value: o.value,
-              label: t(o.labelKey),
-            }))}
-            onChange={byHand(setChosenHud)}
-          />
-        </div>
+        <LayoutChoice
+          value={layout}
+          layouts={layoutOptions(background, experience !== undefined).map((o) => o.value)}
+          onChange={byHand(setChosenHud)}
+        />
         {/* A solo ride (phone, smart trainer) has no group panel to switch: the note at the riders says why. */}
         {!solo && (
           <div className={styles.ridersRow}>
@@ -1149,15 +1131,7 @@ function SetupForm({
         </div>
       </div>
       {!experience && background === 'world' && (
-        <div>
-          <h3 className={styles.label}>{t('setup.world')}</h3>
-          <Segmented
-            label={t('setup.world')}
-            value={world}
-            options={WORLD_CHOICES.map((w) => ({ value: w.value, label: t(w.labelKey) }))}
-            onChange={byHand(setWorld)}
-          />
-        </div>
+        <WorldChoice value={world} onChange={byHand(setWorld)} />
       )}
 
       {!experience && background === 'youtube' && (
@@ -1199,17 +1173,6 @@ function SetupForm({
           )}
         </div>
       )}
-    </>
-  );
-
-  const signalsPart = (): ReactNode => (
-    <>
-      <SettingRow>
-        <Toggle label={t('setup.beeps')} checked={beeps} onChange={byHand(setBeeps)} />
-      </SettingRow>
-      <SettingRow topic={t('setup.coachCues')} help={t('setup.coachCuesHelp')}>
-        <Toggle label={t('setup.coachCues')} checked={coach} onChange={byHand(setCoach)} />
-      </SettingRow>
     </>
   );
 
@@ -1301,7 +1264,12 @@ function SetupForm({
         <CoachVoiceSettings />
       </section>
       <section className={styles.part} data-testid="part-signals">
-        {signalsPart()}
+        <SignalsChoice
+          beeps={beeps}
+          onBeeps={byHand(setBeeps)}
+          cues={coach}
+          onCues={byHand(setCoach)}
+        />
       </section>
     </>
   );

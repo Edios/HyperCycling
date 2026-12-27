@@ -206,8 +206,8 @@ test('pause, switch background in quick settings, resume: the time carries on', 
   await expect(status(page)).toHaveAttribute('data-status', 'paused');
   const frozen = (await page.getByTestId('block-timer').textContent()) ?? '';
 
-  await page.getByRole('button', { name: 'Quick settings' }).click();
-  await expect(page.getByTestId('quick-settings')).toBeVisible();
+  await page.getByRole('button', { name: 'Screen', exact: true }).click();
+  await expect(page.getByTestId('sheet-screen')).toBeVisible();
   await page.getByRole('radio', { name: 'World' }).check({ force: true });
   // Without WebGL the screen falls back to Basic; the choice itself is applied either way.
   await expect(page.getByRole('radio', { name: 'World' })).toBeChecked();
@@ -219,7 +219,7 @@ test('pause, switch background in quick settings, resume: the time carries on', 
   await expect(page.getByTestId('block-timer')).toHaveText(frozen);
 
   await page.keyboard.press('Escape'); // closes the panel first
-  await expect(page.getByTestId('quick-settings')).toBeHidden();
+  await expect(page.getByTestId('sheet-screen')).toBeHidden();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.keyboard.press('Space');
   await expect(status(page)).toHaveAttribute('data-status', 'running');
@@ -235,7 +235,7 @@ test('Menu: leave without saving goes back to the tab it came from and forgets t
   await page.keyboard.press('Space');
   await page.clock.runFor(5000);
   await page.mouse.move(600, 300); // the controls fade out while idle
-  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'End ride' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Leave without saving' }).click();
   await expect(page.getByTestId('training-screen')).toBeHidden();
   await expect(page.getByTestId('summary-screen')).toBeHidden();

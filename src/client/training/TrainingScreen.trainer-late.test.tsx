@@ -124,7 +124,7 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     expect(screen.queryByText(/Trainer not connected/)).toBeNull();
   });
 
-  it('the note leaves the ride, is back on a pause, and quick settings connect too', async () => {
+  it('the note leaves the ride, is back on a pause, and Devices sheet connect too', async () => {
     await ride();
     await sec(10);
     expect(connect()).toBeNull();
@@ -132,7 +132,7 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     await sec(1);
     expect(connect()).toBeInTheDocument();
     space();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Devices' }));
     fireEvent.click(screen.getByTestId('connect-trainer'));
     await sec(5);
     expect(status()).toBe('running');
@@ -193,11 +193,11 @@ describe('TrainingScreen: a ride started without the trainer', () => {
     expect(screen.getByText(/Without your FTP/)).toBeInTheDocument();
   });
 
-  it('a browser without Bluetooth: nothing to press, the quick settings say why', async () => {
+  it('a browser without Bluetooth: nothing to press, the Devices sheet say why', async () => {
     store = makeStore(false);
     await ride();
     expect(connect()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    expect(screen.getByTestId('quick-no-bluetooth')).toHaveTextContent('no Bluetooth');
+    fireEvent.click(screen.getByRole('button', { name: 'Devices' }));
+    expect(screen.getByTestId('ride-no-bluetooth')).toHaveTextContent('no Bluetooth');
   });
 });

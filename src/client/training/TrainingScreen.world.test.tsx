@@ -147,12 +147,12 @@ describe('overlay layouts', () => {
     expect(lastCanvas().viewOffsetX ?? 0).toBe(0);
   });
 
-  it('passes the registered world and lets the quick settings pick another one live', async () => {
+  it('passes the registered world and lets the Screen sheet pick another one live', async () => {
     stored = { ...DEFAULT_SETTINGS, worldScene: 'road' };
     load('immersive');
     await renderScreen();
     expect(lastCanvas().world).toBe('road');
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
     expect(screen.getByRole('radio', { name: 'Road' })).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'Neon tunnel' }));
     expect(screen.getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
@@ -239,13 +239,13 @@ describe('overlay layouts', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
-  it('keeps "Try again" in the quick settings after the notice is gone', async () => {
+  it('keeps "Try again" in the Screen sheet after the notice is gone', async () => {
     load('immersive');
     await renderScreen();
     act(() => lastCanvas().onUnavailable?.());
     expect(screen.queryByTestId('world-canvas')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    const panel = screen.getByTestId('quick-settings');
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
+    const panel = screen.getByTestId('sheet-screen');
     expect(panel).toHaveTextContent('The 3D background did not start');
     fireEvent.click(within(panel).getByRole('button', { name: 'Try 3D again' }));
     expect(screen.getByTestId('world-canvas')).toBeInTheDocument();

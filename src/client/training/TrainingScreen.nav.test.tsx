@@ -136,7 +136,7 @@ describe('exit dialog', () => {
     await renderScreen();
     key('Space');
     advance(3100);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End ride' }));
     const dialog = screen.getByRole('dialog');
     expect(useSessionStore.getState().state.status).toBe('paused');
     expect(
@@ -155,7 +155,7 @@ describe('exit dialog', () => {
     key('Space');
     advance(3100);
     advance(4000);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End ride' }));
     fireEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
     expect(useSessionStore.getState().runtime).toBeUndefined();
@@ -179,15 +179,15 @@ describe('exit dialog', () => {
   });
 });
 
-describe('quick settings', () => {
-  it('opens from the gear while paused; Escape closes it before it asks to leave', async () => {
+describe('the sheets of a ride', () => {
+  it('opens from its button while paused; Escape closes it before it asks to leave', async () => {
     load();
     await renderScreen();
     rideThenPause();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    expect(screen.getByTestId('quick-settings')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
+    expect(screen.getByTestId('sheet-screen')).toBeInTheDocument();
     key('Escape');
-    expect(screen.queryByTestId('quick-settings')).toBeNull();
+    expect(screen.queryByTestId('sheet-screen')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     key('Escape');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('quick settings', () => {
     await renderScreen();
     rideThenPause();
     const before = useSessionStore.getState().state;
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
     fireEvent.click(screen.getByRole('radio', { name: 'World' }));
     expect(bgOf()).toBe('world');
     expect(screen.getByTestId('world-canvas')).toBeInTheDocument();
@@ -227,7 +227,7 @@ describe('quick settings', () => {
     try {
       load({ background: 'world', hud: 'players' }, true);
       await renderScreen();
-      fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
       fireEvent.click(screen.getByRole('radio', { name: 'Basic' }));
       expect(useSessionStore.getState().runtime?.config.hud).toBe('cockpit');
       expect(screen.getByRole('radio', { name: 'Cockpit' })).toBeChecked();
@@ -243,7 +243,7 @@ describe('quick settings', () => {
     }; // the riders panel needs watts (A2)
     load({}, true);
     await renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
     const layouts = () =>
       within(screen.getByRole('radiogroup', { name: 'Screen layout' }))
         .getAllByRole('radio')
@@ -266,7 +266,7 @@ describe('quick settings', () => {
   it('YouTube needs a link: disabled without one, available from the recent links', async () => {
     load();
     await renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
     expect(screen.getByRole('radio', { name: 'YouTube video' })).toBeDisabled();
   });
 
@@ -274,7 +274,7 @@ describe('quick settings', () => {
     stored = { ...DEFAULT_SETTINGS, recentYoutubeUrls: ['https://youtu.be/dQw4w9WgXcQ'] };
     load();
     await renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
     fireEvent.click(screen.getByRole('radio', { name: 'YouTube video' }));
     expect(bgOf()).toBe('youtube');
     expect(useSessionStore.getState().runtime?.config.youtubeUrl).toBe(
@@ -285,7 +285,7 @@ describe('quick settings', () => {
   it('beeps and cues apply to this ride only and never touch the saved defaults', async () => {
     load();
     await renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sound' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Beeps' }));
     expect(screen.getByRole('switch', { name: 'Beeps' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('switch', { name: 'On-screen cues' }));
@@ -300,29 +300,29 @@ describe('quick settings', () => {
   it('shows why YouTube is unavailable as visible text', async () => {
     load();
     await renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    expect(screen.getByTestId('quick-youtube-hint')).toHaveTextContent(/YouTube link/);
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
+    expect(screen.getByTestId('ride-youtube-hint')).toHaveTextContent(/YouTube link/);
   });
 });
 
 describe('focus and Space (QA F2, F3)', () => {
-  it('closing the quick settings gives focus back to the gear', async () => {
+  it('closing a sheet gives focus back to its button', async () => {
     load();
     await renderScreen();
     rideThenPause();
-    const gear = screen.getByRole('button', { name: 'Quick settings' });
-    gear.focus();
-    fireEvent.click(gear);
-    expect(gear).not.toHaveFocus();
+    const opener = screen.getByRole('button', { name: 'Screen' });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(opener).not.toHaveFocus();
     key('Escape');
-    expect(gear).toHaveFocus();
+    expect(opener).toHaveFocus();
   });
 
-  it('cancelling the exit dialog gives focus back to the Menu button', async () => {
+  it('cancelling the exit dialog gives focus back to the End button', async () => {
     load();
     await renderScreen();
     rideThenPause();
-    const menu = screen.getByRole('button', { name: 'Menu' });
+    const menu = screen.getByRole('button', { name: 'End ride' });
     menu.focus();
     fireEvent.click(menu);
     fireEvent.click(screen.getByRole('button', { name: 'Back to workout' }));
@@ -351,22 +351,22 @@ describe('focus and Space (QA F2, F3)', () => {
     expect(useSessionStore.getState().state.segmentIndex).toBe(0);
   });
 
-  it('opening the quick settings puts focus on its first control, not on Close', async () => {
+  it('opening a sheet puts focus on its first control, not on Close', async () => {
     load();
     await renderScreen();
     rideThenPause();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    const panel = screen.getByTestId('quick-settings');
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
+    const panel = screen.getByTestId('sheet-screen');
     expect(panel).toContainElement(document.activeElement as HTMLElement);
     expect(document.activeElement).not.toBe(within(panel).getByRole('button', { name: 'Close' }));
     expect(document.activeElement?.tagName).toBe('INPUT');
   });
 
-  it('Space inside the quick settings resumes the ride and does not toggle the focused control', async () => {
+  it('Space inside a sheet resumes the ride and does not toggle the focused control', async () => {
     load();
     await renderScreen();
     rideThenPause();
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sound' }));
     const beeps = screen.getByRole('switch', { name: 'Beeps' });
     beeps.focus();
     const checked = (beeps as HTMLInputElement).checked;
@@ -392,15 +392,6 @@ describe('focus and Space (QA F2, F3)', () => {
     expect(up.defaultPrevented).toBe(true);
     expect(useSessionStore.getState().state.status).toBe('running');
     expect((beeps as HTMLInputElement).checked).toBe(checked);
-  });
-
-  it('shows the Space hint once when the quick settings are open while paused', async () => {
-    load();
-    await renderScreen();
-    rideThenPause();
-    expect(screen.getAllByText('Space: pause / resume')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Quick settings' }));
-    expect(screen.getAllByText('Space: pause / resume')).toHaveLength(1);
   });
 
   it('shows the Space shortcut hint while paused', async () => {

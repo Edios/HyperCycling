@@ -117,7 +117,7 @@ for (const size of VIEWPORTS) {
     });
   }
 
-  test(`Experience quick settings stay on screen at ${size.width}x${size.height}`, async ({
+  test(`Experience Screen sheet stays on screen at ${size.width}x${size.height}`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
@@ -125,17 +125,14 @@ for (const size of VIEWPORTS) {
     await page.setViewportSize(size);
     await startExperience(page);
     await page.keyboard.press('Space');
-    await page.getByRole('button', { name: 'Quick settings' }).click();
-    const panel = page.getByTestId('quick-settings');
+    await page.getByRole('button', { name: 'Screen', exact: true }).click();
+    const panel = page.getByTestId('sheet-screen');
     await expect(panel).toBeVisible();
-    // Only the layout (Focus and the experimental bottom bar are two of them), Lite and the music player: no background, world,
-    // riders, beeps or cues.
-    await expect(panel.getByRole('radio')).toHaveCount(5);
+    // Five layouts, the two block axes and Lite: no background, world or riders.
+    await expect(panel.getByRole('radio')).toHaveCount(7);
     await expect(panel.getByRole('radio', { name: 'Top bar' })).toBeAttached();
     const switches = panel.getByRole('switch');
-    await expect(switches).toHaveCount(2);
-    await expect(panel.getByRole('switch', { name: 'Lite (weaker device)' })).toBeVisible();
-    await expect(panel.getByRole('switch', { name: 'Music player' })).toBeVisible();
+    await expect(switches).toHaveCount(1);
     const box = await panel.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -150,9 +147,8 @@ for (const size of VIEWPORTS) {
         .map((e) => e.textContent),
     );
     expect(clipped).toEqual([]);
-    // The music player switch (the last row) can be reached: the panel scrolls, and once scrolled
-    // to it the row is inside the panel and on the screen.
-    const toggle = panel.getByRole('switch', { name: 'Music player' });
+    // Lite, far down the sheet, can be reached: the sheet scrolls, and once scrolled to it the row is inside the panel and on the screen.
+    const toggle = panel.getByRole('switch', { name: 'Lite (weaker device)' });
     await toggle.scrollIntoViewIfNeeded();
     const rowBox = await toggle.locator('xpath=ancestor::label').boundingBox();
     const panelBox = await panel.boundingBox();

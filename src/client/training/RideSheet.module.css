@@ -1,0 +1,154 @@
+.panel {
+  position: fixed;
+  /* Beside the time and the effort, above the controls and the block axis. */
+  top: calc(2.5 * var(--vh));
+  right: calc(2.5 * var(--vh));
+  max-height: calc(56 * var(--vh));
+  z-index: 15;
+  box-sizing: border-box;
+  width: min(24.5rem, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 1.25rem;
+  /* Redesign v3 card surface (square corners; a clip-path would cut the shadow off). */
+  background: var(--card-bg);
+  color: var(--fg);
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.45);
+  animation: panel-in var(--motion-panel) var(--motion-ease-out);
+}
+
+/* Cockpit has the effort on the left and the time on the right: the sheet stands between them. */
+.panel[data-place='middle'] {
+  right: 50%;
+  translate: 50% 0;
+}
+
+/* The top bar has the effort in the middle and the time on the right: only the position is left of
+   them. */
+.panel[data-place='left'] {
+  right: auto;
+  left: calc(2.5 * var(--vh));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The name takes what the buttons leave. */
+.head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* v3 icon button: square, a 1 px line, a thumb-wide target. */
+.iconButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 2px;
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.main {
+  border-color: #35d07f;
+  background: #35d07f;
+  color: #05070c;
+}
+
+.close {
+  color: var(--mut);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--focus, var(--fg));
+  outline-offset: 2px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* Room for the scroll bar and for the wide touch area of the "?" buttons. */
+  margin-right: -0.625rem;
+  padding-right: 0.625rem;
+}
+
+/* Long choices (the worlds, the layouts) wrap instead of scrolling sideways. */
+.body [role='radiogroup'] {
+  flex-wrap: wrap;
+}
+
+.body [role='radiogroup'] > * {
+  flex: 1 1 30%;
+  padding-inline: 0.25rem;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--mut);
+}
+
+/* Upright (phone, tablet) the time and the effort are at the top: a sheet from the bottom edge. */
+@media (max-width: 1100px) and (orientation: portrait) {
+  .panel[data-place] {
+    top: auto;
+    left: 3vw;
+    right: 3vw;
+    bottom: calc(2 * var(--vh));
+    translate: none;
+    width: auto;
+    max-height: calc(52 * var(--vh));
+    padding: min(4vw, 1.5rem);
+  }
+}
+
+/* The bottom bar held upright has them at the bottom: the sheet goes to the top edge. */
+@media (max-width: 1100px) and (orientation: portrait) {
+  .panel[data-place='top'] {
+    top: calc(2 * var(--vh));
+    bottom: auto;
+  }
+}
+
+/* Short landscape phone: a compact panel beside the time and the effort. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel {
+    width: min(24rem, 39vw);
+    max-height: calc(68 * var(--vh));
+    padding: 0.75rem;
+    gap: 0.25rem;
+  }
+
+  .head h2 {
+    font-size: 1.25rem;
+  }
+}
+
+/* Local keyframes: CSS Modules rename animation names, so a global one would not be found. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}

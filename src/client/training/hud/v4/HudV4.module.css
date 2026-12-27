@@ -1189,7 +1189,7 @@
   height: var(--btn);
 }
 
-.controls > :global([data-testid='controls']) > button[aria-pressed='true'] {
+.controls > :global([data-testid='controls']) > button[aria-expanded='true'] {
   border-color: var(--act);
 }
 
@@ -1233,39 +1233,10 @@
   }
 }
 
-/* Full screen has a button wherever a row has the width for it. Beside the ERG buttons of a narrow
-   phone, in the free part of Column there, and with the browser's bars it stays on the keyboard. */
-@container hud (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
-  .root:is([data-trainer], [data-layout='column'])
-    .controls
-    > :global([data-testid='controls'])
-    > button:nth-last-child(3) {
-    display: none;
-  }
-}
-
-@container hud (max-height: 500px) and (orientation: landscape) {
-  .root[data-trainer][data-layout='column']
-    .controls
-    > :global([data-testid='controls'])
-    > button:nth-last-child(3) {
-    display: none;
-  }
-}
-
-@container hud (max-height: 330px) and (orientation: landscape) {
-  .controls > :global([data-testid='controls']) > button:nth-last-child(3) {
-    display: none;
-  }
-}
-
-/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons or a
-   group's own button: it stays on the keyboard and the remotes there. */
+/* The narrowest and the lowest phones have no room for "previous" beside the ERG buttons: it
+   stays on the keyboard and the remotes there. */
 @container hud (max-width: 700px) and (max-height: 500px) and (orientation: landscape) {
-  .root:is([data-trainer], [data-players='true'])
-    .controls
-    > :global([data-testid='controls'])
-    > button:first-child {
+  .root[data-trainer] .controls > :global([data-testid='controls']) > button:first-child {
     display: none;
   }
 }
@@ -3322,5 +3293,12 @@
   .command[data-animated],
   .position[data-animated] {
     animation: none;
+  }
+}
+
+/* An upright phone has the width for bigger buttons (not above the ERG row of a trainer). */
+@container hud (max-width: 760px) and (orientation: portrait) {
+  .root[data-upright]:not([data-trainer]) .lay {
+    --btn: clamp(48px, calc((100cqw - 60px) / 6), 60px);
   }
 }

@@ -23,9 +23,8 @@ test.describe('HUD on a phone in portrait (390x844)', () => {
     await startExperience(page);
     const controls = page.getByTestId('controls');
     await expect(controls).toBeVisible();
-    // Previous block and fullscreen are left out on a phone.
+    // Previous block is left out on a phone.
     await expect(page.getByRole('button', { name: 'Previous block' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeHidden();
     const boxes = await controls.getByRole('button').evaluateAll((els) =>
       els
         .map((el) => el.getBoundingClientRect())

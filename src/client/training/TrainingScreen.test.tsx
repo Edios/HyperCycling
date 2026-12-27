@@ -126,7 +126,8 @@ describe('the block axis setting', () => {
     await waitFor(() =>
       expect(screen.getByTestId('timeline')).toHaveAttribute('data-mode', 'follow'),
     );
-    fireEvent.click(screen.getByTestId('axis-mode'));
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole ride' }));
     expect(screen.getByTestId('timeline')).toHaveAttribute('data-mode', 'fixed');
     expect(getSettingsSnapshot().axisMode).toBe('fixed');
   });
@@ -234,7 +235,9 @@ describe('TrainingScreen', () => {
     await screen.findByTestId('layout-solo');
     key('KeyM');
     expect(useSessionStore.getState().muted).toBe(true);
-    expect(screen.getByRole('button', { name: 'Mute' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Sound (muted)' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Mute everything' }));
+    expect(useSessionStore.getState().muted).toBe(false);
   });
 
   it('Escape pauses and opens the end dialog; Resume continues', async () => {

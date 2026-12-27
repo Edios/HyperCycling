@@ -75,27 +75,25 @@
     "font next-block/nUnit": 10.3,
     "font next-block/nPos": 14,
     "font next-block/nLabel": 14,
-    "button controls/Previous block": 45.1,
+    "button controls/Prev: previous block": 45.1,
     "button controls/Next block": 45.1,
-    "button controls/Mute": 45.1,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 45.1,
-    "button controls/Full screen": 45.1,
-    "button controls/Quick settings": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Sound": 45.1,
+    "button controls/Screen": 45.1,
+    "button controls/Devices": 45.1,
+    "button controls/End ride": 45.1
   },
   "820x1180 portrait": {
     "font trainer-power/num": 52.8,
     "font effort-ring-word/rw": 14,
-    "button controls/Previous block": 44,
     "overlap controls + next-block/nUnit": 12,
-    "overlap controls + next-block/nPart:icon": 21.2,
+    "overlap controls + next-block/nPart:icon": 25.2,
     "overlap controls + next-duration/span": 22,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x390 bottom": {
     "font trainer-power/num": 15,
@@ -119,13 +117,12 @@
     "font next-block/nPos": 14,
     "font block-counter/span": 12,
     "font timeline/span": 12,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x280 bottom": {
     "font trainer-power/num": 16.4,
@@ -149,14 +146,13 @@
     "font next-block/nPos": 14,
     "font block-counter/span": 12,
     "font timeline/span": 12,
-    "button controls/Previous block": 44,
+    "ring next-block/b": 0.6,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44,
-    "ring next-block/b": 0.6
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "667x375 bottom": {
     "font trainer-power/num": 12,
@@ -183,13 +179,12 @@
     "font timeline/span": 12,
     "offscreen next-duration/span": 4.7,
     "clipped next-duration/span": 19.2,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "390x844 portrait": {
     "font block-timer/lbText": 11.4,
@@ -208,20 +203,20 @@
     "font next-block/nUnit": 12.1,
     "font block-counter/span": 12.9,
     "font timeline/span": 12.9,
-    "button controls/Pause": 46.8,
     "overlap controls + next-block/b": 8,
-    "button controls/Next block": 46.8,
     "overlap controls + next-block/nName": 9,
     "overlap controls + next-rpm/span": 15,
     "overlap controls + next-block/nUnit": 9,
     "overlap controls + next-block/nPos": 8,
     "overlap controls + next-block/nPart:icon": 19.5,
-    "button controls/Mute": 46.8,
     "overlap controls + next-duration/span": 15,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 46.8,
-    "button controls/Quick settings": 46.8,
-    "button controls/Menu": 46.8,
-    "font timeline/title": 14
+    "font timeline/title": 14,
+    "button controls/Pause": 46.8,
+    "button controls/Next block": 46.8,
+    "button controls/Sound": 46.8,
+    "button controls/Screen": 46.8,
+    "button controls/Devices": 46.8,
+    "button controls/End ride": 46.8
   },
   "390x734 portrait": {
     "font block-timer/lbText": 11,
@@ -237,19 +232,19 @@
     "font next-block/nPos": 14.7,
     "font block-counter/span": 12.9,
     "font timeline/span": 12.9,
-    "button controls/Pause": 46.8,
     "overlap controls + next-block/b": 7,
     "overlap controls + next-block/nName": 12.4,
     "overlap controls + next-block/nPart:icon": 15.5,
-    "button controls/Next block": 46.8,
     "overlap controls + next-rpm/span": 14,
     "overlap controls + next-block/nUnit": 8,
     "overlap controls + next-block/nPos": 11,
-    "button controls/Mute": 46.8,
     "overlap controls + next-duration/span": 14,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 46.8,
-    "button controls/Quick settings": 46.8,
-    "button controls/Menu": 46.8
+    "button controls/Pause": 46.8,
+    "button controls/Next block": 46.8,
+    "button controls/Sound": 46.8,
+    "button controls/Screen": 46.8,
+    "button controls/Devices": 46.8,
+    "button controls/End ride": 46.8
   },
   "1920x1080 classic": {
     "font block-timer/lbText": 21,
@@ -438,13 +433,12 @@
     "font next-block/nUnit": 13.1,
     "font next-block/nPos": 15.2,
     "font next-block/nLabel": 15.2,
-    "button controls/Previous block": 45.1,
+    "button controls/Prev: previous block": 45.1,
     "button controls/Next block": 45.1,
-    "button controls/Mute": 45.1,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 45.1,
-    "button controls/Full screen": 45.1,
-    "button controls/Quick settings": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Sound": 45.1,
+    "button controls/Screen": 45.1,
+    "button controls/Devices": 45.1,
+    "button controls/End ride": 45.1
   },
   "1180x820 cockpit": {
     "font effort-ring-word/rw": 14,
@@ -467,13 +461,12 @@
     "font next-block/nUnit": 13.1,
     "font next-block/nPos": 15.2,
     "font next-block/nLabel": 15.2,
-    "button controls/Previous block": 45.1,
+    "button controls/Prev: previous block": 45.1,
     "button controls/Next block": 45.1,
-    "button controls/Mute": 45.1,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 45.1,
-    "button controls/Full screen": 45.1,
-    "button controls/Quick settings": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Sound": 45.1,
+    "button controls/Screen": 45.1,
+    "button controls/Devices": 45.1,
+    "button controls/End ride": 45.1
   },
   "1180x820 column": {
     "font effort-ring-word/rw": 14,
@@ -498,25 +491,23 @@
     "font next-block/nLabel": 15.2,
     "overlap rpm-value/lbText + rpm-value/rbl": 9,
     "overlap hr-zone-panel/lbText + live-hr-zone/span": 6.9,
-    "button controls/Previous block": 45.1,
+    "button controls/Prev: previous block": 45.1,
     "button controls/Next block": 45.1,
-    "button controls/Mute": 45.1,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 45.1,
-    "button controls/Full screen": 45.1,
-    "button controls/Quick settings": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Sound": 45.1,
+    "button controls/Screen": 45.1,
+    "button controls/Devices": 45.1,
+    "button controls/End ride": 45.1
   },
   "1180x820 focus": {
     "font block-counter/span": 14.9,
     "font timeline/span": 14.9,
     "ring rpm-value-number/b": 4.2,
-    "button controls/Previous block": 45.1,
+    "button controls/Prev: previous block": 45.1,
     "button controls/Next block": 45.1,
-    "button controls/Mute": 45.1,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 45.1,
-    "button controls/Full screen": 45.1,
-    "button controls/Quick settings": 45.1,
-    "button controls/Menu": 45.1
+    "button controls/Sound": 45.1,
+    "button controls/Screen": 45.1,
+    "button controls/Devices": 45.1,
+    "button controls/End ride": 45.1
   },
   "820x1180 focus": {
     "font block-counter/span": 12,
@@ -526,13 +517,12 @@
     "clipped focus-time/lbText": 24,
     "offscreen focus-time/lb:icon": 15,
     "clipped focus-time/lb:icon": 24,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Fixed": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x390 classic": {
     "font block-timer/lbText": 11,
@@ -551,13 +541,12 @@
     "font block-counter/span": 12,
     "font timeline/span": 12,
     "clipped next-duration/span": 3.4,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x390 cockpit": {
     "font trainer-power/num": 6.7,
@@ -583,13 +572,12 @@
     "clipped erg-target/value:icon": 8.2,
     "overlap effort-ring-word/rw + trainer-power/num": 3.9,
     "overlap effort-ring-word/rw:icon + trainer-power/num": 6.8,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x390 column": {
     "font trainer-power/num": 6.7,
@@ -611,13 +599,12 @@
     "clipped next-duration/span": 14.5,
     "overlap effort-ring-word/rw + trainer-power/num": 2.3,
     "overlap effort-ring-word/rw:icon + trainer-power/num": 4.6,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x390 focus": {
     "font focus-effort/lbText": 14,
@@ -630,13 +617,12 @@
     "font timeline/span": 12,
     "ring rpm-value-number/b": 5.4,
     "ring cadence-ring/cap": 2.1,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x280 classic": {
     "font block-timer/lbText": 11,
@@ -654,13 +640,12 @@
     "font next-block/nPos": 12,
     "font block-counter/span": 12,
     "font timeline/span": 12,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x280 cockpit": {
     "font trainer-power/num": 8.6,
@@ -679,13 +664,12 @@
     "font block-counter/span": 12,
     "font timeline/span": 12,
     "ring trainer-power/num": 2,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x280 column": {
     "font trainer-power/num": 9.8,
@@ -703,13 +687,12 @@
     "font next-block/nPos": 12,
     "font block-counter/span": 12,
     "font timeline/span": 12,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "844x280 focus": {
     "font focus-effort/lbText": 14,
@@ -723,13 +706,12 @@
     "font timeline/span": 12,
     "ring rpm-value-number/b": 2.5,
     "clipped focus-effort/lbText": 2,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "667x375 classic": {
     "font block-timer/lbText": 11,
@@ -749,13 +731,12 @@
     "font block-counter/span": 12,
     "font timeline/span": 12,
     "clipped next-duration/span": 12.6,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "667x375 cockpit": {
     "font trainer-power/num": 6.5,
@@ -783,13 +764,12 @@
     "clipped erg-target/value:icon": 16.3,
     "overlap effort-ring-word/rw + trainer-power/num": 1.9,
     "overlap effort-ring-word/rw:icon + trainer-power/num": 3.9,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "667x375 column": {
     "font trainer-power/num": 6.5,
@@ -811,13 +791,12 @@
     "clipped next-duration/span": 12.4,
     "overlap effort-ring-word/rw + trainer-power/num": 2.2,
     "overlap effort-ring-word/rw:icon + trainer-power/num": 4.4,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   },
   "667x375 focus": {
     "font focus-effort/lbText": 14,
@@ -831,12 +810,11 @@
     "font timeline/span": 12,
     "ring rpm-value-number/b": 6.5,
     "ring cadence-ring/cap": 3.3,
-    "button controls/Previous block": 44,
+    "button controls/Prev: previous block": 44,
     "button controls/Next block": 44,
-    "button controls/Mute": 44,
-    "button controls/Block axis: the whole ride or following the ride: Follow": 44,
-    "button controls/Full screen": 44,
-    "button controls/Quick settings": 44,
-    "button controls/Menu": 44
+    "button controls/Sound": 44,
+    "button controls/Screen": 44,
+    "button controls/Devices": 44,
+    "button controls/End ride": 44
   }
 }

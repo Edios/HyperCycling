@@ -83,7 +83,7 @@ On a smart trainer, the measured part of the 20-minute and 2 x 8 tests has no ER
 
 The screen shows the effort (1-10), cadence, the time left, the next section and a chart of the ride. On a knob bike, **Turn up**, **Ease off** and **Hold** tell you what to do. Watts appear only on bikes that measure them.
 
-The control bar hides after a few seconds; tap or move the mouse to bring it back. **Quick settings** there change the background, layout, beeps and cues for this ride.
+The control bar hides after a few seconds; tap or move the mouse to bring it back. It holds **Pause**, **Next** (and **Prev** where there is room), the same **Sound**, **Screen** and **Devices** as before the ride, and **End**. What you change there works at once: **Sound** has mute, the next song, the music player, coach voice, beeps and cues; **Screen** has the layout, block axis, background and full screen; **Devices** connects a strap or a trainer.
 
 Effort and cadence share one tile. To go back to the previous ride screen, open the app once with `?tabliczka=0` in the address; `?tabliczka=1` brings the new one back.
 

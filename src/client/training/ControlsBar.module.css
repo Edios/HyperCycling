@@ -1,7 +1,7 @@
 /*
- * One button size drives everything: the button is a circle (aspect-ratio 1, never squeezed by
- * the flex row), at least a thumb wide, and the icon is a fixed share of it (font-size, icons
- * are 1em), so every icon has the same scale and stroke on every screen.
+ * One button size drives everything: the button is a square (aspect-ratio 1, never squeezed by
+ * the flex row), at least a thumb wide, with its name under the icon. The icon is a fixed share of
+ * it (font-size, icons are 1em), so every icon has the same scale and stroke on every screen.
  */
 .bar {
   display: flex;
@@ -15,22 +15,28 @@
   pointer-events: none;
 }
 
+.covered {
+  visibility: hidden;
+}
+
 .bar button {
   flex: none;
   box-sizing: border-box;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
   width: var(--btn);
   height: var(--btn);
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--s2);
   color: var(--mut);
-  font-size: calc(var(--btn) * 0.46);
+  font-size: calc(var(--btn) * 0.42);
   line-height: 1;
   cursor: pointer;
 }
@@ -38,6 +44,17 @@
 .bar button svg {
   display: block;
   vertical-align: baseline;
+}
+
+.caption {
+  font: 600 max(14px, calc(var(--btn) * 0.23)) / 1 var(--font-display);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.bar button[aria-expanded='true'] {
+  color: var(--fg);
+  border-color: var(--act);
 }
 
 .bar button:hover,
@@ -54,13 +71,11 @@
 .bar .main {
   width: calc(var(--btn) * 1.18);
   height: calc(var(--btn) * 1.18);
-  font-size: calc(var(--btn) * 0.54);
 }
 
 /*
- * Phone portrait: one row of at most six buttons (pause, next, mute, riders, quick settings,
- * menu). Previous block and fullscreen are rare on a phone and stay on the keyboard and the
- * wider screens, so the bar is one calm row instead of two.
+ * Phone portrait: one row of six buttons (pause, next, sound, screen, devices, end). Previous
+ * block is rare on a phone and stays on the keyboard and the wider screens.
  */
 @media (max-width: 760px) and (orientation: portrait) {
   .bar {
@@ -77,7 +92,7 @@
   .bar .main {
     width: var(--btn);
     height: var(--btn);
-    font-size: calc(var(--btn) * 0.5);
+    font-size: calc(var(--btn) * 0.42);
     border-color: var(--acc);
     color: var(--fg);
   }

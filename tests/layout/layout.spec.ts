@@ -163,10 +163,10 @@ const SCENARIOS: Scenario[] = [
       await revealControls(page);
       await check('controls-visible', TRAIN_CONTROLS);
       await page
-        .getByRole('button', { name: /Quick settings|Szybkie ustawienia/ })
+        .getByRole('button', { name: /^(Screen|Ekran)$/ })
         .click({ timeout: 5000 })
         .catch(() => undefined);
-      await check('quick-settings', TRAIN);
+      await check('screen-sheet', TRAIN);
     },
   },
   {
