@@ -65,8 +65,8 @@ describe('recordings', () => {
     vi.stubGlobal('fetch', (url: string) =>
       Promise.resolve(
         new Response('x', {
-          status: url.includes('add-1') ? 404 : 200,
-          headers: { 'content-type': url.includes('add-2') ? 'text/html' : 'audio/mpeg' },
+          status: url.endsWith('/add-1.mp3') ? 404 : 200,
+          headers: { 'content-type': url.endsWith('/add-2.mp3') ? 'text/html' : 'audio/mpeg' },
         }),
       ),
     );

@@ -774,6 +774,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     runtime,
     active: soundsOn && !muted && coachOn,
     trainerMode,
+    ergStatus: ergSnap?.status,
     musicHeard: runtime.config.music && nowPlaying !== null,
     music,
   });

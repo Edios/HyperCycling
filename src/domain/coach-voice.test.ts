@@ -7,11 +7,15 @@ import {
   finishLine,
   VOICE_GAP_SEC,
   VOICE_LINES,
+  VOICE_LONG_GAP_SEC,
+  VOICE_LONG_MAX,
   VOICE_MAX_LINES,
   VOICE_SAME_GAP_SEC,
   VOICE_SAME_MAX,
   VOICE_WINDOW_SEC,
+  type VoiceLevel,
   type VoiceLine,
+  type VoiceLineId,
   type VoicePlanOptions,
 } from './coach-voice';
 import type { EngineState } from './session-engine';
@@ -230,7 +234,14 @@ describe('voice plan', () => {
       });
     }
     // The capped announcement is not replaced by the command of the same change.
-    expect([...new Set(ids(plan))].sort()).toEqual(['half', 'pre-add', 'pre-ease', 'start-1']);
+    expect([...new Set(ids(plan))].sort()).toEqual([
+      'half',
+      'pre-add',
+      'pre-add-2',
+      'pre-ease',
+      'pre-ease-2',
+      'start-1',
+    ]);
   });
 
   it('the big steps win over the small ones', () => {
@@ -282,9 +293,9 @@ describe('voice plan', () => {
       { durationSec: 60, effort: 3 },
     ]);
     expect(ids(buildVoicePlan(segments, { ...base, knob: false, seed: 1 }))).toEqual([
-      'start-2',
-      'add-trainer',
-      'ease-trainer',
+      'start-3',
+      'add-trainer-2',
+      'ease-trainer-2',
     ]);
   });
 
@@ -355,6 +366,220 @@ describe('voice plan', () => {
     );
     expect(tips.length).toBeGreaterThan(3);
     expect(new Set(tips).size).toBe(tips.length);
+  });
+
+  /** Every built-in ride as every kind of rider, with a few seeds. */
+  const everyRide = (
+    check: (plan: VoiceLine[], segments: Segment[], opts: VoicePlanOptions, name: string) => void,
+    levels: VoiceLevel[] = ['commands', 'tips'],
+  ) => {
+    for (const w of builtIn) {
+      for (const bike of ['knob', 'smart', 'trainer'] as const) {
+        const segments = flattenWorkout(w, undefined, bike === 'knob' ? 'knob' : 'smart');
+        for (const level of levels) {
+          for (const seed of [0, 1, 3]) {
+            const opts: VoicePlanOptions = {
+              seconds,
+              level,
+              knob: bike === 'knob',
+              trainer: bike === 'trainer',
+              music: seed !== 1,
+              silenceLastSec: 30,
+              seed,
+            };
+            const name = `${w.id} ${bike} ${level} ${seed}`;
+            check(buildVoicePlan(segments, opts), segments, opts, name);
+          }
+        }
+      }
+    }
+  };
+  /** The moment a line belongs to: its id without the number. */
+  const momentOf = (id: string, knob: boolean) =>
+    // On a trainer "easy pedalling" is one of the wordings for the load going down.
+    !knob && /^(ease-trainer|recover)/.test(id) ? 'ease' : id.replace(/-\d+$/, '');
+  /** One wording only, or (`last`) the other one is not always true. */
+  const SINGLE = new Set([
+    'pre-cad-up',
+    'pre-cad-down',
+    'cad-down',
+    'ease',
+    'pre-ease-trainer',
+    'last',
+  ]);
+
+  it('changes the wording of a moment every time', () => {
+    const plan = buildVoicePlan(waves(6, 200), base);
+    // The words change; the number of calls does not grow with them.
+    expect(ids(plan).filter((id) => id.startsWith('pre-add'))).toEqual([
+      'pre-add',
+      'pre-add-2',
+      'pre-add',
+    ]);
+    const broken: string[] = [];
+    everyRide((lines, _segments, { knob }, name) => {
+      const last = new Map<string, string>();
+      for (const { id, atSec } of lines) {
+        const moment = momentOf(id, knob);
+        if (last.get(moment) === id && !SINGLE.has(id)) broken.push(`${name} ${atSec} ${id}`);
+        last.set(moment, id);
+      }
+    });
+    expect(broken).toEqual([]);
+  }, 60_000);
+
+  it('keeps knob and trainer lines apart, and names the trainer only when it sets the load', () => {
+    const KNOB = /^(pre-)?(add|ease)(-\d)?$|^start-1$|^long-rest-3$/;
+    const NAMES_TRAINER = /^(start-trainer-2|pre-ease-trainer|ease-trainer-3)$/;
+    const broken: string[] = [];
+    const heard = new Set<string>();
+    everyRide((plan, _segments, opts, name) => {
+      for (const { id, atSec } of plan) {
+        heard.add(id);
+        const wrong =
+          (KNOB.test(id) && !opts.knob) ||
+          (id.includes('trainer') && opts.knob) ||
+          (NAMES_TRAINER.test(id) && !opts.trainer);
+        if (wrong) broken.push(`${name} ${atSec} ${id}`);
+      }
+    });
+    expect(broken).toEqual([]);
+    expect([...heard].filter((id) => NAMES_TRAINER.test(id))).toHaveLength(3);
+  }, 60_000);
+
+  it('says a line only when it is true', () => {
+    const effortAt = (segments: Segment[], t: number) => {
+      const s = segments.findLast((x) => x.startSec <= t)!;
+      return { s, prev: segments[s.index - 1], next: segments[s.index + 1] };
+    };
+    const top = (s: Segment) => Math.max(s.effortStart, s.effortEnd);
+    const broken: string[] = [];
+    everyRide((plan, segments, opts, name) => {
+      const total = segments.at(-1)!.startSec + segments.at(-1)!.durationSec;
+      const peak = Math.max(...segments.map(top));
+      const after = (t: number) => segments.filter((s) => s.startSec > t);
+      for (const { id, atSec } of plan) {
+        const { s, prev, next } = effortAt(segments, atSec);
+        const left = s.startSec + s.durationSec - atSec;
+        const holds: Partial<Record<VoiceLineId, boolean>> = {
+          'start-trainer-1': s.effortStart <= 3,
+          'pre-attack-4': s.effortEnd <= 3,
+          'cad-down-2': s.effortStart >= 5,
+          'add-3': s.effortStart - (prev?.effortEnd ?? 0) <= 1,
+          'ease-2': (prev?.effortEnd ?? 10) - s.effortStart <= 2,
+          'add-trainer-4': Math.abs((s.rpm ?? 0) - (prev?.rpm ?? 0)) < 15,
+          'recover-3': (next?.effortStart ?? 0) >= 5 && left <= 180,
+          'half-2': Math.abs(atSec - total / 2) <= 18,
+          'last-2': s.rep === s.reps && !after(atSec).some((x) => x.rep !== s.rep && top(x) >= 5),
+          'push-7': s.effortStart === s.effortEnd && left < 35,
+          'long-warm-1': atSec <= 180 && after(atSec).some((x) => top(x) >= 7),
+          'long-warm-2': atSec <= 180 && top(s) <= 10 && s.effortStart <= 4,
+          'long-warm-3': atSec < total / 4,
+          'long-steady-1': s.rpm === undefined,
+          'long-steady-3': opts.music === true,
+          'long-steady-4': s.effortStart >= 5,
+          'long-rest-1': top(s) <= 3 && left <= 180 && (next?.effortStart ?? 0) >= 5,
+          'long-rest-2': top(s) <= 3 && (next?.effortStart ?? 0) >= 5,
+          'long-after-1': top(s) <= 3 && after(atSec).every((x) => top(x) < peak),
+          'long-after-2': (prev?.reps ?? 0) > 1 && after(atSec).every((x) => top(x) < peak),
+          'long-cool-1': total - atSec >= 180 && after(atSec).every((x) => top(x) <= 4),
+          'long-cool-2': total - atSec <= 240 && after(atSec).every((x) => top(x) <= 4),
+          'long-cool-3': total - atSec <= 120,
+        };
+        if (holds[id] === false) broken.push(`${name} ${atSec} ${id}`);
+        if (/^long-steady/.test(id) && (s.durationSec < 240 || top(s) >= 7)) {
+          broken.push(`${name} ${atSec} ${id}: not calm`);
+        }
+      }
+    });
+    expect(broken).toEqual([]);
+  }, 60_000);
+
+  it('long lines: only with the tips, few, never twice, clear of what comes next', () => {
+    const broken: string[] = [];
+    let most = 0;
+    everyRide((plan, segments, { level }, name) => {
+      const long = plan.filter((l) => l.id.startsWith('long-'));
+      most = Math.max(most, long.length);
+      if (long.length > (level === 'tips' ? VOICE_LONG_MAX : 0)) broken.push(`${name}: count`);
+      if (new Set(ids(long)).size < long.length) broken.push(`${name}: twice`);
+      const total = segments.at(-1)!.startSec + segments.at(-1)!.durationSec;
+      long.forEach((l, i) => {
+        const end = l.atSec + seconds[l.id];
+        const s = segments.findLast((x) => x.startSec <= l.atSec)!;
+        const at = `${name} ${l.atSec} ${l.id}`;
+        if (i > 0 && l.atSec - long[i - 1]!.atSec < VOICE_LONG_GAP_SEC) broken.push(`${at}: gap`);
+        if (end > s.startSec + s.durationSec - 15) broken.push(`${at}: next change`);
+        if (end > total - 40) broken.push(`${at}: closing silence`);
+        for (const { offsetSec } of s.steps?.slice(1) ?? []) {
+          const step = s.startSec + offsetSec;
+          if (l.atSec < step && end > step - 5) broken.push(`${at}: step`);
+        }
+      });
+    });
+    expect(broken).toEqual([]);
+    expect(most).toBeGreaterThanOrEqual(3);
+  }, 60_000);
+
+  it('the tips do not talk more for their many wordings, long lines included', () => {
+    const BEFORE: Record<string, [knob: number, trainer: number]> = {
+      'zone2-60': [7, 6],
+      'easy-ride-60': [12, 10],
+      'leg-strength': [14, 11],
+      'endurance-bursts': [13, 11],
+      'hour-of-power': [16, 13],
+      'cadence-test': [11, 9],
+    };
+    const FAMILIES = [/^form/, /^hold-[13]/, /^hold-[24]/, /^push-[257]/, /^push-[36]/, /^push-4/];
+    const broken: string[] = [];
+    everyRide(
+      (plan, _segments, _opts, name) => {
+        for (const family of FAMILIES) {
+          if (plan.filter((l) => family.test(l.id)).length > 1) broken.push(`${name} ${family}`);
+        }
+        // Lines these rides had with one wording per moment, before the second recordings.
+        const [id, bike] = name.split(' ');
+        const before = BEFORE[id!]?.[bike === 'knob' ? 0 : 1] ?? Infinity;
+        if (plan.length > before) broken.push(`${name}: ${plan.length} lines, not ${before}`);
+      },
+      ['tips'],
+    );
+    expect(broken).toEqual([]);
+  }, 60_000);
+
+  it('every kind of long line has its rides', () => {
+    const kinds = new Set<string>();
+    for (const w of builtIn) {
+      const segments = flattenWorkout(w, undefined, 'knob');
+      for (const seed of [0, 1, 2, 3, 4]) {
+        for (const id of ids(buildVoicePlan(segments, { ...base, level: 'tips', seed }))) {
+          if (id.startsWith('long-')) kinds.add(momentOf(id, true));
+        }
+      }
+    }
+    expect([...kinds].sort()).toEqual([
+      'long-after',
+      'long-cool',
+      'long-rest',
+      'long-steady',
+      'long-warm',
+    ]);
+  }, 60_000);
+
+  it('a rest too short for a long line stays without one', () => {
+    const rest = (sec: number) =>
+      ids(
+        buildVoicePlan(
+          ride([
+            { durationSec: 300, effort: 8 },
+            { durationSec: sec, effort: 2 },
+            { durationSec: 300, effort: 8 },
+          ]),
+          { ...base, level: 'tips' },
+        ),
+      ).filter((id) => id.startsWith('long-rest'));
+    expect(rest(50)).toEqual([]);
+    expect(rest(150)).toHaveLength(1);
   });
 
   it('keeps its limits and stays off the beeps in every built-in workout', () => {
@@ -468,6 +693,75 @@ describe('voice gate', () => {
     const gate = createVoiceGate(seconds);
     go(gate, 0, 80);
     expect(gate.finish(segments)).toBeNull();
+  });
+
+  it('long lines are never said twice, and no more than the limit, whatever is replayed', () => {
+    const gate = createVoiceGate(seconds);
+    const long = VOICE_LINES.filter((id) => id.startsWith('long-'));
+    const heard = [...long, ...long].filter((id, n) => {
+      const line = { atSec: 5, key: `${n}`, id };
+      let out: string | null = null;
+      for (let t = 1; t < 7; t += 0.5) out ??= gate.tick(at(t, 'running', n * 400 + t), [line]);
+      return out !== null;
+    });
+    expect(heard).toHaveLength(VOICE_LONG_MAX);
+    expect(new Set(heard).size).toBe(VOICE_LONG_MAX);
+  });
+
+  it('names the trainer only while it may, with a neutral wording where there is one', () => {
+    const say = (id: VoiceLineId, may: boolean) => {
+      const gate = createVoiceGate(seconds);
+      const line = [{ atSec: 5, key: 'k', id }];
+      let out: string | null = null;
+      for (let t = 0; t < 7; t += 0.5) out ??= gate.tick(at(t), line, () => may);
+      return out;
+    };
+    expect(say('ease-trainer-3', true)).toBe('ease-trainer-3');
+    expect(say('ease-trainer-3', false)).toBe('ease-trainer');
+    expect(say('start-trainer-2', false)).toBe('start-2');
+    expect(say('pre-ease-trainer', false)).toBeNull();
+    // A line held back does not count as said: the next one needs no gap to it.
+    const gate = createVoiceGate(seconds);
+    const lines: VoiceLine[] = [
+      { atSec: 5, key: 'a', id: 'pre-ease-trainer' },
+      { atSec: 15, key: 'b', id: 'ease-trainer' },
+    ];
+    const heard: string[] = [];
+    for (let t = 0; t < 20; t += 0.5) {
+      const id = gate.tick(at(t), lines, (x) => x !== 'pre-ease-trainer');
+      if (id) heard.push(id);
+    }
+    expect(heard).toEqual(['ease-trainer']);
+  });
+
+  it('praises no work that was skipped, also in a ride opened again', () => {
+    const say = (id: VoiceLineId, skip: boolean, ridden = 0) => {
+      const gate = createVoiceGate(seconds);
+      if (skip) gate.skipped();
+      let out: string | null = null;
+      const line = [{ atSec: 45, key: 'k', id }];
+      for (let t = 38; t < 48; t += 0.5) out ??= gate.tick(at(t, 'running', t - ridden), line);
+      return out;
+    };
+    for (const id of ['long-after-1', 'long-after-2', 'long-cool-2'] as const) {
+      expect(say(id, false)).toBe(id);
+      expect(say(id, true)).toBeNull();
+      // The clock is 30 s ahead of the time ridden: a part was skipped before the reload.
+      expect(say(id, false, 30)).toBeNull();
+    }
+    expect(say('long-cool-3', true)).toBe('long-cool-3');
+  });
+
+  it('"that went well" is not said after a skip', () => {
+    const easy = ride([{ durationSec: 60, effort: 3 }]);
+    const end = (skip: boolean) => {
+      const gate = createVoiceGate(seconds);
+      if (skip) gate.skipped();
+      for (let t = 0; t < 60; t += 0.5) gate.tick(at(t), []);
+      return gate.finish(easy, 1);
+    };
+    expect(end(false)).toBe('finish-3');
+    expect(end(true)).toBe('finish-1');
   });
 
   it('the closing line fits the last block', () => {
