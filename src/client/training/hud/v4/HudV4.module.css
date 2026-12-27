@@ -1793,12 +1793,13 @@
   display: none;
 }
 
-/* The watts carry their unit: beside a heart rate, Cockpit's narrow tile gets them smaller. */
-.root[data-layout='cockpit'][data-watts][data-strap] .foot {
+/* The watts carry their unit: beside a heart rate, the narrow tile of Cockpit and Column gets them
+   smaller. */
+.root:is([data-layout='cockpit'], [data-layout='column'])[data-watts][data-strap] .foot {
   gap: calc(var(--v4-q) * 6);
 }
 
-.root[data-layout='cockpit'][data-watts][data-strap] .foot .wattNum {
+.root:is([data-layout='cockpit'], [data-layout='column'])[data-watts][data-strap] .foot .wattNum {
   font-size: calc(var(--f-watts) * 0.85);
 }
 
