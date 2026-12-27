@@ -166,18 +166,12 @@ export function DevHud() {
               status={paused ? 'paused' : 'running'}
               muted={false}
               hidden={!paused}
-              hasPlayers={count > 1}
+              sheet={null}
               onPrev={noop}
               onToggle={noop}
               onNext={noop}
-              onMute={noop}
-              onFullscreen={noop}
-              onPlayers={noop}
-              onMenu={noop}
-              quickOpen={false}
-              onQuick={noop}
-              axisMode={axisMode}
-              onAxis={noop}
+              onSheet={noop}
+              onEnd={noop}
             />
           }
           coach={

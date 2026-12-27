@@ -45,8 +45,8 @@ async function openQuick(page: Page): Promise<void> {
   await expect(async () => {
     await page.mouse.move(10, 10);
     await page.mouse.move(30, 30, { steps: 2 });
-    await page.getByRole('button', { name: 'Quick settings' }).click({ timeout: 1500 });
-    await expect(page.getByTestId('quick-settings')).toBeVisible({ timeout: 1000 });
+    await page.getByRole('button', { name: 'Screen', exact: true }).click({ timeout: 1500 });
+    await expect(page.getByTestId('sheet-screen')).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
 }
 

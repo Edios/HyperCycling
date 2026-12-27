@@ -45,7 +45,7 @@ import {
 } from './overlay-layouts';
 import { usePhoneShape } from './usePhoneShape';
 import { ridersHintKey } from '../setup/model';
-import { bikeKindOf, bikeOf, bikeShowsWatts, hasKnob } from '../../domain/bike';
+import { bikeKindOf, bikeOf, bikeShowsWatts, hasKnob, bikePairsTrainer } from '../../domain/bike';
 import {
   resolveResistanceMode,
   resolveTrainerSettings,
@@ -74,7 +74,7 @@ import { localizedText } from '../data/localized';
 import { ControlsBar } from './ControlsBar';
 import { EndDialog } from './EndDialog';
 import { NowPlaying } from './NowPlaying';
-import { QuickSettings } from './QuickSettings';
+import { DeviceParts, RideSheet, ScreenParts, SoundParts, type RideSheetId } from './RideSheet';
 import { withLiveChoice, youtubeUrlFor } from './quick-settings';
 import { CoachOverlay } from './hud/CoachOverlay';
 import { ChoreoCall } from './hud/ChoreoCall';
@@ -96,7 +96,7 @@ import {
 } from './hud/v3/custom-layout';
 import { HUD_LAYOUT_EDITOR } from './hud/editor/flag';
 import { bindTrainingKeys, type TrainingKeyActions } from './keyboard';
-import { PHONE_QUERY, phoneRidesAlone, SOLO_HINT, soloReason } from './solo';
+import { PHONE_QUERY, phoneRidesAlone, soloReason } from './solo';
 import type { SongBeat } from '../../domain/cadence-pulse';
 import { bindMediaSession, browserMediaSession } from './media-session';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -244,7 +244,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   const wantsOverlay = wantsWorld || wantsYoutube;
   const overlay = world || youtube !== null;
   const onYoutubeFail = useCallback((reason: YoutubeFailure) => setYoutubeFailure(reason), []);
-  // An Experience carries its own background; its menus offer only the layout and Lite.
+  // An Experience carries its own background; its Screen sheet has Lite instead.
   const isExperience = runtime.options?.experienceId !== undefined;
   // HUD v3: a stored layout v3 no longer offers (Corners, Minimal) opens the background's default.
   const [picked, setPicked] = useState<LayoutKind | undefined>(() =>
@@ -296,7 +296,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     '(min-width: 761px) and (max-width: 1100px) and (orientation: portrait)',
   );
   // Block axis (R9): a phone (either way round) follows the ride, a PC shows all of it; the
-  // rider's choice (Screen before the ride, or the control bar) is a setting and wins.
+  // rider's choice (the Screen sheet, before or during the ride) is a setting and wins.
   const phoneScreen = useMediaQuery(AXIS_PHONE_QUERY);
   const phone = useMediaQuery(PHONE_QUERY);
   const [axisChoice, setAxisChoice] = useState<AxisMode | null>(null);
@@ -320,13 +320,15 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     },
     [hudLayouts, hudDevice, setOwnOff],
   );
-  const toggleAxis = useCallback((): void => {
-    const next = axisMode === 'follow' ? 'fixed' : 'follow';
-    setAxisChoice(next); // holds for this ride also when the setting cannot be stored
-    void updateSettings({ axisMode: next }).catch((err) =>
-      console.warn('Saving the axis choice failed', err),
-    );
-  }, [axisMode, updateSettings]);
+  const pickAxis = useCallback(
+    (next: AxisMode): void => {
+      setAxisChoice(next); // holds for this ride also when the setting cannot be stored
+      void updateSettings({ axisMode: next }).catch((err) =>
+        console.warn('Saving the axis choice failed', err),
+      );
+    },
+    [updateSettings],
+  );
   const playerShown = useMusicPlayerShown();
   const setPlayerShown = useCallback(
     (on: boolean): void => {
@@ -367,7 +369,9 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     setCue((prev) => ({ given, key: prev.key + 1 }));
   }, []);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const [quickOpen, setQuickOpen] = useState(false);
+  const [sheet, setSheet] = useState<RideSheetId | null>(null);
+  // On a phone or an upright tablet an open sheet lies over the control bar and stands in for it.
+  const sheetOverBar = phoneScreen || tabletPortrait;
   const [sessionYoutubeUrl, setSessionYoutubeUrl] = useState(runtime.config.youtubeUrl);
   const pausedByDialog = useRef(false);
   const ended = useRef(false);
@@ -1179,8 +1183,8 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     nextSong: () => void skipSong(),
     ...(nudgeOk && erg ? { harder: () => erg.nudge(1), easier: () => erg.nudge(-1) } : {}),
     help: () => setHelpOpen(true),
-    // Esc closes the quick settings first; with nothing open it asks how to leave.
-    escape: quickOpen ? () => setQuickOpen(false) : openEnd,
+    // Esc closes the open sheet first; with nothing open it asks how to leave.
+    escape: sheet ? () => setSheet(null) : openEnd,
   };
   const keyActionsRef = useRef(keyActions);
   useLayoutEffect(() => {
@@ -1246,7 +1250,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   if (!view) return null;
 
   const status = state.status;
-  const hideControls = controlsIdle && status === 'running';
+  const hideControls = controlsIdle && status === 'running' && sheet === null;
   const holdN = status === 'countdown' ? state.startHold : undefined;
   // 0 = a group's Start, which has no countdown.
   const countdownN = holdN ?? (status === 'countdown' ? state.startCountdown || null : null);
@@ -1264,18 +1268,13 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
       status={status}
       muted={muted}
       hidden={hideControls}
-      hasPlayers={ridersAvailable}
+      covered={sheet !== null && sheetOverBar}
+      sheet={sheet}
       onPrev={() => useSessionStore.getState().prev()}
       onToggle={toggle}
       onNext={() => useSessionStore.getState().next()}
-      onMute={() => useSessionStore.getState().toggleMute()}
-      onFullscreen={toggleFullscreen}
-      onPlayers={togglePlayers}
-      onMenu={openEnd}
-      quickOpen={quickOpen}
-      onQuick={() => setQuickOpen((v) => !v)}
-      axisMode={axisMode}
-      onAxis={toggleAxis}
+      onSheet={(id) => setSheet((open) => (open === id ? null : id))}
+      onEnd={openEnd}
     />
   );
   const coach = (
@@ -1307,7 +1306,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     ...(trainerHud ? { trainer: trainerHud } : {}),
   };
   // A ride on a smart trainer that is not connected ("Start anyway"): it can be connected here. A
-  // browser without Bluetooth cannot, which the setup said; the quick settings repeat it.
+  // browser without Bluetooth cannot, which the setup said; the Devices sheet repeats it.
   const smartBike = (bike ?? bikeOf(settings)) === 'smart';
   const trainerSlot = devices.trainer;
   const trainerNote =
@@ -1688,68 +1687,108 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
         // The new HUD says it in its time tile: here only for a screen reader.
         <div role="status" className={v4Layout ? 'sr-only' : styles.paused}>
           {t('training.paused')}
-          {/* The quick settings carry the same hint: show it in one place only. */}
-          {!quickOpen && <small className={styles.pausedHint}>{t('training.shortcutHint')}</small>}
+          <small className={styles.pausedHint}>{t('training.shortcutHint')}</small>
         </div>
       )}
-      {quickOpen && !confirmEnd && (
-        <QuickSettings
-          background={background}
-          youtubeAvailable={youtubeUrl !== undefined}
-          layout={kind}
-          layoutChoices={layoutChoices(background, isExperience)}
-          experience={isExperience}
-          {...(smartBike ? { trainer: devices.supported ? 'connect' : 'unsupported' } : {})}
-          riders={playersOn}
-          ridersHint={
-            solo
-              ? SOLO_HINT[solo]
-              : soloTiles
-                ? 'setup.ridersHint.solo'
-                : hasPlayers && !showsWatts
-                  ? 'setup.ridersHint.noWatts'
-                  : ridersHintKey(kind, hasPlayers, newHud)
+      {sheet && !confirmEnd && (
+        <RideSheet
+          key={sheet}
+          id={sheet}
+          onClose={() => setSheet(null)}
+          layout={v4Layout ?? hudLayout}
+          ride={
+            sheetOverBar
+              ? { status, onToggle: toggle, onNext: () => useSessionStore.getState().next() }
+              : undefined
           }
-          onRiders={(on) => {
-            if (on !== playersOn) togglePlayers();
-          }}
-          world={worldId}
-          onWorld={(w) => {
-            useSessionStore.getState().setOptions({ world: w });
-            rememberInRide(bike, { world: w });
-          }}
-          sounds={soundsOn}
-          coach={coachOn}
-          {...(runtime.config.music
-            ? { musicPlayer: playerShown, onMusicPlayer: setPlayerShown }
-            : {})}
-          {...(wantsWorld && worldFailed
-            ? {
-                onRetryWorld: () => {
-                  setWorldFailed(false);
-                  setUnavailableDismissed(false);
-                },
+        >
+          {sheet === 'sound' && (
+            <SoundParts
+              muted={muted}
+              onMuted={(on) => {
+                if (on !== muted) useSessionStore.getState().toggleMute();
+              }}
+              music={
+                runtime.config.music
+                  ? {
+                      player: playerShown,
+                      onPlayer: setPlayerShown,
+                      onNextSong: () => void skipSong(),
+                    }
+                  : undefined
               }
-            : {})}
-          onBackground={changeBackground}
-          onLayout={changeLayout}
-          onSounds={(on) => {
-            useSessionStore.getState().setOptions({ sounds: on });
-            rememberInRide(bike, { sounds: on });
-          }}
-          onCoach={(on) => {
-            useSessionStore.getState().setOptions({ coach: on });
-            rememberInRide(bike, { coach: on });
-          }}
-          {...(hudDevice && HUD_LAYOUT_EDITOR
-            ? {
-                ownLayouts: hudLayouts[hudDevice],
-                ownActive: ownSlot ? hudLayouts[hudDevice].active : null,
-                onOwnLayout: pickOwnLayout,
+              beeps={soundsOn}
+              onBeeps={(on) => {
+                useSessionStore.getState().setOptions({ sounds: on });
+                rememberInRide(bike, { sounds: on });
+              }}
+              cues={coachOn}
+              onCues={(on) => {
+                useSessionStore.getState().setOptions({ coach: on });
+                rememberInRide(bike, { coach: on });
+              }}
+            />
+          )}
+          {sheet === 'screen' && (
+            <ScreenParts
+              experience={isExperience}
+              layout={kind}
+              layoutChoices={layoutChoices(background, isExperience)}
+              onLayout={changeLayout}
+              own={
+                hudDevice && HUD_LAYOUT_EDITOR
+                  ? {
+                      layouts: hudLayouts[hudDevice],
+                      active: ownSlot ? hudLayouts[hudDevice].active : null,
+                      onPick: pickOwnLayout,
+                    }
+                  : undefined
               }
-            : {})}
-          onClose={() => setQuickOpen(false)}
-        />
+              riders={
+                solo || !group // one rider: nobody to show
+                  ? undefined
+                  : {
+                      on: playersOn,
+                      hint: showsWatts
+                        ? ridersHintKey(kind, hasPlayers, newHud)
+                        : 'setup.ridersHint.noWatts',
+                      onChange: (on) => {
+                        if (on !== playersOn) togglePlayers();
+                      },
+                    }
+              }
+              axis={axisMode}
+              onAxis={pickAxis}
+              background={background}
+              onBackground={changeBackground}
+              youtubeAvailable={youtubeUrl !== undefined}
+              onRetryWorld={
+                wantsWorld && worldFailed
+                  ? () => {
+                      setWorldFailed(false);
+                      setUnavailableDismissed(false);
+                    }
+                  : undefined
+              }
+              world={worldId}
+              onWorld={(w) => {
+                useSessionStore.getState().setOptions({ world: w });
+                rememberInRide(bike, { world: w });
+              }}
+              onFullscreen={
+                'requestFullscreen' in document.documentElement ? toggleFullscreen : undefined
+              }
+            />
+          )}
+          {sheet === 'devices' && (
+            <DeviceParts
+              trainerBike={bikePairsTrainer(bike ?? bikeOf(settings))}
+              showWatts={showsWatts}
+              supported={devices.supported}
+              ios={devices.unsupportedReason === 'ios'}
+            />
+          )}
+        </RideSheet>
       )}
       {dataRouter && <LeaveGuard shouldBlock={shouldBlockNav} onBlocked={onNavBlocked} />}
       {helpOpen && !confirmEnd && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}

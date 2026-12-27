@@ -215,8 +215,8 @@ test.describe('Match music', () => {
     await expect(page.getByTestId('now-playing')).toBeVisible();
     expect((await ytCalls(page)).filter((c) => c === 'pause').length).toBe(callsBefore);
 
-    // The quick switch brings it back.
-    await page.getByRole('button', { name: 'Quick settings' }).click();
+    // The switch in the Sound sheet brings it back.
+    await page.getByRole('button', { name: 'Sound', exact: true }).click();
     const toggle = page.getByRole('switch', { name: 'Music player' });
     await expect(toggle).not.toBeChecked();
     await toggle.check();

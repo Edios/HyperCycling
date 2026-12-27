@@ -84,11 +84,9 @@ function isTextField(target: EventTarget | null): boolean {
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
-/** Radios and checkboxes (the quick settings): Escape still reaches the screen from them. */
+/** Radios, switches and sliders (the ride's sheets): Escape still reaches the screen from them. */
 function isChoiceInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLInputElement && (target.type === 'radio' || target.type === 'checkbox')
-  );
+  return target instanceof HTMLInputElement && ['radio', 'checkbox', 'range'].includes(target.type);
 }
 
 /** Buttons and links activate themselves with Enter (and Space, which is ours here). */
@@ -96,7 +94,7 @@ function isActivatable(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(BUTTON|A|SUMMARY)$/.test(target.tagName);
 }
 
-/** Space on a switch / radio of the quick settings pauses the ride (R22) instead of toggling it. */
+/** Space on a control of an open sheet pauses the ride (R22) instead of toggling it. */
 function isQuickChoice(target: EventTarget | null): boolean {
   return isChoiceInput(target) && (target as HTMLElement).closest('[data-quick-settings]') !== null;
 }

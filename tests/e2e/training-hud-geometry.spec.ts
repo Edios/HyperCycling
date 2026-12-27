@@ -180,13 +180,13 @@ async function problems(page: Page): Promise<string[]> {
     for (const b of document.querySelectorAll<HTMLElement>('[data-testid="controls"] button')) {
       const r = b.getBoundingClientRect();
       const label = b.getAttribute('aria-label') ?? '?';
-      // A phone in portrait drops two rare buttons on purpose (audit N-01: one calm row). Any
-      // other hidden button, or these two anywhere else, is a defect; the rest must be touch size.
+      // A phone in portrait drops Previous block on purpose (audit N-01: one calm row). Any
+      // other hidden button, or this one anywhere else, is a defect; the rest must be touch size.
       if (b.getClientRects().length === 0) {
         const phonePortrait = vw <= 760 && vh > vw;
-        if (!(phonePortrait && ['Previous block', 'Full screen'].includes(label)))
+        if (!(phonePortrait && label === 'Previous block'))
           out.push(
-            `button "${label}" is hidden (only allowed for two buttons on a phone in portrait)`,
+            `button "${label}" is hidden (only allowed for Previous block on a phone in portrait)`,
           );
         continue;
       }
@@ -200,10 +200,6 @@ async function problems(page: Page): Promise<string[]> {
       if (r.left < -TOL || r.right > vw + TOL || r.top < -TOL || r.bottom > vh + TOL)
         out.push(`button "${label}" outside the screen`);
     }
-    // The settings button must not be the sun: the gear has a toothed outline (a long path).
-    const gear = document.querySelector('[aria-label="Quick settings"] svg path');
-    if (gear && (gear.getAttribute('d')?.length ?? 0) < 120)
-      out.push('quick settings icon is the sun, not a gear');
 
     // 3. Panels: text inside panel and screen (both axes), no clipping, no overlap.
     const panels = [...document.querySelectorAll<HTMLElement>('[data-g]')].filter(
@@ -599,7 +595,7 @@ test('music player on overlay layouts (World): the controls and the timeline are
   test.skip(!webgl, 'WebGL is not available in this headless browser');
   // The control bar hides 3 s after the last input. With the World drawn in software, one step of
   // this test can take longer than that, so the bar hid between the wake and the click or the
-  // measure (Quick settings "intercepts pointer events", "controls bar is hidden"). The page's
+  // measure (a button "intercepts pointer events", "controls bar is hidden"). The page's
   // time runs normally for the ride's start, then stands still while the layouts are measured
   // (from a little ahead: on a slow machine a second can pass before the pause lands).
   await page.clock.install();

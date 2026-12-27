@@ -153,10 +153,7 @@ for (const [width, height] of SCREENS)
         await page.clock.runFor(100);
         await expect.poll(block).not.toBe(first);
         const back = page.getByRole('button', { name: 'Previous block' });
-        if (
-          (isPhone(width, height) && upright) ||
-          (width === 667 && (ride === 'trainer' || ride === 'group'))
-        ) {
+        if ((isPhone(width, height) && upright) || (width === 667 && ride === 'trainer')) {
           await expect(back).toBeHidden(); // no room there; the keyboard and remotes have it
           await page.keyboard.press('ArrowLeft');
         } else await back.click();
@@ -175,13 +172,8 @@ for (const [width, height] of SCREENS)
         await expect(page.getByTestId('block-timer')).toContainText('Paused');
         await page.clock.runFor(500);
         await shot(page, `${ride}-paused`);
-        // Full screen has a button, also on a phone held sideways, while there is width for it.
-        if (Math.min(width, height) > 500 || (width === 844 && height === 390))
-          await expect(page.getByRole('button', { name: 'Full screen' })).toBeInViewport({
-            ratio: 1,
-          });
         // Nothing lies over the buttons of a paused ride, notes included.
-        for (const name of ['Resume', 'Next block', 'Quick settings', 'Menu']) {
+        for (const name of ['Resume', 'Next block', 'Sound', 'Screen', 'Devices', 'End ride']) {
           const button = page.getByRole('button', { name, exact: true });
           await button.click({ trial: true });
           const box = (await button.boundingBox())!;
@@ -192,7 +184,7 @@ for (const [width, height] of SCREENS)
           for (const id of ['erg-toggle', 'erg-easier', 'erg-harder'])
             await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
 
-        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+        await page.getByRole('button', { name: 'End ride', exact: true }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await page.clock.runFor(500);
         await shot(page, `${ride}-end`);
@@ -340,7 +332,7 @@ for (const [width, height] of SCREENS)
         const layout = await root.getAttribute('data-layout');
         await expect(connect).toBeInViewport({ ratio: 1 });
         await shot(page, `note-${layout}`);
-        for (const name of ['Resume', 'Next block', 'Mute', 'Quick settings', 'Menu'])
+        for (const name of ['Resume', 'Next block', 'Sound', 'Screen', 'Devices', 'End ride'])
           await page.getByRole('button', { name, exact: true }).click({ trial: true });
         await connect.click({ trial: true });
         // With the controls asleep the note is back at the bottom edge, off the live numbers.

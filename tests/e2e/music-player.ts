@@ -97,7 +97,7 @@ export async function startRunningWithMusic(page: Page): Promise<void> {
 
 /**
  * Makes sure the player is shown. A mobile device (a phone, in either orientation) shows it only
- * by the rider's word (the quick settings switch); a computer has it on already.
+ * by the rider's word (the switch in the Sound sheet); a computer has it on already.
  */
 export async function showPlayer(page: Page): Promise<void> {
   const dock = page.getByTestId('music-dock');
@@ -107,11 +107,12 @@ export async function showPlayer(page: Page): Promise<void> {
   // only while the panel is closed: on a slow page a click can outlast its timeout yet still open
   // the panel, and pressing again would close it (the switch then never showed). Waking first
   // also lets such a late click land before the state is read (input is handled in order).
-  const quick = page.getByRole('button', { name: 'Quick settings' });
+  const sound = page.getByRole('button', { name: 'Sound', exact: true });
   const toggle = page.getByRole('switch', { name: 'Music player' });
   await expect(async () => {
     await wakeControls(page);
-    if ((await quick.getAttribute('aria-pressed')) !== 'true') await quick.click({ timeout: 2000 });
+    if ((await sound.getAttribute('aria-expanded')) !== 'true')
+      await sound.click({ timeout: 2000 });
     await expect(toggle).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
   await toggle.check();

@@ -90,7 +90,7 @@ for (const vp of VIEWPORTS) {
       await expect(connect).toHaveCount(0);
       await page.mouse.move(200, 200);
       await page.keyboard.press('Space'); // paused: the controls stay
-      await page.getByRole('button', { name: 'Quick settings' }).click();
+      await page.getByRole('button', { name: 'Devices', exact: true }).click();
       await expect(page.getByTestId('device-trainer')).toHaveAttribute('data-status', 'connected');
       await shot('quick');
     });

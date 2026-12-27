@@ -251,7 +251,7 @@ test('execution score: block result after a block, live score, total on the summ
   const score = Number(/(\d+)%/.exec((await message.textContent()) ?? '')?.[1]);
   expect(score).toBeGreaterThanOrEqual(70);
   // End the ride: the summary shows the total.
-  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'End ride' }).click();
   await page.getByRole('button', { name: 'End and see summary' }).click();
   await expect(page.getByTestId('summary-execution')).toHaveText(
     /^Execution: \d+% on target · [1-9]\d* of \d+ blocks met$/,

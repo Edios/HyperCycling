@@ -21,6 +21,8 @@ export function CoachVoiceSettings() {
   const pack = packFor(lang, voice.voice);
   const [failed, setFailed] = useState(false);
   const wanted = useRef(0);
+  /** The sample is heard now: in a ride the same player also says the coach's own lines. */
+  const sampling = useRef(false);
   const set = (patch: Partial<Voice>): void => void save({ coachVoice: { ...voice, ...patch } });
 
   // Downloaded once the voice is on (and again for another voice or language), kept for offline.
@@ -37,7 +39,7 @@ export function CoachVoiceSettings() {
   useEffect(
     () => () => {
       wanted.current++;
-      stopVoice();
+      if (sampling.current) stopVoice();
     },
     [voice.on, pack],
   );
@@ -50,7 +52,11 @@ export function CoachVoiceSettings() {
       const buffer = await decodeVoice(await loadLine(pack, 'pre-attack-1'));
       const running = await ready;
       if (mine !== wanted.current) return;
-      if (!running || !playVoice(buffer, voice.volume, () => undefined)) setFailed(true);
+      const over = (): void => {
+        sampling.current = false;
+      };
+      sampling.current = running && playVoice(buffer, voice.volume, over);
+      if (!sampling.current) setFailed(true);
     } catch {
       if (mine === wanted.current) setFailed(true);
     }

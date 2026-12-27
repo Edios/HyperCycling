@@ -121,7 +121,7 @@ test('Road world: starts from Setup, renders, and switches to Neon tunnel in qui
   // The canvas is keyed by world: tag this element to see it replaced after the switch.
   await canvas.evaluate((c) => c.setAttribute('data-probe', 'road'));
   await page.mouse.move(600, 300); // the controls fade out while idle
-  await page.getByRole('button', { name: 'Quick settings' }).click();
+  await page.getByRole('button', { name: 'Screen', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Road' })).toBeChecked();
   await page.getByRole('radio', { name: 'Neon tunnel' }).click();
   await expect(page.getByRole('radio', { name: 'Neon tunnel' })).toBeChecked();
