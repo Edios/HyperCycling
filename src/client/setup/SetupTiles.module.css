@@ -80,8 +80,9 @@
 /* A phone held upright has the height: big targets for a hand on the bars. */
 @media (max-width: 760px) and (orientation: portrait) {
   .tile {
-    justify-content: center;
     min-height: 8.5rem;
+    /* From the top, so the three names stand in one line whatever the values wrap to. */
+    padding-top: 1.5rem;
   }
 
   .tile > svg {
