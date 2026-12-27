@@ -228,6 +228,26 @@ for (const [width, height] of PHONES_SIDEWAYS)
         await expect(bias).toHaveAttribute('data-bias', String(before + 5));
         await page.getByTestId('erg-easier').tap();
         await expect(bias).toHaveAttribute('data-bias', String(before));
+        // The coach's plate stands clear of the buttons, not only its text.
+        const covered = await page.evaluate(() => {
+          const cue = document
+            .querySelector('[data-testid="coach-overlay"]')
+            ?.getBoundingClientRect();
+          if (!cue) return [];
+          return [
+            ...document.querySelectorAll(
+              '[data-testid="controls"] button, [data-testid="erg-controls"] button',
+            ),
+          ]
+            .filter((b) => {
+              const r = b.getBoundingClientRect();
+              const x = Math.min(r.right, cue.right) - Math.max(r.left, cue.left);
+              const y = Math.min(r.bottom, cue.bottom) - Math.max(r.top, cue.top);
+              return r.width > 0 && x > 1 && y > 1;
+            })
+            .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+        });
+        if (covered.length > 0) bad.push(`${layout}: the cue covers ${covered.join(', ')}`);
         const worst = { title: 'Neon Grid 45', command: 'Turn up' };
         for (const f of await hudFindings(page, { worst, min: { numbers: 26, captions: 14 } }))
           bad.push(`${layout}: ${f.check} ${f.el} ${f.value}px`);

@@ -2956,6 +2956,14 @@
     flex-wrap: nowrap;
   }
 
+  /* Two rows of buttons are higher than the caption and the axis: the cue stands on top of them. */
+  .root[data-trainer][data-layout='column']
+    .slot:has(:global([data-testid='controls'][data-hidden='false']))
+    .coach {
+    position: absolute;
+    inset: auto 0 calc(var(--btn) * 2 + 8px) calc(var(--stack) + var(--stack-gap));
+  }
+
   .root[data-layout='column']
     .slot:has(:global([data-testid='controls'][data-hidden='false']))
     ~ * {
