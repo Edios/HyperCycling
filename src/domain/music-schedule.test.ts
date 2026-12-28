@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cueRuns, musicAt, nextTrackChange } from './music-schedule';
+import { cueRuns, musicAt, nextTrackChange, prepareMusicSchedule } from './music-schedule';
 import type { Segment } from './segments';
 import type { MusicCue, TrackRef } from './workout';
 
@@ -125,6 +125,22 @@ describe('musicAt', () => {
     expect(musicAt({ segments, cues, fallback: [], tSec: -5 })?.offsetSec).toBe(0);
     expect(musicAt({ segments, cues, fallback: [], tSec: 600 })).toBeNull();
     expect(musicAt({ segments: [], cues, fallback: [], tSec: 0 })).toBeNull();
+  });
+});
+
+describe('prepared music schedule', () => {
+  it('uses the first match and the last cue at that start across playback updates', () => {
+    const segs = [seg(0, 0, 100, 'a'), seg(1, 100, 100, 'a'), seg(2, 0, 100, 'b')];
+    const cues = [cue('a', tr('A')), { ...cue('b', tr('B')), queue: [tr('Q')] }];
+    const prepared = prepareMusicSchedule({ segments: segs, cues, fallback: [] });
+    const original = prepared.compile();
+    const shortened = prepared.compile(new Map([['cue:b:1', 25]]));
+
+    expect(original.musicAt(50)?.track.id).toBe('B');
+    expect(shortened.nextTrackChange(0)).toMatchObject({ atSec: 25, track: { key: 'cue:b:1:1' } });
+    expect(shortened.musicAt(50)).toMatchObject({ offsetSec: 25, track: { id: 'Q' } });
+    expect(original.musicAt(50)?.track.id).toBe('B');
+    expect(cueRuns(segs, cues).map((run) => run.startSec)).toEqual([0]);
   });
 });
 

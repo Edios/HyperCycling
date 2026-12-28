@@ -64,10 +64,19 @@ function totalSec(segments: Segment[]): number {
 
 /** Cue start = start of the first matching segment; unmatched cues dropped; same start: later cue wins. */
 function resolveCues(segments: Segment[], cues: MusicCue[]): ResolvedCue[] {
+  if (cues.length === 0) return [];
+
+  const targets = new Map<string, Map<number, number>>();
+  for (const segment of segments) {
+    let reps = targets.get(segment.blockId);
+    if (!reps) targets.set(segment.blockId, (reps = new Map()));
+    if (!reps.has(segment.rep)) reps.set(segment.rep, segment.startSec);
+  }
+
   const byStart = new Map<number, MusicCue>();
   for (const cue of cues) {
-    const seg = segments.find((s) => s.blockId === cue.blockId && s.rep === cue.rep);
-    if (seg) byStart.set(seg.startSec, cue);
+    const startSec = targets.get(cue.blockId)?.get(cue.rep);
+    if (startSec !== undefined) byStart.set(startSec, cue);
   }
   return [...byStart.entries()]
     .sort((a, b) => a[0] - b[0])
@@ -159,7 +168,14 @@ export function cueRuns(
   options: CueRunOptions = {},
 ): CueRun[] {
   const total = totalSec(segments);
-  const resolved = resolveCues(segments, cues).filter((c) => c.startSec < total);
+  return buildCueRuns(
+    resolveCues(segments, cues).filter((c) => c.startSec < total),
+    total,
+    options,
+  );
+}
+
+function buildCueRuns(resolved: ResolvedCue[], total: number, options: CueRunOptions): CueRun[] {
   return resolved.map((rc, n) => {
     const limit = resolved[n + 1]?.startSec ?? total;
     const run = [rc.cue.track, ...(rc.cue.queue ?? [])];
@@ -210,13 +226,16 @@ export function cueRuns(
   });
 }
 
-function buildPieces(input: Omit<MusicScheduleInput, 'tSec'>): Piece[] {
-  const total = totalSec(input.segments);
-  const ended = input.ended;
-  const runs = cueRuns(input.segments, input.cues, ended ? { ended } : {});
+function buildPieces(
+  resolved: ResolvedCue[],
+  total: number,
+  fallback: TrackRef[],
+  ended?: ReadonlyMap<string, number>,
+): Piece[] {
+  const runs = buildCueRuns(resolved, total, ended ? { ended } : {});
   const pieces: Piece[] = [];
   const firstCueStart = runs[0]?.startSec ?? total;
-  pieces.push(...fallbackPieces(input.fallback, 0, firstCueStart, ended));
+  pieces.push(...fallbackPieces(fallback, 0, firstCueStart, ended));
 
   for (const run of runs) {
     for (const item of run.items) {
@@ -231,7 +250,7 @@ function buildPieces(input: Omit<MusicScheduleInput, 'tSec'>): Piece[] {
       });
     }
     if (run.endSec < run.limitSec) {
-      pieces.push(...fallbackPieces(input.fallback, run.endSec, run.limitSec, ended));
+      pieces.push(...fallbackPieces(fallback, run.endSec, run.limitSec, ended));
     }
   }
   return pieces;
@@ -246,36 +265,76 @@ function toScheduled(p: Piece, tSec: number): ScheduledTrack {
   };
 }
 
-function findAt(pieces: Piece[], tSec: number): Piece | undefined {
-  return pieces.find((p) => p.startSec <= tSec && tSec < p.endSec);
+/** Pieces are ordered and disjoint. Find the first one that has not ended at t. */
+function firstRemaining(pieces: Piece[], t: number): number {
+  let lo = 0;
+  let hi = pieces.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (pieces[mid]!.endSec <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+interface CompiledMusicSchedule {
+  musicAt(tSec: number): ScheduledTrack | null;
+  nextTrackChange(tSec: number): { atSec: number; track: ScheduledTrack | null } | null;
+}
+
+/** Resolve targets once for a workout. Recompile playback only when the early endings change. */
+export function prepareMusicSchedule({
+  segments,
+  cues,
+  fallback,
+}: Omit<MusicScheduleInput, 'tSec' | 'ended'>): {
+  totalSec: number;
+  compile(ended?: ReadonlyMap<string, number>): CompiledMusicSchedule;
+} {
+  const total = totalSec(segments);
+  const resolved = resolveCues(segments, cues).filter((c) => c.startSec < total);
+  return {
+    totalSec: total,
+    compile(ended) {
+      const pieces = buildPieces(resolved, total, fallback, ended);
+      return {
+        musicAt(tSec) {
+          const t = Math.max(0, tSec);
+          if (!(t < total)) return null;
+          const piece = pieces[firstRemaining(pieces, t)];
+          return piece && piece.startSec <= t ? toScheduled(piece, t) : null;
+        },
+        nextTrackChange(tSec) {
+          const t = Math.max(0, tSec);
+          if (!(t < total)) return null;
+          let i = firstRemaining(pieces, t);
+          let piece = pieces[i];
+          if (!piece) return null;
+          if (piece.startSec > t) {
+            return { atSec: piece.startSec, track: toScheduled(piece, piece.startSec) };
+          }
+
+          // Adjacent pieces with the same playback key are not a track change.
+          let next = pieces[++i];
+          while (next && next.startSec === piece.endSec && next.key === piece.key) {
+            piece = next;
+            next = pieces[++i];
+          }
+          const atSec = piece.endSec;
+          return {
+            atSec,
+            track: next && next.startSec === atSec ? toScheduled(next, atSec) : null,
+          };
+        },
+      };
+    },
+  };
 }
 
 export function musicAt(input: MusicScheduleInput): ScheduledTrack | null {
-  const t = Math.max(0, input.tSec);
-  if (t >= totalSec(input.segments)) return null;
-  const piece = findAt(buildPieces(input), t);
-  return piece ? toScheduled(piece, t) : null;
+  return prepareMusicSchedule(input).compile(input.ended).musicAt(input.tSec);
 }
 
-export function nextTrackChange(
-  input: MusicScheduleInput,
-): { atSec: number; track: ScheduledTrack | null } | null {
-  const total = totalSec(input.segments);
-  const t = Math.max(0, input.tSec);
-  if (t >= total) return null;
-  const pieces = buildPieces(input);
-  const currentKey = findAt(pieces, t)?.key ?? null;
-  const boundaries = new Set<number>([total]);
-  for (const p of pieces) {
-    boundaries.add(p.startSec);
-    boundaries.add(p.endSec);
-  }
-  const sorted = [...boundaries].filter((b) => b > t && b <= total).sort((a, b) => a - b);
-  for (const b of sorted) {
-    const piece = b >= total ? undefined : findAt(pieces, b);
-    if ((piece?.key ?? null) !== currentKey) {
-      return { atSec: b, track: piece ? toScheduled(piece, b) : null };
-    }
-  }
-  return null;
+export function nextTrackChange(input: MusicScheduleInput) {
+  return prepareMusicSchedule(input).compile(input.ended).nextTrackChange(input.tSec);
 }

@@ -1,4 +1,4 @@
-import { musicAt, nextTrackChange, type ScheduledTrack } from '../../domain/music-schedule';
+import { prepareMusicSchedule, type ScheduledTrack } from '../../domain/music-schedule';
 import type { EngineEvent, EngineState } from '../../domain/session-engine';
 import type { Segment } from '../../domain/segments';
 import { trackPlaySec, type MusicCue, type TrackRef } from '../../domain/workout';
@@ -211,23 +211,16 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
   /** The song made ready before the ride, until something plays. */
   let first: { key: string; loading: boolean } | undefined;
 
-  const silenceFromSec = (() => {
-    const quiet = options.silenceLastSec ?? 0;
-    if (!(quiet > 0)) return Infinity;
-    let total = 0;
-    for (const s of options.segments) total = Math.max(total, s.startSec + s.durationSec);
-    return total - quiet;
-  })();
+  const schedule = prepareMusicSchedule(options);
+  let compiled: ReturnType<typeof schedule.compile> | undefined;
+  const playback = () => (compiled ??= schedule.compile(ended));
+
+  const quiet = options.silenceLastSec ?? 0;
+  const silenceFromSec = quiet > 0 ? schedule.totalSec - quiet : Infinity;
 
   const desiredNow = (state: EngineState): ScheduledTrack | null =>
     state.status === 'running' && state.workoutElapsedSec < silenceFromSec
-      ? musicAt({
-          segments: options.segments,
-          cues: options.cues,
-          fallback: options.fallback,
-          tSec: state.workoutElapsedSec,
-          ended,
-        })
+      ? playback().musicAt(state.workoutElapsedSec)
       : null;
 
   /**
@@ -237,17 +230,15 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
    */
   function endEarly(key: string, posSec: number): boolean {
     const state = options.getState();
-    const next = nextTrackChange({
-      segments: options.segments,
-      cues: options.cues,
-      fallback: options.fallback,
-      tSec: state.workoutElapsedSec,
-      ended,
-    });
+    const next = playback().nextTrackChange(state.workoutElapsedSec);
     const left = next ? next.atSec - state.workoutElapsedSec : 0;
     if (left <= EARLY_END_MIN_SEC) return false;
     const before = ended.get(key);
-    ended.set(key, before === undefined ? posSec : Math.min(before, posSec));
+    const end = before === undefined ? posSec : Math.min(before, posSec);
+    if (end !== before) {
+      ended.set(key, end);
+      compiled = undefined;
+    }
     return true;
   }
 
@@ -361,13 +352,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
    */
   function lateJoin(desired: ScheduledTrack, cand: TrackRef): number | 'next' {
     const state = options.getState();
-    const change = nextTrackChange({
-      segments: options.segments,
-      cues: options.cues,
-      fallback: options.fallback,
-      tSec: state.workoutElapsedSec,
-      ended,
-    });
+    const change = playback().nextTrackChange(state.workoutElapsedSec);
     const left = change ? change.atSec - state.workoutElapsedSec : Infinity;
     const at = cand.startAtSec + (desired.offsetSec - desired.track.startAtSec);
     const marks = cand.choreo?.marks;
@@ -645,13 +630,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     boundaryTimer = undefined;
     const state = options.getState();
     if (disposed || state.status !== 'running') return;
-    const next = nextTrackChange({
-      segments: options.segments,
-      cues: options.cues,
-      fallback: options.fallback,
-      tSec: state.workoutElapsedSec,
-      ended,
-    });
+    const next = playback().nextTrackChange(state.workoutElapsedSec);
     if (!next) return;
     const ms = Math.max(0, (next.atSec - state.workoutElapsedSec) * 1000);
     if (ms > pollMs) return; // the regular poll gets there first or close enough
@@ -726,13 +705,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       // What would play once this song ends here: nothing means silence on request, so no skip.
       const trial = new Map(ended);
       trial.set(now.key, Math.min(trial.get(now.key) ?? Infinity, now.offsetSec));
-      const after = musicAt({
-        segments: options.segments,
-        cues: options.cues,
-        fallback: options.fallback,
-        tSec: state.workoutElapsedSec,
-        ended: trial,
-      });
+      const after = schedule.compile(trial).musicAt(state.workoutElapsedSec);
       if (!after || after.key === now.key) return false;
       if (!endEarly(now.key, now.offsetSec)) return false;
       void reconcile();
