@@ -6,7 +6,7 @@
  * Usage: npx tsx scripts/brand-assets.ts
  * Renders with the Chromium that Playwright already installs; no extra dependency.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -120,11 +120,16 @@ async function main(): Promise<void> {
     );
 
     await page.setViewportSize({ width: 1200, height: 630 });
-    const tmp = path.join(tmpdir(), 'hypercycling-og.html');
-    writeFileSync(tmp, ogHtml());
-    await page.goto(pathToFileURL(tmp).href);
-    await page.evaluate(() => document.fonts.ready);
-    write('og-image.png', await page.screenshot({ type: 'png' }));
+    const renderDir = mkdtempSync(path.join(tmpdir(), 'hypercycling-og-'));
+    try {
+      const renderPage = path.join(renderDir, 'og.html');
+      writeFileSync(renderPage, ogHtml());
+      await page.goto(pathToFileURL(renderPage).href);
+      await page.evaluate(() => document.fonts.ready);
+      write('og-image.png', await page.screenshot({ type: 'png' }));
+    } finally {
+      rmSync(renderDir, { recursive: true, force: true });
+    }
   } finally {
     await browser.close();
   }
