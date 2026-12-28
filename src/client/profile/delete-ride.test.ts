@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAN_SETTINGS, type PlanProgress, type ProgressEntry } from '../../domain/plan';
 import type { SessionLog } from '../../domain/session-log';
 import type { Repositories } from '../../domain/repositories';
 import { useLastResult, type LastResult } from '../training/last-result';
-import { deleteRide, planLinks } from './delete-ride';
+import { deleteRide, ridePlanChanges } from './delete-ride';
 
 const ride = (id: string, endedAt: string, riddenSec = 1800, workoutId = 'w'): SessionLog => ({
   id,
@@ -34,9 +34,9 @@ const entry = (over: Partial<ProgressEntry> = {}): ProgressEntry => ({
 });
 const a = ride('a', '2026-11-03T18:00:00.000Z');
 const linked = (e: ProgressEntry, r: SessionLog, logs = [r]) =>
-  planLinks(plan(e), r, logs).length > 0;
+  ridePlanChanges(plan(e), r, logs).length > 0;
 
-describe('planLinks', () => {
+describe('ride plan links', () => {
   it('trusts the ride named by the entry, whatever the times say', () => {
     expect(linked(entry({ logId: 'a', at: '2026-12-01T00:00:00.000Z' }), a)).toBe(true);
     expect(linked(entry({ logId: 'other' }), a)).toBe(false);
@@ -57,6 +57,11 @@ describe('planLinks', () => {
     expect(linked(entry(), a, [first, a])).toBe(true);
   });
 
+  it('leaves a legacy link unresolved when rides tie, even with different durations', () => {
+    const tied = ride('tied', a.endedAt, 900);
+    expect(linked(entry({ riddenSec: a.riddenSec }), a, [a, tied])).toBe(false);
+  });
+
   it('never touches a session skipped on purpose', () => {
     expect(linked(entry({ status: 'skipped' }), a)).toBe(false);
   });
@@ -71,18 +76,20 @@ describe('deleteRide and a repeated ride', () => {
     ...entries: ProgressEntry[]
   ): Promise<ProgressEntry[]> => {
     let stored = plan(...entries);
+    const put = vi.fn(async (p: PlanProgress) => void (stored = [p]));
     await deleteRide(
       {
         planProgress: {
           list: async () => stored,
           get: async (id: string) => stored.find((p) => p.id === id),
-          put: async (p: PlanProgress) => void (stored = [p]),
+          put,
         },
         sessionLogs: { list: async () => logs, remove: async () => {} },
         rides: { remove: async () => {} },
       } as unknown as Repositories,
       deleted,
     );
+    expect(put).toHaveBeenCalledTimes(1);
     return stored[0]!.entries;
   };
 
@@ -119,6 +126,32 @@ describe('deleteRide and a repeated ride', () => {
     ['from before the plan', { ...b, endedAt: '2026-10-05T18:00:00.000Z' }],
   ])('opens the session again when the other ride is %s', async (_, other) => {
     expect(await entriesAfter(a, [a, other], entry({ logId: 'a' }))).toEqual([]);
+  });
+
+  it('uses the plan cutoff and input order for equally near replacements', () => {
+    const earlier = ride('earlier', '2026-11-01T18:00:00.000Z');
+    const [first] = plan(entry({ logId: 'a' }));
+    const later = { ...first!, id: 'later', startedAt: '2026-11-02T00:00:00.000Z' };
+    expect(
+      ridePlanChanges([first!, later], a, [earlier, a, b]).map((c) => c.replacement?.id),
+    ).toEqual(['earlier', 'b']);
+    expect(ridePlanChanges([first!], a, [b, a, earlier])[0]?.replacement?.id).toBe('b');
+  });
+
+  it('does not replace a ride with one already linked by a legacy entry', async () => {
+    const second = entry({ week: 2, at: b.endedAt });
+    expect(await entriesAfter(a, [a, b], entry({ logId: 'a' }), second)).toEqual([second]);
+  });
+
+  it('updates multiple slots of the same plan together and keeps untouched entries in order', async () => {
+    const first = entry({ logId: 'a', week: 1 });
+    const second = entry({ logId: 'a', week: 2 });
+    const untouched = entry({ status: 'skipped', week: 3 });
+    expect(await entriesAfter(a, [a, b], first, untouched, second)).toEqual([
+      untouched,
+      { ...first, logId: b.id, at: b.endedAt, riddenSec: b.riddenSec },
+      { ...second, logId: b.id, at: b.endedAt, riddenSec: b.riddenSec },
+    ]);
   });
 
   it('does not use one ride for two sessions', async () => {

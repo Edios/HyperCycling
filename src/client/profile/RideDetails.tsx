@@ -7,7 +7,7 @@ import { useLang, useT } from '../i18n';
 import { RideCard } from '../summary/RideCard';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
-import { coveringRide, deleteRide, planLinks } from './delete-ride';
+import { deleteRide, ridePlanChanges } from './delete-ride';
 import { formatDuration } from './model';
 import styles from './ProfileScreen.module.css';
 
@@ -46,9 +46,9 @@ function useExtra(ride: SessionLog): Extra | undefined {
           repos.planProgress.list(),
           repos.sessionLogs.list(),
         ]);
-        const links = planLinks(all, ride, logs);
-        next.inPlan = links.length > 0;
-        next.opensPlan = links.some((link) => !coveringRide(all, link, ride, logs));
+        const changes = ridePlanChanges(all, ride, logs);
+        next.inPlan = changes.length > 0;
+        next.opensPlan = changes.some((change) => !change.replacement);
       } catch (err) {
         console.warn('Loading the ride details failed', err);
       }
