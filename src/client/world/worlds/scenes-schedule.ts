@@ -20,6 +20,8 @@ export const SCENE_FADE_SEC = 5;
 export const VARIANT_FADE_SEC = 10;
 /** Schedule length when there is no workout (variants still rotate). */
 const NO_WORKOUT_SEC = 3 * 3600;
+/** Plan at most four hours (the maximum duration of a single workout block). */
+const MAX_SCHEDULE_SEC = 4 * 3600;
 
 export interface SceneScheduleEntry {
   startSec: number;
@@ -68,24 +70,27 @@ function isHard(s: Segment): boolean {
  */
 export function sceneChangeAllowed(segments: readonly Segment[], t: number): boolean {
   const half = SCENE_FADE_SEC / 2;
-  let at = -1;
-  for (let i = 0; i < segments.length; i++) {
-    const s = segments[i] as Segment;
-    if (t >= s.startSec && t < s.startSec + s.durationSec) {
-      at = i;
-      break;
-    }
+  // Flattened segments are ordered and non-overlapping. Skip everything before the wash.
+  let lo = 0;
+  let hi = segments.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const s = segments[mid] as Segment;
+    if (s.startSec + s.durationSec <= t - half) lo = mid + 1;
+    else hi = mid;
   }
-  if (at < 0) return true;
-  const cur = segments[at] as Segment;
-  const exempt = at > 0 && t - cur.startSec < BOUNDARY_TOLERANCE_SEC ? at : -1;
-  for (let i = 0; i < segments.length; i++) {
-    if (i === exempt) continue;
+
+  let inSegment = false;
+  let touchesHard = false;
+  for (let i = lo; i < segments.length; i++) {
     const s = segments[i] as Segment;
-    if (s.startSec >= t + half || s.startSec + s.durationSec <= t - half) continue;
-    if (isHard(s)) return false;
+    if (s.startSec >= t + half) break;
+    const active = t >= s.startSec && t < s.startSec + s.durationSec;
+    if (active) inSegment = true;
+    const exempt = active && i > 0 && t - s.startSec < BOUNDARY_TOLERANCE_SEC;
+    if (!exempt && isHard(s)) touchesHard = true;
   }
-  return true;
+  return !inSegment || !touchesHard;
 }
 
 export interface ThemedChapter {
@@ -144,10 +149,12 @@ export function buildSceneSchedule(
   const n = opts.variantCounts.length;
   if (n === 0) return [];
   const last = segments[segments.length - 1];
-  const end = last ? last.startSec + last.durationSec : NO_WORKOUT_SEC;
-  const boundaries = opts.boundaries
-    ? opts.boundaries.filter((b) => b > 0 && sceneChangeAllowed(segments, b))
-    : segments.slice(1).map((s) => s.startSec);
+  // Only the scenery stops advancing at this limit; the workout timeline is untouched.
+  const end = last ? Math.min(last.startSec + last.durationSec, MAX_SCHEDULE_SEC) : NO_WORKOUT_SEC;
+  const boundaries = opts.boundaries;
+  const boundaryAt = (i: number): number | undefined =>
+    boundaries ? boundaries[i] : segments[i + 1]?.startSec;
+  let boundaryIndex = 0;
   const variantsOf = (scene: number): number => Math.max(1, opts.variantCounts[scene] ?? 1);
   const visits = new Array<number>(n).fill(0);
 
@@ -158,7 +165,16 @@ export function buildSceneSchedule(
   const out: SceneScheduleEntry[] = [{ startSec: 0, scene, variant, kind: 'start' }];
 
   for (;;) {
-    const boundary = boundaries.find((b) => b >= sceneStart + MIN_SCENE_SEC);
+    let boundary = boundaryAt(boundaryIndex);
+    while (
+      boundary !== undefined &&
+      (boundary < sceneStart + MIN_SCENE_SEC ||
+        (boundaries !== undefined &&
+          boundary <= sceneStart + MAX_SCENE_SEC &&
+          !sceneChangeAllowed(segments, boundary)))
+    ) {
+      boundary = boundaryAt(++boundaryIndex);
+    }
     let change =
       boundary !== undefined && boundary <= sceneStart + MAX_SCENE_SEC
         ? boundary

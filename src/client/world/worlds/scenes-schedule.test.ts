@@ -103,6 +103,28 @@ describe('buildSceneSchedule', () => {
     const all = buildSceneSchedule(blocks([400]), { variantCounts: [1] });
     expect(all.every((e) => e.variant === 0 && e.scene === 0)).toBe(true);
   });
+
+  it('holds the last look after four hours of automatic scenery in a longer workout', () => {
+    const schedule = buildSceneSchedule(blocks([14400, 14400]), opts);
+    const last = schedule.at(-1)!;
+    expect(last.startSec).toBeLessThan(14400);
+    expect(last.startSec).toBeGreaterThan(3 * 3600);
+    expect(sceneStateAt(schedule, 20000)).toMatchObject({
+      scene: last.scene,
+      toVariant: last.variant,
+      wash: 0,
+    });
+  });
+
+  it.each(['effort', 'cadence'])('stops forced retries at the horizon during hard %s', (kind) => {
+    const segs = blocks([14400, 600], kind === 'effort' ? 9 : 5);
+    if (kind === 'cadence') segs[0]!.rpm = 105;
+    segs[1]!.effortStart = segs[1]!.effortEnd = 5;
+    const schedule = buildSceneSchedule(segs, opts);
+    expect(schedule.some((e) => e.kind === 'variant')).toBe(true);
+    expect(schedule.some((e) => e.kind === 'scene')).toBe(false);
+    expect(schedule.at(-1)!.startSec).toBeLessThan(14400);
+  });
 });
 
 describe('workoutSeed', () => {
