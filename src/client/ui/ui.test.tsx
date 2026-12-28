@@ -140,6 +140,26 @@ describe('ProfileChart', () => {
     expect(bars[bars.length - 1]).toHaveAttribute('data-past', 'false');
   });
 
+  it('bounds dense charts while preserving duration and the ridden boundary', () => {
+    const first = segments[0];
+    if (!first) throw new Error('no segments');
+    const dense = Array.from({ length: 2000 }, (_, i) => ({
+      ...first,
+      index: i,
+      startSec: i,
+      durationSec: 1,
+    }));
+    render(<ProfileChart segments={dense} height={80} pastSec={1003} />);
+    const bars = [
+      ...screen.getByTestId('profile-chart').querySelectorAll<HTMLElement>('[data-bar]'),
+    ];
+    const duration = (list: HTMLElement[]) =>
+      list.reduce((sum, bar) => sum + Number(bar.style.flexGrow), 0);
+    expect(bars.length).toBeLessThanOrEqual(256);
+    expect(duration(bars)).toBe(2000);
+    expect(duration(bars.filter((bar) => bar.dataset.past === 'true'))).toBe(1003);
+  });
+
   it('renders empty input without crashing', () => {
     render(<ProfileChart segments={[]} height={80} />);
     expect(screen.getByTestId('profile-chart')).toBeInTheDocument();

@@ -48,7 +48,7 @@ Each block keeps its exact %FTP and gets the nearest effort level (a tie goes up
 
 - Skipped with a note: unknown elements, blocks with no length or power, and `.zwo` power above 3.0 (it looks like watts).
 - Adjusted: intensity to 20-200 % FTP, cadence to 30-150 rpm, a block to 4 hours, repeats to 50.
-- Rejected: more than 2000 blocks, malformed XML, a `DOCTYPE` or entity declarations, no `<workout_file>` root.
+- Rejected: more than 2000 segments after counting every repetition, malformed XML, a `DOCTYPE` or entity declarations, no `<workout_file>` root.
 - Music is not part of these formats.
 
 Check the licence of a file you downloaded before you share it.

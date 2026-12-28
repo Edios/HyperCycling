@@ -8,7 +8,17 @@ import {
 import { isFreeTestBlock } from './ftp-test';
 import { EFFORT_OPTS, PCT_OPTS, quantizeRamp, quantizeRampExact, type RampStep } from './quantize';
 import type { ResistanceMode } from './settings';
-import type { Block, Intensity, Position, RampBlock, SteadyBlock, Workout } from './workout';
+import {
+  expandedSegmentCount,
+  MAX_EXPANDED_SEGMENTS,
+  SEGMENT_LIMIT_ERROR,
+  type Block,
+  type Intensity,
+  type Position,
+  type RampBlock,
+  type SteadyBlock,
+  type Workout,
+} from './workout';
 
 /** One steady stretch inside a stepped ramp segment (derived, never stored). */
 export interface Step {
@@ -100,6 +110,9 @@ export function flattenWorkout(
   table: EffortTable = DEFAULT_EFFORT_TABLE,
   mode: ResistanceMode = 'smart',
 ): Segment[] {
+  if (expandedSegmentCount(w.blocks) > MAX_EXPANDED_SEGMENTS) {
+    throw new RangeError(SEGMENT_LIMIT_ERROR);
+  }
   const segments: Segment[] = [];
   let cursor = 0;
 

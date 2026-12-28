@@ -10,7 +10,7 @@ import {
 import { useDroppable } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { effortRow, type EffortLevel, type EffortTable } from '../../domain/effort';
-import type { RepeatBlock, Workout } from '../../domain/workout';
+import { expandedSegmentCount, type RepeatBlock, type Workout } from '../../domain/workout';
 import { useT } from '../i18n';
 import { Button } from '../ui/Button';
 import { slopePolygons } from '../ui/ProfileChart';
@@ -21,6 +21,7 @@ import styles from './Timeline.module.css';
 
 export const TIMELINE_DROP_ID = 'timeline';
 const MAX_EFFORT = 10;
+const COMPACT_REPEAT_THRESHOLD = 256;
 
 interface Preview {
   id: string;
@@ -60,14 +61,21 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
 
   const totalSec = workout.blocks.reduce((s, b) => s + blockTotalSec(b), 0);
 
-  function startDrag(e: ReactPointerEvent, kind: 'resize' | 'effort', leaf: Leaf): void {
+  const compactRepeats = expandedSegmentCount(workout.blocks) > COMPACT_REPEAT_THRESHOLD;
+
+  function startDrag(
+    e: ReactPointerEvent,
+    kind: 'resize' | 'effort',
+    leaf: Leaf,
+    widthMultiplier: number,
+  ): void {
     if (readOnly || e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     const rect = lane.current?.getBoundingClientRect();
     const laneW = rect?.width || 1;
     const laneH = rect?.height || 1;
-    const secPerPx = totalSec / laneW;
+    const secPerPx = totalSec / laneW / widthMultiplier;
     const levelPx = laneH / MAX_EFFORT;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -139,7 +147,7 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
     window.addEventListener('keydown', onKey, true);
   }
 
-  function renderBar(source: Leaf, key: string, showHandles: boolean) {
+  function renderBar(source: Leaf, key: string, showHandles: boolean, widthMultiplier = 1) {
     const leaf = applyPreview(source, preview);
     const from =
       leaf.kind === 'steady'
@@ -179,13 +187,13 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
               aria-hidden="true"
               data-handle="duration"
               className={styles.hRight}
-              onPointerDown={(e) => startDrag(e, 'resize', source)}
+              onPointerDown={(e) => startDrag(e, 'resize', source, widthMultiplier)}
             />
             <span
               aria-hidden="true"
               data-handle="effort"
               className={styles.hTop}
-              onPointerDown={(e) => startDrag(e, 'effort', source)}
+              onPointerDown={(e) => startDrag(e, 'effort', source, widthMultiplier)}
             />
           </>
         )}
@@ -195,8 +203,8 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
 
   function renderRepeat(r: RepeatBlock) {
     const selected = r.id === selectedId;
-    const children = r.blocks.map((c) => applyPreview(c, preview));
-    const reps = Array.from({ length: r.times }, (_, i) => i);
+    const reps = compactRepeats ? 1 : r.times;
+    const widthMultiplier = compactRepeats ? r.times : 1;
     return (
       <div
         className={`${styles.group} ${selected ? styles.groupSelected : ''}`}
@@ -212,8 +220,8 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
           <span>{t('editor.repeatLabel', { n: r.times })}</span>
         </div>
         <div className={styles.groupRow}>
-          {reps.flatMap((rep) =>
-            r.blocks.map((c, i) => renderBar(children[i] ?? c, `${c.id}:${rep}`, rep === 0)),
+          {Array.from({ length: reps }, (_, rep) =>
+            r.blocks.map((c) => renderBar(c, `${c.id}:${rep}`, rep === 0, widthMultiplier)),
           )}
         </div>
       </div>

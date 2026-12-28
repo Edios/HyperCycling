@@ -52,7 +52,50 @@ export function stairPolygons(
   return { fill: `polygon(${fillPts.join(', ')})`, edge: `polygon(${edgePts.join(', ')})` };
 }
 
-/** Contour profile of a workout: one glowing bar per segment, colored by its top effort. */
+const MAX_PROFILE_BARS = 256;
+type ProfileBar = Pick<
+  Segment,
+  'index' | 'startSec' | 'durationSec' | 'effortStart' | 'effortEnd' | 'steps'
+>;
+
+function peakEffort(bar: ProfileBar): EffortLevel {
+  return bar.steps?.length
+    ? (Math.max(...bar.steps.map((step) => step.effort)) as EffortLevel)
+    : bar.effortStart >= bar.effortEnd
+      ? bar.effortStart
+      : bar.effortEnd;
+}
+
+/** Combine adjacent bars in dense profiles, preserving duration, peak effort and the ridden boundary. */
+function profileBars(segments: readonly Segment[], pastSec: number): readonly ProfileBar[] {
+  if (segments.length <= MAX_PROFILE_BARS) return segments;
+  // Reserve one bar for a group that crosses the ridden boundary.
+  const groupSize = Math.ceil(segments.length / (MAX_PROFILE_BARS - 1));
+  const bars: ProfileBar[] = [];
+  let bar: ProfileBar | undefined;
+  let past = false;
+  segments.forEach((s, i) => {
+    const isPast = s.startSec + s.durationSec <= pastSec;
+    const effort = peakEffort(s);
+    if (!bar || i % groupSize === 0 || past !== isPast) {
+      bar = {
+        index: s.index,
+        startSec: s.startSec,
+        durationSec: s.durationSec,
+        effortStart: effort,
+        effortEnd: effort,
+      };
+      bars.push(bar);
+      past = isPast;
+    } else {
+      bar.durationSec += s.durationSec;
+      if (effort > bar.effortStart) bar.effortStart = bar.effortEnd = effort;
+    }
+  });
+  return bars;
+}
+
+/** Contour profile of a workout, colored by peak effort. */
 export function ProfileChart({
   segments,
   height,
@@ -68,25 +111,15 @@ export function ProfileChart({
       className={solid ? `${styles.chart} ${styles.solid}` : styles.chart}
       style={{ height: typeof height === 'number' ? `${height}px` : height }}
     >
-      {segments.map((s) => {
-        const topLevel =
-          s.steps && s.steps.length > 0
-            ? Math.max(...s.steps.map((x) => x.effort))
-            : s.effortStart >= s.effortEnd
-              ? s.effortStart
-              : s.effortEnd;
+      {profileBars(segments, pastSec).map((s) => {
+        const topLevel = peakEffort(s);
         const poly =
           s.steps && s.steps.length > 1
-            ? stairPolygons(
-                s.steps,
-                s.durationSec,
-                Math.max(...s.steps.map((x) => x.effort)),
-                edgeSize,
-              )
+            ? stairPolygons(s.steps, s.durationSec, topLevel, edgeSize)
             : slopePolygons(s.effortStart, s.effortEnd, edgeSize);
         const past = s.startSec + s.durationSec <= pastSec;
         const style: CSSProperties & Record<'--c', string> = {
-          '--c': effortRow(topLevel as EffortLevel).color,
+          '--c': effortRow(topLevel).color,
           flexGrow: s.durationSec,
           height: `${(topLevel / MAX_EFFORT) * 100}%`,
         };

@@ -1,6 +1,8 @@
 import { ftpPctToEffort } from '../effort';
 import { newId } from '../ids';
 import {
+  expandedSegmentCount,
+  MAX_EXPANDED_SEGMENTS,
   workoutSchema,
   type Block,
   type Intensity,
@@ -22,7 +24,6 @@ const MAX_LABEL = 80;
 const MAX_DESCRIPTION = 2000;
 const MAX_FILE_NAME = 255;
 const MAX_WARNINGS = 50;
-export const MAX_BLOCKS = 2000;
 const MAX_TEXT_CHARS = 2 * 1024 * 1024;
 
 export function intensityFromPct(pct: number): Intensity {
@@ -96,9 +97,10 @@ export function finishWorkout(args: {
 }): ImportResult {
   const { blocks, opts } = args;
   if (blocks.length === 0) return { ok: false, error: 'No workout blocks found' };
-  let count = 0;
+  if (expandedSegmentCount(blocks) > MAX_EXPANDED_SEGMENTS) {
+    return { ok: false, error: 'Too many blocks' };
+  }
   const trim = (b: SteadyBlock | RampBlock): void => {
-    count++;
     if (b.cue !== undefined) b.cue = b.cue.slice(0, MAX_CUE);
     if (b.label !== undefined) b.label = b.label.slice(0, MAX_LABEL);
   };
@@ -106,7 +108,6 @@ export function finishWorkout(args: {
     if (b.kind === 'repeat') b.blocks.forEach(trim);
     else trim(b);
   }
-  if (count > MAX_BLOCKS) return { ok: false, error: 'Too many blocks' };
   const warnings = capWarnings(args.warnings);
   const name = (args.name.trim() || baseName(opts?.fileName) || DEFAULT_NAME).slice(0, MAX_NAME);
   const workout: Workout = {

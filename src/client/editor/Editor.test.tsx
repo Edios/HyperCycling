@@ -100,6 +100,32 @@ beforeEach(() => {
 });
 
 describe('new workout', () => {
+  it('shows one editable pattern for each repeat group in a dense workout', () => {
+    const base = builtinWorkouts[0];
+    if (!base) throw new Error('no built-in workout');
+    const workout: Workout = {
+      ...base,
+      id: 'dense',
+      musicCues: [],
+      blocks: Array.from({ length: 3 }, (_, i) => ({
+        kind: 'repeat',
+        id: `repeat-${i}`,
+        times: 50,
+        blocks: [
+          { kind: 'steady', id: `hard-${i}`, durationSec: 5, intensity: { effort: 8 } },
+          { kind: 'steady', id: `easy-${i}`, durationSec: 5, intensity: { effort: 3 } },
+        ],
+      })),
+    };
+    delete workout.scaling;
+    delete workout.songs;
+    renderAt('/editor/new', { imported: workout });
+    expect(screen.getAllByTestId('editor-repeat')).toHaveLength(3);
+    expect(blocks()).toHaveLength(6);
+    fireEvent.click(block(1));
+    expect(block(1)).toHaveAttribute('data-selected', 'true');
+  });
+
   it('starts as warm-up + steady + cool-down with a live total, and is saveable', async () => {
     await openNew();
     expect(blocks()).toHaveLength(3);

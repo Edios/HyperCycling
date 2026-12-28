@@ -332,6 +332,15 @@ describe('hardening', () => {
     expect(parseZwo(ok).ok).toBe(true);
   });
 
+  it('counts both children of ZWO intervals for every repetition', () => {
+    const interval =
+      '<IntervalsT Repeat="50" OnDuration="5" OffDuration="5" OnPower="1" OffPower="0.5"/>';
+    const xml = (n: number) =>
+      `<workout_file><workout>${interval.repeat(n)}</workout></workout_file>`;
+    expect(parseZwo(xml(20)).ok).toBe(true);
+    expect(parseZwo(xml(21))).toEqual({ ok: false, error: 'Too many blocks' });
+  });
+
   it('truncates long text values and dedupes warnings', () => {
     const xml = `<workout_file><name>x</name><description>${'d'.repeat(5000)}</description><workout>
       <SteadyState Duration="60" Power="0.5"><textevent message="${'c'.repeat(1000)}"/></SteadyState>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flattenWorkout, intensityAt, segmentAt, type Segment } from './segments';
-import type { Block, Workout } from './workout';
+import { workoutSchema, type Block, type Workout } from './workout';
 
 function wk(blocks: Block[]): Workout {
   return {
@@ -31,6 +31,57 @@ const repeatWorkout = wk([
 ]);
 
 describe('flattenWorkout', () => {
+  it('enforces the expanded limit in the shared schema and before flattening a stored workout', () => {
+    const child = {
+      kind: 'steady',
+      id: 'child',
+      durationSec: 10,
+      intensity: { effort: 3 },
+    } as const;
+    const blocks = Array.from({ length: 20 }, (_, i): Block => ({
+      kind: 'repeat',
+      id: `repeat-${i}`,
+      times: 50,
+      blocks: [
+        { ...child, id: `a-${i}` },
+        { ...child, id: `b-${i}` },
+      ],
+    }));
+    const atLimit = wk(blocks);
+    expect(workoutSchema.safeParse(atLimit).success).toBe(true);
+    expect(flattenWorkout(atLimit)).toHaveLength(2000);
+    const overLimit = wk([...blocks, child]);
+    expect(workoutSchema.safeParse(overLimit).success).toBe(false);
+    expect(() => flattenWorkout(overLimit)).toThrow(/2000 expanded segments/);
+  });
+
+  it('reserves room within the limit for additional plan repetitions', () => {
+    const child = {
+      kind: 'steady',
+      id: 'warmup',
+      durationSec: 5,
+      intensity: { effort: 3 },
+    } as const;
+    const w = wk([
+      child,
+      { ...child, id: 'cooldown' },
+      {
+        kind: 'repeat',
+        id: 'flex',
+        times: 2,
+        blocks: Array.from({ length: 40 }, (_, i) => ({ ...child, id: `child-${i}` })),
+      },
+    ]);
+    w.scaling = {
+      warmupBlockId: 'warmup',
+      cooldownBlockId: 'cooldown',
+      flexRepeatId: 'flex',
+      minTimes: 2,
+      maxTimes: 50,
+    };
+    expect(workoutSchema.safeParse(w).success).toBe(false);
+  });
+
   it('expands repeats', () => {
     const s = flattenWorkout(repeatWorkout);
     expect(s).toHaveLength(6);

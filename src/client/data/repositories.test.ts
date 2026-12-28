@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bundle, workout } from '../../storage/contract';
 import { getRepositories, resetRepositoriesForTests } from './repositories';
 
 afterEach(() => {
@@ -30,6 +31,27 @@ describe('getRepositories', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url] = fetchSpy.mock.calls[0] as unknown as [string];
     expect(url).toMatch(/\/api\/players$/);
+  });
+
+  it('keeps legacy oversized workouts out of the UI but available for export', async () => {
+    vi.stubEnv('VITE_STORAGE', 'http');
+    const existing = workout('existing');
+    const oversized = workout('oversized');
+    const repeat = oversized.blocks.find((block) => block.kind === 'repeat');
+    if (!repeat) throw new Error('expected a repeat');
+    repeat.times = 50;
+    repeat.blocks = Array.from({ length: 41 }, (_, i) => ({
+      kind: 'steady', id: `child-${i}`, durationSec: 1, intensity: { effort: 3 },
+    }));
+    const workouts = [existing, oversized];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(
+      url.endsWith('/export') ? { ...bundle(), workouts }
+        : url.endsWith('/oversized') ? oversized : workouts,
+    )));
+    const repos = await getRepositories();
+    expect(await repos.workouts.list()).toEqual([existing]);
+    expect(await repos.workouts.get(oversized.id)).toBeUndefined();
+    expect((await repos.exportAll()).workouts).toEqual(workouts);
   });
 
   it('shares one in-flight creation between concurrent callers', async () => {

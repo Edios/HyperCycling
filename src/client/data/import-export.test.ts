@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../domain/settings';
-import { bundle, ride } from '../../storage/contract';
+import { bundle, ride, workout } from '../../storage/contract';
 import { createIndexedDbRepositories } from '../../storage/indexeddb';
 import { exportFileName, exportToFile, importFromFile, readBlobText } from './import-export';
 
@@ -104,6 +104,27 @@ describe('importFromFile', () => {
     expect(reasons).toEqual(['notJson', 'wrongApp', 'unsupportedVersion']);
     expect(download).not.toHaveBeenCalled();
     expect((await repos.players.list()).map((p) => p.id)).toEqual(['old']);
+  });
+
+  it('rejects an over-budget workout before replacing or backing up any data', async () => {
+    const repos = await makeRepos();
+    await repos.workouts.put(workout('existing'));
+    const oversized = workout('oversized');
+    const repeat = oversized.blocks.find((block) => block.kind === 'repeat');
+    if (!repeat) throw new Error('expected a repeat');
+    repeat.times = 50;
+    repeat.blocks = Array.from({ length: 41 }, (_, i) => ({
+      kind: 'steady', id: `child-${i}`, durationSec: 1, intensity: { effort: 3 },
+    }));
+    const download = vi.fn();
+    const incoming = file({ ...bundle(), workouts: [oversized] });
+    expect(await importFromFile(repos, incoming, { download })).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+      details: expect.stringContaining('workouts.0.blocks'),
+    });
+    expect(download).not.toHaveBeenCalled();
+    expect((await repos.workouts.list()).map((w) => w.id)).toEqual(['existing']);
   });
 
   it('downloads a backup of the current data before replacing it', async () => {

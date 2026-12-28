@@ -1,4 +1,5 @@
 import type { Repositories } from '../../domain/repositories';
+import { fitsSegmentBudget } from '../../domain/workout';
 import { isTestMode, TEST_DB_NAME } from '../testmode/test-mode';
 
 let instance: Promise<Repositories> | undefined;
@@ -19,12 +20,28 @@ async function create(): Promise<Repositories> {
   return createHttpRepositories(location.origin);
 }
 
+/** Older databases may already contain oversized workouts. Keep them available in exports. */
+function guardWorkoutReads(repos: Repositories): Repositories {
+  const workouts = repos.workouts;
+  return {
+    ...repos,
+    workouts: {
+      ...workouts,
+      list: async () => (await workouts.list()).filter(fitsSegmentBudget),
+      get: async (id) => {
+        const w = await workouts.get(id);
+        return w && fitsSegmentBudget(w) ? w : undefined;
+      },
+    },
+  };
+}
+
 /**
  * Process-wide repositories chosen by `VITE_STORAGE` (`indexeddb`, otherwise the local HTTP API);
  * the demo profile's database in test mode.
  */
 export function getRepositories(): Promise<Repositories> {
-  instance ??= create().catch((err: unknown) => {
+  instance ??= create().then(guardWorkoutReads).catch((err: unknown) => {
     instance = undefined; // allow a retry after a failed open
     throw err;
   });

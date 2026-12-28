@@ -146,6 +146,34 @@ export interface Workout {
   updatedAt: string;
 }
 
+/** Keep the existing file import limit even after repeats are expanded. */
+export const MAX_EXPANDED_SEGMENTS = 2000;
+export const SEGMENT_LIMIT_ERROR = `Workout must have at most ${MAX_EXPANDED_SEGMENTS} expanded segments`;
+
+export function expandedSegmentCount(blocks: readonly Block[], scaling?: WorkoutScaling): number {
+  let count = 0;
+  for (const b of blocks) {
+    if (b.kind !== 'repeat') {
+      count++;
+      continue;
+    }
+    const times =
+      scaling?.flexRepeatId === b.id
+        ? Math.max(b.times, scaling.minTimes ?? 0, scaling.maxTimes ?? 0)
+        : b.times;
+    count += times * b.blocks.length;
+  }
+  return count;
+}
+
+export function fitsSegmentBudget(w: Pick<Workout, 'blocks' | 'format' | 'scaling'>): boolean {
+  // Song workouts retain their authored repeat counts when scaled.
+  return (
+    expandedSegmentCount(w.blocks, w.format === 'songs' ? undefined : w.scaling) <=
+    MAX_EXPANDED_SEGMENTS
+  );
+}
+
 const intensitySchema = z
   .object({
     effort: effortLevelSchema.optional(),
@@ -296,6 +324,10 @@ export const workoutSchema: z.ZodType<Workout> = z
     updatedAt: z.iso.datetime({ offset: true }),
   })
   .superRefine((w, ctx) => {
+    if (!fitsSegmentBudget(w)) {
+      ctx.addIssue({ code: 'custom', path: ['blocks'], message: SEGMENT_LIMIT_ERROR });
+      return;
+    }
     // Block ids must be unique across the workout, repeat children included.
     const seen = new Set<string>();
     // blockId -> max allowed rep (1 outside repeats); repeat ids are not valid cue targets.
