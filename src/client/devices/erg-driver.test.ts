@@ -409,6 +409,59 @@ describe('ERG driver', () => {
     driver.dispose();
   });
 
+  it.each([
+    { pending: 'Request Control', waitMs: 0, before: ['00'] },
+    { pending: 'Start', waitMs: 400, before: ['00', '07'] },
+  ])(
+    'finish waits for $pending and releases without a new ride command',
+    async ({ waitMs, before }) => {
+      const { bluetooth, driver, writes } = await setup({ fake: { responseDelayMs: 400 } });
+      const step = driver.step();
+      await vi.advanceTimersByTimeAsync(waitMs);
+      expect(writes()).toEqual(before);
+
+      let done = false;
+      const finished = driver.finish().then(() => {
+        done = true;
+      });
+      const alsoFinished = driver.finish();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(800);
+      await Promise.all([step, finished, alsoFinished]);
+
+      const expected = [...before, '08 01', '01'];
+      expect(writes()).toEqual(expected);
+      expect(bluetooth.trainer.hasControl).toBe(false);
+      expect(bluetooth.trainer.targetPowerW).toBeNull();
+      expect(driver.getSnapshot().status).toBe('idle');
+      // Notifications, ticks and an explicit step still see the old running workout.
+      bluetooth.pump(Date.now());
+      await vi.advanceTimersByTimeAsync(1000);
+      await driver.step();
+      expect(writes()).toEqual(expected);
+      driver.dispose();
+    },
+  );
+
+  it('finish suppresses the free resistance fallback after a delayed refusal', async () => {
+    const { driver, writes, setMoment } = await setup({
+      fake: {
+        responseDelayMs: 400,
+        trainer: new FakeTrainer({ faults: { unsupportedOpcodes: [0x04] } }),
+      },
+    });
+    setMoment({ segment: { ...seg(0, 300, 75), freeTest: true } });
+    const step = driver.step();
+    await vi.advanceTimersByTimeAsync(800);
+    expect(writes().map((w) => w.slice(0, 2))).toEqual(['00', '07', '04']);
+    const finished = driver.finish();
+    await vi.advanceTimersByTimeAsync(1600);
+    await Promise.all([step, finished]);
+    expect(writes().map((w) => w.slice(0, 2))).toEqual(['00', '07', '04', '08', '01']);
+    driver.dispose();
+  });
+
   it('never has two commands in flight', async () => {
     const { bluetooth, driver } = await setup({ fake: { responseDelayMs: 400 } });
     void driver.step();

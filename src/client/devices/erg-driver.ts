@@ -108,7 +108,7 @@ export interface ErgDriver {
   setHeld(on: boolean): void;
   /** Runs one decision step now (also called by the interval and on trainer data). */
   step(): Promise<void>;
-  /** End of the ride: Stop and Reset so the trainer is not left on a high load (pitfall 1.10). */
+  /** End this driver and release the trainer with Stop and Reset (pitfall 1.10). */
   finish(): Promise<void>;
   dispose(): void;
 }
@@ -161,10 +161,14 @@ export function createErgDriver({
   let trainer: FtmsTrainer | null = null;
   let offTrainer: (() => void)[] = [];
   let controlled = false;
+  // Request Control may have reached the trainer even if its reply was lost.
+  let needsReset = false;
   let blocked = false;
   let refusals = 0;
   let timeouts = 0;
-  let busy = false;
+  let inFlight: Promise<void> | null = null;
+  let terminal = false;
+  let finishing: Promise<void> | null = null;
   let lastW: number | null = null;
   let lastAtMs: number | null = null;
   let lastSegment = -1;
@@ -221,6 +225,7 @@ export function createErgDriver({
     offTrainer = [];
     trainer = next;
     loseControl();
+    needsReset = false;
     unsupported = false;
     blocked = false;
     refusals = 0;
@@ -230,6 +235,7 @@ export function createErgDriver({
         // A new link: the trainer forgot who controls it and the target (pitfall 1.8).
         if (s.state !== 'connected') {
           loseControl();
+          needsReset = false;
           released = false;
         }
         void step();
@@ -238,9 +244,11 @@ export function createErgDriver({
         if (s.kind === 'controlPermissionLost') {
           store.log.add('trainer', 'state', 'ERG: control lost (0xFF)');
           loseControl();
+          needsReset = false;
         } else if (
-          (s.kind === 'unknown' && s.code === 0x03) ||
-          (s.kind === 'stoppedOrPaused' && now() >= ownStopUntil)
+          !terminal &&
+          ((s.kind === 'unknown' && s.code === 0x03) ||
+            (s.kind === 'stoppedOrPaused' && now() >= ownStopUntil))
         ) {
           // Stopped on the device (safety key 0x03, or stop/pause there 0x02): pause the ride and
           // do not take ERG back until the rider resumes (review #113).
@@ -256,8 +264,8 @@ export function createErgDriver({
     );
   }
 
-  async function send(bytes: Uint8Array): Promise<ControlPointResponse | null> {
-    if (!trainer) return null;
+  async function send(bytes: Uint8Array, cleanup = false): Promise<ControlPointResponse | null> {
+    if (!trainer || (terminal && !cleanup)) return null;
     try {
       const res = await trainer.command(bytes);
       timeouts = 0;
@@ -265,7 +273,7 @@ export function createErgDriver({
     } catch (error) {
       const name = (error as Error).name;
       store.log.add('trainer', 'error', `ERG ${name}: ${(error as Error).message}`);
-      if (name === 'ControlPointTimeoutError') {
+      if (!terminal && name === 'ControlPointTimeoutError') {
         timeouts += 1;
         // Some trainers accept control only on a fresh connection (oss-trainer-pitfalls #2).
         if (timeouts >= 2) {
@@ -289,10 +297,19 @@ export function createErgDriver({
   /** Stop, then Reset: the trainer drops the ERG load and gives control back (pitfall 1.10). */
   async function stopAndReset(): Promise<boolean> {
     ownStopUntil = now() + OWN_STOP_MS;
-    await send(stopOrPause('stop'));
-    const res = await send(reset());
+    await send(stopOrPause('stop'), true);
+    const res = await send(reset(), true);
     loseControl();
+    if (res?.result === 'success') needsReset = false;
     return res?.result === 'success';
+  }
+
+  async function requestTrainerControl(): Promise<ControlPointResponse | null> {
+    if (terminal) return null;
+    needsReset = true;
+    const res = await send(requestControl());
+    if (res && res.result !== 'success') needsReset = false;
+    return res;
   }
 
   /** Riding without the trainer: once per link, repeated (more and more rarely) until it worked. */
@@ -300,7 +317,7 @@ export function createErgDriver({
     publish({ status: 'idle', targetW: null, guardActive: false });
     if (released || t < nextAttemptMs) return;
     // Only who has control may stop it; Start is left out, so the trainer stays free.
-    const allowed = controlled || (await send(requestControl()))?.result === 'success';
+    const allowed = controlled || (await requestTrainerControl())?.result === 'success';
     if (allowed && (await stopAndReset())) {
       released = true;
       failures = 0;
@@ -312,8 +329,8 @@ export function createErgDriver({
 
   async function takeControl(): Promise<boolean> {
     publish({ status: 'starting' });
-    const res = await send(requestControl());
-    if (!res) return false;
+    const res = await requestTrainerControl();
+    if (terminal || !res) return false;
     if (res.result !== 'success') {
       refusals += 1;
       if (refusals >= 2) {
@@ -324,6 +341,7 @@ export function createErgDriver({
     }
     refusals = 0;
     const start = await send(startOrResume());
+    if (terminal) return false;
     if (start && start.result !== 'success') {
       store.log.add('trainer', 'state', `ERG: Start answered ${start.result}, going on`);
     }
@@ -340,12 +358,12 @@ export function createErgDriver({
       const pct = freePct;
       const hasLevels = trainer?.features()?.supportsResistance !== false;
       let res = hasLevels ? await send(setTargetResistance(pct)) : null;
-      if (hasLevels && !res) return; // the link failed: the next step takes control again
+      if (terminal || (hasLevels && !res)) return;
       if (res?.result !== 'success' && res?.result !== 'controlNotPermitted') {
         res = await send(
           setIndoorBikeSimulation({ ...FLAT_ROAD, gradePct: freeResistanceGrade(pct) }),
         );
-        if (!res) return;
+        if (terminal || !res) return;
       }
       if (res.result === 'controlNotPermitted') {
         loseControl();
@@ -381,6 +399,12 @@ export function createErgDriver({
       return;
     }
     const m = moment();
+    if (terminal) return;
+    if (m?.finished) {
+      // Finish waits for this decision to return before releasing the trainer.
+      void finish();
+      return;
+    }
     const t = now();
     const free = m?.segment.freeTest === true && !m.finished;
     publish({ freePct: free ? freePct : null });
@@ -410,12 +434,6 @@ export function createErgDriver({
       await release(t);
       return;
     }
-    if (m?.finished) {
-      // End of the ride: leave the trainer free, not on the last ERG load (review #113 B1).
-      if (controlled) await stopAndReset();
-      publish({ status: 'idle', targetW: null, guardActive: false });
-      return;
-    }
     if (!m) {
       publish({ status: controlled ? 'paused' : 'idle', targetW: null });
       return;
@@ -438,7 +456,9 @@ export function createErgDriver({
     }
     if (!controlled) {
       if (t < nextAttemptMs) return;
-      if (!(await takeControl())) {
+      const acquired = await takeControl();
+      if (terminal) return;
+      if (!acquired) {
         failures += 1;
         nextAttemptMs = t + Math.min(RETRY_MAX_MS, 1000 * 2 ** (failures - 1));
         return;
@@ -450,8 +470,10 @@ export function createErgDriver({
     // An FTP test block is free resistance whether ERG is on or off.
     if (!snapshot.enabled && !free) {
       if (lastMode === 'paused' && m.running) await send(startOrResume());
+      if (terminal) return;
       if (lastMode !== 'manual') {
         const res = await send(setIndoorBikeSimulation(FLAT_ROAD));
+        if (terminal) return;
         if (res) lastMode = 'manual';
       }
       publish({ status: 'manual', targetW: null, guardActive: false });
@@ -462,6 +484,7 @@ export function createErgDriver({
       if (lastMode !== 'paused') {
         ownStopUntil = now() + OWN_STOP_MS;
         const res = await send(stopOrPause('pause'));
+        if (terminal) return;
         if (res) lastMode = 'paused';
         lastW = null;
       }
@@ -473,7 +496,7 @@ export function createErgDriver({
       lastMode = null;
     }
 
-    if (held) return; // chosen while a command was in flight: the next step releases the load
+    if (terminal || held) return;
     const boundary = m.segmentIndex !== lastSegment;
     const mode = controlModeFor(m.segment, settings().sprintMode);
     if (mode === 'free') {
@@ -483,6 +506,7 @@ export function createErgDriver({
     if (mode === 'resistance') {
       if (lastMode !== 'resistance' || boundary) {
         const res = await send(setTargetResistance(SPRINT_RESISTANCE_PCT));
+        if (terminal) return;
         if (res) {
           // Even when refused, do not repeat it every second; the block ends soon.
           if (res.result !== 'success') {
@@ -534,6 +558,7 @@ export function createErgDriver({
       lastMode !== 'erg'
     ) {
       const res = await send(setTargetPower(target));
+      if (terminal) return;
       if (res?.result === 'success') {
         lastW = target;
         lastAtMs = t;
@@ -555,13 +580,31 @@ export function createErgDriver({
   }
 
   async function step(): Promise<void> {
-    if (busy) return; // last wins: the next tick computes a fresh target
-    busy = true;
+    if (terminal || inFlight) return; // last wins: the next tick computes a fresh target
+    // Track this decision before it runs: a snapshot listener may call finish synchronously.
+    inFlight = Promise.resolve().then(() => {
+      if (!terminal) return decide();
+    });
     try {
-      await decide();
+      await inFlight;
     } finally {
-      busy = false;
+      inFlight = null;
     }
+    await finishing;
+  }
+
+  function finish(): Promise<void> {
+    if (finishing) return finishing;
+    terminal = true;
+    finishing = (async () => {
+      // Even a failed decision must not skip the release.
+      if (inFlight) await inFlight.catch(() => undefined);
+      if (needsReset) await stopAndReset();
+      loseControl();
+    })().then(() => {
+      publish({ status: 'idle', targetW: null, freePct: null, guardActive: false });
+    });
+    return finishing;
   }
 
   const offStore = store.subscribe(() => void step());
@@ -606,12 +649,9 @@ export function createErgDriver({
       void step();
     },
     step,
-    async finish() {
-      if (trainer && controlled) await stopAndReset();
-      loseControl();
-      publish({ status: 'idle', targetW: null });
-    },
+    finish,
     dispose() {
+      terminal = true;
       clearInterval(timer);
       offStore();
       for (const off of offTrainer) off();
