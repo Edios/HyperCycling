@@ -73,8 +73,8 @@ function scaledClock(rate: number): () => number {
  * `director=0`: an Experience with a director script (Desert 30, Neon Grid 30) without it.
  * Music clock demo: `music` = a cue sheet (index, or part of its title or artist) drives the
  * world's beat (Scenes pulse, default world=scenes, exp=neon-grid-30); `at` = song second to start
- * from (default 8 s before the first chorus or drop). "Start the click" plays a metronome on the
- * beat and the panel measures how far the pulse peak lands from it.
+ * from, clamped to the recording (default 8 s before the first chorus or drop). "Start the click"
+ * plays a metronome on the beat and the panel measures how far the pulse peak lands from it.
  */
 export function DevWorld() {
   const t = useT();
@@ -115,7 +115,12 @@ export function DevWorld() {
           : DEFAULT_WORLD;
   const compare = params.get('compare') === '1' && CINEMA_WORLDS.includes(world);
   const atParam = params.get('at');
-  const demo = useMusicDemo(sheet, atParam === null ? undefined : num(atParam, 0));
+  const recording = sheet?.recordings[0];
+  const at =
+    atParam !== null && recording
+      ? Math.max(0, Math.min(recording.durationSec, num(atParam, 0)))
+      : undefined;
+  const demo = useMusicDemo(sheet, at);
   const [unavailable, setUnavailable] = useState(false);
 
   const engine = useMemo(() => {
@@ -398,6 +403,7 @@ function useMusicDemo(sheet: CueSheet | undefined, at: number | undefined): Musi
     const s = state.current;
     if (!choreo || !s.time) return undefined;
     const clock = musicClockAt(choreo, s.time(performance.now()));
+    if (!Number.isSafeInteger(clock.beat) || !Number.isFinite(clock.beatPhase)) return undefined;
     s.clock = clock;
     s.pulse = beatPulse(clock);
     s.meter?.onFrame(clock.songSec, s.pulse);

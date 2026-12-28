@@ -44,12 +44,21 @@ export function startClick(
   lookAheadSec = 0.15,
 ): () => void {
   const period = 60 / c.bpm;
-  let next = Math.ceil((songAtCtxZero + ctx.currentTime - c.downbeatSec) / period);
+  let next: number | undefined;
   const schedule = (): void => {
-    const horizon = songAtCtxZero + ctx.currentTime + lookAheadSec;
-    while (beatSec(c, next) < horizon) {
-      const at = beatSec(c, next) - songAtCtxZero;
-      if (at >= ctx.currentTime) {
+    const now = ctx.currentTime;
+    const songNow = songAtCtxZero + now;
+    const horizon = songNow + lookAheadSec;
+    const currentBeat = Math.floor((songNow - c.downbeatSec) / period);
+    if (!Number.isFinite(horizon) || !Number.isSafeInteger(currentBeat)) return;
+    // Skip missed beats after a suspended tab instead of walking the whole gap.
+    next = Math.max(next ?? currentBeat, currentBeat);
+    // The normal lookahead is shorter than a beat. Cap work even with a custom lookahead.
+    for (let i = 0; i < 32 && Number.isSafeInteger(next); i++, next++) {
+      const sec = beatSec(c, next);
+      if (!Number.isFinite(sec) || sec >= horizon) break;
+      const at = sec - songAtCtxZero;
+      if (Number.isFinite(at) && at >= now) {
         const bar = ((next % c.beatsPerBar) + c.beatsPerBar) % c.beatsPerBar === 0;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -60,7 +69,6 @@ export function startClick(
         osc.start(at);
         osc.stop(at + 0.05);
       }
-      next++;
     }
   };
   schedule();

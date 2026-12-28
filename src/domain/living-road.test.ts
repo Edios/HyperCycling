@@ -107,6 +107,13 @@ describe('living road', () => {
     expect(lightBarDepths(at(4), 20, 60, out)).toBe(0);
   });
 
+  it('leaves the depth buffer untouched if the next beat cannot be placed', () => {
+    const out = new Float32Array([42, 42]);
+    const invalid = { ...at(12), nextBeatInBar: NaN, nextBeatSec: NaN };
+    expect(lightBarDepths(invalid, 20, 60, out)).toBe(0);
+    expect([...out]).toEqual([42, 42]);
+  });
+
   it('without a song it follows the cadence and the effort; hard blocks get bars', () => {
     const easy = roadStateAt({ layers: ALL_LAYERS, workoutSec: 30, rpm: 90, effort: 0.3 });
     const hard = roadStateAt({ layers: ALL_LAYERS, workoutSec: 30, rpm: 100, effort: 0.9 });

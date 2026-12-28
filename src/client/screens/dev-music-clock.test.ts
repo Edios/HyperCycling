@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { beatPulse, musicClockAt } from '../../domain/music-clock';
 import type { TrackChoreo } from '../../domain/workout';
-import { beatSec, createPulseMeter, freeSongTime } from './dev-music-clock';
+import { beatSec, createPulseMeter, freeSongTime, startClick } from './dev-music-clock';
 
 // 126 BPM, as Pjanoo: a pulse every 2 beats (1.05 Hz).
 const C: TrackChoreo = { bpm: 126, downbeatSec: 0.3, beatsPerBar: 4, marks: [] };
@@ -37,5 +37,41 @@ describe('pulse meter of the /dev/world music demo', () => {
     expect(beatSec(C, 2)).toBeCloseTo(0.3 + 120 / 126);
     const time = freeSongTime(5, 1000);
     expect(time(1500)).toBeCloseTo(5.5);
+  });
+});
+
+describe('preview metronome', () => {
+  it('waits for a valid clock and resumes on the next beat after a scheduling gap', () => {
+    vi.useFakeTimers();
+    const start = vi.fn();
+    const gain = {
+      gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    };
+    const audio = {
+      currentTime: NaN,
+      createGain: () => gain,
+      createOscillator: () => ({
+        frequency: { value: 0 },
+        start,
+        stop: vi.fn(),
+        connect: () => gain,
+      }),
+    };
+    const stop = startClick(audio as unknown as AudioContext, C, 0);
+    try {
+      expect(start).not.toHaveBeenCalled();
+      audio.currentTime = 0.2;
+      vi.advanceTimersByTime(25);
+      expect(start).toHaveBeenCalledExactlyOnceWith(0.3);
+
+      audio.currentTime = beatSec(C, 1000) - 0.1;
+      vi.advanceTimersByTime(25);
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(start).toHaveBeenLastCalledWith(beatSec(C, 1000));
+    } finally {
+      stop();
+      vi.useRealTimers();
+    }
   });
 });

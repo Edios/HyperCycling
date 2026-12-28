@@ -265,11 +265,20 @@ export function lightBarDepths(
   out: Float32Array,
 ): number {
   if (s.barsEvery <= 0 || speed <= 0.5) return 0;
+  if (
+    !Number.isSafeInteger(s.nextBeatInBar) ||
+    !Number.isFinite(s.nextBeatSec) ||
+    !Number.isFinite(s.beatSec) ||
+    s.beatSec <= 0
+  ) {
+    return 0;
+  }
   let n = 0;
-  for (let k = 0; n < out.length; k++) {
+  // Supported meters have at most eight beats per bar and always light the downbeat.
+  for (let k = 0; k < out.length * 8 && n < out.length; k++) {
     const inBar = (s.nextBeatInBar + k) % s.beatsPerBar;
     const d = speed * (s.nextBeatSec + k * s.beatSec);
-    if (d > maxDepth) break;
+    if (!Number.isFinite(d) || d > maxDepth) break;
     if (inBar % s.barsEvery !== 0) continue;
     out[n++] = d;
   }
