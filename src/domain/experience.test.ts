@@ -95,6 +95,24 @@ describe('songStartsSec / resolveChapters', () => {
   it('computes song starts from the slots', () => {
     expect(songStartsSec(WORKOUT)).toEqual([0, 300, 1500]);
   });
+  it('includes repeat duration but excludes blocks outside song slots', () => {
+    const w: Workout = {
+      ...WORKOUT,
+      blocks: [
+        steady('intro', 10),
+        { kind: 'repeat', id: 'r', times: 3, blocks: [steady('rep', 20)] },
+        steady('gap', 15),
+        steady('outro', 30),
+        steady('finale', 10),
+      ],
+      songs: [
+        { id: 'one', firstBlockId: 'r', lastBlockId: 'r' },
+        { id: 'two', firstBlockId: 'outro', lastBlockId: 'outro' },
+        { id: 'three', firstBlockId: 'finale', lastBlockId: 'finale' },
+      ],
+    };
+    expect(songStartsSec(w)).toEqual([0, 60, 90]);
+  });
   it('maps atPin to workout seconds and drops pins past the last song', () => {
     const e = parse({
       worldTheme: {

@@ -155,6 +155,9 @@ const intensitySchema = z
     message: 'intensity needs effort or ftpPct',
   });
 
+/** Authored steady/ramp blocks, including repeat children counted once. */
+export const MAX_WORKOUT_BLOCKS = 2000;
+
 const durationSchema = z.number().int().min(1).max(14400);
 const positionSchema = z.enum(['seated', 'standing']);
 
@@ -296,6 +299,16 @@ export const workoutSchema: z.ZodType<Workout> = z
     updatedAt: z.iso.datetime({ offset: true }),
   })
   .superRefine((w, ctx) => {
+    // Non-overlapping, non-empty slots also limit the number of songs to the top-level block count.
+    const leafCount = w.blocks.reduce((n, b) => n + (b.kind === 'repeat' ? b.blocks.length : 1), 0);
+    if (leafCount > MAX_WORKOUT_BLOCKS) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `workout must contain at most ${MAX_WORKOUT_BLOCKS} blocks, including repeat children`,
+        path: ['blocks'],
+      });
+      return;
+    }
     // Block ids must be unique across the workout, repeat children included.
     const seen = new Set<string>();
     // blockId -> max allowed rep (1 outside repeats); repeat ids are not valid cue targets.
@@ -418,16 +431,14 @@ export const workoutSchema: z.ZodType<Workout> = z
     });
   }) as unknown as z.ZodType<Workout>; // zod infers `| undefined` on optionals; the declared interface is authoritative
 
+function blockDurationSec(b: Block): number {
+  return b.kind === 'repeat'
+    ? b.times * b.blocks.reduce((s, c) => s + c.durationSec, 0)
+    : b.durationSec;
+}
+
 export function totalDurationSec(w: Workout): number {
-  let total = 0;
-  for (const b of w.blocks) {
-    if (b.kind === 'repeat') {
-      total += b.times * b.blocks.reduce((s, c) => s + c.durationSec, 0);
-    } else {
-      total += b.durationSec;
-    }
-  }
-  return total;
+  return w.blocks.reduce((total, b) => total + blockDurationSec(b), 0);
 }
 
 const MAX_NAME = 80;
@@ -522,10 +533,12 @@ export function repairSongs(w: Workout, oldOrder: readonly string[]): void {
 /** Music cues for pinned slot tracks: the track starts at the first block (first child of a repeat). */
 export function compileSongCues(w: Workout): MusicCue[] {
   const cues: MusicCue[] = [];
-  for (const song of w.songs ?? []) {
+  if (!w.songs?.length) return cues;
+  const index = indexSongBlocks(w);
+  for (const song of w.songs) {
     const [first, ...rest] = slotTracks(song);
     if (!first) continue;
-    const block = w.blocks.find((b) => b.id === song.firstBlockId);
+    const block = index.blockOf(song.firstBlockId);
     if (!block) continue;
     const target = block.kind === 'repeat' ? block.blocks[0] : block;
     if (target) {
@@ -593,12 +606,42 @@ export function slotTracks(song: Pick<SongSlot, 'track' | 'tracks'>): TrackRef[]
   return song.track ? [song.track] : [];
 }
 
+/** Build once per calculation, before the editor can change the workout or its blocks. */
+export function indexSongBlocks({ blocks }: Workout) {
+  const positions = new Map<string, number>();
+  const prefix = [0];
+  for (const [i, block] of blocks.entries()) {
+    if (!positions.has(block.id)) positions.set(block.id, i);
+    prefix.push(prefix[i]! + blockDurationSec(block));
+  }
+  function range(song: SongSlot): [number, number] | undefined {
+    const first = positions.get(song.firstBlockId);
+    const last = positions.get(song.lastBlockId);
+    return first !== undefined && last !== undefined && first <= last
+      ? [first, last + 1]
+      : undefined;
+  }
+  return {
+    blockOf(id: string): Block | undefined {
+      const i = positions.get(id);
+      return i === undefined ? undefined : blocks[i];
+    },
+    blocksOf(song: SongSlot): Block[] {
+      const r = range(song);
+      return r ? blocks.slice(...r) : [];
+    },
+    durationSec(song: SongSlot): number {
+      const r = range(song);
+      return r ? prefix[r[1]]! - prefix[r[0]]! : 0;
+    },
+  };
+}
+
+export type SongBlockIndex = ReturnType<typeof indexSongBlocks>;
+
 /** Duration of one song slot in seconds (repeats expanded). */
 export function songDurationSec(w: Workout, song: SongSlot): number {
-  const a = w.blocks.findIndex((b) => b.id === song.firstBlockId);
-  const z = w.blocks.findIndex((b) => b.id === song.lastBlockId);
-  if (a < 0 || z < a) return 0;
-  return totalDurationSec({ ...w, blocks: w.blocks.slice(a, z + 1) });
+  return indexSongBlocks(w).durationSec(song);
 }
 
 /** The block where the cooldown track starts: the scaling cooldown, else the last block (if >1 block). */
@@ -620,10 +663,15 @@ function cueTarget(b: Block): string | undefined {
  */
 export function effectiveMusicCues(w: Workout): MusicCue[] {
   const cues = [...(w.musicCues ?? [])];
-  const has = (blockId: string, rep: number): boolean =>
-    cues.some((c) => c.blockId === blockId && c.rep === rep);
-  for (const c of w.format === 'songs' ? compileSongCues(w) : []) {
-    if (!has(c.blockId, c.rep)) cues.push(c);
+  if (w.format === 'songs') {
+    const key = (c: MusicCue): string => `${c.blockId}#${c.rep}`;
+    const seen = new Set(cues.map(key));
+    for (const c of compileSongCues(w)) {
+      const k = key(c);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      cues.push(c);
+    }
   }
   if (w.cooldownTrack) {
     const block = cooldownBlockOf(w);

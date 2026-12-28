@@ -7,7 +7,8 @@ import { roadVariantSchema, type RoadVariant } from './living-road';
 import { themeMomentSchema, TRANSITIONS, type ThemeMoment, type Transition } from './scene-kit';
 import {
   MAX_ALTERNATES,
-  songDurationSec,
+  indexSongBlocks,
+  type SongBlockIndex,
   type MusicCue,
   type TrackRef,
   type Workout,
@@ -287,12 +288,14 @@ export function experienceText(e: Experience, lang: Lang): ExperienceText {
 }
 
 /** Start second of every song slot of a class-format workout (slot index = pin index). */
-export function songStartsSec(w: Workout): number[] {
+export function songStartsSec(w: Workout, index?: SongBlockIndex): number[] {
+  if (!w.songs?.length) return [];
+  index ??= indexSongBlocks(w);
   const starts: number[] = [];
   let t = 0;
-  for (const s of w.songs ?? []) {
+  for (const s of w.songs) {
     starts.push(t);
-    t += songDurationSec(w, s);
+    t += index.durationSec(s);
   }
   return starts;
 }
@@ -380,13 +383,14 @@ export interface HintWarning {
  */
 export function validateHintQueues(e: Experience, w: Workout, toleranceSec = 10): HintWarning[] {
   const out: HintWarning[] = [];
+  let index: SongBlockIndex | undefined;
   for (const h of e.musicHints ?? []) {
     const slot = w.songs?.[h.slot];
     if (!slot) continue;
     const items = hintQueue(h).filter((i) => i.durationSec !== undefined);
     if (items.length === 0) continue;
     const total = items.reduce((t, i) => t + ((i.durationSec ?? 0) - (i.startOffsetSec ?? 0)), 0);
-    const missing = songDurationSec(w, slot) - total;
+    const missing = (index ??= indexSongBlocks(w)).durationSec(slot) - total;
     if (missing > toleranceSec)
       out.push({ slot: h.slot, kind: 'short', value: Math.round(missing) });
   }
@@ -422,8 +426,11 @@ export function experienceProblems(e: Experience, w: Workout): string[] {
   }
   for (const p of e.musicPins)
     if (!ids.has(p.blockId)) out.push(`pin for unknown block ${p.blockId}`);
+  const index = slots > 0 ? indexSongBlocks(w) : undefined;
   const mins = Math.round(
-    w.blocks.length === 0 ? 0 : (w.songs ?? []).reduce((s, x) => s + songDurationSec(w, x), 0) / 60,
+    index === undefined
+      ? 0
+      : (w.songs ?? []).reduce((sum, song) => sum + index.durationSec(song), 0) / 60,
   );
   if (slots > 0 && Math.abs(mins - e.lengthMin) > Math.max(3, e.lengthMin * 0.1)) {
     out.push(`length ${e.lengthMin} min differs from the workout (${mins} min)`);

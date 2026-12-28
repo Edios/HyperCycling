@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../domain/settings';
-import { bundle, ride } from '../../storage/contract';
+import { bundle, ride, workout } from '../../storage/contract';
 import { createIndexedDbRepositories } from '../../storage/indexeddb';
 import { exportFileName, exportToFile, importFromFile, readBlobText } from './import-export';
 
@@ -104,6 +104,39 @@ describe('importFromFile', () => {
     expect(reasons).toEqual(['notJson', 'wrongApp', 'unsupportedVersion']);
     expect(download).not.toHaveBeenCalled();
     expect((await repos.players.list()).map((p) => p.id)).toEqual(['old']);
+  });
+
+  it('accepts the workout block budget and rejects backups over it before replacing data', async () => {
+    const repos = await makeRepos();
+    const download = vi.fn();
+    const w = workout('intervals');
+    w.musicCues = [];
+    w.blocks = [
+      {
+        kind: 'repeat',
+        id: 'interval',
+        times: 2,
+        blocks: Array.from({ length: 2000 }, (_, i) => ({
+          kind: 'steady',
+          id: `block-${i}`,
+          durationSec: 5,
+          intensity: { effort: 4 },
+        })),
+      },
+    ];
+    expect(await importFromFile(repos, file({ ...bundle(), workouts: [w] }), { download })).toEqual({
+      ok: true,
+    });
+    w.blocks.push({ kind: 'steady', id: 'extra', durationSec: 5, intensity: { effort: 4 } });
+    expect(
+      await importFromFile(repos, file({ ...bundle(), workouts: [w] }), { download }),
+    ).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+      details: expect.stringContaining('workouts.0.blocks'),
+    });
+    expect(download).toHaveBeenCalledTimes(1);
+    expect((await repos.workouts.get(w.id))?.blocks).toHaveLength(1);
   });
 
   it('downloads a backup of the current data before replacing it', async () => {

@@ -1,5 +1,5 @@
 import { flattenWorkout, type Segment } from '../../domain/segments';
-import { songDurationSec, type SongSlot, type Workout } from '../../domain/workout';
+import { indexSongBlocks, type SongSlot, type Workout } from '../../domain/workout';
 import type { EffortTable } from '../../domain/effort';
 import {
   EXPERIENCE_LEVELS,
@@ -42,23 +42,20 @@ export function slotEffortRange(
   w: Workout,
   song: SongSlot,
   table: EffortTable,
+  index = indexSongBlocks(w),
 ): { min: number; max: number } {
-  const a = w.blocks.findIndex((b) => b.id === song.firstBlockId);
-  const z = w.blocks.findIndex((b) => b.id === song.lastBlockId);
   let min = Infinity;
   let max = -Infinity;
   const take = (n: number): void => {
     min = Math.min(min, n);
     max = Math.max(max, n);
   };
-  if (a >= 0 && z >= a) {
-    for (const b of w.blocks.slice(a, z + 1)) {
-      for (const leaf of b.kind === 'repeat' ? b.blocks : [b]) {
-        if (leaf.kind === 'steady') take(intensityEffort(leaf.intensity, table));
-        else {
-          take(intensityEffort(leaf.from, table));
-          take(intensityEffort(leaf.to, table));
-        }
+  for (const b of index.blocksOf(song)) {
+    for (const leaf of b.kind === 'repeat' ? b.blocks : [b]) {
+      if (leaf.kind === 'steady') take(intensityEffort(leaf.intensity, table));
+      else {
+        take(intensityEffort(leaf.from, table));
+        take(intensityEffort(leaf.to, table));
       }
     }
   }
@@ -66,20 +63,25 @@ export function slotEffortRange(
 }
 
 /** Song slots of the experience: length as m:ss, chapter, suggested song and effort range. */
-export function scenarioRows(w: Workout, e: Experience, table: EffortTable): ScenarioRow[] {
+export function scenarioRows(
+  w: Workout,
+  e: Experience,
+  table: EffortTable,
+  index = indexSongBlocks(w),
+): ScenarioRow[] {
   const chapters = e.worldTheme.chapters ?? [];
   return (w.songs ?? []).map((s, i) => {
     const hint = e.musicHints?.find((h) => h.slot === i);
-    const { min, max } = slotEffortRange(w, s, table);
+    const { min, max } = slotEffortRange(w, s, table, index);
     return {
       id: s.id,
-      time: formatSongTime(songDurationSec(w, s)),
+      time: formatSongTime(index.durationSec(s)),
       look: chapters.filter((c) => c.atPin <= i).at(-1)?.look,
       title: hint?.title,
       artist: hint?.artist,
       minEffort: min,
       maxEffort: max,
-      cue: slotCue(w, s),
+      cue: slotCue(w, s, index),
     };
   });
 }
@@ -89,8 +91,19 @@ export function effortRange(
   w: Workout,
   table?: EffortTable,
 ): { min: number; max: number } | undefined {
-  const efforts = flattenWorkout(w, table).flatMap((s) => [s.effortStart, s.effortEnd]);
-  return efforts.length > 0 ? { min: Math.min(...efforts), max: Math.max(...efforts) } : undefined;
+  return segmentEffortRange(flattenWorkout(w, table));
+}
+
+function segmentEffortRange(
+  segments: readonly Segment[],
+): { min: number; max: number } | undefined {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const s of segments) {
+    min = Math.min(min, s.effortStart, s.effortEnd);
+    max = Math.max(max, s.effortStart, s.effortEnd);
+  }
+  return segments.length ? { min, max } : undefined;
 }
 
 /** Rides of one world shown as a single card: the variants differ in length and difficulty. */
@@ -148,11 +161,12 @@ export function defaultVariant(series: ExperienceSeries, f: LevelFilter): Experi
 }
 
 /** First coach cue of the top-level blocks of a slot (repeats looked into), if any. */
-export function slotCue(w: Workout, song: SongSlot): string | undefined {
-  const a = w.blocks.findIndex((b) => b.id === song.firstBlockId);
-  const z = w.blocks.findIndex((b) => b.id === song.lastBlockId);
-  if (a < 0 || z < a) return undefined;
-  for (const b of w.blocks.slice(a, z + 1)) {
+export function slotCue(
+  w: Workout,
+  song: SongSlot,
+  index = indexSongBlocks(w),
+): string | undefined {
+  for (const b of index.blocksOf(song)) {
     for (const leaf of b.kind === 'repeat' ? b.blocks : [b]) {
       if (leaf.cue) return leaf.cue;
     }
@@ -191,22 +205,27 @@ export const songName = (title: string): string =>
 /** The chapters of a ride with their songs, length and effort (chapter = scene of the theme). */
 export function chapterCards(w: Workout, e: Experience, table: EffortTable): ChapterCard[] {
   const slots = w.songs ?? [];
-  const starts = songStartsSec(w);
-  const rows = scenarioRows(w, e, table);
+  const index = indexSongBlocks(w);
+  const starts = songStartsSec(w, index);
+  const rows = scenarioRows(w, e, table, index);
   const segments = flattenWorkout(w, table);
   const last = segments.at(-1);
   const total = last ? last.startSec + last.durationSec : 0;
   const themed = (e.worldTheme.chapters ?? []).filter((c) => c.atPin < slots.length);
   const cuts: { atPin: number; look?: string }[] =
     themed.length > 0 ? themed : slots.map((_, i) => ({ atPin: i }));
+  let cursor = 0;
   return cuts.map((c, i) => {
     // the first scene shows from the first second, whatever song it is pinned to
     const from = i === 0 ? 0 : c.atPin;
     const to = cuts[i + 1]?.atPin ?? slots.length;
     const startSec = starts[from] ?? 0;
     const endSec = starts[to] ?? total;
-    const own = segments.filter((s) => s.startSec >= startSec && s.startSec < endSec);
-    const efforts = own.flatMap((s) => [s.effortStart, s.effortEnd]);
+    // Validated cuts are in order, so each segment belongs to at most one chapter.
+    const first = cursor;
+    while (cursor < segments.length && segments[cursor]!.startSec < endSec) cursor++;
+    const own = segments.slice(first, cursor);
+    const range = segmentEffortRange(own);
     return {
       ...(c.look !== undefined ? { look: c.look } : {}),
       startSec,
@@ -216,8 +235,8 @@ export function chapterCards(w: Workout, e: Experience, table: EffortTable): Cha
         .flatMap((r) =>
           r.title ? [r.artist ? `${r.artist} – ${songName(r.title)}` : songName(r.title)] : [],
         ),
-      minEffort: efforts.length > 0 ? Math.min(...efforts) : 0,
-      maxEffort: efforts.length > 0 ? Math.max(...efforts) : 0,
+      minEffort: range?.min ?? 0,
+      maxEffort: range?.max ?? 0,
       segments: own,
     };
   });
