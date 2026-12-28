@@ -33,6 +33,9 @@ export function audioSongTime(ctx: AudioContext, songAtCtxZero: number): SongTim
 /** Song second of beat `k` of the grid. */
 export const beatSec = (c: TrackChoreo, k: number): number => c.downbeatSec + (k * 60) / c.bpm;
 
+// Bound the work of one tick, including catch-up after a stalled tab.
+const MAX_BEATS_PER_TICK = 64;
+
 /**
  * Schedules a short click on every beat (higher on the bar line) a little ahead of the audio
  * clock. Returns the stop function.
@@ -45,10 +48,14 @@ export function startClick(
 ): () => void {
   const period = 60 / c.bpm;
   let next = Math.ceil((songAtCtxZero + ctx.currentTime - c.downbeatSec) / period);
+  if (!Number.isSafeInteger(next)) return () => {};
+
   const schedule = (): void => {
     const horizon = songAtCtxZero + ctx.currentTime + lookAheadSec;
-    while (beatSec(c, next) < horizon) {
-      const at = beatSec(c, next) - songAtCtxZero;
+    for (let i = 0; i < MAX_BEATS_PER_TICK && Number.isSafeInteger(next); i++, next++) {
+      const beat = beatSec(c, next);
+      if (!(beat < horizon)) break;
+      const at = beat - songAtCtxZero;
       if (at >= ctx.currentTime) {
         const bar = ((next % c.beatsPerBar) + c.beatsPerBar) % c.beatsPerBar === 0;
         const osc = ctx.createOscillator();
@@ -60,7 +67,6 @@ export function startClick(
         osc.start(at);
         osc.stop(at + 0.05);
       }
-      next++;
     }
   };
   schedule();

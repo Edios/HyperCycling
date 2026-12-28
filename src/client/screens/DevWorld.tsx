@@ -73,8 +73,8 @@ function scaledClock(rate: number): () => number {
  * `director=0`: an Experience with a director script (Desert 30, Neon Grid 30) without it.
  * Music clock demo: `music` = a cue sheet (index, or part of its title or artist) drives the
  * world's beat (Scenes pulse, default world=scenes, exp=neon-grid-30); `at` = song second to start
- * from (default 8 s before the first chorus or drop). "Start the click" plays a metronome on the
- * beat and the panel measures how far the pulse peak lands from it.
+ * from, bounded to the recording (default 8 s before the first chorus or drop). "Start the click"
+ * plays a metronome on the beat and the panel measures how far the pulse peak lands from it.
  */
 export function DevWorld() {
   const t = useT();
@@ -364,9 +364,10 @@ function useMusicDemo(sheet: CueSheet | undefined, at: number | undefined): Musi
   const [clickingFor, setClickingFor] = useState<TrackChoreo | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const recording = sheet?.recordings[0];
   const choreo = useMemo(
-    () => (sheet?.recordings[0] ? recordingChoreo(sheet, sheet.recordings[0].id) : undefined),
-    [sheet],
+    () => (sheet && recording ? recordingChoreo(sheet, recording.id) : undefined),
+    [sheet, recording],
   );
   const state = useRef<{
     time: SongTime | undefined;
@@ -378,13 +379,17 @@ function useMusicDemo(sheet: CueSheet | undefined, at: number | undefined): Musi
   useEffect(() => {
     stopRef.current?.();
     stopRef.current = null;
+    const startSec =
+      choreo && recording
+        ? Math.min(recording.durationSec, Math.max(0, at ?? demoStart(choreo)))
+        : 0;
     state.current = {
-      time: choreo ? freeSongTime(at ?? demoStart(choreo), performance.now()) : undefined,
+      time: choreo ? freeSongTime(startSec, performance.now()) : undefined,
       meter: choreo ? createPulseMeter(choreo) : undefined,
       clock: undefined,
       pulse: 0,
     };
-  }, [choreo, at]);
+  }, [choreo, recording, at]);
 
   useEffect(
     () => () => {
