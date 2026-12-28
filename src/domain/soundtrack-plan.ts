@@ -19,7 +19,7 @@
  *    warning). Each step taken costs a little and is reported.
  * 3. Queue (`buildQueue`): a beam search for the songs whose time-weighted fit is best and whose
  *    length ends closest to the end of the section (the last song may be cut by up to 45 s),
- *    repaired by an exact length search when the beam misses. A long section simply gets more
+ *    repaired by a budgeted length search when the beam misses. A long section simply gets more
  *    songs (a block is never split). Synthwave and drum and bass are an add-on: one per section
  *    at most, and each one in the ride makes the next one less likely.
  * 4. Polish songs are a chip of their own ("Polish", `prefs.polish`): with it on, a Polish song of
@@ -1095,10 +1095,13 @@ function evaluate(
   };
 }
 
+/** Upper bound on repair table bytes and duration-indexed work per ladder step. */
+const REPAIR_BUDGET = 1_000_000;
+
 /**
  * The songs whose lengths add up to the section within the tolerances (cut at most `MAX_CUT_SEC`,
- * gap at most `SLOT_TOLERANCE_SEC`) with the most fit x time: a 0/1 knapsack over whole seconds,
- * so it finds such a set whenever one exists among the first `n` candidates. Undefined = none.
+ * gap at most `SLOT_TOLERANCE_SEC`) with the most fit x time: a budgeted 0/1 knapsack over
+ * whole seconds. Undefined = no set found or the search would exceed its budget.
  * Played in candidate order (best first); a version with the longest song last is also tried
  * by the caller, since only the last one is cut.
  */
@@ -1110,6 +1113,14 @@ function knapsackFill(
   const lo = Math.max(1, Math.ceil(durationSec - SLOT_TOLERANCE_SEC));
   const hi = Math.floor(durationSec + MAX_CUT_SEC);
   const width = hi + 1;
+  // One Float64 row and n byte rows. This also bounds initialization and per-second
+  // scanning work, which covers at most n candidate passes plus the final scan.
+  if (
+    !Number.isSafeInteger(width) ||
+    lo > hi ||
+    width * (Float64Array.BYTES_PER_ELEMENT + n) > REPAIR_BUDGET
+  )
+    return undefined;
   // -Infinity = no set of songs adds up to this length (a set's value may be below 0: a resting
   // song's cost, `ROTATION_REST_COST`, can outweigh its fit in a long part).
   const best = new Float64Array(width).fill(-Infinity);
@@ -1167,6 +1178,22 @@ function repairQueue(
   durationSec: number,
   opts: QueueOptions,
 ): QueueResult {
+  // Even the longest eligible queue cannot close this gap. Use unrounded lengths here:
+  // rounding for the knapsack must not rule out a valid repair by the prefix search.
+  const longest = candidates.slice(0, n).sort((a, b) => b.lenSec - a.lenSec);
+  let maxSec = 0;
+  let count = 0;
+  let supplement = false;
+  for (const cand of longest) {
+    if (cand.track.supplement === true) {
+      if (supplement) continue;
+      supplement = true;
+    }
+    maxSec += cand.lenSec;
+    if (++count === MAX_PICKS) break;
+  }
+  if (maxSec < durationSec - SLOT_TOLERANCE_SEC) return start;
+
   let best: QueueResult | undefined;
   const lenOf = (c: number): number => (candidates[c] as Candidate).lenSec;
   const consider = (picks: number[]): void => {

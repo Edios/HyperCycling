@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BPM_RELAXED, cadenceFit, matchBpm } from './bpm-match';
 import type { EffortLevel } from './effort';
 import { songKey } from './slot-plan';
@@ -359,6 +359,25 @@ describe('buildQueue', () => {
     expect(q.picks).toHaveLength(2);
     expect(q.gapSec).toBe(380);
     expect(buildQueue([], 300)).toMatchObject({ picks: [], gapSec: 300, cutSec: 0 });
+  });
+
+  it.each([
+    { target: 2_000, songSec: 120, playedSec: MAX_PICKS * 120 },
+    { target: 23_000, songSec: 3_000, playedSec: 24_000 },
+  ])('skips the repair table for a $target s section', ({ target, songSec, playedSec }) => {
+    // The first pool is too short within the cue's pick limit even though the full pool
+    // is long enough. The second could cover the duration but exceeds the table budget.
+    const cands = Array.from({ length: 40 }, (_, i) => cand(song(`b${i}`, { sec: songSec })));
+    const allocate = vi.fn(() => {
+      throw new Error('Unexpected repair table allocation');
+    });
+    vi.stubGlobal('Float64Array', new Proxy(Float64Array, { construct: allocate }));
+    try {
+      expect(buildQueue(cands, target).sec).toBe(playedSec);
+      expect(allocate).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('never plays one artist twice in a row when another order exists', () => {
