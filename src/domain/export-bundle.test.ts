@@ -7,6 +7,8 @@ import {
   type ExportBundle,
 } from './export-bundle';
 import { DEFAULT_SETTINGS } from './settings';
+import { ride } from '../storage/contract';
+import { packRide } from './ride-pack';
 
 const good = () => ({
   app: 'hypercycling',
@@ -101,6 +103,15 @@ describe('parseExportBundle', () => {
     const rest: Record<string, unknown> = { ...good() };
     delete rest.workouts;
     expect(parseExportBundle(rest)).toMatchObject({ ok: false, reason: 'invalid' });
+  });
+  it('rejects unsupported sample columns in a backup file', () => {
+    const packed = packRide(ride('r1'));
+    const rides = [{ ...packed, samples: { ...packed.samples, extra: '1' } }];
+    expect(parseExportBundle(JSON.stringify({ ...good(), rides }))).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+      details: 'rides: Unsupported sample column',
+    });
   });
 });
 

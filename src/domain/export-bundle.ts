@@ -3,7 +3,7 @@ import { LEGACY_APP_ID } from './legacy';
 import { planProgressSchema, type PlanProgress } from './plan';
 import { atMostOneMe, playerSchema, type Player } from './player';
 import { rideSchema, type RideRecord } from './ride';
-import { packRide, unpackRide, type PackedRide } from './ride-pack';
+import { packRide, unpackRides, type PackedRide } from './ride-pack';
 import { sessionLogSchema, type SessionLog } from './session-log';
 import { settingsSchema, type Settings } from './settings';
 import { songFeedbackSchema, type SongFeedbackRecord } from './song-feedback';
@@ -66,7 +66,19 @@ export const exportBundleSchema: z.ZodType<ExportBundle> = z
     soundtrackPlans: z.array(soundtrackPlanRecordSchema).optional(),
     ownTracks: z.array(ownTrackRecordSchema).optional(),
     songFeedback: z.array(songFeedbackSchema).optional(),
-    rides: z.array(z.preprocess(unpackRide, rideSchema)).optional(),
+    rides: z
+      .preprocess((value, ctx) => {
+        try {
+          return unpackRides(value);
+        } catch (err) {
+          ctx.addIssue({
+            code: 'custom',
+            message: err instanceof Error ? err.message : 'Damaged samples',
+          });
+          return z.NEVER;
+        }
+      }, z.array(rideSchema))
+      .optional(),
     settings: settingsSchema.nullable(),
   })
   .superRefine((b, ctx) => {

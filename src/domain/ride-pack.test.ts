@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ride } from '../storage/contract';
 import type { RideRecord } from './ride';
-import { packRide, unpackRide } from './ride-pack';
+import { packRide, unpackRides } from './ride-pack';
 import { rideSchema } from './ride';
+
+const unpackRide = (value: unknown): unknown => (unpackRides([value]) as unknown[])[0];
 
 /** An hour on a trainer: noisy power, a jittering clock, a pause and a lost signal. */
 function hour(): RideRecord {
@@ -44,13 +46,27 @@ describe('packed rides', () => {
 
   it('leave a plain ride alone', () => {
     expect(unpackRide(ride('r1'))).toEqual(ride('r1'));
-    expect(unpackRide(null)).toBeNull();
+    expect(unpackRides(null)).toBeNull();
+  });
+
+  it('shares one budget across plain and packed rides without using it up across calls', () => {
+    const plain = ride('plain');
+    const packed = ride('packed');
+    const input = [plain, packRide(packed)];
+    const total = 2 * 6 * plain.samples.timeMs.length;
+    expect(() => unpackRides(input, total - 1)).toThrow('Backup sample limit exceeded');
+    expect(unpackRides(input, total)).toEqual([plain, packed]);
+    expect(unpackRides(input.reverse(), total)).toEqual([packed, plain]);
   });
 
   it.each(['1,x', '1*0', '1*99999999999', '1,,2', '1*3'])('refuse damaged samples: %s', (power) => {
     const packed = packRide(ride('r1'));
     const bad = { ...packed, samples: { ...packed.samples, power } };
     // `1*3` is well formed and fits this ride of three samples; everything else is refused.
-    expect(rideSchema.safeParse(unpackRide(bad)).success).toBe(power === '1*3');
+    if (power === '1*3') {
+      expect(rideSchema.safeParse(unpackRide(bad)).success).toBe(true);
+    } else {
+      expect(() => unpackRide(bad)).toThrow('Damaged samples');
+    }
   });
 });
