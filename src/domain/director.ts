@@ -208,6 +208,9 @@ export const newShot = (): Shot => ({ height: 0, side: 0, lookUp: 0, fov: 0, rol
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
+// Caps all three Float64 buffers together at about 7 MB, including the prefix sum.
+const MAX_ROAD_SAMPLES = 300_000;
+
 /** The camera's shot at ride second `t`, written into `out`. */
 export function shotAt(moves: readonly PlanMove[], t: number, out: Shot): Shot {
   let move: PlanMove | undefined;
@@ -247,9 +250,16 @@ export function sceneAt(scenes: readonly PlanScene[], t: number): PlanScene | un
 function layRoad(
   keys: readonly { t: number; v: number }[],
   totalSec: number,
+  problems: string[],
 ): Pick<DirectorPlan, 'speedAt' | 'distanceAt'> {
   const HZ = 20;
   const n = Math.ceil((totalSec + 1) * HZ) + 1;
+  if (!(n >= 2 && n <= MAX_ROAD_SAMPLES)) {
+    problems.push('road timeline exceeds the sample budget; using constant speed');
+    const speed = keys[0]?.v ?? MIN_SPEED;
+    const endSec = Number.isFinite(totalSec) ? Math.max(0, totalSec) : 0;
+    return { speedAt: () => speed, distanceAt: (t) => speed * clamp(t, 0, endSec) };
+  }
   const half = Math.round(SPEED_EASE_SEC * HZ);
   const sum = new Float64Array(n + 1);
   for (let i = 0, k = 0; i < n; i++) {
@@ -398,7 +408,10 @@ export function compileDirector(
     }
   });
   cues.sort((a, b) => a.atSec - b.atSec);
-  return { plan: { scenes, moves, announces, cues, ...layRoad(speeds, totalSec) }, problems };
+  return {
+    plan: { scenes, moves, announces, cues, ...layRoad(speeds, totalSec, problems) },
+    problems,
+  };
 }
 
 /** The coach texts of a script as the ride's announcements, in one language. */

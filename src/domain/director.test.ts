@@ -6,6 +6,7 @@ import {
   directorCuePlan,
   directorScriptSchema,
   MAX_ROLL_DEG,
+  MIN_SPEED,
   newShot,
   sceneAt,
   shotAt,
@@ -135,6 +136,29 @@ describe('laying a script out on a ride', () => {
     // outside the ride it stays finite
     expect(plan.distanceAt(-5)).toBe(0);
     expect(plan.speedAt(1e6)).toBeCloseTo(30);
+  });
+
+  it('keeps the scenes on a long ride while using a constant speed for the road', () => {
+    const segments = [
+      ...SEGMENTS.slice(0, 2),
+      seg('c', 100, 14_000, 8),
+      seg('d', 14_100, 1_000, 8),
+    ];
+    const { plan, problems } = compile(script(), segments);
+    expect(problems).toEqual(['road timeline exceeds the sample budget; using constant speed']);
+    expect(plan.scenes.at(-1)?.endSec).toBe(15_100);
+    expect(plan.speedAt(120)).toBe(10);
+    expect(plan.distanceAt(15_000)).toBe(150_000);
+    expect(plan.distanceAt(20_000)).toBe(151_000);
+  });
+
+  it('also bounds the road timeline when the ride has no song slots', () => {
+    const segments = [seg('a', 0, 14_000, 3), seg('b', 14_000, 1_100, 3)];
+    const { plan, problems } = compileDirector(script(), {}, segments);
+    expect(problems).toContain('road timeline exceeds the sample budget; using constant speed');
+    expect(plan.scenes).toEqual([]);
+    expect(plan.speedAt(100)).toBe(MIN_SPEED);
+    expect(plan.distanceAt(100)).toBe(100 * MIN_SPEED);
   });
 
   it('the camera never jumps, also when a move starts before the last one is over', () => {
