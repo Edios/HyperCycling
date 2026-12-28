@@ -6,6 +6,7 @@ import { webglLogText } from '../world/webgl-log';
 import { browserDeviceEnv, collectDeviceInfo } from './device-info';
 import { errorLogText } from './error-log';
 import { buildFullReport } from './full-report';
+import { maskSensitive } from './mask';
 import type { TestResult } from './recommendation';
 import { useTestResults } from './results-store';
 import { browserViewportEnv, formatViewport, readViewport } from './viewport-info';
@@ -30,7 +31,7 @@ export function collectFullReport(
     results,
     settings: getSettingsSnapshot(),
     devices: store.getState(),
-    bleLog: store.log.toText(),
+    bleLog: store.log.toText(maskSensitive),
     musicLog: formatMusicLog(getMusicLog().slice(-30)),
     webglLog: webglLogText(),
     errors: errorLogText(),

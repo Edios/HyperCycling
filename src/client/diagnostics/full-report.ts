@@ -4,6 +4,7 @@ import type { DeviceInfo } from './device-info';
 import { maskSensitive, safeSettingsSnapshot } from './mask';
 import type { TestResult } from './recommendation';
 import { buildReport } from './report';
+import { escapeLineControls } from './single-line';
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 
@@ -26,7 +27,9 @@ export interface FullReportInput {
 }
 
 const slot = (s: DeviceSlot): string =>
-  `${s.status}${s.name ? ` (${s.name})` : ''}${s.error ? `: ${s.error}` : ''}`;
+  escapeLineControls(
+    maskSensitive(`${s.status}${s.name ? ` (${s.name})` : ''}${s.error ? `: ${s.error}` : ''}`),
+  );
 
 /**
  * The single exported diagnostics file: app and device, viewport, settings, Bluetooth, 3D

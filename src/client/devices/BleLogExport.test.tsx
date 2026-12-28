@@ -25,6 +25,17 @@ describe('buildBleLogExport', () => {
   it('says so when nothing was logged', () => {
     expect(buildBleLogExport(createBleLog(), 'dev', AT).text).toContain('(no events yet)');
   });
+
+  it('prints one line per event and represents controls within the entry as text', () => {
+    const log = logWithEvents();
+    log.add('hr', 'error', 'First\rSecond\nThird\u2028Fourth\u0000');
+    const { text } = buildBleLogExport(log, 'dev', AT);
+
+    expect(text.split('\n').slice(4)).toEqual([
+      '2026-11-21T10:20:30.000Z trainer tx 05 00',
+      String.raw`2026-11-21T10:20:30.000Z hr error First\u000dSecond\u000aThird\u2028Fourth\u0000`,
+    ]);
+  });
 });
 
 describe('BleLogExport', () => {

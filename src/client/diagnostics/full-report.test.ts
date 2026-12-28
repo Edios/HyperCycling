@@ -70,6 +70,19 @@ describe('buildFullReport', () => {
     expect(text).not.toContain('SECRETTOK');
   });
 
+  it('keeps the Bluetooth device summary on its own line', () => {
+    const text = buildFullReport({
+      ...base,
+      devices: {
+        ...base.devices,
+        trainer: { status: 'connected', name: 'Trainer\nA\u202eB' },
+        hr: { status: 'connected', name: 'Strap\u2029C' },
+      },
+    });
+    expect(text.split('\n')).toContain(String.raw`Trainer: connected (Trainer\u000aA\u202eB)`);
+    expect(text.split('\n')).toContain(String.raw`Heart-rate strap: connected (Strap\u2029C)`);
+  });
+
   it('says plainly when a log is empty', () => {
     const text = buildFullReport({ ...base, bleLog: '', errors: '', devices: undefined });
     expect(text).toContain('No Bluetooth events.');

@@ -3,6 +3,8 @@
  * hardware test in T7). Holds bytes and states only; nothing leaves the device.
  */
 
+import { escapeLineControls } from '../diagnostics/single-line';
+
 export type BleLogSource = 'trainer' | 'hr' | 'app';
 export type BleLogKind = 'tx' | 'rx' | 'state' | 'error';
 
@@ -16,7 +18,8 @@ export interface BleLogEntry {
 export interface BleLog {
   add(source: BleLogSource, kind: BleLogKind, text: string): void;
   entries(): readonly BleLogEntry[];
-  toText(): string;
+  /** Format one event per line, optionally redacting the raw message before escaping it. */
+  toText(redact?: (text: string) => string): string;
   clear(): void;
 }
 
@@ -36,9 +39,12 @@ export function createBleLog({ limit = 1000, now = () => Date.now() } = {}): Ble
       if (items.length > limit) items = items.slice(items.length - limit);
     },
     entries: () => items,
-    toText: () =>
+    toText: (redact) =>
       items
-        .map((e) => `${new Date(e.atMs).toISOString()} ${e.source} ${e.kind} ${e.text}`)
+        .map(
+          (e) =>
+            `${new Date(e.atMs).toISOString()} ${e.source} ${e.kind} ${escapeLineControls(redact ? redact(e.text) : e.text)}`,
+        )
         .join('\n'),
     clear() {
       items = [];

@@ -113,6 +113,20 @@ describe('reportText', () => {
     expect(text).toContain('ERG: step 100 -> 150 W: reaction 3.0 s, deviation 2 %');
     expect(text).toContain('result: OK · Readings arrive steadily');
   });
+
+  it('keeps each device name on the device line and masks secrets before escaping', () => {
+    const result = {
+      ...base,
+      trainerName: 'Trénażer\r\nA',
+      hrName: 'Strap\u0085B\u2028C\u2029D\u001b Bearer\tsecret-demo',
+    };
+    const lines = reportText(result, verdict(result, false), t, new Date(0)).split('\n');
+
+    expect(lines).toHaveLength(8);
+    expect(lines[1]).toBe(
+      String.raw`trainer: Trénażer\u000d\u000aA · strap: Strap\u0085B\u2028C\u2029D\u001b Bearer ***`,
+    );
+  });
 });
 
 describe('runTrainerTest', () => {

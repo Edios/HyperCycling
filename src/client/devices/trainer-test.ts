@@ -13,6 +13,8 @@ import {
   stopOrPause,
   type ControlPointResponse,
 } from '../../domain/ble/ftms';
+import { maskSensitive } from '../diagnostics/mask';
+import { escapeLineControls } from '../diagnostics/single-line';
 import type { MessageKey } from '../i18n';
 import type { DeviceStore } from './device-store';
 
@@ -164,6 +166,8 @@ type Translate = (key: MessageKey, params?: Record<string, string | number>) => 
 const fmt = (s: Stats | null, unit: string): string =>
   s ? `avg ${s.avg} ${unit} (min ${s.min}, max ${s.max}, ${s.count} samples)` : 'none';
 
+const field = (text: string): string => escapeLineControls(maskSensitive(text));
+
 /** Plain-text report for the clipboard and the Bluetooth log (English, like the rest of the log). */
 export function reportText(
   result: TrainerTestResult,
@@ -182,11 +186,11 @@ export function reportText(
       : erg.kind === 'refused'
         ? `control refused (${erg.result})`
         : erg.kind === 'failed'
-          ? `failed: ${erg.message}`
+          ? `failed: ${field(erg.message)}`
           : 'trainer does not offer target power';
   return [
     `HyperCycling trainer test ${date.toISOString()}`,
-    `trainer: ${result.trainerName ?? '-'} · strap: ${result.hrName ?? '-'}`,
+    `trainer: ${field(result.trainerName ?? '-')} · strap: ${field(result.hrName ?? '-')}`,
     `power: ${fmt(result.power, 'W')}`,
     `cadence: ${fmt(result.cadence, 'rpm')}`,
     `heart rate: ${fmt(result.hr, 'bpm')}`,
