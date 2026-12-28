@@ -181,6 +181,9 @@ const LONG_STEADY_SEC = 240;
 const LONG_REST_SEC = 60;
 /** Lines this far apart are spread enough. */
 const SPREAD_SEC = 240;
+// Voice planning runs during rendering. Bound both per-block work and duration-based tip searches.
+const MAX_VOICE_SEGMENTS = 256;
+const MAX_VOICE_RIDE_SEC = 8 * 60 * 60;
 
 export interface VoiceLine {
   /** Workout-clock second at which the line starts. */
@@ -564,15 +567,18 @@ function plainly(all: Candidate[], seed: number): Candidate[] {
 
 /** The whole spoken script of a ride: ascending, never over the beeps, within the limits. */
 export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): VoiceLine[] {
+  // Flattened segments are contiguous and ordered. Skip the optional script before generating
+  // any candidates when the ride exceeds the planning budget.
+  const last = source.at(-1);
+  if (!last || source.length > MAX_VOICE_SEGMENTS) return [];
+  const total = last.startSec + last.durationSec;
+  if (total > MAX_VOICE_RIDE_SEC) return [];
   // An authored text has no recording: the voice says what the block itself changes.
   const segments = source.map((s): Segment => {
     const copy = { ...s };
     delete copy.cue;
     return copy;
   });
-  const last = segments[segments.length - 1];
-  if (!last) return [];
-  const total = last.startSec + last.durationSec;
   const tips = opts.level === 'tips';
   const cues = { numericCadence: false };
   const screen = buildCuePlan(segments, {
@@ -859,41 +865,56 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
     const calls = callsOf(change);
     return tooMany(secs, calls, VOICE_SAME_GAP_SEC) || tooMany(secs, calls * VOICE_SAME_MAX);
   };
-  const tipSaid = (o: Option): boolean =>
-    saidOnce(o.ids[0]!) && chosen.some((c) => tipOf(c.ids[0]!) === tipOf(o.ids[0]!));
+  const usedTips = new Set<string>();
+  const tipSaid = (o: Option): boolean => saidOnce(o.ids[0]!) && usedTips.has(tipOf(o.ids[0]!));
   const worded = (o: Option): boolean => wordings([...chosen, o], seed) !== null;
   // Limits go to the big changes first. Among equals, each next line goes to the one far from what
   // is said already, so a dense ride is led to its end.
-  const apart = (c: Candidate): number =>
-    Math.min(...chosen.map((l) => Math.abs(l.atSec - c.options[0]!.atSec)), SPREAD_SEC);
+  const apart = (c: Candidate): number => {
+    let distance = SPREAD_SEC;
+    for (const l of chosen) distance = Math.min(distance, Math.abs(l.atSec - c.options[0]!.atSec));
+    return distance;
+  };
   const choose = (from: Candidate[], longs: number, lines: number): void => {
     chosen = [];
+    usedTips.clear();
     longMax = longs;
     for (const priority of [0, 1, 2, 3, 4] as const) {
-      const left = from.filter((c) => c.priority === priority);
-      while (left.length > 0) {
-        const scores = left.map((c) => c.weight * SPREAD_SEC * 2 + apart(c));
-        const [c] = left.splice(scores.indexOf(Math.max(...scores)), 1);
-        // A line said too often leaves its moment silent: the command does not stand in for it.
-        // Once-per-ride lines that are used up are no such case: the change goes on without them.
-        if (!c) break;
-        const tip = priority === 2 || priority === 4;
+      const tip = priority === 2 || priority === 4;
+      let left = from
+        .filter((c) => c.priority === priority)
+        .map((candidate, order) => ({ candidate, order, score: 0 }));
+      rank: while (left.length > 0) {
         if (chosen.length >= lines) return;
-        for (const o of c.options) {
-          if (calledEnough(c, o)) break;
-          if (tipSaid(o)) continue;
-          if (!worded(o)) {
-            if (o.ids.every(saidOnce)) continue;
-            break;
+        if (priority === 2 && chosen.filter(long).length >= longMax) break;
+        left = left.filter(({ candidate }) => !candidate.options.every(tipSaid));
+        for (const item of left) {
+          item.score = item.candidate.weight * SPREAD_SEC * 2 + apart(item.candidate);
+        }
+        // Scores only change when a line is picked. Pop rejected candidates without rescoring;
+        // ties still go to the candidate that was generated first.
+        left.sort((a, b) => a.score - b.score || b.order - a.order);
+        while (left.length > 0) {
+          const { candidate: c } = left.pop()!;
+          // A line said too often leaves its moment silent. Once-per-ride lines that are used
+          // up are different: the change can go on without them.
+          for (const o of c.options) {
+            if (calledEnough(c, o)) break;
+            if (tipSaid(o)) continue;
+            if (!worded(o)) {
+              if (o.ids.every(saidOnce)) continue;
+              break;
+            }
+            if (!fits(o)) continue;
+            chosen.push({
+              ...o,
+              key: c.key,
+              tip,
+              change: saidOnce(o.ids[0]!) ? undefined : c.change,
+            });
+            if (saidOnce(o.ids[0]!)) usedTips.add(tipOf(o.ids[0]!));
+            continue rank;
           }
-          if (!fits(o)) continue;
-          chosen.push({
-            ...o,
-            key: c.key,
-            tip,
-            change: saidOnce(o.ids[0]!) ? undefined : c.change,
-          });
-          break;
         }
       }
     }

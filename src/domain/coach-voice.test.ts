@@ -60,6 +60,16 @@ const builtIn = Object.values(
   });
 
 describe('voice plan', () => {
+  it('keeps planning optional for very long or dense rides', () => {
+    const opts = { ...base, level: 'tips' as const };
+    const longBlock = { durationSec: 4 * 60 * 60, effort: 4 };
+    expect(buildVoicePlan(ride([longBlock]), opts).length).toBeGreaterThan(0);
+    expect(buildVoicePlan(ride([longBlock, longBlock, longBlock]), opts)).toEqual([]);
+
+    const shortBlock = { durationSec: 10, effort: 4 };
+    expect(buildVoicePlan(ride(Array.from({ length: 257 }, () => shortBlock)), opts)).toEqual([]);
+  });
+
   it('announces a change 10 s ahead, once, and starts easy', () => {
     const plan = buildVoicePlan(
       ride([
