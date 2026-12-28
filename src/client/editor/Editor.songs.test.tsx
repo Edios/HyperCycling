@@ -182,7 +182,11 @@ describe('song finder (M19d)', () => {
     const panel = await find(searchSongs);
     fireEvent.click(within(panel).getByTestId('finder-search'));
     const list = await within(panel).findByTestId('finder-results');
-    expect(searchSongs).toHaveBeenCalledWith({ title: 'One', artist: 'Band' });
+    expect(searchSongs).toHaveBeenCalledWith(
+      { title: 'One', artist: 'Band' },
+      undefined,
+      expect.any(AbortSignal),
+    );
     expect(list).toHaveTextContent('172 BPM · Deezer');
     fireEvent.click(within(panel).getAllByTestId('finder-pick')[0] as HTMLElement);
     expect(within(panel).getByTestId('song-hint')).toHaveValue('Band – Fast One');

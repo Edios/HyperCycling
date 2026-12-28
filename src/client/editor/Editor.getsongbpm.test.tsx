@@ -157,7 +157,10 @@ describe('Deezer lookup without a key', () => {
     const bpm = await pinTrack();
     fireEvent.click(await screen.findByTestId('bpm-fetch'));
     await waitFor(() => expect(bpm).toHaveValue('212'));
-    expect(lookupBpm).toHaveBeenCalledWith({ title: 'Master of Puppets', artist: 'Metallica' });
+    expect(lookupBpm).toHaveBeenCalledWith(
+      { title: 'Master of Puppets', artist: 'Metallica' },
+      expect.any(AbortSignal),
+    );
     expect(screen.getByTestId('bpm-source')).toHaveTextContent('Source: Deezer');
     const link = within(screen.getByTestId('bpm-attribution-deezer')).getByRole('link', {
       name: /Deezer/,
