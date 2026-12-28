@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import type { TrackRef } from '../../../domain/workout';
 import type { MusicProvider, TrackInfo } from '../types';
-import { createSpotifyClient, type SpotifyClient, type SpotifyStore } from './client';
+import {
+  createSpotifyClient,
+  spotifyConnectionGeneration,
+  type SpotifyClient,
+  type SpotifyStore,
+} from './client';
 import { isSpotifyError, SpotifyError } from './errors';
 
 export const FADE_STEPS = 6;
@@ -180,7 +185,7 @@ export function createSpotifyProvider(options: SpotifyProviderOptions): SpotifyP
     ...(options.now ? { now: options.now } : {}),
   });
   const sleep = options.sleep ?? defaultSleep;
-  let connected = false;
+  let connectedGeneration: number | undefined;
   /** The device volume (0..100) from before the session was muted; restored on unmute. */
   let volumeBeforeMute: number | undefined;
   const now = options.now ?? Date.now;
@@ -297,12 +302,19 @@ export function createSpotifyProvider(options: SpotifyProviderOptions): SpotifyP
 
     /** Verifies stored credentials (refreshing when needed). Does not open the consent page. */
     async connect() {
+      const generation = spotifyConnectionGeneration(options.store);
       await client.ensureToken();
-      connected = true;
+      if (generation !== spotifyConnectionGeneration(options.store)) {
+        throw new SpotifyError('notAuthorized');
+      }
+      connectedGeneration = generation;
     },
 
     isReady() {
-      return connected && client.hasCredentials();
+      return (
+        connectedGeneration === spotifyConnectionGeneration(options.store) &&
+        client.hasCredentials()
+      );
     },
 
     async play(track, offsetSec) {
@@ -521,7 +533,6 @@ export function createSpotifyProvider(options: SpotifyProviderOptions): SpotifyP
     },
 
     async disconnect() {
-      connected = false;
       await client.clearCredentials();
     },
   };

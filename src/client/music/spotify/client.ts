@@ -83,11 +83,32 @@ function toError(res: Response, body: unknown, path: string): SpotifyError {
   return new SpotifyError('http', { status });
 }
 
-/** One refresh at a time per store, even across client instances (refresh tokens may rotate). */
-const refreshLocks = new WeakMap<SpotifyStore, Promise<string>>();
+interface ConnectionState {
+  generation: number;
+  refresh?: { clientId: string; refreshToken: string; result: Promise<string> };
+  saving?: Promise<void>;
+  clearing?: Promise<void>;
+}
+
+// Clients sharing a store also share refreshes and Disconnect invalidation.
+const connections = new WeakMap<SpotifyStore, ConnectionState>();
+
+function connectionState(store: SpotifyStore): ConnectionState {
+  let state = connections.get(store);
+  if (!state) {
+    state = { generation: 0 };
+    connections.set(store, state);
+  }
+  return state;
+}
+
+export function spotifyConnectionGeneration(store: SpotifyStore): number {
+  return connectionState(store).generation;
+}
 
 export function createSpotifyClient(options: ClientOptions): SpotifyClient {
   const { store } = options;
+  const state = connectionState(store);
   const doFetch = options.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const now = options.now ?? Date.now;
 
@@ -96,61 +117,104 @@ export function createSpotifyClient(options: ClientOptions): SpotifyClient {
     cfg.expiresAt !== undefined &&
     cfg.expiresAt - now() > EXPIRY_SKEW_MS;
 
-  function refresh(cfg: SpotifySettings): Promise<string> {
-    const running = refreshLocks.get(store);
-    if (running) return running;
-    const started = (async () => {
-      if (!cfg.refreshToken) throw new SpotifyError('notAuthorized');
-      let tokens: TokenSet;
-      try {
-        tokens = await refreshTokens(
-          { refreshToken: cfg.refreshToken, clientId: resolveClientId(cfg.clientId) },
-          { fetch: doFetch, now },
-        );
-      } catch (err) {
-        // Only a rejected grant means the refresh token is dead. Rate limits, outages and
-        // network errors keep the credentials so the next attempt can still succeed.
-        if (err instanceof SpotifyError && err.code === 'notAuthorized') {
-          await dropTokens(cfg.refreshToken); // show "disconnected" instead of failing forever
-        }
-        throw err;
-      }
-      const latest = store.read() ?? cfg;
-      try {
-        await store.write(withTokens(latest, tokens));
-      } catch {
-        // The token still works in memory for this page; only persistence failed.
-        console.warn('Saving Spotify credentials failed');
-      }
-      return tokens.accessToken;
-    })().finally(() => {
-      refreshLocks.delete(store);
-    });
-    refreshLocks.set(store, started);
-    return started;
-  }
-
-  /** Clears the tokens; with `onlyIfRefreshToken` only if that token is still the stored one. */
-  async function dropTokens(onlyIfRefreshToken?: string): Promise<void> {
-    const cfg = store.read();
-    if (!cfg) return;
-    if (onlyIfRefreshToken !== undefined && cfg.refreshToken !== onlyIfRefreshToken) return;
-    const cleared = { ...cfg };
-    delete cleared.accessToken;
-    delete cleared.refreshToken;
-    delete cleared.expiresAt;
-    try {
-      await store.write(cleared);
-    } catch {
-      console.warn('Clearing Spotify credentials failed');
+  function assertConnected(generation: number): void {
+    if (generation !== state.generation || state.clearing) {
+      throw new SpotifyError('notAuthorized');
     }
   }
 
-  async function currentToken(): Promise<{ token: string; refreshed: boolean }> {
+  async function refresh(cfg: SpotifySettings, generation: number): Promise<string> {
+    assertConnected(generation);
+    const { refreshToken } = cfg;
+    if (!refreshToken) throw new SpotifyError('notAuthorized');
+    const clientId = resolveClientId(cfg.clientId);
+    const running = state.refresh;
+    if (running?.refreshToken === refreshToken && running.clientId === clientId) {
+      return running.result;
+    }
+    const currentGrant = () => {
+      const latest = store.read();
+      return latest?.refreshToken === refreshToken && resolveClientId(latest.clientId) === clientId
+        ? latest
+        : undefined;
+    };
+    const started = (async () => {
+      let tokens: TokenSet;
+      try {
+        tokens = await refreshTokens({ refreshToken, clientId }, { fetch: doFetch, now });
+      } catch (err) {
+        // Only a rejected grant means the refresh token is dead. Rate limits, outages and
+        // network errors keep the credentials so the next attempt can still succeed.
+        assertConnected(generation);
+        if (err instanceof SpotifyError && err.code === 'notAuthorized' && currentGrant()) {
+          await clearCredentials(currentGrant); // show "disconnected" instead of failing forever
+        }
+        throw err;
+      }
+      while (state.saving) await state.saving;
+      assertConnected(generation);
+      const latest = currentGrant();
+      if (!latest) throw new SpotifyError('notAuthorized');
+      const next = withTokens(latest, tokens);
+      const saving = (async () => store.write(next))()
+        .catch(() => {
+          // The token still works in memory for this page; only persistence failed.
+          console.warn('Saving Spotify credentials failed');
+        })
+        .finally(() => {
+          delete state.saving;
+        });
+      state.saving = saving;
+      await saving;
+      assertConnected(generation);
+      const saved = store.read();
+      if (
+        !saved ||
+        saved.refreshToken !== next.refreshToken ||
+        resolveClientId(saved.clientId) !== clientId
+      ) {
+        if (!currentGrant()) throw new SpotifyError('notAuthorized');
+      }
+      return tokens.accessToken;
+    })().finally(() => {
+      if (state.refresh?.result === started) delete state.refresh;
+    });
+    state.refresh = { clientId, refreshToken, result: started };
+    return started;
+  }
+
+  function clearCredentials(read = () => store.read()): Promise<void> {
+    if (state.clearing) return state.clearing;
+    state.generation++;
+    delete state.refresh;
+    // If a refresh already started persisting, ensure the clear is the last write.
+    state.clearing = Promise.resolve()
+      .then(async () => {
+        await state.saving;
+        const cfg = read();
+        if (!cfg) return;
+        const cleared = { ...cfg };
+        delete cleared.accessToken;
+        delete cleared.refreshToken;
+        delete cleared.expiresAt;
+        try {
+          await store.write(cleared);
+        } catch {
+          console.warn('Clearing Spotify credentials failed');
+        }
+      })
+      .finally(() => {
+        delete state.clearing;
+      });
+    return state.clearing;
+  }
+
+  async function currentToken(generation: number): Promise<{ token: string; refreshed: boolean }> {
+    assertConnected(generation);
     const cfg = store.read();
     if (!cfg || !hasCredentials(cfg)) throw new SpotifyError('notAuthorized');
     if (isFresh(cfg) && cfg.accessToken) return { token: cfg.accessToken, refreshed: false };
-    return { token: await refresh(cfg), refreshed: true };
+    return { token: await refresh(cfg, generation), refreshed: true };
   }
 
   async function send(
@@ -180,14 +244,18 @@ export function createSpotifyClient(options: ClientOptions): SpotifyClient {
 
   return {
     async request(method, path, opts = {}) {
-      const first = await currentToken();
+      const generation = state.generation;
+      const first = await currentToken(generation);
+      assertConnected(generation);
       let res = await send(first.token, method, path, opts);
       if (res.status === 401) {
         // Exactly one refresh attempt per request; a token refreshed a moment ago is not retried.
         if (first.refreshed) throw new SpotifyError('notAuthorized', { status: 401 });
         const cfg = store.read();
         if (!cfg) throw new SpotifyError('notAuthorized', { status: 401 });
-        res = await send(await refresh(cfg), method, path, opts);
+        const token = await refresh(cfg, generation);
+        assertConnected(generation);
+        res = await send(token, method, path, opts);
         if (res.status === 401) throw new SpotifyError('notAuthorized', { status: 401 });
       }
       const body = res.status === 204 ? undefined : await parseJson(res);
@@ -195,11 +263,13 @@ export function createSpotifyClient(options: ClientOptions): SpotifyClient {
       return body;
     },
     async ensureToken() {
-      await currentToken();
+      const generation = state.generation;
+      await currentToken(generation);
+      assertConnected(generation);
     },
     hasCredentials() {
-      return hasCredentials(store.read());
+      return !state.clearing && hasCredentials(store.read());
     },
-    clearCredentials: () => dropTokens(),
+    clearCredentials: () => clearCredentials(),
   };
 }

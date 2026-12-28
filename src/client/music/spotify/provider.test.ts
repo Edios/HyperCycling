@@ -93,7 +93,7 @@ function api(reply: (seen: Seen) => Response | undefined = () => undefined) {
 }
 
 function tokenEndpoint(
-  respond: (body: URLSearchParams) => Response = () =>
+  respond: (body: URLSearchParams) => Response | Promise<Response> = () =>
     HttpResponse.json({ access_token: 'AT-new', expires_in: 3600 }),
 ) {
   const bodies: URLSearchParams[] = [];
@@ -105,6 +105,14 @@ function tokenEndpoint(
     }),
   );
   return bodies;
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 const error = (status: number, reason: string, message = '') =>
@@ -347,6 +355,21 @@ describe('token refresh', () => {
     expect(state.cfg?.refreshToken).toBe('RT-live');
   });
 
+  it('does not overwrite replacement credentials with a late refresh', async () => {
+    const { provider, state } = setup({ ...FRESH, expiresAt: NOW });
+    const replacement = { ...FRESH, clientId: 'other', refreshToken: 'RT-other' };
+    tokenEndpoint(() => {
+      state.cfg = replacement;
+      return HttpResponse.json({ access_token: 'AT-new', expires_in: 3600 });
+    });
+    const seen = api();
+
+    await expect(provider.listDevices()).rejects.toMatchObject({ code: 'notAuthorized' });
+    expect(seen).toEqual([]);
+    expect(state.cfg).toEqual(replacement);
+    expect(state.writes).toEqual([]);
+  });
+
   it('shares one refresh between concurrent requests', async () => {
     const bodies = tokenEndpoint();
     api();
@@ -375,6 +398,61 @@ describe('token refresh', () => {
 });
 
 describe('connect / isReady / disconnect', () => {
+  it('discards a refresh shared by device discovery and connect after disconnect', async () => {
+    const started = deferred<void>();
+    const response = deferred<Response>();
+    const bodies = tokenEndpoint(() => {
+      started.resolve();
+      return response.promise;
+    });
+    const seen = api(() => HttpResponse.json({ devices: [] }));
+    const { provider, state } = setup({ ...FRESH, expiresAt: NOW });
+
+    const devices = provider.listDevices();
+    const connect = provider.connect();
+    const outcomes = Promise.allSettled([devices, connect]);
+    await started.promise;
+    await provider.disconnect();
+    response.resolve(HttpResponse.json({ access_token: 'AT-new', expires_in: 3600 }));
+
+    expect(await outcomes).toEqual([
+      { status: 'rejected', reason: expect.objectContaining({ code: 'notAuthorized' }) },
+      { status: 'rejected', reason: expect.objectContaining({ code: 'notAuthorized' }) },
+    ]);
+    expect(bodies).toHaveLength(1);
+    expect(seen).toEqual([]);
+    expect(state.writes).toEqual([{ clientId: 'cid', deviceId: 'DEV1' }]);
+    expect(provider.isReady()).toBe(false);
+  });
+
+  it('clears credentials after a refresh write that was already in progress', async () => {
+    const started = deferred<void>();
+    const finishWrite = deferred<void>();
+    let cfg: SpotifySettings = { ...FRESH, expiresAt: NOW };
+    const store: SpotifyStore = {
+      read: () => cfg,
+      async write(next) {
+        if (next.accessToken) {
+          started.resolve();
+          await finishWrite.promise;
+        }
+        cfg = next;
+      },
+    };
+    tokenEndpoint();
+    const seen = api();
+    const provider = createSpotifyProvider({ store, now: () => NOW });
+    const other = createSpotifyProvider({ store, now: () => NOW });
+    const devices = expect(provider.listDevices()).rejects.toMatchObject({ code: 'notAuthorized' });
+    await started.promise;
+    const disconnected = other.disconnect();
+    finishWrite.resolve();
+
+    await Promise.all([devices, disconnected]);
+    expect(seen).toEqual([]);
+    expect(cfg).toEqual({ clientId: 'cid', deviceId: 'DEV1' });
+  });
+
   it('needs stored credentials', async () => {
     const { provider } = setup(null);
     expect(provider.isReady()).toBe(false);
