@@ -28,6 +28,7 @@ import {
   clampBias,
   clampFreeResistance,
   controlModeFor,
+  ERG_CAP_PCT,
   ergTargetWatts,
   FREE_START_PCT,
   FREE_STEP_PCT,
@@ -37,6 +38,7 @@ import {
   rampValue,
   sanePowerRange,
   shouldWrite,
+  snapPowerWatts,
   SPRINT_RESISTANCE_PCT,
   startEntryRamp,
   startRamp,
@@ -64,7 +66,7 @@ export interface ErgMoment {
 export type ErgStatus =
   /** No trainer, or not connected. */
   | 'idle'
-  /** The trainer cannot take power targets (Feature bit 3, or answered 0x02). */
+  /** The trainer cannot take power targets, or its minimum exceeds the rider’s cap. */
   | 'unsupported'
   /** The rider switched ERG off: free ride on a flat road. */
   | 'manual'
@@ -436,6 +438,18 @@ export function createErgDriver({
       }
       deviceStopped = false;
     }
+    const mode = controlModeFor(m.segment, settings().sprintMode);
+    const reportedRange = sanePowerRange(trainer.powerRange());
+    const range = {
+      ...reportedRange,
+      max: Math.min(reportedRange.max, (m.ftp * ERG_CAP_PCT) / 100),
+    };
+    if (snapshot.enabled && mode === 'erg' && range.min > range.max) {
+      if (controlled) await stopAndReset();
+      publish({ status: 'unsupported', targetW: null, guardActive: false });
+      return;
+    }
+
     if (!controlled) {
       if (t < nextAttemptMs) return;
       if (!(await takeControl())) {
@@ -475,7 +489,6 @@ export function createErgDriver({
 
     if (held) return; // chosen while a command was in flight: the next step releases the load
     const boundary = m.segmentIndex !== lastSegment;
-    const mode = controlModeFor(m.segment, settings().sprintMode);
     if (mode === 'free') {
       await rideFree();
       return;
@@ -502,14 +515,9 @@ export function createErgDriver({
       ? stepGuard(guard, latest?.data.cadenceRpm ?? null, t)
       : GUARD_IDLE;
     const { ftpPct } = intensityAt(m.segment, m.elapsedInSegSec);
-    const goal = Math.round(
-      ergTargetWatts({
-        ftp: m.ftp,
-        ftpPct,
-        biasPct: snapshot.biasPct,
-        range: sanePowerRange(trainer.powerRange()),
-      }) * guardFactor(guard, t),
-    );
+    const workoutW = ergTargetWatts({ ftp: m.ftp, ftpPct, biasPct: snapshot.biasPct, range });
+    if (workoutW === null) return;
+    const goal = snapPowerWatts(workoutW * guardFactor(guard, t), range);
     if (boundary || newRider || lastMode !== 'erg') {
       // No previous target (new control, after a pause, a reconnect or ERG back on): an entry
       // ramp from the measured power, never the full target at once (review #113 B3).
@@ -518,7 +526,8 @@ export function createErgDriver({
     } else if (ramp && ramp.toW !== goal) {
       ramp = { ...ramp, toW: goal };
     }
-    const target = ramp ? rampValue(ramp, t) : goal;
+    // The ramp can start at the previous rider’s target, above the current rider’s cap.
+    const target = ramp ? snapPowerWatts(rampValue(ramp, t), range) : goal;
     // The last step of a ramp is always written, even if it is only 1–2 W from the previous one.
     const rampEnds = ramp !== null && target === ramp.toW && lastW !== target;
     if (ramp && target === ramp.toW) ramp = null;
@@ -529,7 +538,7 @@ export function createErgDriver({
         nextW: target,
         nowMs: t,
         ftp: m.ftp,
-        boundary: boundary || rampEnds,
+        boundary: boundary || rampEnds || (lastW !== null && lastW > range.max),
       }) ||
       lastMode !== 'erg'
     ) {

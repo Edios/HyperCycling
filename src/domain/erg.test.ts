@@ -38,6 +38,12 @@ describe('ergTargetWatts', () => {
     expect(ergTargetWatts({ ftp: 203, ftpPct: 100, range })).toBe(205);
     expect(ergTargetWatts({ ftp: 202, ftpPct: 100, range })).toBe(200);
   });
+  it('uses only supported steps below both ceilings, or returns no target', () => {
+    const range = { min: 25, max: 432, step: 10 };
+    expect(ergTargetWatts({ ftp: 201, ftpPct: 200, range })).toBe(395);
+    expect(ergTargetWatts({ ftp: 250, ftpPct: 200, range })).toBe(425);
+    expect(ergTargetWatts({ ftp: 50, ftpPct: 100, range: { ...range, min: 125 } })).toBeNull();
+  });
 });
 
 describe('sanePowerRange', () => {
