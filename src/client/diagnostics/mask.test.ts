@@ -72,6 +72,15 @@ describe('maskSensitive', () => {
     expect(maskSensitive(text)).toBe(text);
   });
 
+  it('masks assignments with long hyphenated names and preserves leading hyphens', () => {
+    const name = `--${'client-part-'.repeat(1024)}token`;
+    expect(maskSensitive(`${name}="sample one" ${name}=sample-two`)).toBe('--***="***" --***=***');
+    expect(maskSensitive(`names: ${name}-`)).toBe('names: --***-');
+    expect(maskSensitive('--client-token="sample one" --client-token=sample-two')).toBe(
+      '--client-token="***" --client-token=***',
+    );
+  });
+
   it('leaves ordinary text alone', () => {
     const text = '12:00:01 trainer rx 0A 1B 2C | played #0 youtube:dQw4w9WgXcQ Song';
     expect(maskSensitive(text)).toBe(text);

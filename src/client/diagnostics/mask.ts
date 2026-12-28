@@ -5,25 +5,35 @@
 
 const HIDDEN = '***';
 
+// Start only at the edge of a word/hyphen run. Retain leading hyphens, but require the
+// name to start at the same word boundary as before.
+const IDENTIFIER_START = String.raw`(?<![\w-])-*\b`;
+
 /** Names whose value is always a secret, as a URL parameter, a header-like line or a JSON key. */
 const SECRET_NAME = String.raw`[\w-]*(?:token|secret|password|passwd|api_?key|apikey)`;
 /** Short names that are secrets only as URL parameters or JSON keys ("error code: 404" stays). */
 const WEAK_NAME = 'code|key|sig|signature|si|auth';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const RULES: readonly [RegExp, string | ((match: string) => string)][] = [
+const RULES: readonly [RegExp, string][] = [
   // "Authorization: Bearer xyz"
   [/\b(Bearer|Basic)\s+[\w.~+/=-]+/gi, `$1 ${HIDDEN}`],
   // JWT-shaped tokens anywhere
   [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, HIDDEN],
   // Secret names with a quoted value: "refresh_token": "…", password='…'
   [
-    new RegExp(String.raw`\b(${SECRET_NAME})(["']?\s*[=:]\s*)(["'])[^"'\r\n]*(["'])`, 'gi'),
+    new RegExp(
+      String.raw`(${IDENTIFIER_START}${SECRET_NAME})(["']?\s*[=:]\s*)(["'])[^"'\r\n]*(["'])`,
+      'gi',
+    ),
     `$1$2$3${HIDDEN}$4`,
   ],
   // Secret names with a bare value: access_token=…, apiKey: …
   [
-    new RegExp(String.raw`\b(${SECRET_NAME})(["']?\s*[=:]\s*)(?!["'*])[^&\s"',;}]+`, 'gi'),
+    new RegExp(
+      String.raw`(${IDENTIFIER_START}${SECRET_NAME})(["']?\s*[=:]\s*)(?!["'*])[^&\s"',;}]+`,
+      'gi',
+    ),
     `$1$2${HIDDEN}`,
   ],
   // Short names as URL parameters (?code=…, &si=…) and as JSON keys ("key": "…")
@@ -36,15 +46,14 @@ const RULES: readonly [RegExp, string | ((match: string) => string)][] = [
   [/(spotify:(?:[^\s:]+:)*playlist:)[A-Za-z0-9]+/g, `$1${HIDDEN}`],
   // YouTube playlist ids (the video id stays: it is what a failed song is found by)
   [/([?&]list=)[\w-]+/g, `$1${HIDDEN}`],
-  // Long opaque strings (keys, refresh tokens) that slipped through without a name; UUIDs (e.g.
-  // Bluetooth services) are not secrets and stay readable.
-  [/\b[A-Za-z0-9_-]{32,}\b/g, (m) => (UUID.test(m) ? m : HIDDEN)],
 ];
 
 export function maskSensitive(text: string): string {
-  return RULES.reduce(
-    (out, [re, to]) => (typeof to === 'string' ? out.replace(re, to) : out.replace(re, to)),
-    text,
+  const masked = RULES.reduce((out, [re, to]) => out.replace(re, to), text);
+  // Long opaque strings that slipped through without a name. Preserve UUIDs and leading hyphens.
+  return masked.replace(
+    /(?<![\w-])(-*)\b([\w-]{32,})\b/g,
+    (match, leading: string, value: string) => (UUID.test(value) ? match : leading + HIDDEN),
   );
 }
 

@@ -70,6 +70,19 @@ describe('buildFullReport', () => {
     expect(text).not.toContain('SECRETTOK');
   });
 
+  it('keeps normal screen details but omits oversized screen values', () => {
+    expect(buildFullReport({ ...base, screen: '#/train?diag&tab=music' })).toContain(
+      'Screen: #/train?diag&tab=music',
+    );
+    const text = buildFullReport({
+      ...base,
+      screen: `#/train?note=private detail ${'x'.repeat(4096)}`,
+    });
+    expect(text).toContain('Screen: …\n');
+    expect(text).not.toContain('private detail');
+    expect(text).toContain('== Viewport ==');
+  });
+
   it('says plainly when a log is empty', () => {
     const text = buildFullReport({ ...base, bleLog: '', errors: '', devices: undefined });
     expect(text).toContain('No Bluetooth events.');

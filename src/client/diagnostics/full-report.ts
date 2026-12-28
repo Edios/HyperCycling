@@ -25,6 +25,8 @@ export interface FullReportInput {
   t: Translate;
 }
 
+const MAX_SCREEN_LENGTH = 2048;
+
 const slot = (s: DeviceSlot): string =>
   `${s.status}${s.name ? ` (${s.name})` : ''}${s.error ? `: ${s.error}` : ''}`;
 
@@ -34,6 +36,8 @@ const slot = (s: DeviceSlot): string =>
  */
 export function buildFullReport(input: FullReportInput): string {
   const { t } = input;
+  // The fragment comes from the URL. Omit an oversized value rather than cutting through a secret.
+  const screen = input.screen.length <= MAX_SCREEN_LENGTH ? input.screen : '…';
   const head = (key: MessageKey): string => `== ${t(key)} ==`;
   const base = buildReport({
     version: input.version,
@@ -48,7 +52,7 @@ export function buildFullReport(input: FullReportInput): string {
   const lines = [
     title,
     t('diagnostics.report.masked'),
-    `${t('diagnostics.report.screen')}: ${input.screen}`,
+    `${t('diagnostics.report.screen')}: ${screen}`,
     ...rest,
     '',
     head('diagnostics.report.viewport'),
