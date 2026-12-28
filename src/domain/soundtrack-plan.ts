@@ -1108,18 +1108,23 @@ function knapsackFill(
   durationSec: number,
 ): number[] | undefined {
   const lo = Math.max(1, Math.ceil(durationSec - SLOT_TOLERANCE_SEC));
-  const hi = Math.floor(durationSec + MAX_CUT_SEC);
+  const lens = candidates.slice(0, n).map((cand) => Math.max(1, Math.round(cand.lenSec)));
+  // No subset can exceed the sum of all candidates. Bound the table by reachable time,
+  // since an imported section can be much longer than the available music.
+  const hi = Math.min(
+    Math.floor(durationSec + MAX_CUT_SEC),
+    lens.reduce((sum, len) => sum + len, 0),
+  );
+  if (hi < lo) return undefined;
   const width = hi + 1;
   // -Infinity = no set of songs adds up to this length (a set's value may be below 0: a resting
   // song's cost, `ROTATION_REST_COST`, can outweigh its fit in a long part).
   const best = new Float64Array(width).fill(-Infinity);
   best[0] = 0;
   const take = new Uint8Array(n * width);
-  const lens: number[] = [];
   for (let i = 0; i < n; i++) {
     const cand = candidates[i] as Candidate;
-    const len = Math.max(1, Math.round(cand.lenSec));
-    lens.push(len);
+    const len = lens[i] as number;
     const w =
       cand.score * Math.min(cand.lenSec, durationSec) -
       rotationShortfall(cand) -

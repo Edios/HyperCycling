@@ -200,6 +200,9 @@ interface Stats {
   effortMean: number;
   rpmMean: number;
   rpmKnown: boolean;
+  effortSum: number;
+  rpmSum: number;
+  rpmSec: number;
 }
 
 function segEffortMean(s: Segment): number {
@@ -230,6 +233,9 @@ function statsOf(segments: readonly Segment[], first: number, last: number): Sta
     durationSec: dur,
     effortMin,
     effortMax,
+    effortSum,
+    rpmSum,
+    rpmSec,
     // A zero-length run cannot happen in valid workouts (blocks last >= 1 s); guard anyway.
     effortMean: dur > 0 ? effortSum / dur : (effortMin + effortMax) / 2,
     rpmMean: rpmSec > 0 ? rpmSum / rpmSec : DEFAULT_RPM,
@@ -359,82 +365,158 @@ function mergeUnits(segments: readonly Segment[], units: readonly Piece[]): Piec
   return out;
 }
 
-/** Step 4: absorb sections shorter than MIN_SECTION_SEC into a neighbour, shortest first. */
-function absorbShort(segments: readonly Segment[], pieces: Piece[]): Piece[] {
-  const list = pieces.slice();
-  for (;;) {
-    let pick = -1;
-    let pickDur = Infinity;
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i] as Piece;
-      if (p.locked) continue;
-      const dur = statsOf(segments, p.first, p.last).durationSec;
-      if (dur >= MIN_SECTION_SEC || dur >= pickDur) continue;
-      const prev = list[i - 1];
-      const next = list[i + 1];
-      if ((prev && !prev.locked) || (next && !next.locked)) {
-        pick = i;
-        pickDur = dur;
-      }
-    }
-    if (pick < 0) return list;
+/** A removable section in time order. Queued entries refer to the original nodes. */
+interface GroupNode {
+  piece: Piece;
+  stats: Stats;
+  prev?: GroupNode | undefined;
+  next?: GroupNode | undefined;
+  live: boolean;
+}
 
-    const self = list[pick] as Piece;
-    const s = statsOf(segments, self.first, self.last);
-    const options: { side: -1 | 1; dEffort: number; effort: number; fits: boolean }[] = [];
-    for (const side of [-1, 1] as const) {
-      const n = list[pick + side];
-      if (!n || n.locked) continue;
-      const sn = statsOf(segments, n.first, n.last);
-      options.push({
-        side,
-        dEffort: Math.abs(sn.effortMean - s.effortMean),
-        effort: sn.effortMean,
-        fits: sn.durationSec + s.durationSec <= SPLIT_SEC,
-      });
+/** Binary min-heap: add and take the next candidate in logarithmic time. */
+class MergeQueue<T> {
+  private readonly items: T[] = [];
+
+  constructor(private readonly compare: (a: T, b: T) => number) {}
+
+  push(item: T): void {
+    const items = this.items;
+    let i = items.length;
+    while (i > 0) {
+      const parent = (i - 1) >>> 1;
+      const value = items[parent] as T;
+      if (this.compare(item, value) >= 0) break;
+      items[i] = value;
+      i = parent;
     }
-    // Prefer a neighbour that stays within SPLIT_SEC (MAX_SECTION_SEC only caps step 3: a short
-    // piece of work belongs with the work next to it, not with the cool-down that happens to have
-    // room), then the closer effort, then the harder one (high effort has priority when songs are
-    // picked), then the earlier one.
-    options.sort(
-      (a, b) =>
-        Number(b.fits) - Number(a.fits) ||
-        a.dEffort - b.dEffort ||
-        b.effort - a.effort ||
-        a.side - b.side,
-    );
-    const side = (options[0] as (typeof options)[number]).side;
-    if (side === -1) list.splice(pick - 1, 2, join(list[pick - 1] as Piece, self));
-    else list.splice(pick, 2, join(self, list[pick + 1] as Piece));
+    items[i] = item;
+  }
+
+  pop(): T | undefined {
+    const items = this.items;
+    const first = items[0];
+    const last = items.pop() as T;
+    if (items.length === 0) return first;
+    let i = 0;
+    for (let child = 1; child < items.length; child = i * 2 + 1) {
+      if (child + 1 < items.length && this.compare(items[child + 1] as T, items[child] as T) < 0)
+        child++;
+      const value = items[child] as T;
+      if (this.compare(last, value) <= 0) break;
+      items[i] = value;
+      i = child;
+    }
+    items[i] = last;
+    return first;
   }
 }
 
-/** Step 5: merge the most similar neighbours until there are at most MAX_SECTIONS. */
-function enforceLimit(segments: readonly Segment[], pieces: Piece[]): Piece[] {
-  const list = pieces.slice();
-  while (list.length > MAX_SECTIONS) {
-    let pick = -1;
-    let pickD = Infinity;
-    let pickDur = Infinity;
-    for (let i = 0; i + 1 < list.length; i++) {
-      const a = list[i] as Piece;
-      const b = list[i + 1] as Piece;
-      if (a.locked || b.locked) continue;
-      const sa = statsOf(segments, a.first, a.last);
-      const sb = statsOf(segments, b.first, b.last);
-      const d = distance(sa, sb);
-      const dur = sa.durationSec + sb.durationSec;
-      if (d < pickD || (d === pickD && dur < pickDur)) {
-        pick = i;
-        pickD = d;
-        pickDur = dur;
-      }
-    }
-    if (pick < 0) break; // only locked sections left to merge: keep them
-    list.splice(pick, 2, join(list[pick] as Piece, list[pick + 1] as Piece));
+function joinStats(a: Stats, b: Stats): Stats {
+  const durationSec = a.durationSec + b.durationSec;
+  const effortSum = a.effortSum + b.effortSum;
+  const rpmSum = a.rpmSum + b.rpmSum;
+  const rpmSec = a.rpmSec + b.rpmSec;
+  return {
+    startSec: a.startSec,
+    durationSec,
+    effortSum,
+    rpmSum,
+    rpmSec,
+    effortMin: Math.min(a.effortMin, b.effortMin),
+    effortMax: Math.max(a.effortMax, b.effortMax),
+    effortMean: effortSum / durationSec,
+    rpmMean: rpmSec > 0 ? rpmSum / rpmSec : DEFAULT_RPM,
+    rpmKnown: rpmSec > 0,
+  };
+}
+
+/** Steps 4–5: cache statistics and queue only local changes, even for expanded repeats. */
+function groupPieces(segments: readonly Segment[], pieces: Piece[]): Piece[] {
+  const nodes: GroupNode[] = pieces.map((piece) => ({
+    piece,
+    stats: statsOf(segments, piece.first, piece.last),
+    live: true,
+  }));
+  let head = nodes[0];
+  let count = nodes.length;
+  const earlier = (a: GroupNode, b: GroupNode): number => a.piece.first - b.piece.first;
+  const unlocked = (node: GroupNode | undefined): node is GroupNode =>
+    node !== undefined && !node.piece.locked;
+  const merge = (a: GroupNode, b: GroupNode): GroupNode => {
+    const node: GroupNode = {
+      piece: join(a.piece, b.piece),
+      stats: joinStats(a.stats, b.stats),
+      prev: a.prev,
+      next: b.next,
+      live: true,
+    };
+    if (node.prev) node.prev.next = node;
+    else head = node;
+    if (node.next) node.next.prev = node;
+    a.live = b.live = false;
+    // Stale queue entries need only the live flag; don't keep chains of old neighbors.
+    a.prev = a.next = b.prev = b.next = undefined;
+    count--;
+    return node;
+  };
+
+  const short = new MergeQueue<GroupNode>(
+    (a, b) => a.stats.durationSec - b.stats.durationSec || earlier(a, b),
+  );
+  const queueShort = (node: GroupNode): void => {
+    if (unlocked(node) && node.stats.durationSec < MIN_SECTION_SEC) short.push(node);
+  };
+  nodes.forEach((node, i) => {
+    node.prev = nodes[i - 1];
+    node.next = nodes[i + 1];
+    queueShort(node);
+  });
+  for (let node = short.pop(); node; node = short.pop()) {
+    if (!node.live) continue;
+    const s = node.stats;
+    const neighbors = [node.prev, node.next].filter(unlocked);
+    // Prefer fitting within SPLIT_SEC, then closer effort, then harder effort, then earlier.
+    const fits = (n: GroupNode): number => Number(n.stats.durationSec + s.durationSec <= SPLIT_SEC);
+    neighbors.sort(
+      (a, b) =>
+        fits(b) - fits(a) ||
+        Math.abs(a.stats.effortMean - s.effortMean) - Math.abs(b.stats.effortMean - s.effortMean) ||
+        b.stats.effortMean - a.stats.effortMean ||
+        earlier(a, b),
+    );
+    const neighbor = neighbors[0];
+    if (neighbor)
+      queueShort(neighbor === node.prev ? merge(neighbor, node) : merge(node, neighbor));
   }
-  return list;
+
+  if (count > MAX_SECTIONS) {
+    const pairs = new MergeQueue<{ a: GroupNode; b: GroupNode; d: number; duration: number }>(
+      (x, y) => x.d - y.d || x.duration - y.duration || earlier(x.a, y.a),
+    );
+    const queuePair = (a: GroupNode | undefined, b: GroupNode | undefined): void => {
+      if (!unlocked(a) || !unlocked(b)) return;
+      pairs.push({
+        a,
+        b,
+        d: distance(a.stats, b.stats),
+        duration: a.stats.durationSec + b.stats.durationSec,
+      });
+    };
+    for (let node = head; node; node = node.next) queuePair(node, node.next);
+    while (count > MAX_SECTIONS) {
+      const pair = pairs.pop();
+      if (!pair) break; // Locks can prevent reaching the limit.
+      if (!pair.a.live || !pair.b.live) continue;
+      const node = merge(pair.a, pair.b);
+      queuePair(node.prev, node);
+      queuePair(node, node.next);
+    }
+  }
+
+  const result: Piece[] = [];
+  for (let node = head; node; node = node.next) result.push(node.piece);
+  return result;
 }
 
 /** Energy 1-5 wanted from songs for a mean effort 1-10 (spec §7.1, step 8). */
@@ -617,7 +699,7 @@ export function sectionsOf(w: Workout, opts: SectionOptions = {}): MusicSection[
 
   const split: Piece[] = [];
   for (const u of unitsOf(w, segments)) splitUnit(segments, u, split);
-  const pieces = enforceLimit(segments, absorbShort(segments, mergeUnits(segments, split)));
+  const pieces = groupPieces(segments, mergeUnits(segments, split));
 
   const warmupId = w.scaling?.warmupBlockId;
   const cooldownId = w.scaling?.cooldownBlockId;

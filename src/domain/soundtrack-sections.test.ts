@@ -20,6 +20,8 @@ import {
   type MusicSection,
 } from './soundtrack';
 import { BPM_MAX, BPM_MIN } from './bpm-match';
+import { MAX_BLOCKS } from './parsers/build';
+import { parseZwo } from './parsers/zwo';
 import {
   totalDurationSec,
   type Block,
@@ -290,6 +292,43 @@ describe('sectionsOf: limit, roles, energy, locks', () => {
     const s = sectionsOf(w);
     expectWellFormed(w, s);
     expect(s).toHaveLength(MAX_SECTIONS);
+  });
+
+  it('covers every interval in an import at the authored block limit', () => {
+    const interval =
+      '<IntervalsT Repeat="50" OnDuration="400" OffDuration="400" OnPower="1" OffPower="0.5"/>';
+    const result = parseZwo(
+      `<workout_file><workout>${interval.repeat(MAX_BLOCKS / 2)}</workout></workout_file>`,
+    );
+    if (!result.ok) throw new Error(result.error);
+    const { workout } = result;
+    const sections = sectionsOf(workout);
+    expectWellFormed(workout, sections);
+    expect(sections).toHaveLength(MAX_SECTIONS);
+    expect(sections.reduce((count, s) => count + s.blockRefs.length, 0)).toBe(MAX_BLOCKS * 50);
+  });
+
+  it('breaks equal merge scores by duration, then by the earlier pair, without crossing locks', () => {
+    const blocks = Array.from({ length: MAX_SECTIONS + 2 }, (_, i) =>
+      steady(`b${i}`, i === 0 ? 1000 : 650, 5, 90),
+    );
+    const w = workout(blocks, { musicCues: [{ blockId: 'b3', rep: 1, track }] });
+    const sections = sectionsOf(w);
+    expect(anchors(sections)).toEqual([
+      'b0#1',
+      'b1#1',
+      'b3#1',
+      'b4#1',
+      'b6#1',
+      'b7#1',
+      'b8#1',
+      'b9#1',
+      'b10#1',
+      'b11#1',
+      'b12#1',
+      'b13#1',
+    ]);
+    expect(sections[2]?.locked).toBe('userCue');
   });
 
   it('labels warm-up, cool-down and the middle by effort', () => {

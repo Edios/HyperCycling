@@ -353,6 +353,16 @@ describe('buildQueue', () => {
     expect(ROTATION_REF_SEC).toBe(240);
   });
 
+  it('returns the available songs and reports the gap for a very long section', () => {
+    const candidates = [cand(song('a', { sec: 100 }), 1), cand(song('b', { sec: 120 }), 1)];
+    const durationSec = 10_000_000;
+    expect(buildQueue(candidates, durationSec)).toMatchObject({
+      sec: 220,
+      gapSec: durationSec - 220,
+      cutSec: 0,
+    });
+  });
+
   it('returns the longest queue when the music cannot fill the section', () => {
     const cands = [cand(song('a', { sec: 120 })), cand(song('b', { sec: 100 }))];
     const q = buildQueue(cands, 600);
