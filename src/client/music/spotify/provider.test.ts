@@ -340,6 +340,17 @@ describe('token refresh', () => {
     expect(state.cfg?.refreshToken).toBe('RT-rotated-elsewhere');
   });
 
+  it('does not write tokens back when disconnected during a refresh', async () => {
+    const { provider, state } = setup({ ...FRESH, expiresAt: NOW });
+    tokenEndpoint(() => {
+      state.cfg = { clientId: 'cid', deviceId: 'DEV1' }; // Disconnect while in flight
+      return HttpResponse.json({ access_token: 'AT-new', expires_in: 3600 });
+    });
+    await provider.connect().catch(() => undefined);
+    expect(state.cfg).toEqual({ clientId: 'cid', deviceId: 'DEV1' });
+    expect(state.writes).toHaveLength(0);
+  });
+
   it('keeps credentials when the refresh fails only because of the network', async () => {
     server.use(http.post(SPOTIFY_TOKEN_URL, () => HttpResponse.error()));
     const { provider, state } = setup({ ...FRESH, expiresAt: NOW });

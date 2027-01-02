@@ -115,12 +115,15 @@ export function createSpotifyClient(options: ClientOptions): SpotifyClient {
         }
         throw err;
       }
-      const latest = store.read() ?? cfg;
-      try {
-        await store.write(withTokens(latest, tokens));
-      } catch {
-        // The token still works in memory for this page; only persistence failed.
-        console.warn('Saving Spotify credentials failed');
+      // Disconnect (or a new login) while the refresh was in flight wins: do not write back.
+      const latest = store.read();
+      if (latest?.refreshToken === cfg.refreshToken) {
+        try {
+          await store.write(withTokens(latest, tokens));
+        } catch {
+          // The token still works in memory for this page; only persistence failed.
+          console.warn('Saving Spotify credentials failed');
+        }
       }
       return tokens.accessToken;
     })().finally(() => {
