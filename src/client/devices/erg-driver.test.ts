@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTrainer } from '../../domain/ble/fake-trainer';
+import { CHARACTERISTIC } from '../../domain/ble/uuids';
 import type { Segment } from '../../domain/segments';
 import { TRAINER_DEFAULTS, type TrainerSettings } from '../../domain/settings';
 import { createDeviceStore } from './device-store';
@@ -459,6 +460,37 @@ describe('ERG driver', () => {
     await vi.advanceTimersByTimeAsync(1600);
     await Promise.all([step, finished]);
     expect(writes().map((w) => w.slice(0, 2))).toEqual(['00', '07', '04', '08', '01']);
+    driver.dispose();
+  });
+
+  it('finish releases the load even when a stale 0xFF arrived while control was taken', async () => {
+    const { bluetooth, driver, writes } = await setup({ fake: { responseDelayMs: 400 } });
+    void driver.step();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(writes()).toEqual(['00', '07']);
+    // The status is late: the trainer itself still lets this driver control it.
+    bluetooth.devices.trainer.gatt.emit(CHARACTERISTIC.fitnessMachineStatus, Uint8Array.of(0xff));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(driver.getSnapshot().status).toBe('erg');
+    expect(bluetooth.trainer.targetPowerW).toBe(100);
+    const finished = driver.finish();
+    await vi.advanceTimersByTimeAsync(2000);
+    await finished;
+    expect(writes().slice(-2)).toEqual(['08 01', '01']);
+    expect(bluetooth.trainer.targetPowerW).toBeNull();
+    driver.dispose();
+  });
+
+  it('finish drops the link when neither Stop nor Reset gets through', async () => {
+    const { bluetooth, driver, warm } = await setup();
+    await warm();
+    expect(bluetooth.trainer.targetPowerW).toBe(100);
+    bluetooth.hangWrites = 4; // both commands and their retries
+    const finished = driver.finish();
+    await vi.advanceTimersByTimeAsync(40_000);
+    await finished;
+    expect(bluetooth.trainer.hasControl).toBe(false);
+    expect(bluetooth.devices.trainer.gatt.link).toBe(2);
     driver.dispose();
   });
 

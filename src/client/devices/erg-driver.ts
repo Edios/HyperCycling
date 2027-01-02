@@ -273,9 +273,10 @@ export function createErgDriver({
     } catch (error) {
       const name = (error as Error).name;
       store.log.add('trainer', 'error', `ERG ${name}: ${(error as Error).message}`);
-      if (!terminal && name === 'ControlPointTimeoutError') {
+      if (name === 'ControlPointTimeoutError') {
         timeouts += 1;
-        // Some trainers accept control only on a fresh connection (oss-trainer-pitfalls #2).
+        // Some trainers accept control only on a fresh connection (oss-trainer-pitfalls #2). At the
+        // end of the ride, dropping the link is the last way to free a trainer that stopped answering.
         if (timeouts >= 2) {
           timeouts = 0;
           forceReconnect('two Control Point timeouts');
@@ -346,6 +347,8 @@ export function createErgDriver({
       store.log.add('trainer', 'state', `ERG: Start answered ${start.result}, going on`);
     }
     controlled = true;
+    // A late 0xFF from before this takeover may have cleared it while Start was in flight.
+    needsReset = true;
     lastW = null;
     lastAtMs = null;
     lastMode = null;
