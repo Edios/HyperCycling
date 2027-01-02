@@ -166,10 +166,11 @@ const BIRD_VERTEX = /* glsl */ `
     float bank = aSoar * 0.5;
     p.xy = mat2(cos(bank), -sin(bank), sin(bank), cos(bank)) * p.xy;
     p *= mix(1.7, 2.1, aSoar) * (0.85 + 0.3 * fract(aPlace.w * 7.3));
-    float head = mix(uHeading, turn + 1.5708, aSoar);
+    // the nose along the circle, its middle on the side of the lower wing
+    float head = mix(uHeading, turn + 3.14159, aSoar);
     vec3 off = aPlace.xyz;
     off.xy += 0.5 * vec2(sin(uTime * 0.6 + own), sin(uTime * 0.83 + own * 2.0));
-    vec3 circle = vec3(cos(turn) * aPlace.x, aPlace.y * 7.0 + sin(uTime * 0.2 + own), -sin(turn) * aPlace.x);
+    vec3 circle = vec3(cos(turn) * aPlace.x, aPlace.y * 7.0 + sin(uTime * 0.2 + own), sin(turn) * aPlace.x);
     float c = cos(uHeading);
     float s = sin(uHeading);
     off = mix(vec3(off.x * c - off.z * s, off.y, off.x * s + off.z * c), circle, aSoar);
