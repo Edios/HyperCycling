@@ -1,7 +1,452 @@
 {
   "v": 1,
-  "version": "2.0.0",
+  "version": "2.2.0",
   "entries": [
+    {
+      "pr": 372,
+      "date": "2027-01-02",
+      "type": "fix",
+      "scope": "ride",
+      "title": "The cadence ring is easier to read, the seated/standing sign no longer flashes a box, and starting a ride shows Loading with Cancel when data is slow."
+    },
+    {
+      "pr": 368,
+      "date": "2027-01-02",
+      "type": "fix",
+      "scope": "import",
+      "title": "Importing a workout file with more than 2000 sections is refused instead of freezing the app."
+    },
+    {
+      "pr": 367,
+      "date": "2027-01-02",
+      "type": "fix",
+      "scope": "spotify",
+      "title": "Privacy: after Disconnect, Spotify sign-in data stays deleted."
+    },
+    {
+      "pr": 359,
+      "date": "2027-01-02",
+      "type": "other",
+      "title": "Privacy: when you withdraw consent, song lookups that are still waiting are cancelled."
+    },
+    {
+      "pr": 355,
+      "date": "2027-01-02",
+      "type": "other",
+      "title": "Smart trainer targets match the steps your trainer supports and stay within your power limit."
+    },
+    {
+      "pr": 354,
+      "date": "2027-01-02",
+      "type": "other",
+      "title": "The smart trainer is released cleanly at the end of a ride, even if its connection has stopped answering."
+    },
+    {
+      "pr": 345,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "The coach voice is on by default. If you switched it off before, it stays off."
+    },
+    {
+      "pr": 344,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "During a ride you open the same Sound, Screen and Devices panels as before it."
+    },
+    {
+      "pr": 343,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "The Ride button is split in two: Ride starts at once, the gear opens the ride settings."
+    },
+    {
+      "pr": 342,
+      "date": "2026-12-27",
+      "type": "fix",
+      "scope": "ride",
+      "title": "Numbers on the dials are centred, and watts are shown with their unit."
+    },
+    {
+      "pr": 341,
+      "date": "2026-12-27",
+      "type": "fix",
+      "scope": "players",
+      "title": "A default FTP you never entered shows as not set."
+    },
+    {
+      "pr": 340,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "Cadence counting: when the target pace changes a lot, the coach voice counts you into the new one."
+    },
+    {
+      "pr": 339,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "New ride sounds for the countdown, effort up, effort down and the finish."
+    },
+    {
+      "pr": 338,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "Tabata finisher: one switch before the ride adds 8 × (20 s hard, 10 s easy), with the coach calling the rounds."
+    },
+    {
+      "pr": 337,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ui",
+      "title": "Clearer buttons on the workout sheet, and workout names show their real length."
+    },
+    {
+      "pr": 336,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "settings",
+      "title": "Settings are in five groups: Profile, Equipment, Sound, Screen and App. The Me tab is now called Profile."
+    },
+    {
+      "pr": 335,
+      "date": "2026-12-27",
+      "type": "fix",
+      "scope": "i18n",
+      "title": "Plainer Polish in the class cues."
+    },
+    {
+      "pr": 334,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "The coach voice has more ways of saying things, and may say a longer line in calm moments."
+    },
+    {
+      "pr": 332,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "menu",
+      "title": "Before the ride is one short screen with three buttons: Sound, Screen and Devices."
+    },
+    {
+      "pr": 331,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "A new ride screen, with effort and cadence together in one tile."
+    },
+    {
+      "pr": 330,
+      "date": "2026-12-27",
+      "type": "fix",
+      "scope": "ride",
+      "title": "The coach voice says less and does not repeat itself."
+    },
+    {
+      "pr": 328,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "plan",
+      "title": "Answer two questions and get one recommended plan; all plans stay listed below."
+    },
+    {
+      "pr": 326,
+      "date": "2026-12-27",
+      "type": "feat",
+      "scope": "ride",
+      "title": "A coach voice can speak the commands of a ride."
+    },
+    {
+      "pr": 325,
+      "date": "2026-12-27",
+      "type": "fix",
+      "scope": "ride",
+      "title": "The trainer comes back after a lost signal, and a paused ride is clearly marked."
+    },
+    {
+      "pr": 323,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "brand",
+      "title": "No intro - a plain dark screen, then the app."
+    },
+    {
+      "pr": 322,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "experience",
+      "title": "Long Desert and Neon Grid rides have their own direction."
+    },
+    {
+      "pr": 320,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "data",
+      "title": "The backup includes your ride recordings."
+    },
+    {
+      "pr": 319,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "ride",
+      "title": "The ride pauses when you stop pedalling and goes on when you pedal."
+    },
+    {
+      "pr": 318,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "world",
+      "title": "A cinematic Neon Grid world, with its own direction for the 30-minute ride."
+    },
+    {
+      "pr": 316,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "plans",
+      "title": "Gentler first weeks, whole four eights and a ready easy third ride."
+    },
+    {
+      "pr": 315,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "music",
+      "title": "The first song loads during the countdown."
+    },
+    {
+      "pr": 314,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "hud",
+      "title": "Focus is now Top bar; 3D World rides on a phone open in Column sideways (Top bar upright on the new ride screen)."
+    },
+    {
+      "pr": 313,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "ride",
+      "title": "The smart trainer follows the rider picked for the ride, not \"me\"."
+    },
+    {
+      "pr": 311,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "ride",
+      "title": "Time the computer slept is not counted as ridden."
+    },
+    {
+      "pr": 310,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "ride",
+      "title": "A trainer with no rider picked says why there are no watts."
+    },
+    {
+      "pr": 309,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "ride",
+      "title": "An interrupted ride keeps its power and heart rate when it is saved."
+    },
+    {
+      "pr": 308,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "hud",
+      "title": "Group rides list all ten riders, and Back works in the waiting room."
+    },
+    {
+      "pr": 307,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "summary",
+      "title": "One optional question after a ride: how hard was it."
+    },
+    {
+      "pr": 306,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "history",
+      "title": "Deleting a repeated ride keeps the plan session done."
+    },
+    {
+      "pr": 305,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "setup",
+      "title": "Start anyway when something is missing, and connect the trainer during the ride."
+    },
+    {
+      "pr": 303,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "experience",
+      "title": "The Desert rides are available to everyone."
+    },
+    {
+      "pr": 302,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "hud",
+      "title": "The ride screen names its targets and is bigger on a phone."
+    },
+    {
+      "pr": 301,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "history",
+      "title": "A ride open in two tabs is saved once, not twice."
+    },
+    {
+      "pr": 300,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "music",
+      "title": "Choosing songs no longer drops the plan session the ride belongs to."
+    },
+    {
+      "pr": 299,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "world",
+      "title": "Neon Grid follows a director script."
+    },
+    {
+      "pr": 297,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "experience",
+      "title": "One screen from the door to the ride."
+    },
+    {
+      "pr": 296,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "summary",
+      "title": "A ride that could not be saved is shown, kept and saved again."
+    },
+    {
+      "pr": 295,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "workouts",
+      "title": "Steadier cadence in the classes, and sprints with more resistance."
+    },
+    {
+      "pr": 294,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "ride",
+      "title": "Carry on without the trainer when its signal is gone."
+    },
+    {
+      "pr": 289,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "hud",
+      "title": "Cues of eight seconds, a sprint signal and clearer group lists on the ride screen."
+    },
+    {
+      "pr": 288,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "a11y",
+      "title": "Bigger tap areas, plan days named by what they show, clear page landmarks."
+    },
+    {
+      "pr": 287,
+      "date": "2026-12-26",
+      "type": "feat",
+      "scope": "music",
+      "title": "Songs match themselves, with a simple Music sheet before the ride."
+    },
+    {
+      "pr": 285,
+      "date": "2026-12-26",
+      "type": "fix",
+      "scope": "data",
+      "title": "Deleting a ride removes every copy of it; licence and terms links in About."
+    },
+    {
+      "pr": 292,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "setup",
+      "title": "\"Ride\" that stops on the setup says why, with the fix."
+    },
+    {
+      "pr": 291,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "ride",
+      "title": "An interrupted ride is never deleted without asking."
+    },
+    {
+      "pr": 290,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "storage",
+      "title": "Read data written by the next version after a rollback."
+    },
+    {
+      "pr": 284,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "home",
+      "title": "Mode icons move on hover and keyboard focus."
+    },
+    {
+      "pr": 282,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "plan",
+      "title": "The plan, its wizard and Start agree on the week's numbers."
+    },
+    {
+      "pr": 281,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "ride",
+      "title": "Esc pressed as a screen opens is no longer ignored."
+    },
+    {
+      "pr": 280,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "shell",
+      "title": "Bring the phone tab bar back on Before the ride."
+    },
+    {
+      "pr": 279,
+      "date": "2026-12-25",
+      "type": "fix",
+      "scope": "setup",
+      "title": "Say when the smart trainer is not connected, with Connect."
+    },
+    {
+      "pr": 273,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "data",
+      "title": "Ask the browser to keep the data and offer a copy."
+    },
+    {
+      "pr": 272,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "experience",
+      "title": "Doors, full-screen poster and chapters before the ride."
+    },
+    {
+      "pr": 271,
+      "date": "2026-12-25",
+      "type": "feat",
+      "scope": "profile",
+      "title": "Open a ride from the history and delete it."
+    },
     {
       "pr": 268,
       "date": "2026-12-25",

@@ -1,5 +1,7 @@
 # HyperCycling
 
+_Your bike. Your trainer. Your beat._
+
 **Prowadzony trening na rowerze stacjonarnym w przeglądarce.** Ekran pokazuje, jak mocno jechać, kiedy będzie zmiana i co wtedy zrobić, a jeśli chcesz, gra też muzyka. Za darmo, bez konta i bez instalacji.
 
 **[Otwórz aplikację](https://hypercycling.app/)** | [Instrukcja (EN)](docs/user-guide.md) | [O aplikacji i pytania](https://hypercycling.app/o-aplikacji/) | [English](README.md)
@@ -22,6 +24,8 @@
 | Rower stacjonarny z miernikiem mocy    | To samo i waty docelowe z Twojego FTP                     |
 | Trenażer smart (Bluetooth FTMS)        | Aplikacja sama ustawia opór (ERG)                         |
 | Pas tętna na Bluetooth, nieobowiązkowy | Tętno na żywo i Twoją strefę                              |
+
+![Jazda na smart trenażerze: moc, kadencja i tętno na tle celów](docs/images/ride-trainer-pl.jpg)
 
 Bluetooth działa w Chrome lub Edge na komputerze, w Chrome na Androidzie, a na iPhonie i iPadzie w przeglądarce Bluefy. Laptop albo telewizor pokaże grupę do 10 osób.
 
