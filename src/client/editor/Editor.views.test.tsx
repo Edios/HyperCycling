@@ -263,6 +263,23 @@ describe('Blocks and Table', () => {
     expect((await saved()).blocks[2]).toMatchObject({ intensity: { ftpPct: 92 } });
   });
 
+  it('Esc and undo take back a number typed over a calculated one', async () => {
+    await openRich();
+    toTable();
+    const undo = () => screen.getByRole('button', { name: 'Undo' });
+    const ftp = cell('main', 'ftp');
+    type(ftp, '9');
+    type(ftp, '92');
+    fireEvent.keyDown(ftp, { key: 'Escape' });
+    fireEvent.blur(ftp);
+    expect(undo()).toBeDisabled();
+    type(ftp, '9');
+    type(ftp, '92');
+    fireEvent.keyDown(ftp, { key: 'z', ctrlKey: true });
+    fireEvent.blur(ftp);
+    expect(undo()).toBeDisabled();
+  });
+
   it('Enter that confirms a composed character stays in the cell', async () => {
     await openRich();
     toTable();

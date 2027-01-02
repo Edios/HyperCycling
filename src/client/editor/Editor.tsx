@@ -49,7 +49,7 @@ import { RecipeModal } from './RecipeModal';
 import { SongModal } from './SongModal';
 import { SongSection } from './SongSection';
 import { Timeline, TIMELINE_DROP_ID } from './Timeline';
-import type { TrackFocus } from './TrackField';
+import type { TrackDraft, TrackFocus } from './TrackField';
 import { CoachMarks } from '../tour/CoachMarks';
 import { shouldAutoStart } from '../tour/tour-state';
 import { useTour } from '../tour/useTour';
@@ -104,6 +104,12 @@ export function Editor({
   const [songOf, setSongOf] = useState<string | undefined>();
   const [more, setMore] = useState(false);
   const [drafts, setDrafts] = useState<TrackDrafts>({});
+  const setDraft = (blockId: string, d: TrackDraft | undefined): void =>
+    setDrafts((prev) => {
+      const { [blockId]: _old, ...rest } = prev;
+      void _old;
+      return d ? { ...rest, [blockId]: d } : rest;
+    });
   /** The last selected block: on a phone its panel must be closed before a block can be added. */
   const [lastId, setLastId] = useState<string | undefined>();
   if (state.selectedId !== undefined && state.selectedId !== lastId) setLastId(state.selectedId);
@@ -607,7 +613,7 @@ export function Editor({
               focusTrack={focusTrack}
               onTrackFocused={onTrackFocused}
               drafts={drafts}
-              onDrafts={setDrafts}
+              onDraft={setDraft}
               getWorkout={getWorkout}
             />
           )}
@@ -670,6 +676,8 @@ export function Editor({
         )}
         {songOf !== undefined && (
           <SongModal
+            draft={drafts[songOf]}
+            onDraft={(d) => setDraft(songOf, d)}
             getWorkout={getWorkout}
             workout={workout}
             blockId={songOf}
