@@ -109,7 +109,9 @@ export function buildTrainingView(
         state.segmentElapsedSec < HANDS_NEW_SEC &&
         remainingSec > 0,
     };
-    if (next?.hands && next.hands !== segment.hands && remainingSec <= POSITION_WARN_SEC) {
+    // A very short block shows its own hands for the first half at least.
+    const warnSec = Math.min(POSITION_WARN_SEC, segment.durationSec / 2);
+    if (next?.hands && next.hands !== segment.hands && remainingSec <= warnSec) {
       view.hands.upcoming = next.hands;
     }
   }

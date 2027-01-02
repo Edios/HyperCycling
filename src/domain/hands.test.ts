@@ -65,6 +65,10 @@ describe('hands of the segments', () => {
     ).toEqual([1, 1, 2, 1]);
   });
 
+  it('a label that is no role changes nothing, whatever it is called', () => {
+    expect(handsOf([block('a', { label: 'constructor' })])).toEqual([2]);
+  });
+
   it('reads a ramp by its hardest end, and every round of a series', () => {
     const climb = {
       kind: 'ramp',

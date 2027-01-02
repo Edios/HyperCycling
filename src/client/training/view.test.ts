@@ -77,6 +77,16 @@ describe('hands', () => {
     expect(hands(1, 58)).toEqual({ now: 3, changed: true });
     expect(hands(1, 50)).toEqual({ now: 3, changed: false });
   });
+  it('a five-second block shows its own hands before the next ones', () => {
+    const short = [
+      { ...seg(0, 0, 5), hands: 3 as const },
+      { ...seg(1, 5, 60), hands: 2 as const },
+    ];
+    const at = (left: number) =>
+      buildTrainingView(short, state(0, left, 5), DEFAULT_EFFORT_TABLE, true)?.hands?.upcoming;
+    expect(at(4)).toBeUndefined();
+    expect(at(2)).toBe(2);
+  });
   it('are not called when the next block keeps them', () => {
     expect(hands(1, 5)).toEqual({ now: 3, changed: false });
     expect(hands(2, 58)).toEqual({ now: 3, changed: false });

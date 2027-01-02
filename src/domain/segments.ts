@@ -46,10 +46,10 @@ export interface Segment {
 }
 
 /** The ready-made labels of a warm-up in several parts and of a cool-down. */
-const ROLE_LABELS: Partial<Record<string, BlockRole>> = {
-  '@warmup': 'warmup',
-  '@cooldown': 'cooldown',
-};
+const ROLE_LABELS: ReadonlyMap<string | undefined, BlockRole> = new Map([
+  ['@warmup', 'warmup'],
+  ['@cooldown', 'cooldown'],
+]);
 
 /** Exact ftpPct wins over the effort table value. */
 function resolveFtpPct(i: Intensity, table: EffortTable): number {
@@ -113,7 +113,7 @@ export function suggestedHands(
     effort: Math.max(...ends.map((i) => ftpPctToEffort(resolveFtpPct(i, table), table))),
     rpm: b.rpm,
     durationSec: b.durationSec,
-    role: blockRole(w, b, table) ?? ROLE_LABELS[b.label ?? ''],
+    role: blockRole(w, b, table) ?? ROLE_LABELS.get(b.label),
   });
 }
 
