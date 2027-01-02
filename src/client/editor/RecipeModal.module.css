@@ -125,3 +125,10 @@
     flex-direction: column-reverse;
   }
 }
+
+/* Two columns leave no room for "10:00" between the buttons of a very narrow phone. */
+@media (max-width: 359px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

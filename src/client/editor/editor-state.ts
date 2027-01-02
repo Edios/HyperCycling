@@ -265,6 +265,8 @@ function noop(state: EditorState): EditorState {
   return state.errors.length === 0 ? state : { ...state, errors: [] };
 }
 
+const contentOf = (w: Workout): string => JSON.stringify({ ...w, updatedAt: '' });
+
 /** Clones the workout, runs `fn` on the clone, validates, and records history on success. */
 function apply(state: EditorState, fn: (w: Workout, nextId: () => string) => Outcome): EditorState {
   const draft = structuredClone(state.workout);
@@ -275,6 +277,10 @@ function apply(state: EditorState, fn: (w: Workout, nextId: () => string) => Out
   draft.updatedAt = (state.now ?? systemNow)();
   const parsed = workoutSchema.safeParse(draft);
   if (!parsed.success) return fail(state, ERROR_INVALID);
+  // The same value typed again is no change: nothing to save and nothing to undo.
+  if (contentOf(parsed.data as Workout) === contentOf(state.workout)) {
+    return { ...noop(state), selectedId: outcome.selectedId };
+  }
   return {
     ...state,
     workout: parsed.data,

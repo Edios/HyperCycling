@@ -215,7 +215,9 @@ describe('inspector', () => {
     expect(block(0)).toHaveAttribute('data-duration', '210');
     expect(screen.getByTestId('editor-total')).toHaveTextContent('5:30');
     fireEvent.change(time, { target: { value: '0:02' } });
-    expect(screen.getByRole('alert')).toHaveTextContent('Use a time such as 8:00 or 30 s');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Use a time from 5 s to 4 h, such as 8:00 or 30 s',
+    );
     fireEvent.blur(time);
     expect(block(0)).toHaveAttribute('data-duration', '210');
   });

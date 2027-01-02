@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
-import { workoutSchema } from '../../domain/workout';
+import { workoutSchema, type Block, type Workout } from '../../domain/workout';
 import { createEditorState, editorReducer, type EditorAction } from './editor-state';
 import {
   blockRole,
@@ -189,6 +189,32 @@ describe('blockRole', () => {
   it('reads warm-up and cool-down from the shape and the place', () => {
     const w = newWorkoutDraft('x');
     expect(w.blocks.map((b) => blockRole(w, b))).toEqual(['warmup', undefined, 'cooldown']);
+  });
+  it('a falling ramp is a cool-down also alone; one easy block alone is a ride', () => {
+    const alone = (b: Block): Workout => ({ ...newWorkoutDraft('x'), blocks: [b] });
+    const down = alone({
+      kind: 'ramp',
+      id: 'd',
+      durationSec: 300,
+      from: { effort: 4 },
+      to: { effort: 1 },
+    });
+    expect(insertPlace(down, undefined)).toEqual({ index: 0, beforeCooldown: true });
+    const easy = alone({ kind: 'steady', id: 'e', durationSec: 300, intensity: { effort: 2 } });
+    expect(blockRole(easy, easy.blocks[0]!)).toBeUndefined();
+  });
+  it("reads effort by the rider's own table", () => {
+    const table = DEFAULT_EFFORT_TABLE.map((r) => (r.level === 4 ? { ...r, ftpPct: 76 } : r));
+    const w = newWorkoutDraft('x');
+    w.blocks[2] = {
+      kind: 'ramp',
+      id: 'd',
+      durationSec: 300,
+      from: { effort: 4 },
+      to: { ftpPct: 75 },
+    };
+    expect(blockRole(w, w.blocks[2])).toBeUndefined();
+    expect(blockRole(w, w.blocks[2], table)).toBe('cooldown');
   });
 });
 

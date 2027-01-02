@@ -217,6 +217,52 @@ describe('Blocks and Table', () => {
     expect(cell('main', 'rpm')).toHaveValue('88');
   });
 
+  it('a cadence that rounds to the stored one shows it again and is no change', async () => {
+    await openRich();
+    toTable();
+    const rpm = cell('on', 'rpm');
+    type(rpm, '95');
+    fireEvent.blur(rpm);
+    type(rpm, '96');
+    fireEvent.blur(rpm);
+    expect(rpm).toHaveValue('95');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rpm).toHaveValue('97');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
+  it('typing the calculated number makes it the stored one; only visiting it does not', async () => {
+    await openRich();
+    toTable();
+    const ftp = cell('main', 'ftp');
+    ftp.focus();
+    fireEvent.blur(ftp);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    type(ftp, '9');
+    type(ftp, '92');
+    fireEvent.blur(ftp);
+    expect((await saved()).blocks[2]).toMatchObject({ intensity: { ftpPct: 92 } });
+  });
+
+  it('Enter that confirms a composed character stays in the cell', async () => {
+    await openRich();
+    toTable();
+    cell('on', 'cue').focus();
+    fireEvent.keyDown(cell('on', 'cue'), { key: 'Enter', isComposing: true });
+    expect(cell('on', 'cue')).toHaveFocus();
+  });
+
+  it('a link that is not pinned yet survives a look at the table', async () => {
+    await openRich();
+    fireEvent.click(screen.getAllByTestId('block-row')[1] as HTMLElement);
+    fireEvent.click(screen.getByTestId('block-more'));
+    const link = () => screen.getByLabelText<HTMLInputElement>('Track', { selector: 'input' });
+    fireEvent.change(link(), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    toTable();
+    toBlocks();
+    expect(link()).toHaveValue('https://youtu.be/dQw4w9WgXcQ');
+  });
+
   it('remembers the view on this device', async () => {
     await openRich();
     toTable();
@@ -269,6 +315,10 @@ describe('the list and the panel', () => {
     expect(screen.getByTestId('inspector')).toBeInTheDocument();
     // The add bar makes room for the panel.
     expect(screen.queryByTestId('palette-steady')).not.toBeInTheDocument();
+    // Closing the panel does not forget the block: the next one goes after it.
+    fireEvent.click(screen.getByTestId('close-panel'));
+    fireEvent.click(screen.getByTestId('palette-steady'));
+    expect(screen.getAllByTestId('block-row')[1]).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

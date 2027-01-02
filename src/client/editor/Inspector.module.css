@@ -626,3 +626,13 @@ input[aria-invalid='true'] {
   color: inherit;
   text-decoration: underline;
 }
+
+@media (max-width: 760px) and (max-height: 420px) {
+  .panel {
+    position: sticky;
+    top: auto;
+    bottom: 0;
+    align-self: stretch;
+    max-height: 72dvh;
+  }
+}

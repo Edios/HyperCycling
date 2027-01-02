@@ -79,6 +79,8 @@ function Cell({ col, label, value, derived, big, readOnly, validate, onCommit, o
   const errorId = useId();
   const [draft, setDraft] = useState(value);
   const [seen, setSeen] = useState(value);
+  /** Typed since the last store: the same text over a calculated value is a choice too. */
+  const [edited, setEdited] = useState(false);
   if (seen !== value) {
     setSeen(value);
     setDraft(value);
@@ -100,15 +102,23 @@ function Cell({ col, label, value, derived, big, readOnly, validate, onCommit, o
           readOnly={readOnly}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setEdited(true);
+          }}
           onFocus={(e) => e.target.select()}
           onBlur={() => {
-            if (draft !== value && !error) onCommit(draft);
+            if (!edited || error) return;
+            setEdited(false);
+            // What is stored is shown: a cadence of 92 goes to 90, also when it was 90 before.
+            setDraft(value);
+            if (draft !== value || derived) onCommit(draft);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && draft !== value) {
               e.stopPropagation();
               setDraft(value);
+              setEdited(false);
             } else if (draft === value) onKey(e);
           }}
         />
@@ -146,6 +156,8 @@ export function BlockTable({
   /** Arrows and Enter walk the cells; leaving a cell stores it. */
   const onNavigate = (e: KeyboardEvent<HTMLTableElement>): void => {
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-col]');
+    // Enter and the arrows first belong to an open input method (accents, other scripts).
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (!cell || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     let next: HTMLElement | undefined;
     if (e.key === 'ArrowDown') next = neighbourCell(cell, 1);

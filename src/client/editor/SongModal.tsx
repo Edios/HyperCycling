@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch } from 'react';
+import { useState, type Dispatch } from 'react';
 import type { EffortTable } from '../../domain/effort';
 import { preferredKindAt } from '../../domain/soundtrack-plan';
 import type { Workout } from '../../domain/workout';
@@ -20,6 +20,7 @@ export function SongModal({
   table,
   dispatch,
   onClose,
+  getWorkout,
 }: {
   workout: Workout;
   blockId: string;
@@ -27,13 +28,11 @@ export function SongModal({
   table: EffortTable;
   dispatch: Dispatch<EditorAction>;
   onClose: () => void;
+  /** The workout as it is now, also after the dialog is gone (a song's title may come later). */
+  getWorkout: () => Workout;
 }) {
   const t = useT();
   const [draft, setDraft] = useState<TrackDraft | undefined>();
-  const latest = useRef(workout);
-  useEffect(() => {
-    latest.current = workout;
-  });
   const block = findBlock(workout, blockId);
   if (!block || block.kind === 'repeat') return null;
   const cueOf = (w: Workout) => w.musicCues.find((c) => c.blockId === blockId && c.rep === 1);
@@ -55,7 +54,7 @@ export function SongModal({
           queue={cue?.queue ?? []}
           rpm={block.rpm}
           prefer={preferredKindAt(workout, blockId)}
-          getCue={() => cueOf(latest.current)?.track}
+          getCue={() => cueOf(getWorkout())?.track}
           dispatch={dispatch}
           focusRequested={false}
           onFocused={nothing}

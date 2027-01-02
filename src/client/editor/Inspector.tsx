@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
+import { useMemo, type Dispatch, type SetStateAction } from 'react';
 import { preferredKindAt } from '../../domain/soundtrack-plan';
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
 import type { Block, Intensity, Position, Workout } from '../../domain/workout';
@@ -47,7 +47,13 @@ export interface InspectorProps {
    */
   focusTrack: TrackFocus;
   onTrackFocused: () => void;
+  /** Unpinned track fields by block; kept by the editor, so closing the panel does not lose them. */
+  drafts: TrackDrafts;
+  onDrafts: Dispatch<SetStateAction<TrackDrafts>>;
+  /** The workout as it is now, also after this panel is gone (a song's title may come later). */
+  getWorkout: () => Workout;
 }
+export type TrackDrafts = Record<string, TrackDraft>;
 
 /** An intensity set by its exact %FTP; clearing it falls back to the nearest effort level. */
 export function withExact(i: Intensity, table: EffortTable, ftpPct: number | undefined): Intensity {
@@ -65,12 +71,13 @@ export function Inspector({
   onMore,
   focusTrack,
   onTrackFocused,
+  drafts,
+  onDrafts,
+  getWorkout,
 }: InspectorProps) {
   const t = useT();
-  // Unpinned track fields survive switching between blocks.
-  const [drafts, setDrafts] = useState<Record<string, TrackDraft>>({});
   const setDraft = (blockId: string, d: TrackDraft | undefined): void =>
-    setDrafts((prev) => {
+    onDrafts((prev) => {
       const { [blockId]: _old, ...rest } = prev;
       void _old;
       return d ? { ...rest, [blockId]: d } : rest;
@@ -153,6 +160,7 @@ export function Inspector({
                 onTrackFocused={onTrackFocused}
                 draft={drafts[block.id]}
                 onDraft={(d) => setDraft(block.id, d)}
+                getWorkout={getWorkout}
               />
             </fieldset>
           )}
@@ -522,6 +530,7 @@ function LeafMore({
   onTrackFocused,
   draft,
   onDraft,
+  getWorkout,
 }: {
   leaf: Leaf;
   workout: Workout;
@@ -531,13 +540,10 @@ function LeafMore({
   onTrackFocused: () => void;
   draft: TrackDraft | undefined;
   onDraft: (d: TrackDraft | undefined) => void;
+  getWorkout: () => Workout;
 }) {
   const t = useT();
   const id = leaf.id;
-  const workoutRef = useRef(workout);
-  useEffect(() => {
-    workoutRef.current = workout;
-  });
   // Songs are judged by the planner's rule for this part (2x in the warm-up and cool-down).
   const prefer = useMemo(() => preferredKindAt(workout, id), [workout, id]);
   const patch = (p: Record<string, unknown>): void =>
@@ -616,9 +622,7 @@ function LeafMore({
         queue={cue?.queue ?? []}
         rpm={leaf.rpm}
         prefer={prefer}
-        getCue={() =>
-          workoutRef.current.musicCues.find((c) => c.blockId === id && c.rep === 1)?.track
-        }
+        getCue={() => getWorkout().musicCues.find((c) => c.blockId === id && c.rep === 1)?.track}
         dispatch={dispatch}
         focusRequested={focusTrack}
         onFocused={onTrackFocused}
