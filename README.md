@@ -1,5 +1,7 @@
 # HyperCycling
 
+_Your bike. Your trainer. Your beat._
+
 **Guided indoor cycling in your browser.** The screen shows how hard to ride, when the next change comes and what to do then, with music if you want it. Free, no account, nothing to install.
 
 **[Open the app](https://hypercycling.app/)** | [User guide](docs/user-guide.md) | [About and FAQ](https://hypercycling.app/about/) | [Polski](README.pl.md)
@@ -22,6 +24,8 @@
 | Indoor bike with a power meter       | The same, plus target watts from your FTP                     |
 | Smart trainer (Bluetooth FTMS)       | The app sets the resistance for you (ERG)                     |
 | Bluetooth heart rate strap, optional | Live heart rate and your zone                                 |
+
+![A ride on a smart trainer: power, cadence and heart rate against their targets](docs/images/ride-trainer.jpg)
 
 Bluetooth needs Chrome or Edge on a computer, Chrome on Android, or the Bluefy browser on an iPhone or iPad. A laptop or TV can show a group of up to 10 riders.
 

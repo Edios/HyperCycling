@@ -209,6 +209,35 @@ async function rideTo(page: Page, second: number): Promise<void> {
   await page.waitForTimeout(3000);
 }
 
+/**
+ * A ride on a smart trainer: test mode's simulated trainer and strap on its own demo profile. The
+ * test mode mark is hidden, as a rider never sees it.
+ */
+async function trainerShot(browser: Browser, lang: Lang, suffix: string): Promise<void> {
+  const page = await open(browser, 'desktop', lang);
+  await page.evaluate(() => {
+    localStorage.setItem('hypercycling.testMode', '1');
+    location.hash = '#/test';
+  });
+  await page.reload();
+  // Test mode runs ten times faster until its switch says otherwise.
+  await page.getByTestId('test-mode-speed').click();
+  await page.getByTestId('scenario-start-smartErg').click();
+  await page.getByTestId('setup-screen').waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByTestId('start').click();
+  await page.locator('[data-testid="training-screen"][data-status="countdown"]').waitFor();
+  await page.clock.fastForward(11_000);
+  await page.locator('[data-testid="training-screen"][data-status="running"]').waitFor();
+  // Every timer runs: after a jump the ride pauses, and the simulated trainer needs its ticks.
+  for (let i = 0; i < 60; i++) await page.clock.runFor(10_000);
+  await page.waitForTimeout(3000);
+  // Through the element's style object: the page's CSP refuses an added style sheet.
+  await page.getByTestId('test-mode-badge').evaluate((el) => (el.style.display = 'none'));
+  await shot(page, `ride-trainer${suffix}`);
+  await page.context().close();
+}
+
 async function readme(browser: Browser, lang: Lang, suffix: string): Promise<void> {
   const page = await open(browser, 'desktop', lang);
   await shot(page, `start${suffix}`);
@@ -263,6 +292,8 @@ async function main(): Promise<void> {
   try {
     await readme(browser, 'en', '');
     await readme(browser, 'pl', '-pl');
+    await trainerShot(browser, 'en', '');
+    await trainerShot(browser, 'pl', '-pl');
     await guide(browser);
   } finally {
     await browser.close();

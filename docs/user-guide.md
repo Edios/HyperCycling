@@ -19,9 +19,11 @@ Find what you want to do. Everything works on a computer, a TV, a tablet and a p
 2. Pick a ride from **Start**, **Workouts**, **Experience** or **Plan**.
 3. Press **Ride**. A countdown starts; **Start now** skips it and **Cancel** goes back. If something is missing, the app says what, and **Start anyway** goes on without it.
 
-**Ride settings** opens **Before the ride**, with three buttons over **Ride**: **Sound** (music, coach voice, beeps, on-screen cues), **Screen** (layout, block axis, background) and **Devices** (heart rate strap, trainer, who is riding). The app remembers your choices for each bike. **Tabata finisher** adds 8 × (20 s hard, 10 s easy) to this ride only, before the cool-down; it is off each time, and classes led by music, Experiences and FTP tests do not offer it. The bike itself is picked at the top of **Start**. Defaults are in **Settings → Ride screen**.
+**Ride** is split in two: the button starts at once, and the gear beside it (**Ride settings**) opens **Before the ride**, with three buttons over **Ride**: **Sound** (music, coach voice, sounds, on-screen cues), **Screen** (layout, block axis, background) and **Devices** (heart rate strap, trainer, who is riding). The app remembers your choices for each bike. **Tabata finisher** adds 8 × (20 s hard, 10 s easy) to this ride only, before the cool-down; it is off each time, and classes led by music, Experiences and FTP tests do not offer it. The bike itself is picked at the top of **Start**. Defaults are in **Settings → Screen**.
 
 ![Before the ride](images/before-ride.jpg)
+
+**Settings** are in five groups: **Profile** (you, FTP, zones), **Equipment** (bike, trainer, strap), **Sound**, **Screen** and **App** (language, data, install).
 
 ### Follow a plan
 
@@ -61,6 +63,8 @@ Bluetooth works in Chrome or Edge on a computer and in Chrome on Android. On an 
 
 The app sets the watts (ERG) from the FTP of the rider picked for the ride; **−5%** and **+5%** adjust them. When you stop pedalling for about 10 seconds the ride pauses, and it goes on when you pedal again. If the signal is lost, choose **Reconnect** or **Ride without the trainer**.
 
+![A ride on a smart trainer: power and cadence with their targets](images/ride-trainer.jpg)
+
 ### Connect a heart rate strap
 
 Wear it, then press **Connect strap** in the same places. For zones, enter your max heart rate under **Profile**.
@@ -79,11 +83,13 @@ On a smart trainer, the measured part of the 20-minute and 2 x 8 tests has no ER
 
 ## During the ride
 
+Short sounds mark the countdown, a harder or easier section and the finish.
+
 ![Ride screen on a phone](images/ride-phone.jpg)
 
 The screen shows the effort (1-10), cadence, the time left, the next section and a chart of the ride. On a knob bike, **Turn up**, **Ease off** and **Hold** tell you what to do. Watts appear only on bikes that measure them.
 
-The control bar hides after a few seconds; tap or move the mouse to bring it back. It holds **Pause**, **Next** (and **Prev** where there is room), the same **Sound**, **Screen** and **Devices** as before the ride, and **End**. What you change there works at once: **Sound** has mute, the next song, the music player, coach voice, beeps and cues; **Screen** has the layout, block axis, background and full screen; **Devices** connects a strap or a trainer.
+The control bar hides after a few seconds; tap or move the mouse to bring it back. It holds **Pause**, **Next** (and **Prev** where there is room), the same **Sound**, **Screen** and **Devices** as before the ride, and **End**. What you change there works at once: **Sound** has mute, the next song, the music player, coach voice, sounds and cues; **Screen** has the layout, block axis, background and full screen; **Devices** connects a strap or a trainer.
 
 Effort and cadence share one tile. To go back to the previous ride screen, open the app once with `?tabliczka=0` in the address; `?tabliczka=1` brings the new one back.
 
@@ -93,7 +99,7 @@ Effort and cadence share one tile. To go back to the previous ride screen, open 
 | Left / Right | previous / next block                         |
 | Up / Down    | harder / easier on a smart trainer (also + -) |
 | N            | next song                                     |
-| M            | mute beeps and music                          |
+| M            | mute sounds and music                         |
 | H            | next layout                                   |
 | G            | show or hide the riders                       |
 | F            | full screen                                   |
@@ -106,7 +112,7 @@ Effort and cadence share one tile. To go back to the previous ride screen, open 
 
 ### End and save a ride
 
-Press **Menu** or Esc, then **End and see summary** or **Leave without saving**. The summary has your time and, with sensors, power, cadence and heart rate. **Download FIT file** gives you a file for other training apps.
+Press **End** in the control bar (or Esc), then **End and see summary** or **Leave without saving**. The summary has your time and, with sensors, power, cadence and heart rate. **Download FIT file** gives you a file for other training apps.
 
 If the ride was interrupted, the app offers **Resume**, **End and save** or **Discard** when you open it again.
 
@@ -119,7 +125,7 @@ Music is on by default: the app picks songs that fit the tempo of the ride from 
 - **Add your own songs:** the **Music** screen, **Add song**: a YouTube link, a title and the tempo in BPM. On a phone, open **Music** from **Profile**.
 - **Use Spotify:** needs Premium and a short setup, see [Spotify setup](spotify-setup.md). It plays songs you match or pin yourself.
 - **See what is playing:** tap the title during a ride to open the song on YouTube.
-- **Show or hide the YouTube player:** **Settings → Sound** or the quick settings. It is shown on a computer and hidden on a phone or tablet at first. YouTube's terms ask for a visible player, so hiding it is your own choice and responsibility.
+- **Show or hide the YouTube player:** **Settings → Sound**, or **Sound** during a ride. It is shown on a computer and hidden on a phone or tablet at first. YouTube's terms ask for a visible player, so hiding it is your own choice and responsibility.
 
 HyperCycling is for personal use. Playing music for a group may need a licence for your venue.
 
