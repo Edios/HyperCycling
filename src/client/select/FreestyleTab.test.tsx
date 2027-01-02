@@ -61,10 +61,11 @@ describe('FreestyleTab', () => {
     renderTab('/freestyle?w=two-by-twenty');
     const preview = await screen.findByTestId('workout-preview');
     const load = within(preview).getByTestId('workout-load');
-    expect(load).toHaveTextContent(/^Load \d+$/);
+    expect(load).toHaveTextContent(/^Load 74$/);
     expect(load).toHaveAttribute('title', expect.stringContaining('100'));
-    // Every row has one, except a workout that is nothing but a free test.
-    expect(screen.getAllByTestId('workout-load').length).toBeGreaterThanOrEqual(cards().length);
+    // Every row has its own.
+    const without = cards().filter((row) => !within(row).queryByTestId('workout-load'));
+    expect(without.map((row) => row.textContent)).toEqual([]);
   });
 
   it('nudges toward an easier day after a recent hard ride (R4b)', async () => {
