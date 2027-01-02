@@ -612,6 +612,11 @@ export const pl: Messages = {
     hintShow: 'Pokaż',
     mineBadge: 'Moje',
     difficulty: 'Trudność {n}/10',
+    load: 'Obciążenie {n}',
+    loadWithTest: 'Obciążenie {n} + test',
+    loadHint: 'Planowane obciążenie treningowe: godzina na Twoim FTP to 100',
+    loadHintTest:
+      'Planowane obciążenie treningowe: godzina na Twoim FTP to 100. Sam test się nie liczy, bo jego wysiłek wybierasz Ty',
     musicHint: 'Muzyka',
     listLabel: 'Treningi',
     previewLabel: 'Podgląd treningu',

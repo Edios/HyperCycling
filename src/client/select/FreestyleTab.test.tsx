@@ -57,6 +57,17 @@ describe('FreestyleTab', () => {
     expect(screen.getByTestId('at')).toHaveTextContent('/freestyle');
   });
 
+  it('shows the planned load in the rows and in the details', async () => {
+    renderTab('/freestyle?w=two-by-twenty');
+    const preview = await screen.findByTestId('workout-preview');
+    const load = within(preview).getByTestId('workout-load');
+    expect(load).toHaveTextContent(/^Load 74$/);
+    expect(load).toHaveAttribute('title', expect.stringContaining('100'));
+    // Every row has its own.
+    const without = cards().filter((row) => !within(row).queryByTestId('workout-load'));
+    expect(without.map((row) => row.textContent)).toEqual([]);
+  });
+
   it('nudges toward an easier day after a recent hard ride (R4b)', async () => {
     const hard = builtinWorkouts.find((w) => w.tags.includes('vo2')) as Workout;
     logs.list = [

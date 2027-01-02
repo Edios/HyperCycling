@@ -12,6 +12,7 @@ import { useLang, useT } from '../i18n';
 import { ClassCard } from '../class/ClassCard';
 import { Modal } from '../ui/Modal';
 import { ProfileChart } from '../ui/ProfileChart';
+import { LoadText } from './LoadText';
 import { difficultyOf, minutesOf, musicHintsOf, primaryTag, tagKey } from './model';
 import { DifficultyTicks } from './WorkoutList';
 import { clearRideNow } from '../training/ride-again';
@@ -106,6 +107,7 @@ export function WorkoutPreview({
         </span>
         <span>{t(tagKey(primaryTag(workout)))}</span>
         <DifficultyTicks value={difficultyOf(segments)} />
+        <LoadText segments={segments} className={styles.load} />
         {doneToday && (
           <span className={styles.done} data-testid="done-today">
             ✓ {t('home.doneToday')}

@@ -73,6 +73,10 @@
   font-size: max(12px, 0.9375rem);
 }
 
+.load {
+  font-variant-numeric: tabular-nums;
+}
+
 .big {
   margin-top: 1.5rem;
   height: 9.5rem;
