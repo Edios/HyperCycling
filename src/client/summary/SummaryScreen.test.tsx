@@ -10,11 +10,12 @@ import {
   type ProgressEntry,
 } from '../../domain/plan';
 import type { Player } from '../../domain/player';
+import { withTabata } from '../../domain/finisher';
 import { flattenWorkout } from '../../domain/segments';
 import type { SessionLog } from '../../domain/session-log';
 import type { RideRecord } from '../../domain/ride';
 import { buildRideRecord, createRideRecorder } from '../training/ride-recorder';
-import { type Settings } from '../../domain/settings';
+import { DEFAULT_SETTINGS, type Settings } from '../../domain/settings';
 import { METERED_SETTINGS } from '../test-settings';
 
 interface Db {
@@ -137,7 +138,12 @@ function freshProgress(entries: ProgressEntry[] = []): PlanProgress {
 
 function Where() {
   const loc = useLocation();
-  return <div data-testid="where">{loc.pathname + loc.search}</div>;
+  return (
+    <>
+      <div data-testid="where">{loc.pathname + loc.search}</div>
+      <div data-testid="where-state">{JSON.stringify(loc.state)}</div>
+    </>
+  );
 }
 
 function renderSummary(strict = false) {
@@ -580,6 +586,16 @@ describe('SummaryScreen', () => {
         `/setup/${progresWorkout.id}?plan=${plan.id}&week=2&slot=progres`,
       );
       expect(rideNowRequested(progresWorkout.id)).toBe(true);
+    });
+
+    it('Ride again through the setup keeps the Tabata that was added to the ride', async () => {
+      const workout = withTabata(freestyleWorkout, DEFAULT_SETTINGS.effortTable);
+      useLastResult.getState().set(result({ workout }));
+      renderSummary();
+      await toggle();
+      fireEvent.click(screen.getByRole('button', { name: 'Ride again' }));
+      expect(await screen.findByTestId('where')).toHaveTextContent(`/setup/${workout.id}`);
+      expect(screen.getByTestId('where-state')).toHaveTextContent('"tabata":true');
     });
 
     it('Ride again on a smart trainer that is gone asks in the setup, not in the ride', async () => {

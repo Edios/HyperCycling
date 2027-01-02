@@ -10,7 +10,7 @@ import {
   type FtpTestKind,
 } from '../../domain/ftp-test';
 import type { Player } from '../../domain/player';
-import { finisherSec } from '../../domain/finisher';
+import { finisherSec, hasFinisher } from '../../domain/finisher';
 import { isCadenceCoach, rhythmOfRide } from '../../domain/cadence-coach';
 import { flattenWorkout } from '../../domain/segments';
 import { experienceText } from '../../domain/experience';
@@ -30,6 +30,7 @@ import {
 } from '../training/ride-again';
 import { RideSplit } from '../ui/RideSplit';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
+import type { SetupState } from '../setup/model';
 import { primeSound } from '../training/sound';
 import { backTarget, originStore, readOrigin } from '../training/ride-origin';
 import { useSessionStore } from '../training/session-store';
@@ -194,7 +195,11 @@ function Summary({ result }: { result: LastResult }) {
     },
     [],
   );
-  const leave = (to: string, clear: boolean, state?: { cancelTo: string }): void => {
+  const leave = (
+    to: string,
+    clear: boolean,
+    state?: { cancelTo: string } & Pick<SetupState, 'tabata'>,
+  ): void => {
     clearOnUnmount.current = clear;
     navigate(to, { state });
   };
@@ -233,7 +238,11 @@ function Summary({ result }: { result: LastResult }) {
     // Cancel in the countdown goes where "Done" would: this screen's result is used up.
     if (!rt || !sameBike) {
       requestRideNow(result.workout.id);
-      leave(setupPath(result), true, { cancelTo: back.to });
+      // The Tabata is for one ride and never remembered, so the setup has to be told.
+      leave(setupPath(result), true, {
+        cancelTo: back.to,
+        ...(hasFinisher(result.workout) ? { tabata: true } : {}),
+      });
       return;
     }
     useSessionStore.getState().load(rt);

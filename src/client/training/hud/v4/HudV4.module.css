@@ -704,7 +704,13 @@
   }
 }
 
-/* On a trainer the ring is a gauge: the light arc is the target zone, the needle is the rider. */
+/* A measured cadence turns the ring into a gauge that reads like the power bar beside it: grey is
+   the scale, the light arc the target, the marker in the zone's colour the rider. The zone never lies
+   under the arc, where yellow hid it; the dark edge keeps the marker clear of both. */
+.cadence[data-gauge] .face {
+  stroke: var(--v4-track);
+}
+
 .zoneArc {
   fill: none;
   stroke: #f4f6fa;
@@ -713,20 +719,12 @@
 
 .needleEdge {
   stroke: #05070c;
-  stroke-width: 8;
+  stroke-width: 11;
 }
 
 .needle {
-  stroke: #2fd27c;
-  stroke-width: 4.5;
-}
-
-.cadence[data-off] .face {
-  stroke-opacity: 0.3;
-}
-
-.cadence[data-off] .needle {
-  stroke: var(--v4-warn);
+  stroke: var(--zone);
+  stroke-width: 6.5;
 }
 
 .under {
@@ -806,9 +804,9 @@
   height: var(--pos-icon);
 }
 
+/* A change is coming: the icon and its word blink. No plate behind them: it read as a glowing box. */
 .position[data-upcoming] {
   color: #fff;
-  background: rgb(244 246 250 / 0.12);
 }
 
 .position[data-animated] {
@@ -817,7 +815,7 @@
 
 @keyframes call {
   50% {
-    background: rgb(244 246 250 / 0.3);
+    opacity: 0.45;
   }
 }
 
