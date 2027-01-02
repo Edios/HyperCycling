@@ -131,11 +131,11 @@ export function Editor({
 
   const tour = useTour(EDITOR_TOUR_KEY, EDITOR_TOUR_STEPS.length);
   const beginTour = tour.start;
-  // The tour points at the whole screen: a phone's open panel would cover what it talks about.
+  // On a phone the open panel would cover what the tour talks about; a wide screen has room for both.
   const startTour = useCallback(() => {
-    dispatch({ type: 'select', id: undefined });
+    if (phone) dispatch({ type: 'select', id: undefined });
     beginTour();
-  }, [beginTour]);
+  }, [beginTour, phone]);
   const tourSteps = useMemo(
     () =>
       (phone ? EDITOR_TOUR_STEPS_PHONE : EDITOR_TOUR_STEPS).map((step) => ({

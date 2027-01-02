@@ -929,7 +929,7 @@ export const en = {
       'Rest of {rest} s after {work} s of hard work: rest should be at least as long as the work.',
     'warmup-short':
       'The first hard effort comes after {have} min: warm up for at least {min} min first.',
-    'cooldown-short': 'Cool-down of {have} min: close with at least {min} min of easy spinning.',
+    'cooldown-short': 'Cool-down of {have} min: close with at least {min} min of easy pedalling.',
   },
   card: {
     title: 'Class card',
@@ -2481,6 +2481,7 @@ export const en = {
     addInside: 'block inside',
     addSong: 'Add',
     songOf: 'Song: {block}',
+    ftpColumn: '% FTP',
     rowActions: 'Actions',
     placeAfter: 'Goes after: {block}',
     placeBeforeCooldown: 'Goes before the cool-down',

@@ -44,6 +44,18 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
     const to = b.kind === 'steady' ? from : intensityEffort(b.to, table);
     const song = workout.musicCues.find((c) => c.blockId === b.id);
     const on = b.id === selectedId;
+    const title = blockTitle(t, workout, b, table);
+    const effort = b.kind === 'ramp' ? `${from}–${to}` : String(from);
+    // One sentence for a screen reader: the columns alone would run together.
+    const spoken = [
+      title,
+      formatClock(b.durationSec),
+      `${t('editor.inspector.effort')} ${effort}`,
+      b.rpm === undefined ? '' : `${b.rpm} ${t('editor.inspector.rpmUnit')}`,
+      b.position ? t(`editor.inspector.${b.position}`) : '',
+      b.cue ?? '',
+      song ? t('editor.inspector.track') : '',
+    ];
     return (
       <button
         key={b.id}
@@ -51,27 +63,21 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
         data-testid="block-row"
         data-row={b.id}
         aria-pressed={on}
+        aria-label={spoken.filter(Boolean).join(', ')}
         className={`${styles.row} ${on ? styles.on : ''}`}
         style={{ ['--c' as string]: effortRow(from > to ? from : to, table).color }}
         onClick={() => pick(b.id)}
       >
         <span className={styles.effort}>
-          <span className={styles.srOnly}>{t('editor.inspector.effort')} </span>
-          {b.kind === 'ramp' ? (
-            <small>
-              {from}–{to}
-            </small>
-          ) : (
-            from
-          )}
+          {b.kind === 'ramp' ? <small>{effort}</small> : effort}
         </span>
         <span className={styles.time}>{formatClock(b.durationSec)}</span>
         <span className={styles.main}>
-          <span className={styles.name}>{blockTitle(t, workout, b, table)}</span>
+          <span className={styles.name}>{title}</span>
           {b.cue && <small>{b.cue}</small>}
         </span>
         <span className={styles.side}>
-          {song && <Icon name="music" size={16} label={t('editor.inspector.track')} />}
+          {song && <Icon name="music" size={16} />}
           {b.position && <span>{t(`editor.inspector.${b.position}`)}</span>}
           {b.rpm !== undefined && <span>{t('editor.rpmShort', { n: b.rpm })}</span>}
         </span>

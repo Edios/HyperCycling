@@ -94,6 +94,7 @@ describe('Suggested chips in the editor (M19b)', () => {
   it('pins a suggested song to the block, with its tempo and source', async () => {
     await openEditor();
     fireEvent.click(screen.getAllByTestId('editor-block')[0] as HTMLElement);
+    fireEvent.click(screen.getByTestId('block-more'));
     const chips = await screen.findAllByTestId('suggested-chip');
     expect(chips).toHaveLength(1); // 90 RPM wants 180 BPM; 100 BPM does not fit
     expect(chips[0]).toHaveTextContent('180 BPM · Deezer · fits');
@@ -105,6 +106,7 @@ describe('Suggested chips in the editor (M19b)', () => {
   it('fills a song slot like Find a song does and pins the track', async () => {
     await openEditor();
     fireEvent.click(screen.getAllByTestId('editor-block')[0] as HTMLElement);
+    fireEvent.click(screen.getByTestId('block-more'));
     fireEvent.click(screen.getByTestId('song-add'));
     const panel = await screen.findByTestId('song-panel');
     fireEvent.click(within(panel).getByTestId('suggested-chip'));

@@ -79,6 +79,7 @@ async function openEditor() {
   render(<RouterProvider router={router} />);
   await screen.findByTestId('editor-screen');
   fireEvent.click(screen.getAllByTestId('editor-block')[1] as HTMLElement);
+  fireEvent.click(screen.getByTestId('block-more'));
   return router;
 }
 
@@ -161,6 +162,7 @@ describe('YouTube embed check', () => {
   it('marks a blocked video added to the fallback playlist', async () => {
     oembed(401);
     await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Music \(optional\)/ }));
     fireEvent.change(screen.getByTestId('fallback-url'), { target: { value: YT_URL } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     const item = await screen.findByTestId('fallback-track');
@@ -320,6 +322,7 @@ describe('Spotify pasted link', () => {
   it('fills the title of a track added to the fallback playlist', async () => {
     oembed(200, { title: 'Embed Song' });
     await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Music \(optional\)/ }));
     fireEvent.change(screen.getByTestId('fallback-url'), { target: { value: SP_URL } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     const item = await screen.findByTestId('fallback-track');

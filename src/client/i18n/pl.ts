@@ -2479,6 +2479,7 @@ export const pl: Messages = {
     addInside: 'blok w środku',
     addSong: 'Dodaj',
     songOf: 'Utwór: {block}',
+    ftpColumn: '% FTP',
     rowActions: 'Działania',
     placeAfter: 'Doda się za: {block}',
     placeBeforeCooldown: 'Doda się przed schłodzeniem',

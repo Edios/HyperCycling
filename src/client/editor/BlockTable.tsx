@@ -474,7 +474,7 @@ export function BlockTable({
           <th scope="col">{t('editor.inspector.time')}</th>
           <th scope="col">{t('editor.palette.steady')}</th>
           <th scope="col">{t('editor.inspector.effort')}</th>
-          <th scope="col">% FTP</th>
+          <th scope="col">{t('editor.ftpColumn')}</th>
           <th scope="col">{t('editor.inspector.rpm')}</th>
           <th scope="col">{t('editor.inspector.position')}</th>
           <th scope="col">{t('editor.inspector.cue')}</th>

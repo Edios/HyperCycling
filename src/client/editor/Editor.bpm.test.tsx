@@ -80,6 +80,7 @@ async function openEditor(block = 0) {
   render(<RouterProvider router={router} />);
   await screen.findByTestId('editor-screen');
   fireEvent.click(screen.getAllByTestId('editor-block')[block] as HTMLElement);
+  fireEvent.click(screen.getByTestId('block-more'));
   return router;
 }
 
