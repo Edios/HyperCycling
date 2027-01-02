@@ -12,6 +12,7 @@ export function translateImportError(reason: string): Translated {
   if (reason === 'File is empty') return { key: 'importer.e.empty' };
   if (reason === 'File too large') return { key: 'importer.tooBig' };
   if (reason === 'Too many blocks') return { key: 'importer.e.tooMany' };
+  if (reason === 'Too many segments') return { key: 'importer.e.tooLong' };
   if (reason.startsWith('DOCTYPE')) return { key: 'importer.e.unsupported' };
   if (reason.startsWith('Not a .zwo')) return { key: 'importer.e.notZwo' };
   return { key: 'importer.e.generic' };
