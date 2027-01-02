@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTrainer } from '../../domain/ble/fake-trainer';
-import { CHARACTERISTIC } from '../../domain/ble/uuids';
 import type { Segment } from '../../domain/segments';
 import { TRAINER_DEFAULTS, type TrainerSettings } from '../../domain/settings';
 import { createDeviceStore } from './device-store';
 import { createErgDriver, type ErgMoment } from './erg-driver';
 import { FakeBluetooth } from './fake-bluetooth';
+import { CHARACTERISTIC } from '../../domain/ble/uuids';
 
 const FTP = 200;
 
