@@ -114,6 +114,10 @@ test('workout sheet on a phone: "Class card" and "Match music" are stacked and e
   await page.getByTestId('workout-card').filter({ hasText: 'Class: Endurance 45' }).click();
   const sheet = page.getByTestId('preview-sheet');
   await expect(sheet).toContainText('45 min');
+  // The sheet slides in: two boxes measured while it still moves do not belong together.
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  );
   const card = (await sheet.getByTestId('open-class-card').boundingBox())!;
   const music = (await sheet.getByTestId('workout-match-music').boundingBox())!;
   expect(music.y).toBeGreaterThanOrEqual(card.y + card.height);
