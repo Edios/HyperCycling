@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import type { DesertLook, DesertLookId } from '../../../domain/desert-world';
+import type { DesertLookId } from '../../../domain/desert-world';
 import { sequence } from './desert-textures';
 
 /**
- * Solid things of the Desert world, all built from numbers: rocks, pyramids, the canyon arch, the
- * horizon, and the landmarks. A landmark is one mesh with its colours in the vertices, so a palm
+ * Solid things of the Desert world, all built from numbers: rocks, pyramids, the canyon arch
+ * and the landmarks. A landmark is one mesh with its colours in the vertices, so a palm
  * grove or a ruin is one draw call; each section has a few and no two are the same.
  */
 
@@ -778,73 +778,4 @@ export function landmarkGeometry(id: DesertLookId, i: number, high: boolean): TH
   const s = new Shape();
   LANDMARKS[id][i]!(s, sequence(3000 + i * 211 + id.length * 37), high);
   return s.build();
-}
-
-// ---- horizon ----
-
-const smooth = (u: number): number => u * u * (3 - 2 * u);
-
-/**
- * The far land on the horizon, in two depths, already in the colours of the air: the foot melts into
- * the haze and the farther row is paler. One mesh around the rider, no fog of its own.
- */
-export function rangeGeometry(look: DesertLook): THREE.BufferGeometry {
-  const rnd = sequence(look.range.length * 53);
-  const wave = Array.from({ length: 24 }, () => rnd());
-  /** Smooth noise 0..1 along the horizon. */
-  const noise = (x: number, k: number): number => {
-    const i = Math.floor(x);
-    const n = (j: number): number => wave[(((j * 7 + k * 5) % 24) + 24) % 24]!;
-    return n(i) + (n(i + 1) - n(i)) * smooth(x - i);
-  };
-  const height = (a: number, row: number): number => {
-    const x = a * 9 + row * 3.4;
-    if (look.range === 'mountains') {
-      const ridge = 1 - Math.abs(noise(x * 1.3, row) * 2 - 1);
-      const teeth = 1 - Math.abs(noise(x * 4.1, row + 2) * 2 - 1);
-      const fine = 1 - Math.abs(noise(x * 11, row + 4) * 2 - 1);
-      return 4 + noise(x * 0.5, row + 1) * 30 * (0.35 + ridge * 0.5 + teeth * 0.22 + fine * 0.08);
-    }
-    if (look.range === 'mesas') {
-      // flat tops with steep sides, wide gaps between
-      const n = noise(x * 0.9, row);
-      const low = noise(x * 2.3, row + 3);
-      const top = 5 + Math.pow(noise(Math.floor(x * 0.9 + 0.5) + 0.5, row + 1), 1.6) * 32;
-      const wall = smooth(Math.min(1, Math.max(0, (n - 0.56) / 0.05)));
-      const skirt = smooth(Math.min(1, Math.max(0, (n - 0.38) / 0.2))) * 6;
-      return 2.5 + low * 2 + skirt + wall * top + wall * noise(x * 9, row + 2) * 1.4;
-    }
-    return 3 + smooth(noise(x * 0.7, row)) * 11 + smooth(noise(x * 1.9, row + 1)) * 3;
-  };
-  const air = new THREE.Color(look.horizon);
-  const land = new THREE.Color(look.sand).lerp(new THREE.Color(look.skyTop), 0.35);
-  const pos: number[] = [];
-  const color: number[] = [];
-  const index: number[] = [];
-  const n = 220;
-  for (const [row, far, tone] of [
-    [0, 345, 0.3],
-    [1, 325, 0.52],
-  ] as const) {
-    const first = pos.length / 3;
-    const top = air.clone().lerp(land, tone);
-    for (let i = 0; i <= n; i++) {
-      const a = ((i / n) * 2 - 1) * 1.5;
-      const h = height(a, row) * (row === 1 ? 0.7 : 1);
-      const [x, z] = [Math.sin(a) * far, -Math.cos(a) * far];
-      pos.push(x, -14, z, x, h * 0.25, z, x, h, z);
-      const mid = air.clone().lerp(top, 0.45);
-      color.push(air.r, air.g, air.b, mid.r, mid.g, mid.b, top.r, top.g, top.b);
-      if (i === n) continue;
-      const b = first + i * 3;
-      for (const k of [0, 1]) {
-        index.push(b + k, b + k + 3, b + k + 1, b + k + 1, b + k + 3, b + k + 4);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
-  geo.setIndex(index);
-  return geo;
 }

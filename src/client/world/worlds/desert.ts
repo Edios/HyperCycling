@@ -17,6 +17,7 @@ import type { WorldFrame, WorldQuality, WorldRenderer } from '../world';
 import { createCinema, type Cinema } from './cinema-picture';
 import { CINEMA_LOOKS } from './desert-cinema';
 import { createGrass, type Grass } from './desert-grass';
+import { HORIZON_PIECES, horizonPieces } from './desert-horizon';
 import {
   bendOf,
   LAND_GLSL,
@@ -33,6 +34,7 @@ import {
   VIEW,
   type PondSite,
 } from './desert-land';
+import { createLife, type Life } from './desert-life';
 import {
   archGeometry,
   CAMP_FIRE,
@@ -40,7 +42,6 @@ import {
   landmarkGeometry,
   landmarkPond,
   pyramidGeometry,
-  rangeGeometry,
   rockGeometry,
 } from './desert-props';
 import { createStorm, type Storm } from './desert-storm';
@@ -64,7 +65,8 @@ import { BASE_VFOV_DEG, baseVerticalFov, hash01 } from './road-model';
  * every shape and texture is made here (no asset files). Every section has its own road, horizon,
  * grass (desert-grass) and a few landmarks, no two alike (desert-props); dunes add pyramids that
  * grow and pass close by, the canyon its layered walls and an arch, the storm its dust and lightning
- * (desert-storm). No shadow maps (cost on phones): a soft dark patch grounds the big things.
+ * (desert-storm). Birds, blowing dust and dust devils are in desert-life, the far land in
+ * desert-horizon. No shadow maps (cost on phones): a soft dark patch grounds the big things.
  *
  * Only the first section is built at the start; the rest is made one piece per frame shortly before
  * the ride gets there, so neither the start nor a change of section waits for it.
@@ -145,6 +147,8 @@ interface Built {
   pyramids: THREE.InstancedMesh[];
   shadows: THREE.InstancedMesh;
   grass: Grass;
+  /** Birds, blowing dust and dust devils. */
+  life: Life;
   range: THREE.Mesh;
   ranges: Map<DesertLookId, THREE.BufferGeometry>;
   propMat: THREE.Material;
@@ -209,6 +213,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
   /** Pieces of the next section still to be built, and which section that is. */
   let queue: (() => void)[] = [];
   let queuedFor: DesertLookId | undefined;
+  /** The horizon being built for it. */
+  let rangeWork: { id: DesertLookId; pieces: ReturnType<typeof horizonPieces> } | undefined;
   /** Seconds since the first frame, and how far the things on the sand have grown in, 0..1. */
   let age = -1;
   let grown = 0;
@@ -415,6 +421,17 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     const propMat = keep(
       new THREE.MeshLambertMaterial({ map: grain, vertexColors: true, side: THREE.DoubleSide }),
     );
+    // far off it dissolves: in the colour of the air it would stand out against the far rocks
+    propMat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <fog_fragment>',
+        `#include <fog_fragment>
+        #ifdef USE_FOG
+          float grainOf = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))));
+          if (smoothstep(0.7, 0.96, fogFactor) > grainOf) discard;
+        #endif`,
+      );
+    };
 
     const patch = keep(new THREE.PlaneGeometry(2, 2));
     patch.rotateX(-Math.PI / 2);
@@ -442,6 +459,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
 
     const grass = createGrass(high, reduced, keep);
     scene.add(grass.mesh);
+    const life = createLife(quality, reduced, keep);
+    scene.add(life.group);
     const range = new THREE.Mesh(
       undefined,
       keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })),
@@ -530,6 +549,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       pyramids: [],
       shadows,
       grass,
+      life,
       range,
       ranges: new Map(),
       propMat,
@@ -576,7 +596,21 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       tex.repeat.set(1, LAND_LENGTH / ROAD_TILE);
       return tex;
     });
-  const rangeOf = (id: DesertLookId) => made(s!.ranges, id, () => rangeGeometry(DESERT[id]));
+  /** One more step of a section's horizon; false when it is ready. */
+  function rangePiece(id: DesertLookId): boolean {
+    const cur = s!;
+    if (cur.ranges.has(id)) return false;
+    if (rangeWork?.id !== id) rangeWork = { id, pieces: horizonPieces(DESERT[id], cur.high) };
+    const step = rangeWork.pieces.next();
+    if (!step.done) return true;
+    rangeWork = undefined;
+    cur.ranges.set(id, keepLate(step.value));
+    return false;
+  }
+  function rangeOf(id: DesertLookId): THREE.BufferGeometry {
+    while (rangePiece(id));
+    return s!.ranges.get(id)!;
+  }
   /** One more landmark of a section; false when all of them stand ready. */
   function landmarkPiece(id: DesertLookId): boolean {
     const cur = s!;
@@ -685,7 +719,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       () => s!.renderer.initTexture(roadTexOf(DESERT[id].road)),
       ...Array.from({ length: landmarkCount(id) }, () => () => void landmarkPiece(id)),
     ];
-    if (DESERT[id].range !== 'none') queue.push(() => rangeOf(id));
+    if (DESERT[id].range !== 'none')
+      for (let i = 0; i < HORIZON_PIECES; i++) queue.push(() => void rangePiece(id));
     if (id === 'storm') queue.push(() => stormOf());
     if (id === 'dunes') queue.push(() => pyramidsOf());
     if (id === 'canyon') for (let i = 0; i <= ROCK_VARIANTS; i++) queue.push(canyonPiece);
@@ -701,6 +736,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     queue.push(
       () => warm(cur.grass.mesh),
       () => warm(...cur.pebbles),
+      () => warm(cur.life.group),
       () => warm(cur.shadows),
       ...Array.from({ length: landmarkCount(look0) }, () => () => void landmarkPiece(look0)),
       () => warm(...landmarksOf(look0)),
@@ -720,6 +756,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.range.visible = range !== 'none';
     if (range !== 'none') s.range.geometry = rangeOf(id);
     s.grass.setLook(look);
+    s.life.setLook(id, look);
     const storm = id === 'storm' ? stormOf() : s.storm;
     if (storm) storm.group.visible = storm.drift.visible = id === 'storm';
     stormLevel = -1;
@@ -1107,6 +1144,8 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     s.cam.lookAt(bendAt(dist + 16), s.cam.position.y + climb * 8, -16);
     direct(d);
     s.range.position.set(s.cam.position.x, 0, 0);
+    Object.assign(lifeFrame, { dtSec: dt, dist, climb, x: bendAt(dist), grown });
+    s.life.update(lifeFrame);
     if (shownLook === 'storm') s.storm?.update(stormFrame, s.cam);
 
     const { renderer } = s;
@@ -1122,6 +1161,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
     }
   }
 
+  const lifeFrame = { dtSec: 0, dist: 0, climb: 0, bendAt, x: 0, grown: 0 };
   const stormFrame = { dtSec: 0, dist: 0, climb: 0, level: 0, gust: 0, lightning };
 
   /** Wind for the grass; in the storm also how thick the air is and how bright (the effort sets it). */
@@ -1280,6 +1320,7 @@ export function createDesert(opts: DesertOptions = {}): WorldRenderer {
       // pieces still waiting belong to the scene that goes away
       queue = [];
       queuedFor = undefined;
+      rangeWork = undefined;
       age = -1;
       cur.unwatchDpr();
       cur.scene.background = null;
