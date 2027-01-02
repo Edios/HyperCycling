@@ -1,8 +1,9 @@
+import { blockRole } from '../../domain/block-role';
 import { effortRow, type EffortTable } from '../../domain/effort';
 import type { Block, Workout } from '../../domain/workout';
 import type { useT } from '../i18n';
 import { translateContentText } from '../training/content-text';
-import { blockRole, intensityEffort } from './model';
+import { intensityEffort } from './model';
 
 /** The name a block goes by in the list, the table and the panel. */
 export function blockTitle(

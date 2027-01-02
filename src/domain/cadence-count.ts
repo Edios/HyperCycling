@@ -5,6 +5,7 @@ import {
   wentBack,
   type VoiceLine,
   type VoiceLineId,
+  type VoiceSeconds,
 } from './coach-voice';
 import { isFinisherRound } from './finisher';
 import type { EngineState } from './session-engine';
@@ -63,7 +64,7 @@ export interface PlannedCount {
 }
 
 export interface CountPlanOptions {
-  seconds: Readonly<Record<VoiceLineId, number>>;
+  seconds: VoiceSeconds;
   /** Closing silence of the music that plays in this ride. */
   silenceLastSec?: number;
 }
@@ -90,11 +91,13 @@ export function buildCountPlan(
 
     const others = lines.filter((l) => !(isCadenceCall(l.id) && atChange(l, startSec)));
     const first = others.find((l) => atChange(l, startSec));
-    const atSec = first ? first.atSec + seconds[first.id] + LINE_PAD_SEC : startSec + TONE_SEC;
+    const atSec = first
+      ? first.atSec + (seconds[first.id] ?? 0) + LINE_PAD_SEC
+      : startSec + TONE_SEC;
     const end = atSec + COUNT_MAX_SEC;
     if (end > startSec + seg.durationSec - BEEPS_SEC || end > musicEnd) return [];
     const taken = others.some(
-      (l) => l !== first && l.atSec < end + LINE_PAD_SEC && l.atSec + seconds[l.id] > atSec,
+      (l) => l !== first && l.atSec < end + LINE_PAD_SEC && l.atSec + (seconds[l.id] ?? 0) > atSec,
     );
     return taken ? [] : [{ atSec, rpm }];
   });

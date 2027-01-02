@@ -2,7 +2,7 @@ import { resistanceCommand, type ResistanceCommand } from '../../domain/coach';
 import { effortRow, type EffortLabelKey, type EffortTable } from '../../domain/effort';
 import type { Segment } from '../../domain/segments';
 import { intensityAt, positionOf, stepAt } from '../../domain/segments';
-import type { Position } from '../../domain/workout';
+import type { Hands, Position } from '../../domain/workout';
 import type { EngineState } from '../../domain/session-engine';
 
 /** Everything the Basic layouts display, derived from the engine state. */
@@ -37,16 +37,30 @@ export interface TrainingView {
   upcomingPosition?: Position;
   /** Whole seconds until that change (the badge counts them down). */
   upcomingInSec?: number;
+  /** Where the hands go; set only when the ride shows it (a stationary bike, see `hands` below). */
+  hands?: HandsView;
+}
+
+export interface HandsView {
+  now: Hands;
+  /** The next block's, in the last seconds before it changes. */
+  upcoming?: Hands;
+  /** Just changed: called for a moment after the change too, for riders who missed it coming. */
+  changed: boolean;
 }
 
 const PULSE_SEC = 3;
 /** How long before a seated/standing change the position badge starts to call it. */
 export const POSITION_WARN_SEC = 8;
+/** How long a new hand position stays highlighted. */
+const HANDS_NEW_SEC = 6;
 
 export function buildTrainingView(
   segments: readonly Segment[],
   state: EngineState,
   table: EffortTable,
+  /** Show the hands: only on a bike with a knob, and while the rider wants the hint. */
+  hands = false,
 ): TrainingView | undefined {
   const segment = segments[state.segmentIndex];
   if (!segment) return undefined;
@@ -84,6 +98,22 @@ export function buildTrainingView(
   if (nextPosition && nextPosition !== view.position && remainingSec <= POSITION_WARN_SEC) {
     view.upcomingPosition = nextPosition;
     view.upcomingInSec = Math.ceil(remainingSec);
+  }
+  if (hands && segment.hands !== undefined) {
+    const before = segments[state.segmentIndex - 1]?.hands;
+    view.hands = {
+      now: segment.hands,
+      changed:
+        before !== undefined &&
+        before !== segment.hands &&
+        state.segmentElapsedSec < HANDS_NEW_SEC &&
+        remainingSec > 0,
+    };
+    // A very short block shows its own hands for the first half at least.
+    const warnSec = Math.min(POSITION_WARN_SEC, segment.durationSec / 2);
+    if (next?.hands && next.hands !== segment.hands && remainingSec <= warnSec) {
+      view.hands.upcoming = next.hands;
+    }
   }
   return view;
 }

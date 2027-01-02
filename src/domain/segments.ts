@@ -5,10 +5,12 @@ import {
   type EffortLevel,
   type EffortTable,
 } from './effort';
+import { blockRole, type BlockRole } from './block-role';
 import { isFreeTestBlock } from './ftp-test';
+import { suggestHands } from './hands';
 import { EFFORT_OPTS, PCT_OPTS, quantizeRamp, quantizeRampExact, type RampStep } from './quantize';
 import type { ResistanceMode } from './settings';
-import type { Block, Intensity, Position, RampBlock, SteadyBlock, Workout } from './workout';
+import type { Block, Hands, Intensity, Position, RampBlock, SteadyBlock, Workout } from './workout';
 
 /** One steady stretch inside a stepped ramp segment (derived, never stored). */
 export interface Step {
@@ -30,6 +32,8 @@ export interface Segment {
   rpm?: number;
   /** Always set by flattenWorkout (default 'seated'); optional only so older fixtures still type. */
   position?: Position;
+  /** The block's own hand position, else the suggested one. Shown only on a bike with a knob. */
+  hands?: Hands;
   /** Present on ramp segments flattened for a stepped mode; absent = continuous. */
   steps?: Step[];
   cue?: string;
@@ -40,6 +44,12 @@ export interface Segment {
   rep: number;
   reps: number;
 }
+
+/** The ready-made labels of a warm-up in several parts and of a cool-down. */
+const ROLE_LABELS: ReadonlyMap<string | undefined, BlockRole> = new Map([
+  ['@warmup', 'warmup'],
+  ['@cooldown', 'cooldown'],
+]);
 
 /** Exact ftpPct wins over the effort table value. */
 function resolveFtpPct(i: Intensity, table: EffortTable): number {
@@ -91,6 +101,22 @@ export function positionOf(seg: Pick<Segment, 'position'>): Position {
   return seg.position ?? 'seated';
 }
 
+/** The hand position a block of this workout gets when it has none of its own. */
+export function suggestedHands(
+  w: Workout,
+  b: SteadyBlock | RampBlock,
+  table: EffortTable = DEFAULT_EFFORT_TABLE,
+): Hands {
+  const ends = b.kind === 'steady' ? [b.intensity] : [b.from, b.to];
+  return suggestHands({
+    position: b.position,
+    effort: Math.max(...ends.map((i) => ftpPctToEffort(resolveFtpPct(i, table), table))),
+    rpm: b.rpm,
+    durationSec: b.durationSec,
+    role: blockRole(w, b, table) ?? ROLE_LABELS.get(b.label),
+  });
+}
+
 /**
  * `mode` defaults to 'smart' (continuous ramps, today's behaviour) so callers that only
  * display or measure are unchanged; the training path passes the rider's resistance mode.
@@ -122,6 +148,7 @@ export function flattenWorkout(
     };
     if (b.rpm !== undefined) seg.rpm = b.rpm;
     seg.position = b.position ?? 'seated';
+    seg.hands = b.hands ?? suggestedHands(w, b, table);
     if (b.kind === 'ramp' && mode !== 'smart') {
       const steps = deriveSteps(
         b,

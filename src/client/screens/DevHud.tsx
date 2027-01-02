@@ -89,6 +89,7 @@ export function DevHud() {
       workoutElapsedSec: segment.startSec + segment.durationSec - left,
     },
     DEFAULT_EFFORT_TABLE,
+    bike !== 'trainer',
   );
   if (!view) return null;
 

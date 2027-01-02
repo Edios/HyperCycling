@@ -5,6 +5,7 @@ import {
   buildVoicePlan,
   createVoiceGate,
   finishLine,
+  HAND_LINES,
   VOICE_GAP_SEC,
   VOICE_LINES,
   VOICE_LONG_GAP_SEC,
@@ -17,12 +18,13 @@ import {
   type VoiceLine,
   type VoiceLineId,
   type VoicePlanOptions,
+  type VoiceSeconds,
 } from './coach-voice';
 import type { EngineState } from './session-engine';
 import { flattenWorkout, type Segment } from './segments';
 import { workoutSchema, type Workout } from './workout';
 
-const seconds = manifest.seconds['pl-m'];
+const seconds: VoiceSeconds = manifest.seconds['pl-m'];
 const base: VoicePlanOptions = { seconds, level: 'commands', knob: true };
 
 type Part = Partial<Segment> & { durationSec: number; effort: number };
@@ -505,7 +507,7 @@ describe('voice plan', () => {
       if (new Set(ids(long)).size < long.length) broken.push(`${name}: twice`);
       const total = segments.at(-1)!.startSec + segments.at(-1)!.durationSec;
       long.forEach((l, i) => {
-        const end = l.atSec + seconds[l.id];
+        const end = l.atSec + seconds[l.id]!;
         const s = segments.findLast((x) => x.startSec <= l.atSec)!;
         const at = `${name} ${l.atSec} ${l.id}`;
         if (i > 0 && l.atSec - long[i - 1]!.atSec < VOICE_LONG_GAP_SEC) broken.push(`${at}: gap`);
@@ -591,7 +593,7 @@ describe('voice plan', () => {
         for (const level of ['commands', 'tips'] as const) {
           const plan = buildVoicePlan(segments, { seconds, level, knob, silenceLastSec: 30 });
           plan.forEach((l, i) => {
-            const end = l.atSec + seconds[l.id];
+            const end = l.atSec + seconds[l.id]!;
             const next = plan[i + 1];
             const seg = segments.find((s) => l.atSec < s.startSec + s.durationSec)!;
             const soon = plan.filter(
@@ -767,5 +769,74 @@ describe('voice gate', () => {
   it('the closing line fits the last block', () => {
     expect(finishLine(ride([{ durationSec: 60, effort: 3 }]))).toBe('finish-1');
     expect(finishLine(ride([{ durationSec: 60, effort: 8 }]))).toBe('finish-2');
+  });
+});
+
+describe('where the hands go', () => {
+  const recorded = { ...seconds, ...Object.fromEntries(HAND_LINES.map((id) => [id, 2])) };
+  const withHands = { ...base, seconds: recorded, hands: true };
+  const handsIn = (plan: VoiceLine[]) => plan.filter((l) => l.id.includes('hands'));
+  const change = ride([
+    { durationSec: 120, effort: 5, hands: 1 },
+    { durationSec: 120, effort: 5, hands: 2 },
+  ]);
+
+  it('is said at the change, when nothing else is', () => {
+    expect(said(handsIn(buildVoicePlan(change, withHands)))).toEqual([[120.7, 'hands-2']]);
+  });
+
+  it('goes into one line with standing up', () => {
+    const plan = buildVoicePlan(
+      ride([
+        { durationSec: 120, effort: 6, hands: 2 },
+        { durationSec: 120, effort: 7, hands: 3, position: 'standing' },
+      ]),
+      withHands,
+    );
+    expect(ids(plan)).toEqual(['pre-stand-hands-3']);
+  });
+
+  it('is not called in jumps, seated and standing by turns', () => {
+    const jumps = Array.from({ length: 8 }, (_, k): Part[] => [
+      { durationSec: 15, effort: 6, hands: 2, rep: k + 1, reps: 8 },
+      { durationSec: 15, effort: 6, hands: 3, rep: k + 1, reps: 8, position: 'standing' },
+    ]).flat();
+    const plan = buildVoicePlan(
+      ride([{ durationSec: 120, effort: 6, hands: 2 }, ...jumps]),
+      withHands,
+    );
+    expect(handsIn(plan)).toEqual([]);
+  });
+
+  it('stays silent with the hints off, and for a line that has no recording', () => {
+    expect(handsIn(buildVoicePlan(change, { ...withHands, hands: false }))).toEqual([]);
+    for (const w of builtIn) {
+      const segments = flattenWorkout(w, undefined, 'knob');
+      expect(buildVoicePlan(segments, { ...base, hands: true })).toEqual(
+        buildVoicePlan(segments, base),
+      );
+    }
+  });
+
+  it('keeps the limits and the gaps in every built-in ride', () => {
+    const broken: string[] = [];
+    let heard = 0;
+    for (const w of builtIn) {
+      const segments = flattenWorkout(w, undefined, 'knob');
+      for (const level of ['commands', 'tips'] as const) {
+        const plan = buildVoicePlan(segments, { ...withHands, level });
+        heard += handsIn(plan).length;
+        plan.forEach((l, i) => {
+          const next = plan[i + 1];
+          const own = (x: VoiceLine) => x.id.startsWith('tabata');
+          if (!next || (own(l) && own(next))) return;
+          if (next.atSec < l.atSec + recorded[l.id]! + VOICE_GAP_SEC - 1e-6) {
+            broken.push(`${w.id} ${l.atSec} ${l.id} ${next.id}`);
+          }
+        });
+      }
+    }
+    expect(broken).toEqual([]);
+    expect(heard).toBeGreaterThan(0);
   });
 });

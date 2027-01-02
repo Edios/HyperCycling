@@ -10,6 +10,7 @@ import type { TrainerHud } from '../ErgControls';
 import { useCadenceTurn } from '../v3/useCadenceTurn';
 import { Fit } from './Fit';
 import { dialAngle, dialPoint, inkShift, offTarget, type OffTarget } from './model';
+import { HandsNow } from '../HandsNow';
 import { PositionIcon } from './PositionIcon';
 import styles from './HudV4.module.css';
 
@@ -388,7 +389,7 @@ export function PositionNow({
 }) {
   const { shown, word, inSec, label } = usePosition(view);
   const next = view.upcomingPosition;
-  return (
+  const seat = (
     <div
       className={styles.position}
       data-testid="position-badge"
@@ -405,6 +406,13 @@ export function PositionNow({
           {inSec && <span className={styles.posSec}> {inSec}</span>}
         </span>
       )}
+    </div>
+  );
+  if (!view.hands) return seat;
+  return (
+    <div className={styles.posture}>
+      {seat}
+      <HandsNow hands={view.hands} reducedMotion={reducedMotion} />
     </div>
   );
 }
@@ -460,7 +468,12 @@ export function useDuetFacts({ view, live, trainer, soloTargetW }: DuetProps): D
   return {
     measures,
     // On a trainer the seat is the default and stays unsaid; standing, or a change ahead, is news.
-    position: !measures || view.position === 'standing' || view.upcomingPosition !== undefined,
+    // With the hands shown the seat stays with them: together they are one posture.
+    position:
+      !measures ||
+      view.hands !== undefined ||
+      view.position === 'standing' ||
+      view.upcomingPosition !== undefined,
     watts: meter
       ? {
           label: t('training.duet.powerW'),

@@ -217,6 +217,25 @@ describe('Blocks and Table', () => {
     expect(cell('main', 'rpm')).toHaveValue('88');
   });
 
+  it('hands: the suggestion is shown, only a choice is stored, in the table and in the panel', async () => {
+    await openRich();
+    toTable();
+    expect(cell('wu', 'hands')).toHaveTextContent('≈ 1');
+    expect(cell('main', 'hands')).toHaveTextContent('≈ 2');
+    cell('main', 'hands').focus();
+    fireEvent.click(cell('main', 'hands'));
+    expect(cell('main', 'hands')).toHaveTextContent(/^1$/);
+    toBlocks();
+    fireEvent.click(screen.getByTestId('block-more'));
+    const hands = within(screen.getByTestId('block-hands'));
+    expect(hands.getByLabelText('1')).toBeChecked();
+    fireEvent.click(hands.getByLabelText('3'));
+    expect(hands.getByText(/far ends/)).toBeInTheDocument();
+    const after = await saved();
+    expect(after.blocks[2]).toMatchObject({ hands: 3 });
+    expect(JSON.stringify(after).match(/"hands"/g)).toHaveLength(1);
+  });
+
   it('a cadence that rounds to the stored one shows it again and is no change', async () => {
     await openRich();
     toTable();

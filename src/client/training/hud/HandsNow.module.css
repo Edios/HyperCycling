@@ -1,0 +1,43 @@
+.hands {
+  display: inline-flex;
+  flex: none;
+  /* Its own colour: a coming "stand up" beside it turns yellow without it. */
+  color: #f2f5fa;
+}
+
+.hands[data-new] {
+  color: #ffd23f;
+}
+
+.hands[data-animated] {
+  animation: hands-call 1s ease-in-out infinite;
+}
+
+@keyframes hands-call {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.icon {
+  width: var(--hands-icon, 2.4em);
+  height: var(--hands-icon, 2.4em);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar {
+  stroke-width: 4;
+  opacity: 0.7;
+}
+
+.icon circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.digit {
+  stroke-width: 3.8;
+}

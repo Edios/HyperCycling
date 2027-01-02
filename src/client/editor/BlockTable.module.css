@@ -35,12 +35,17 @@
   width: 5.5rem;
 }
 
-.table th:nth-child(7) {
-  width: 20%;
+.table th:nth-child(8) {
+  width: 18%;
 }
 
-.table th:nth-child(8) {
-  width: 15%;
+.table th:nth-child(9) {
+  width: 14%;
+}
+
+/* "10:00" always fits. */
+.table td:nth-child(1) .cell {
+  min-width: 4.5rem;
 }
 
 .on td {
@@ -161,6 +166,7 @@
 
 .pick {
   width: 100%;
+  white-space: nowrap;
 }
 
 .song {

@@ -1,5 +1,5 @@
 import type { EffortLevel } from '../../domain/effort';
-import type { Block, RampBlock, SteadyBlock } from '../../domain/workout';
+import type { Block, Hands, Position, RampBlock, SteadyBlock } from '../../domain/workout';
 
 /** Ready sets for the editor: pick one, change a few numbers, get blocks that can be edited on. */
 export const RECIPE_IDS = [
@@ -12,7 +12,17 @@ export const RECIPE_IDS = [
   'easy',
   'cooldown',
 ] as const;
-export type RecipeId = (typeof RECIPE_IDS)[number];
+/** The basic movements on a stationary bike: each fills position, effort, cadence and hands. */
+export const MOVEMENT_IDS = [
+  'seatedFlat',
+  'seatedClimb',
+  'standingFlat',
+  'standingClimb',
+  'jumps',
+] as const;
+export type MovementId = (typeof MOVEMENT_IDS)[number];
+export type RecipeId = (typeof RECIPE_IDS)[number] | MovementId;
+export const ALL_RECIPE_IDS: readonly RecipeId[] = [...RECIPE_IDS, ...MOVEMENT_IDS];
 
 export interface RecipeValues {
   times: number;
@@ -29,6 +39,25 @@ export interface Recipe {
   /** Where it belongs: the two ends have a fixed place, the rest goes where the editor points. */
   place: 'start' | 'middle' | 'end';
 }
+
+const MOVEMENT: Recipe = {
+  fields: ['workSec', 'effort'],
+  values: { times: 1, workSec: 180, effort: 5, restSec: 0 },
+  place: 'middle',
+};
+const movement = (effort: EffortLevel, workSec: number): Recipe => ({
+  ...MOVEMENT,
+  values: { ...MOVEMENT.values, effort, workSec },
+});
+
+/** How each movement is ridden; in the jumps every second part is seated, all else the same. */
+const RIDDEN: Record<MovementId, { position: Position; rpm: number; hands: Hands }> = {
+  seatedFlat: { position: 'seated', rpm: 90, hands: 1 },
+  seatedClimb: { position: 'seated', rpm: 65, hands: 2 },
+  standingFlat: { position: 'standing', rpm: 75, hands: 2 },
+  standingClimb: { position: 'standing', rpm: 65, hands: 3 },
+  jumps: { position: 'standing', rpm: 75, hands: 2 },
+};
 
 const INTERVALS = ['times', 'workSec', 'effort', 'restSec'] as const;
 
@@ -72,6 +101,15 @@ export const RECIPES: Record<RecipeId, Recipe> = {
     fields: ['workSec', 'effort'],
     values: { times: 1, workSec: 300, effort: 4, restSec: 0 },
     place: 'end',
+  },
+  seatedFlat: movement(4, 300),
+  seatedClimb: movement(7, 240),
+  standingFlat: movement(6, 120),
+  standingClimb: movement(8, 120),
+  jumps: {
+    fields: ['times', 'workSec', 'effort'],
+    values: { times: 8, workSec: 15, effort: 6, restSec: 0 },
+    place: 'middle',
   },
 };
 
@@ -137,6 +175,16 @@ function parts(id: RecipeId, v: RecipeValues): Block[] {
     case 'pyramid':
       // 1, 2, 3, 2, 1 times the first step, with the same rest after each but the last.
       return [1, 2, 3, 2, 1].flatMap((n, i) => [work(v.workSec * n), ...(i < 4 ? rest : [])]);
+    case 'seatedFlat':
+    case 'seatedClimb':
+    case 'standingFlat':
+    case 'standingClimb':
+      return [{ ...work(v.workSec), ...RIDDEN[id] }];
+    case 'jumps': {
+      const up: SteadyBlock = { ...work(v.workSec), ...RIDDEN.jumps };
+      const pair: SteadyBlock[] = [{ ...up, position: 'seated' }, up];
+      return v.times < 2 ? pair : [{ kind: 'repeat', id: '', times: v.times, blocks: pair }];
+    }
     default:
       if (v.times < 2) return [work(v.workSec), ...rest];
       return [{ kind: 'repeat', id: '', times: v.times, blocks: [work(v.workSec), ...rest] }];

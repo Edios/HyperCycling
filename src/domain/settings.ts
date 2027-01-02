@@ -94,6 +94,8 @@ export interface Settings {
   coach: boolean;
   /** Spoken coach; absent = never touched (COACH_VOICE_DEFAULTS). */
   coachVoice?: CoachVoiceSettings;
+  /** Hand position hints on a bike with a knob (the icon and the voice); absent = on. */
+  handHints?: boolean;
   /** 0..1 */
   effectsIntensity: number;
   worldQuality: 'high' | 'low' | 'auto';
@@ -229,6 +231,7 @@ const settingsObject = z.object({
     })
     .optional()
     .catch(undefined),
+  handHints: z.boolean().optional().catch(undefined),
   effectsIntensity: z.number().min(0).max(1),
   worldQuality: z.enum(['high', 'low', 'auto']),
   worldQualityPicked: z.boolean().optional().catch(undefined),

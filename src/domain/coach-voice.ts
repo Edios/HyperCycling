@@ -126,7 +126,28 @@ export const VOICE_LINES = [
   'tabata-last-1',
   'tabata-done-1',
 ] as const;
-export type VoiceLineId = (typeof VOICE_LINES)[number];
+
+/**
+ * Where the hands go, alone or together with standing up and sitting down. They may have no
+ * recording yet: then nothing is planned for them and the icon on the screen says it alone.
+ */
+export const HAND_LINES = [
+  'hands-1',
+  'hands-2',
+  'hands-3',
+  'pre-stand-hands-2',
+  'pre-stand-hands-3',
+  'pre-sit-hands-1',
+  'pre-sit-hands-2',
+] as const;
+export type HandLineId = (typeof HAND_LINES)[number];
+
+export type VoiceLineId = (typeof VOICE_LINES)[number] | HandLineId;
+
+/** The length of every recording. */
+export type VoiceSeconds = Readonly<
+  Record<(typeof VOICE_LINES)[number], number> & Partial<Record<HandLineId, number>>
+>;
 
 export type VoiceLevel = 'commands' | 'tips';
 
@@ -164,6 +185,8 @@ const START_EASY_EFFORT = 4;
 /** A change of resistance of this many levels of effort is worth saying. */
 const BIG_STEP = 2;
 const RECOVER_MIN_SEC = 45;
+/** Hands are called only for a block this long: never in quick changes of seated and standing. */
+const HANDS_MIN_SEC = 45;
 /** Leaves the gap after an announcement 10 s before the block. */
 const RECOVER_AFTER_SEC = 14;
 const HALF_MIN_RIDE_SEC = 600;
@@ -191,12 +214,14 @@ export interface VoiceLine {
 
 export interface VoicePlanOptions {
   /** Length of every recording. */
-  seconds: Readonly<Record<VoiceLineId, number>>;
+  seconds: VoiceSeconds;
   level: VoiceLevel;
   /** The rider turns a knob. Otherwise (a smart trainer) the load changes by itself. */
   knob: boolean;
   /** Rides on a connected trainer. Whether it holds the load is asked when a line is due. */
   trainer?: boolean;
+  /** Say where the hands go (a stationary bike, and the hints are on). */
+  hands?: boolean;
   /** Songs play in this ride: only then may a line speak of the beat. */
   music?: boolean;
   /** Closing silence of the music that plays in this ride; 0 or absent = none. */
@@ -220,7 +245,7 @@ interface Candidate {
   change?: Change;
   options: Option[];
 }
-type Change = CoachCue['kind'] | 'add' | 'ease' | 'last' | 'recover';
+type Change = CoachCue['kind'] | 'hands' | 'add' | 'ease' | 'last' | 'recover';
 
 const top = (s: Segment): number => Math.max(s.effortStart, s.effortEnd);
 const isLong = (id: VoiceLineId): boolean => id.startsWith('long-');
@@ -312,7 +337,7 @@ function finisherLines(
     // Mixed from the ride's seed: another order each ride, the same one after a reload.
     const id = ids[mixed(seed, out.length) % ids.length]!;
     if (atSec < seg.startSec + TONE_SEC - 1e-6) return false;
-    if (atSec + seconds[id] > seg.startSec + seg.durationSec - BEEPS_SEC) return false;
+    if (atSec + (seconds[id] ?? 0) > seg.startSec + seg.durationSec - BEEPS_SEC) return false;
     before.set(moment, id);
     out.push({ atSec, key: `finisher:${moment}:${seg.index}`, id });
     return true;
@@ -375,6 +400,19 @@ function linesFor(
     default:
       return null;
   }
+}
+
+/** The line for the hands of a block: with the change of position it comes with, or alone. */
+function handLine(
+  kind: CoachCue['kind'] | undefined,
+  hands: Segment['hands'],
+): HandLineId | undefined {
+  if (hands === undefined) return undefined;
+  const id =
+    kind === undefined
+      ? `hands-${hands}`
+      : `pre-${kind === 'standUp' ? 'stand' : kind === 'sitDown' ? 'sit' : kind}-hands-${hands}`;
+  return HAND_LINES.find((line) => line === id);
 }
 
 /** Smaller changes of resistance are only shown, except into hard work and out of it to easy. */
@@ -652,8 +690,17 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
           ? linesFor(cue, prev, seg)
           : null;
       const options: Option[] = [];
+      const hands =
+        opts.hands && seg.hands !== prev.hands && seg.durationSec >= HANDS_MIN_SEC
+          ? seg.hands
+          : undefined;
       if (called) {
         const pre = announced.get(`pre:${i - 1}`);
+        // One line for both: "stand up" and "hands to the ends" would not fit one after the other.
+        const both = handLine(cue?.kind, hands);
+        if (pre !== undefined && both && opts.seconds[both] !== undefined) {
+          options.push({ atSec: pre, ids: [both] });
+        }
         if (pre !== undefined) options.push({ atSec: pre, ids: called.pre });
         options.push({ atSec: now, ids: called.now });
       } else if (loaded && load === 'add') {
@@ -699,6 +746,11 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
       addSaid = !called && loaded && load === 'add';
       const change = called ? cue?.kind : load === 'add' || load === 'ease' ? load : undefined;
       add(1, `change:${i}`, options, jump + (called ? 1 : 0), change);
+      const alone = handLine(undefined, hands);
+      if (!called && alone && opts.seconds[alone] !== undefined) {
+        // The least of the changes: it is said only where no other line needs the time.
+        add(1, `hands:${i}`, [{ atSec: now, ids: [alone] }], 0, 'hands');
+      }
       if (
         recovery &&
         opts.knob &&
@@ -803,7 +855,8 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
   }
 
   // Which wording is said is settled at the end: every place keeps room for the longest one.
-  const endOf = (o: Option): number => o.atSec + Math.max(...o.ids.map((id) => opts.seconds[id]));
+  const endOf = (o: Option): number =>
+    o.atSec + Math.max(...o.ids.map((id) => opts.seconds[id] ?? 0));
   const clearOfBeeps = (o: Option): boolean =>
     segments.some(
       (s) =>
@@ -839,7 +892,9 @@ export function buildVoicePlan(source: Segment[], opts: VoicePlanOptions): Voice
   const own = finisherLines(segments, opts.seconds, seed);
   const lastOwn = own.at(-1);
   const ownFrom = own[0]?.atSec ?? Infinity;
-  const ownUntil = lastOwn ? lastOwn.atSec + opts.seconds[lastOwn.id] + VOICE_GAP_SEC : -Infinity;
+  const ownUntil = lastOwn
+    ? lastOwn.atSec + (opts.seconds[lastOwn.id] ?? 0) + VOICE_GAP_SEC
+    : -Infinity;
   type Chosen = Option & { key: string; tip: boolean; change?: Change | undefined };
   let chosen: Chosen[] = [];
   const fits = (o: Option): boolean => {
@@ -942,7 +997,7 @@ export interface VoiceGate {
  * Holds the script to what really happens: quiet after a pause, a resume and a skip, late lines are
  * dropped, and the limits count the time ridden, so replaying a block does not talk twice as much.
  */
-export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>): VoiceGate {
+export function createVoiceGate(seconds: VoiceSeconds): VoiceGate {
   let status: EngineState['status'] | undefined;
   let elapsed = 0;
   let ridden = 0;
@@ -970,7 +1025,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
   };
   const speak = (id: VoiceLineId): VoiceLineId => {
     if (!FINISHER_IDS.has(id)) said.push({ id, at: ridden });
-    lastEnd = ridden + seconds[id];
+    lastEnd = ridden + (seconds[id] ?? 0);
     if (saidOnce(id)) once.add(tipOf(id));
     return id;
   };
@@ -999,7 +1054,7 @@ export function createVoiceGate(seconds: Readonly<Record<VoiceLineId, number>>):
         const id = may(line.id) ? line.id : NEUTRAL[line.id];
         if (!id || (everJumped && PRAISE.has(id))) continue;
         if (line.atSec < quietUntil || !allowed(id)) continue;
-        if (state.segmentRemainingSec < seconds[id] + BEEPS_SEC - 0.1) continue;
+        if (state.segmentRemainingSec < (seconds[id] ?? 0) + BEEPS_SEC - 0.1) continue;
         lastKey = line.key;
         return speak(id);
       }

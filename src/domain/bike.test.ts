@@ -8,6 +8,7 @@ import {
   bikeSettings,
   BIKE_KINDS,
   hasKnob,
+  showsHands,
 } from './bike';
 import { DEFAULT_SETTINGS, type Equipment, type ResistanceMode } from './settings';
 
@@ -102,5 +103,16 @@ describe('bikeForWattsAnswer: no plan path leaves a mixed bike', () => {
         expect(written.equipment.showsWatts).toBe(watts);
       }
     }
+  });
+});
+
+describe('showsHands', () => {
+  const knob = { ...DEFAULT_SETTINGS, resistanceMode: 'knob' as const };
+  it('on a bike with a knob, without a trainer in charge, unless turned off', () => {
+    expect(showsHands(knob, false)).toBe(true);
+    expect(showsHands({ ...knob, resistanceMode: 'knobPower' }, false)).toBe(true);
+    expect(showsHands(knob, true)).toBe(false);
+    expect(showsHands({ ...knob, resistanceMode: 'smart' }, false)).toBe(false);
+    expect(showsHands({ ...knob, handHints: false }, false)).toBe(false);
   });
 });

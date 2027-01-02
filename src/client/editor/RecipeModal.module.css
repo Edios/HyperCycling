@@ -126,6 +126,12 @@
   }
 }
 
+.movements {
+  margin: 1rem 0 0.5rem;
+  color: var(--mut);
+  font: 600 max(14px, 0.9375rem) var(--font-body);
+}
+
 /* Two columns leave no room for "10:00" between the buttons of a very narrow phone. */
 @media (max-width: 359px) {
   .fields {

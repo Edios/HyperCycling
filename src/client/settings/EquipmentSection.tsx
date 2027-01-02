@@ -6,7 +6,7 @@ import { DevicesPanel } from '../devices/DevicesPanel';
 import { TrainerTest } from '../devices/TrainerTest';
 import { useDeviceStore, useDevicesState } from '../devices/useDevices';
 import { Button } from '../ui/Button';
-import { bikeOf, bikePairsTrainer, type BikeKind } from '../../domain/bike';
+import { bikeOf, bikePairsTrainer, hasKnob, type BikeKind } from '../../domain/bike';
 import { useSettings } from '../data/useSettings';
 import { useT, type MessageKey } from '../i18n';
 import { Toggle } from '../ui/Toggle';
@@ -84,6 +84,16 @@ export function EquipmentSection() {
               checked={eq.hideRpmTile}
               onChange={(hideRpmTile) => void save({ equipment: { ...eq, hideRpmTile } })}
             />
+            {hasKnob(kind) && (
+              <>
+                <Toggle
+                  label={t('settings.equipment.handHints')}
+                  checked={settings.handHints !== false}
+                  onChange={(handHints) => void save({ handHints })}
+                />
+                <p className={styles.note}>{t('settings.equipment.handHintsNote')}</p>
+              </>
+            )}
           </div>
         </details>
       </div>

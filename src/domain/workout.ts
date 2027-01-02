@@ -6,6 +6,13 @@ import { BPM_MAX, BPM_MIN } from './bpm-match';
 
 export type Position = 'seated' | 'standing';
 
+/**
+ * Where the hands are on the handlebar of a stationary bike: 1 = the middle, close together;
+ * 2 = wider, on the sides; 3 = the far ends.
+ */
+export const HANDS = [1, 2, 3] as const;
+export type Hands = (typeof HANDS)[number];
+
 export interface Intensity {
   effort?: EffortLevel;
   ftpPct?: number;
@@ -18,6 +25,8 @@ export interface SteadyBlock {
   intensity: Intensity;
   rpm?: number;
   position?: Position;
+  /** Absent = the app works it out from the block (suggestHands); only a choice is stored. */
+  hands?: Hands;
   cue?: string;
   label?: string;
 }
@@ -32,6 +41,7 @@ export interface RampBlock {
   steps?: number;
   rpm?: number;
   position?: Position;
+  hands?: Hands;
   cue?: string;
   label?: string;
 }
@@ -163,6 +173,11 @@ const blockCommon = {
   durationSec: durationSchema,
   rpm: z.number().min(30).max(150).optional(),
   position: positionSchema.optional(),
+  // An unknown value (from a newer build) is dropped, not a reason to refuse the whole workout.
+  hands: z
+    .union([z.literal(1), z.literal(2), z.literal(3)])
+    .optional()
+    .catch(undefined),
   cue: z.string().optional(),
   label: z.string().optional(),
 };
