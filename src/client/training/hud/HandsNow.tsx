@@ -19,6 +19,13 @@ const PLACES: Record<Hands, [left: [number, number], right: [number, number]]> =
   ],
 };
 
+/** The number, drawn as a part of the icon. */
+const DIGIT: Record<Hands, string> = {
+  1: 'M20 18l5-4v15',
+  2: 'M19 18.5q0-5 5-5t5 4.6q0 3.4-9.5 10.9h10',
+  3: 'M19.5 14h9l-5 6q5.5 0 5.5 4.4 0 4.8-5 4.8-3.8 0-5-2.7',
+};
+
 /** The handlebar from above, its ends pointing away from the rider, the hands on it and the number. */
 export function HandsIcon({ hands }: { hands: Hands }) {
   return (
@@ -33,9 +40,7 @@ export function HandsIcon({ hands }: { hands: Hands }) {
       {PLACES[hands].map(([cx, cy]) => (
         <circle key={cx} cx={cx} cy={cy} r="6.5" />
       ))}
-      <text x="24" y="28.5">
-        {hands}
-      </text>
+      <path className={styles.digit} d={DIGIT[hands]} />
     </svg>
   );
 }

@@ -38,9 +38,6 @@
   stroke: none;
 }
 
-.icon text {
-  fill: currentColor;
-  stroke: none;
-  font: 800 27px / 1 var(--font-display);
-  text-anchor: middle;
+.digit {
+  stroke-width: 3.8;
 }
