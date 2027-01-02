@@ -138,7 +138,7 @@ sorted.forEach((g, i) => {
   const cells = [...g.cells];
   const where =
     cells.length > 4 ? `${cells.slice(0, 4).join(', ')} +${cells.length - 4}` : cells.join(', ');
-  const cell = (s: string): string => s.replace(/\|/g, '\\|');
+  const cell = (s: string): string => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
   md.push(
     `| ${i + 1} | ${g.severity} | ${g.scenario} / ${[...g.states].join(', ')} | ${g.rule} | ${cell(g.message)} | ${cell(g.target)} | ${where} | ${shotRef(g)} | ${g.owner ?? 'nowe'} |`,
   );
