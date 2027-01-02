@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { blockRole } from '../../domain/block-role';
 import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
 import { workoutSchema } from '../../domain/workout';
 import { createEditorState, editorReducer, type EditorAction } from './editor-state';
 import {
-  blockRole,
   insertPlace,
   parseDuration,
   removeAction,

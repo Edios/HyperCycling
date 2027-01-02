@@ -1,6 +1,15 @@
 import { useId, useRef, useState, type Dispatch, type KeyboardEvent } from 'react';
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
-import type { Block, Intensity, Position, RepeatBlock, Workout } from '../../domain/workout';
+import { suggestedHands } from '../../domain/segments';
+import {
+  HANDS,
+  type Block,
+  type Hands,
+  type Intensity,
+  type Position,
+  type RepeatBlock,
+  type Workout,
+} from '../../domain/workout';
 import { useT } from '../i18n';
 import { translateContentText } from '../training/content-text';
 import { formatClock } from '../training/format';
@@ -123,6 +132,7 @@ function Cell({ col, label, value, derived, big, readOnly, validate, onCommit, o
 }
 
 const POSITIONS: (Position | undefined)[] = [undefined, 'seated', 'standing'];
+const HAND_CHOICES: (Hands | undefined)[] = [undefined, ...HANDS];
 
 /**
  * The workout as a sheet: one row per block, every value typed in place. It edits the same blocks
@@ -233,6 +243,7 @@ export function BlockTable({
     const top = Math.max(...ends.map((x) => intensityEffort(x.value, table))) as EffortLevel;
     const song = workout.musicCues.find((c) => c.blockId === id)?.track;
     const position = t(`editor.inspector.${b.position ?? 'anyPosition'}`);
+    const hands = b.hands ?? suggestedHands(workout, b, table);
     return (
       <tr
         key={id}
@@ -378,6 +389,23 @@ export function BlockTable({
           </button>
         </td>
         <td>
+          <button
+            type="button"
+            data-col="hands"
+            className={`${styles.pick} ${b.hands ? '' : styles.derived}`}
+            aria-label={`${t('editor.inspector.hands')}: ${b.hands ?? t('editor.inspector.handsAuto', { n: hands })}, ${name}`}
+            title={t(`training.hands.place${hands}`)}
+            disabled={readOnly}
+            onClick={() =>
+              patch({
+                hands: HAND_CHOICES[(HAND_CHOICES.indexOf(b.hands) + 1) % HAND_CHOICES.length],
+              })
+            }
+          >
+            {b.hands ? hands : `≈ ${hands}`}
+          </button>
+        </td>
+        <td>
           <Cell
             col="cue"
             label={`${t('editor.inspector.cue')}: ${name}`}
@@ -442,7 +470,7 @@ export function BlockTable({
             onKey={keysOf(b.id)}
           />
         </td>
-        <td colSpan={7}>
+        <td colSpan={8}>
           <button type="button" className={styles.name} onClick={() => select(b.id)}>
             {t('editor.seriesName')},{' '}
             {t('editor.seriesTotal', { time: formatClock(blockTotalSec(b)) })}
@@ -479,6 +507,7 @@ export function BlockTable({
           <th scope="col">{t('editor.ftpColumn')}</th>
           <th scope="col">{t('editor.inspector.rpm')}</th>
           <th scope="col">{t('editor.inspector.position')}</th>
+          <th scope="col">{t('editor.inspector.hands')}</th>
           <th scope="col">{t('editor.inspector.cue')}</th>
           <th scope="col">{t('editor.inspector.track')}</th>
           <th scope="col">

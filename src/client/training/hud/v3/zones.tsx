@@ -13,6 +13,7 @@ import type { LiveMeasures } from '../../live-measures';
 import type { TrainingView } from '../../view';
 import { ErgControls, type TrainerHud } from '../ErgControls';
 import { HrTarget } from '../HrTarget';
+import { HandsNow } from '../HandsNow';
 import { PositionBadge } from '../PositionBadge';
 import { RangeBar } from '../RangeBar';
 import type { SongBeat } from '../../../../domain/cadence-pulse';
@@ -235,6 +236,7 @@ export function PowerZone({
           inSec={view.upcomingInSec}
           reducedMotion={!motion}
         />
+        {view.hands && <HandsNow hands={view.hands} reducedMotion={!motion} />}
         {hrTarget && (
           <HrTarget
             segment={view.segment}
@@ -617,6 +619,7 @@ export function FocusZone({
           inSec={view.upcomingInSec}
           reducedMotion={reducedMotion}
         />
+        {view.hands && <HandsNow hands={view.hands} reducedMotion={reducedMotion} />}
       </div>
       <div className={styles.fCell} data-testid="focus-time">
         <div className={styles.lb}>

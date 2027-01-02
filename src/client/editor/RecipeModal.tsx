@@ -9,6 +9,8 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { ProfileChart } from '../ui/ProfileChart';
 import {
+  ALL_RECIPE_IDS,
+  MOVEMENT_IDS,
   RECIPE_IDS,
   RECIPE_LIMITS,
   RECIPES,
@@ -45,7 +47,7 @@ export function RecipeModal({
   const [id, setId] = useState<RecipeId>('threshold');
   // Changed numbers stay while looking at another recipe.
   const [all, setAll] = useState(() =>
-    Object.fromEntries(RECIPE_IDS.map((r) => [r, RECIPES[r].values])),
+    Object.fromEntries(ALL_RECIPE_IDS.map((r) => [r, RECIPES[r].values])),
   );
   const values = all[id] ?? RECIPES[id].values;
   const recipe = RECIPES[id];
@@ -61,22 +63,27 @@ export function RecipeModal({
     if (f === 'restSec' && values.restSec === 0) return t('editor.recipes.noRest');
     return formatClock(values[f]);
   };
+  const names = (ids: readonly RecipeId[], label: string) => (
+    <div className={styles.names} role="group" aria-label={label}>
+      {ids.map((r) => (
+        <button
+          key={r}
+          type="button"
+          aria-pressed={r === id}
+          data-testid={`recipe-${r}`}
+          {...(r === id ? { 'data-autofocus': true } : {})}
+          onClick={() => setId(r)}
+        >
+          {t(`editor.recipes.name.${r}`)}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Modal title={t('editor.recipes.title')} onClose={onClose}>
-      <div className={styles.names} role="group" aria-label={t('editor.recipes.title')}>
-        {RECIPE_IDS.map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={r === id}
-            data-testid={`recipe-${r}`}
-            {...(r === id ? { 'data-autofocus': true } : {})}
-            onClick={() => setId(r)}
-          >
-            {t(`editor.recipes.name.${r}`)}
-          </button>
-        ))}
-      </div>
+      {names(RECIPE_IDS, t('editor.recipes.title'))}
+      <h3 className={styles.movements}>{t('editor.recipes.movements')}</h3>
+      {names(MOVEMENT_IDS, t('editor.recipes.movements'))}
       <p className={styles.about}>{t(`editor.recipes.about.${id}`)}</p>
       <div className={styles.fields}>
         {recipe.fields.map((f) => {

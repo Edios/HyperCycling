@@ -45,6 +45,17 @@ export function bikeShowsWatts(
   return eq.showsWatts || trainerPresent;
 }
 
+/**
+ * Whether a ride shows where the hands go: on a stationary bike (one with a knob, and no trainer
+ * that holds the load), unless the rider turned the hints off.
+ */
+export function showsHands(
+  s: Pick<Settings, 'resistanceMode' | 'equipment' | 'handHints'>,
+  trainerMode: boolean,
+): boolean {
+  return s.handHints !== false && !trainerMode && hasKnob(bikeOf(s));
+}
+
 /** Whether this bike has a manual resistance knob (no per-rider calibration; effort is 1-10). */
 export function hasKnob(kind: BikeKind): boolean {
   return kind !== 'smart';

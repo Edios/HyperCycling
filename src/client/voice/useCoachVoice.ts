@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { bikeOf, hasKnob } from '../../domain/bike';
+import { bikeOf, hasKnob, showsHands } from '../../domain/bike';
 import {
   buildCountPlan,
   COUNT_ENDS,
@@ -96,6 +96,7 @@ export function useCoachVoice({
   // A group shares one voice: only commands that hold for everyone.
   const spoken = players.length > 1 ? 'commands' : level;
   const knob = !trainerMode && hasKnob(bikeOf(settings));
+  const hands = showsHands(settings, trainerMode);
   const withMusic = runtime.config.music;
   const silenceLastSec = withMusic ? (workout.silenceLastSec ?? 0) : 0;
   const seed = seedOf(runtime.rideId ?? workout.id);
@@ -107,12 +108,13 @@ export function useCoachVoice({
             level: spoken,
             knob,
             trainer: trainerMode,
+            hands,
             music: withMusic,
             silenceLastSec,
             seed,
           })
         : [],
-    [on, segments, pack, spoken, knob, trainerMode, withMusic, silenceLastSec, seed],
+    [on, segments, pack, spoken, knob, trainerMode, hands, withMusic, silenceLastSec, seed],
   );
 
   // Counting in the cadence is one of the tips. Not in an Experience: a director script and its music

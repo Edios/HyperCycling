@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
 import { preferredKindAt } from '../../domain/soundtrack-plan';
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
-import type { Block, Intensity, Position, Workout } from '../../domain/workout';
+import { suggestedHands } from '../../domain/segments';
+import {
+  HANDS,
+  type Block,
+  type Intensity,
+  type Position,
+  type Workout,
+} from '../../domain/workout';
 import { useT } from '../i18n';
 import { translateContentText } from '../training/content-text';
 import { formatClock } from '../training/format';
@@ -542,6 +549,7 @@ function LeafMore({
   const prefer = useMemo(() => preferredKindAt(workout, id), [workout, id]);
   const patch = (p: Record<string, unknown>): void =>
     dispatch({ type: 'updateBlock', id, patch: p });
+  const suggested = suggestedHands(workout, leaf, table);
   const cue = workout.musicCues.find((c) => c.blockId === id && c.rep === 1);
   const hint = workout.musicHints?.[id];
 
@@ -559,6 +567,22 @@ function LeafMore({
           ]}
           onChange={(v) => patch({ position: v === '' ? undefined : v })}
         />
+      </div>
+
+      <div className={styles.group} data-testid="block-hands">
+        <span className={styles.groupLabel}>{t('editor.inspector.hands')}</span>
+        <Segmented
+          label={t('editor.inspector.hands')}
+          value={leaf.hands === undefined ? '' : String(leaf.hands)}
+          options={[
+            { value: '', label: t('editor.inspector.handsAuto', { n: suggested }) },
+            ...HANDS.map((n) => ({ value: String(n), label: String(n) })),
+          ]}
+          onChange={(v) => patch({ hands: v === '' ? undefined : Number(v) })}
+        />
+        <small className={styles.handsNote}>
+          {t(`training.hands.place${leaf.hands ?? suggested}`)}
+        </small>
       </div>
 
       {leaf.kind === 'steady' ? (

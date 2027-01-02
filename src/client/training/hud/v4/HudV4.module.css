@@ -804,16 +804,34 @@
   height: var(--pos-icon);
 }
 
+/* The seat and the hands: one posture, side by side. */
+.posture {
+  --hands-icon: calc(var(--pos-icon) * 0.9);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--v4-q) * 14);
+}
+
+/* Upright the watts stand in the same line. */
+.root[data-layout='portrait'] .duet[data-foot='watts'] .posture {
+  --hands-icon: calc(var(--pos-icon) * 0.78);
+  gap: calc(var(--v4-q) * 4);
+}
+
+.root[data-layout='portrait'] .duet[data-foot='watts'] .foot {
+  gap: calc(var(--v4-q) * 6);
+}
+
 /* A change is coming: the icon and its word (beside it, or the cell's name above it) turn yellow and
    blink. The colour is the cue that stays with reduced motion. No plate behind them: it read as a
    glowing box. */
 .position[data-upcoming],
-.cell[data-cell='position']:has(> .position[data-upcoming]) > .label {
+.cell[data-cell='position']:has(.position[data-upcoming]) > .label {
   color: var(--v4-warn);
 }
 
 .position[data-animated],
-.cell[data-cell='position']:has(> .position[data-animated]) > .label {
+.cell[data-cell='position']:has(.position[data-animated]) > .label {
   animation: call 1s ease-in-out infinite;
 }
 
@@ -3294,7 +3312,7 @@
   .pulse,
   .command[data-animated],
   .position[data-animated],
-  .cell[data-cell='position']:has(> .position[data-animated]) > .label {
+  .cell[data-cell='position']:has(.position[data-animated]) > .label {
     animation: none;
   }
 }

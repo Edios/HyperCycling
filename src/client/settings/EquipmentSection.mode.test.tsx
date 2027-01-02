@@ -90,4 +90,20 @@ describe('bike card (one source of truth)', () => {
     fireEvent.click(within(more).getByRole('switch', { name: 'Hide the cadence tile' }));
     await waitFor(() => expect(db.settings?.equipment.hideRpmTile).toBe(true));
   });
+
+  const hints = () => screen.queryByRole('switch', { name: 'Show where to hold the bar' });
+  it('the hand hints are on and can be turned off', async () => {
+    await loadSettings();
+    renderSection();
+    expect(hints()).toBeChecked();
+    fireEvent.click(hints()!);
+    await waitFor(() => expect(db.settings?.handHints).toBe(false));
+  });
+
+  it('a smart trainer has no hand hints', async () => {
+    db.settings = { ...DEFAULT_SETTINGS, resistanceMode: 'smart' };
+    await loadSettings();
+    renderSection();
+    expect(hints()).toBeNull();
+  });
 });

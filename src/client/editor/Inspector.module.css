@@ -626,3 +626,8 @@ input[aria-invalid='true'] {
   color: inherit;
   text-decoration: underline;
 }
+
+.handsNote {
+  color: var(--mut);
+  font-size: max(13px, 0.875rem);
+}

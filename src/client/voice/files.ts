@@ -1,7 +1,12 @@
 import type { Lang } from '../../domain/lang';
 import type { CoachVoiceSettings } from '../../domain/settings';
 import { COUNT_CLIPS, type CountClipId } from '../../domain/cadence-count';
-import { VOICE_LINES, type VoiceLineId } from '../../domain/coach-voice';
+import {
+  HAND_LINES,
+  VOICE_LINES,
+  type VoiceLineId,
+  type VoiceSeconds,
+} from '../../domain/coach-voice';
 import manifest from './manifest.json';
 
 /** Folder of one voice in `public/voice`. */
@@ -11,13 +16,18 @@ export function packFor(lang: Lang, voice: CoachVoiceSettings['voice']): VoicePa
   return `${lang}-${voice === 'female' ? 'f' : 'm'}`;
 }
 
-export function secondsOf(pack: VoicePack): Readonly<Record<VoiceLineId, number>> {
+export function secondsOf(pack: VoicePack): VoiceSeconds {
   return manifest.seconds[pack];
 }
 
 /** Every recording of a voice: the lines and the pieces of the cadence count. */
 export type VoiceFileId = VoiceLineId | CountClipId;
-export const VOICE_FILES: readonly VoiceFileId[] = [...VOICE_LINES, ...COUNT_CLIPS];
+export const VOICE_FILES: readonly VoiceFileId[] = [
+  ...VOICE_LINES,
+  // The newest lines: only once every voice has them (the manifest lists what is recorded).
+  ...HAND_LINES.filter((id) => Object.values(manifest.seconds).every((voice) => id in voice)),
+  ...COUNT_CLIPS,
+];
 
 /** Own cache, apart from the app's versions: an update of the app does not download them again. */
 const PREFIX = 'hypercycling-voice-';

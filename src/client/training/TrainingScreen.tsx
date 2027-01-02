@@ -45,7 +45,14 @@ import {
 } from './overlay-layouts';
 import { usePhoneShape } from './usePhoneShape';
 import { ridersHintKey } from '../setup/model';
-import { bikeKindOf, bikeOf, bikeShowsWatts, hasKnob, bikePairsTrainer } from '../../domain/bike';
+import {
+  bikeKindOf,
+  bikeOf,
+  bikeShowsWatts,
+  hasKnob,
+  bikePairsTrainer,
+  showsHands,
+} from '../../domain/bike';
 import {
   resolveResistanceMode,
   resolveTrainerSettings,
@@ -398,11 +405,6 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
     sound.setEnabled(soundsOn && !muted);
   }, [sound, soundsOn, muted]);
 
-  const view = useMemo(
-    () => buildTrainingView(runtime.segments, state, settings.effortTable),
-    [runtime.segments, state, settings.effortTable],
-  );
-
   // Live trainer and strap values. They update from notifications, not from the render loop; the
   // memo rebuilds only when a shown value or the block's target changes.
   const linkSnapshot = useLiveSnapshot();
@@ -455,6 +457,11 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
   // Smart trainer mode: a trainer is (or was) connected and the bike shows watts.
   const trainerPresent = liveSnapshot.trainer !== 'off' && erg !== null && ergSnap !== null;
   const trainerMode = showsWatts && trainerPresent;
+  const handsOn = showsHands(settings, trainerMode);
+  const view = useMemo(
+    () => buildTrainingView(runtime.segments, state, settings.effortTable, handsOn),
+    [runtime.segments, state, settings.effortTable, handsOn],
+  );
   const sprint =
     view !== undefined && trainerSettings.sprintMode && isSprint(view.segment) && trainerMode;
   // The measured part of an FTP test on a trainer: no target, the rider sets the resistance.
