@@ -10,16 +10,16 @@ import {
   terrainOf,
   type PondSite,
 } from './desert-land';
+import { HORIZON_PIECES, horizonGeometry, horizonPieces } from './desert-horizon';
 import {
   archGeometry,
   landmarkCount,
   landmarkGeometry,
   landmarkPond,
   pyramidGeometry,
-  rangeGeometry,
   rockGeometry,
 } from './desert-props';
-import type { BufferGeometry } from 'three';
+import { Color, type BufferGeometry } from 'three';
 
 const triangles = (g: BufferGeometry): number =>
   (g.index?.count ?? g.getAttribute('position').count) / 3;
@@ -140,12 +140,48 @@ describe('desert props', () => {
     }
   });
 
-  it('rocks, pyramids, the arch and the horizons are sound shapes', () => {
+  it('rocks, pyramids and the arch are sound shapes', () => {
     for (let i = 0; i < 6; i++) sound(rockGeometry(i, 4, 9), `rock ${i}`);
     for (const kind of [0, 1, 2] as const) sound(pyramidGeometry(kind), `pyramid ${kind}`);
     sound(archGeometry(false), 'arch');
+  });
+});
+
+describe('desert horizon', () => {
+  it('is ready after the steps the ride sets aside for it', () => {
     for (const id of DESERT_LOOKS) {
-      if (DESERT[id].range !== 'none') sound(rangeGeometry(DESERT[id]), `horizon ${id}`);
+      const pieces = horizonPieces(DESERT[id], false);
+      let steps = 1;
+      while (!pieces.next().done) steps += 1;
+      expect(steps, id).toBeLessThanOrEqual(HORIZON_PIECES);
+    }
+  });
+
+  const brightness = (c: ArrayLike<number>, i: number): number =>
+    c[i * 3]! * 0.21 + c[i * 3 + 1]! * 0.72 + c[i * 3 + 2]! * 0.07;
+
+  it('stands clearly against the air, is light enough for a phone and nearer than the sky', () => {
+    for (const id of DESERT_LOOKS) {
+      if (DESERT[id].range === 'none') continue;
+      const g = horizonGeometry(DESERT[id], false);
+      sound(g, id);
+      expect(triangles(g), id).toBeLessThan(24_000);
+      expect(triangles(g), id).toBeLessThan(triangles(horizonGeometry(DESERT[id], true)));
+      const p = g.getAttribute('position');
+      const c = g.getAttribute('color').array;
+      const air = new Color(DESERT[id].horizon);
+      const sky = brightness([air.r, air.g, air.b], 0);
+      let top = 0;
+      let dark = 1;
+      for (let i = 0; i < p.count; i++) {
+        top = Math.max(top, p.getY(i));
+        dark = Math.min(dark, brightness(c, i));
+        // the open sky of the Cinematic picture starts at 365
+        expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThan(350);
+      }
+      expect(top, id).toBeGreaterThan(14);
+      expect(top, id).toBeLessThan(70);
+      expect(dark, id).toBeLessThan(sky * 0.75);
     }
   });
 });
