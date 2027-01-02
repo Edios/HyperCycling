@@ -256,7 +256,7 @@ describe('Blocks and Table', () => {
     await openRich();
     fireEvent.click(screen.getAllByTestId('block-row')[1] as HTMLElement);
     fireEvent.click(screen.getByTestId('block-more'));
-    const link = () => screen.getByLabelText<HTMLInputElement>('Track', { selector: 'input' });
+    const link = () => screen.getAllByLabelText<HTMLInputElement>('Track', { selector: 'input' })[0]!;
     fireEvent.change(link(), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
     toTable();
     toBlocks();
