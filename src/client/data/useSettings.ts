@@ -20,6 +20,20 @@ const useSettingsStore = create<SettingsStore>(() => ({
   loadFailed: false,
 }));
 
+// Every opt-in has its own lifetime, even if an opt-out is quickly followed by an opt-in.
+let deezerConsent: AbortController | undefined;
+useSettingsStore.subscribe(({ settings }, previous) => {
+  const enabled = settings.deezerLookup === true;
+  if (enabled === (previous.settings.deezerLookup === true)) return;
+  const revoked = deezerConsent;
+  deezerConsent = enabled ? new AbortController() : undefined;
+  revoked?.abort();
+});
+
+export function getDeezerConsent(): AbortSignal | undefined {
+  return deezerConsent?.signal;
+}
+
 /** Fields older versions stored; dropped on load, so the next save removes them for good. */
 function withoutRemovedFields(stored: Partial<Settings>): Partial<Settings> {
   const copy: Partial<Settings> & { knobSteps?: unknown } = { ...stored };

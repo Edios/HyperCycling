@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Settings } from '../../domain/settings';
@@ -18,9 +18,10 @@ vi.mock('../data/repositories', () => ({
 }));
 
 import { DEFAULT_SETTINGS } from '../../domain/settings';
-import { resetSettingsForTests } from '../data/useSettings';
+import { resetSettingsForTests, updateSettings } from '../data/useSettings';
 import { GetSongBpmError } from '../music/getsongbpm/client';
-import { setDeezerClientForTests } from '../music/bpmLookup';
+import { setDeezerClientForTests, useBpmLookup } from '../music/bpmLookup';
+import { getSharedGetSongBpmClient } from '../music/getsongbpm/useGetSongBpm';
 import {
   createLibraryStore,
   setLibraryStoreForTests,
@@ -112,6 +113,40 @@ describe('SongLibraryCard', () => {
     expect(screen.getByTestId('library-tag')).toBeDisabled();
     expect(deezer.lookupBpm).not.toHaveBeenCalled();
   });
+
+  it.each(['off', 'off then back on'])(
+    'blocks a pending Deezer fallback after turning it %s',
+    async (change) => {
+      const key = 'test-key';
+      repo.settings = { ...DEFAULT_SETTINGS, deezerLookup: true, getSongBpmKey: key };
+      const deezer = { lookupBpm: vi.fn().mockResolvedValue(undefined), searchSongs: vi.fn() };
+      setDeezerClientForTests(deezer);
+      const gs = getSharedGetSongBpmClient(key);
+      if (!gs) throw new Error('Expected a GetSongBPM client');
+      let finish!: (value: undefined) => void;
+      const first = vi.spyOn(gs, 'lookupBpm').mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const { result } = renderHook(useBpmLookup);
+      await waitFor(() => expect(result.current.deezer).toBe(true));
+      try {
+        const pending = result.current.lookup({ title: 'One', artist: 'X' });
+        expect(first).toHaveBeenCalledOnce();
+        await act(() => updateSettings({ deezerLookup: false }));
+        if (change === 'off then back on') {
+          await act(() => updateSettings({ deezerLookup: true }));
+        }
+        finish(undefined);
+        await expect(pending).resolves.toBeUndefined();
+        expect(deezer.lookupBpm).not.toHaveBeenCalled();
+      } finally {
+        first.mockRestore();
+      }
+    },
+  );
 
   it('shows progress, source and a stop with a reason, then resumes', async () => {
     store.set([

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import type { SpotifySettings } from '../../domain/settings';
 import { useSettings } from '../data/useSettings';
 import { useT } from '../i18n';
-import { closeDeezerBridge } from '../music/deezer/client';
 import { GETSONGBPM_SITE } from '../music/getsongbpm/client';
 import { useSave } from './save';
 import { getSharedTagController } from '../music/library/tag-controller';
@@ -146,7 +145,6 @@ export function MusicAdvancedSection() {
   const toggleDeezer = (on: boolean): void => {
     if (!on) {
       getSharedTagController().pause(); // a running tagging queue must not keep asking Deezer
-      closeDeezerBridge(); // drop the sandboxed frame at once
     }
     void save_({ deezerLookup: on });
   };

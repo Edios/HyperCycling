@@ -4,7 +4,7 @@
  * only in GetSongBPM.
  */
 import type { BpmSource } from '../../domain/workout';
-import { useSettings } from '../data/useSettings';
+import { getDeezerConsent, useSettings } from '../data/useSettings';
 import { createDeezerClient, type DeezerClient } from './deezer/client';
 import {
   GetSongBpmError,
@@ -68,6 +68,7 @@ function toError(err: unknown, provider: BpmSource): GetSongBpmError {
 export function createBpmLookup(
   gsbpm: GetSongBpmClient | undefined,
   dz: DeezerClient | undefined,
+  consent?: AbortSignal,
 ): BpmLookup {
   return {
     suggestions: gsbpm,
@@ -82,11 +83,11 @@ export function createBpmLookup(
             .then((hs) => hs.map((h) => ({ ...h, source: 'getsongbpm' as const }))),
         });
       }
-      if (dz && provider !== 'getsongbpm') {
+      if (dz && !consent?.aborted && provider !== 'getsongbpm') {
         jobs.push({
           source: 'deezer',
           run: dz
-            .searchSongs(query)
+            .searchSongs(query, undefined, consent)
             .then((hs) => hs.map((h) => ({ ...h, source: 'deezer' as const }))),
         });
       }
@@ -118,14 +119,14 @@ export function createBpmLookup(
           firstError = err;
         }
       }
-      if (!dz) {
+      if (!dz || consent?.aborted) {
         if (firstError) throw firstError;
         // A key but no answer is "not found"; only no provider at all is "nothing is on".
         if (!gsbpm) throw new GetSongBpmError('no-key');
         return undefined;
       }
       try {
-        const hit = await dz.lookupBpm(query);
+        const hit = await dz.lookupBpm(query, consent);
         if (hit) return { bpm: hit.bpm, source: 'deezer' };
       } catch (err) {
         // The key holder's own problem (e.g. a rejected key) is reported first, else Deezer's.
@@ -143,5 +144,6 @@ export function createBpmLookup(
 export function useBpmLookup(): BpmLookup {
   const { getSongBpmKey, deezerLookup } = useSettings().settings;
   const gsbpm = getSharedGetSongBpmClient(getSongBpmKey);
-  return createBpmLookup(gsbpm, deezerLookup === true ? getSharedDeezerClient() : undefined);
+  const consent = deezerLookup === true ? getDeezerConsent() : undefined;
+  return createBpmLookup(gsbpm, consent ? getSharedDeezerClient() : undefined, consent);
 }

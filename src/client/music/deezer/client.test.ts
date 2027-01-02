@@ -432,6 +432,35 @@ describe('bridgeJsonp (sandboxed frame)', () => {
     await expect(pending).rejects.toThrow('timeout');
   });
 
+  it('closes a bridge still waiting for readiness when consent is revoked', async () => {
+    const consent = new AbortController();
+    const url = (cb: string) => `https://api.deezer.com/search?callback=${cb}`;
+    const waiting = bridgeJsonp(url, 1000, consent.signal);
+    expect(frameOf()).not.toBeNull();
+    consent.abort();
+    expect(frameOf()).toBeNull();
+    await expect(waiting).rejects.toThrow('closed');
+    await expect(bridgeJsonp(url, 1000, consent.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(frameOf()).toBeNull();
+  });
+
+  it('does not post a request when consent is revoked after the ready message', async () => {
+    const consent = new AbortController();
+    const waiting = bridgeJsonp(
+      (cb) => `https://api.deezer.com/search?callback=${cb}`,
+      1000,
+      consent.signal,
+    );
+    const post = vi.spyOn(frameOf().contentWindow as Window, 'postMessage');
+    fromFrame({ type: 'hc-ready' });
+    consent.abort();
+    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+    expect(post).not.toHaveBeenCalled();
+    expect(frameOf()).toBeNull();
+  });
+
   it('fails when the frame reports an error, and when it is closed', async () => {
     const failed = bridgeJsonp((cb) => `https://api.deezer.com/x?callback=${cb}`, 1000);
     const post = vi.spyOn(frameOf().contentWindow as Window, 'postMessage');

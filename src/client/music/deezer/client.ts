@@ -5,7 +5,7 @@
  * browser. It does answer JSONP (`output=jsonp&callback=name`), i.e. it returns script. To keep
  * that script out of the app's origin, requests go to a sandboxed iframe (opaque origin) with its
  * own CSP (public/deezer-bridge.html, src/shared/csp.ts); the page's `script-src` does not list
- * api.deezer.com. The client only exists while Settings -> Music enables it (off by default).
+ * api.deezer.com. App lookups require an active opt-in from Settings -> Sound (off by default).
  * The callback name is generated here, never taken from data. `bpm` is optional in Deezer's data and 0 means
  * "unknown" (treated as not found). Results are cached locally. Terms: non-commercial use, and
  * Deezer's logos are off limits, so the UI shows the plain text "Deezer" with a link only.
@@ -33,15 +33,16 @@ export interface DeezerHit {
 
 export interface DeezerClient {
   /** Tempo of one song, or undefined when Deezer does not know it (or has no tempo for it). */
-  lookupBpm(query: BpmQuery): Promise<DeezerHit | undefined>;
+  lookupBpm(query: BpmQuery, consent?: AbortSignal): Promise<DeezerHit | undefined>;
   /** Songs matching a free search (artist and/or title), each with a tempo; may be empty. */
-  searchSongs(query: BpmQuery, limit?: number): Promise<DeezerHit[]>;
+  searchSongs(query: BpmQuery, limit?: number, consent?: AbortSignal): Promise<DeezerHit[]>;
 }
 
 /** Loads a JSONP URL; `url` builds it for the callback name the loader generated. */
 export type JsonpLoader = (
   url: (callback: string) => string,
   timeoutMs: number,
+  consent?: AbortSignal,
 ) => Promise<unknown>;
 
 export interface DeezerOptions {
@@ -73,6 +74,7 @@ const pending = new Map<number, Pending>();
 let frame: HTMLIFrameElement | undefined;
 let ready: Promise<HTMLIFrameElement> | undefined;
 let onReady: (() => void) | undefined;
+let onClose: (() => void) | undefined;
 let nextId = 0;
 let listening = false;
 
@@ -93,7 +95,7 @@ function onMessage(event: MessageEvent): void {
   }
 }
 
-function openBridge(): Promise<HTMLIFrameElement> {
+function openBridge(consent?: AbortSignal): Promise<HTMLIFrameElement> {
   if (ready) return ready;
   if (!listening) {
     window.addEventListener('message', onMessage);
@@ -107,11 +109,14 @@ function openBridge(): Promise<HTMLIFrameElement> {
   el.title = 'Deezer bridge';
   el.setAttribute('aria-hidden', 'true');
   frame = el;
+  consent?.addEventListener('abort', closeDeezerBridge);
   ready = new Promise<HTMLIFrameElement>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      closeDeezerBridge();
-      reject(new Error('bridge'));
-    }, BRIDGE_READY_MS);
+    const timer = setTimeout(closeDeezerBridge, BRIDGE_READY_MS);
+    onClose = () => {
+      clearTimeout(timer);
+      consent?.removeEventListener('abort', closeDeezerBridge);
+      reject(new Error('closed'));
+    };
     onReady = () => {
       clearTimeout(timer);
       resolve(el);
@@ -128,6 +133,8 @@ export function closeDeezerBridge(): void {
   frame = undefined;
   ready = undefined;
   onReady = undefined;
+  onClose?.();
+  onClose = undefined;
   for (const p of pending.values()) {
     clearTimeout(p.timer);
     p.reject(new Error('closed'));
@@ -142,8 +149,11 @@ let counter = 0;
  * JSONP <script> under its own CSP, so Deezer's script never runs in the app's origin. The
  * callback name is generated here, never taken from data.
  */
-export const bridgeJsonp: JsonpLoader = async (url, timeoutMs) => {
-  const el = await openBridge();
+export const bridgeJsonp: JsonpLoader = async (url, timeoutMs, consent) => {
+  consent?.throwIfAborted();
+  const el = await openBridge(consent);
+  consent?.throwIfAborted();
+  if (el !== frame) throw new Error('closed');
   return new Promise((resolve, reject) => {
     const id = nextId++;
     const name = `__hcDeezer${Date.now().toString(36)}${counter++}`;
@@ -264,20 +274,30 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
     }
   };
 
-  async function request(path: string, params: Record<string, string>): Promise<unknown> {
+  async function request(
+    consent: AbortSignal | undefined,
+    path: string,
+    params: Record<string, string>,
+  ): Promise<unknown> {
+    consent?.throwIfAborted();
     const t = now();
     while (sent.length > 0 && t - (sent[0] as number) >= HOUR_MS) sent.shift();
     if (sent.length >= maxPerHour) throw new GetSongBpmError('rate-limited', 'deezer');
     sent.push(t);
     let body: unknown;
     try {
-      body = await load((callback) => {
-        const q = new URLSearchParams({ ...params, output: 'jsonp', callback });
-        return `${DEEZER_BASE}${path}?${q.toString()}`;
-      }, timeoutMs);
+      body = await load(
+        (callback) => {
+          const q = new URLSearchParams({ ...params, output: 'jsonp', callback });
+          return `${DEEZER_BASE}${path}?${q.toString()}`;
+        },
+        timeoutMs,
+        consent,
+      );
     } catch {
       throw new GetSongBpmError('network', 'deezer');
     }
+    consent?.throwIfAborted();
     const record = asRecord(body);
     if (!record) throw new GetSongBpmError('bad-response', 'deezer');
     const error = asRecord(record.error);
@@ -290,7 +310,7 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
   }
 
   return {
-    async lookupBpm(query) {
+    async lookupBpm(query, consent) {
       const title = query.title.trim();
       if (!title) return undefined;
       const artist = query.artist?.trim();
@@ -298,12 +318,12 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
       const hit = readCache()[key];
       if (hit && now() - hit.at < hit.ttl && !Array.isArray(hit.v)) return hit.v ?? undefined;
 
-      const found = await request('/search', {
+      const found = await request(consent, '/search', {
         q: artist ? `${artist} ${title}` : title,
         limit: '10',
       });
       for (const c of candidates(found, { title, ...(artist ? { artist } : {}) })) {
-        const track = asRecord(await request(`/track/${c.id}`, {}));
+        const track = asRecord(await request(consent, `/track/${c.id}`, {}));
         const bpm = parseDeezerBpm(track?.bpm);
         const url = safeUrl(track?.link);
         // bpm 0 / missing = Deezer has no tempo for this one; try the next same-title candidate.
@@ -321,7 +341,7 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
       return undefined;
     },
 
-    async searchSongs(query, limit = SEARCH_DEFAULT_LIMIT) {
+    async searchSongs(query, limit = SEARCH_DEFAULT_LIMIT, consent) {
       const title = query.title.trim();
       const artist = query.artist?.trim();
       const text = [artist, title].filter(Boolean).join(' ');
@@ -331,7 +351,7 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
       const hit = readCache()[key];
       if (hit && now() - hit.at < hit.ttl && Array.isArray(hit.v)) return hit.v;
 
-      const found = asRecord(await request('/search', { q: text, limit: String(n) }));
+      const found = asRecord(await request(consent, '/search', { q: text, limit: String(n) }));
       const data = Array.isArray(found?.data) ? (found.data as unknown[]) : [];
       const out: DeezerHit[] = [];
       for (const item of data) {
@@ -343,8 +363,9 @@ export function createDeezerClient(opts: DeezerOptions = {}): DeezerClient {
         const name = asRecord(o?.artist)?.name;
         let track: Record<string, unknown> | undefined;
         try {
-          track = asRecord(await request(`/track/${id}`, {}));
+          track = asRecord(await request(consent, `/track/${id}`, {}));
         } catch (err) {
+          consent?.throwIfAborted();
           // One failed track must not throw away the ones already found; a spent quota stops all.
           if (err instanceof GetSongBpmError && err.kind === 'rate-limited') throw err;
           continue;
