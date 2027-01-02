@@ -8,7 +8,7 @@ test('the page policy has no Deezer, and the lookup is off until the rider turns
 }) => {
   const deezer: string[] = [];
   page.on('request', (r) => {
-    if (r.url().startsWith('https://api.deezer.com')) deezer.push(r.url());
+    if (new URL(r.url()).origin === 'https://api.deezer.com') deezer.push(r.url());
   });
   await page.goto('./#/settings?section=music');
   const csp = await page

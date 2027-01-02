@@ -232,7 +232,7 @@ const mmss = (sec: number): string => {
 const signed = (v: number | undefined, digits = 2): string =>
   v === undefined ? '' : `${v > 0 ? '+' : ''}${v.toFixed(digits)}`;
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
-const cell = (s: string): string => s.replace(/\|/g, '\\|');
+const cell = (s: string): string => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 const VERDICT: Record<AlignVerdict, string> = {
   bar: 'on the bar',
