@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react';
+import type { Dispatch } from 'react';
 import type { EffortTable } from '../../domain/effort';
 import { preferredKindAt } from '../../domain/soundtrack-plan';
 import type { Workout } from '../../domain/workout';
@@ -21,6 +21,8 @@ export function SongModal({
   dispatch,
   onClose,
   getWorkout,
+  draft,
+  onDraft,
 }: {
   workout: Workout;
   blockId: string;
@@ -30,9 +32,11 @@ export function SongModal({
   onClose: () => void;
   /** The workout as it is now, also after the dialog is gone (a song's title may come later). */
   getWorkout: () => Workout;
+  /** Shared with the block's panel: a pin made here clears what was half-typed there. */
+  draft: TrackDraft | undefined;
+  onDraft: (d: TrackDraft | undefined) => void;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState<TrackDraft | undefined>();
   const block = findBlock(workout, blockId);
   if (!block || block.kind === 'repeat') return null;
   const cueOf = (w: Workout) => w.musicCues.find((c) => c.blockId === blockId && c.rep === 1);
@@ -59,7 +63,7 @@ export function SongModal({
           focusRequested={false}
           onFocused={nothing}
           draft={draft}
-          onDraft={setDraft}
+          onDraft={onDraft}
           blockSec={parentRepeat(workout, blockId) ? undefined : block.durationSec}
         />
       </fieldset>

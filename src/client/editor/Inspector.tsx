@@ -1,4 +1,4 @@
-import { useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, type Dispatch } from 'react';
 import { preferredKindAt } from '../../domain/soundtrack-plan';
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
 import type { Block, Intensity, Position, Workout } from '../../domain/workout';
@@ -49,7 +49,7 @@ export interface InspectorProps {
   onTrackFocused: () => void;
   /** Unpinned track fields by block; kept by the editor, so closing the panel does not lose them. */
   drafts: TrackDrafts;
-  onDrafts: Dispatch<SetStateAction<TrackDrafts>>;
+  onDraft: (blockId: string, d: TrackDraft | undefined) => void;
   /** The workout as it is now, also after this panel is gone (a song's title may come later). */
   getWorkout: () => Workout;
 }
@@ -72,16 +72,10 @@ export function Inspector({
   focusTrack,
   onTrackFocused,
   drafts,
-  onDrafts,
+  onDraft,
   getWorkout,
 }: InspectorProps) {
   const t = useT();
-  const setDraft = (blockId: string, d: TrackDraft | undefined): void =>
-    onDrafts((prev) => {
-      const { [blockId]: _old, ...rest } = prev;
-      void _old;
-      return d ? { ...rest, [blockId]: d } : rest;
-    });
   const block = findBlock(workout, selectedId);
   if (!block) {
     return (
@@ -159,7 +153,7 @@ export function Inspector({
                 focusTrack={focusTrack}
                 onTrackFocused={onTrackFocused}
                 draft={drafts[block.id]}
-                onDraft={(d) => setDraft(block.id, d)}
+                onDraft={(d) => onDraft(block.id, d)}
                 getWorkout={getWorkout}
               />
             </fieldset>

@@ -84,6 +84,7 @@ function Cell({ col, label, value, derived, big, readOnly, validate, onCommit, o
   if (seen !== value) {
     setSeen(value);
     setDraft(value);
+    setEdited(false);
   }
   const error = draft === value ? undefined : validate?.(draft);
   return (
@@ -115,11 +116,15 @@ function Cell({ col, label, value, derived, big, readOnly, validate, onCommit, o
             if (draft !== value || derived) onCommit(draft);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape' && draft !== value) {
+            if (e.key === 'Escape' && edited) {
               e.stopPropagation();
               setDraft(value);
               setEdited(false);
-            } else if (draft === value) onKey(e);
+            } else if (draft === value) {
+              // Undo in the cell also takes back what was typed over a calculated number.
+              if (e.ctrlKey || e.metaKey) setEdited(false);
+              onKey(e);
+            }
           }}
         />
       </span>
