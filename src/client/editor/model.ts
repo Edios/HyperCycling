@@ -1,5 +1,5 @@
 import {
-  effortToFtpPct,
+  DEFAULT_EFFORT_TABLE,
   ftpPctToEffort,
   type EffortLevel,
   type EffortTable,
@@ -74,9 +74,10 @@ export function blockTotalSec(b: Block): number {
 export function insertPlace(
   w: Workout,
   selectedId: string | undefined,
+  table: EffortTable = DEFAULT_EFFORT_TABLE,
 ): { index: number; after?: Block; beforeCooldown: boolean } {
   const end = w.blocks.length;
-  const last = isCooldown(w, w.blocks.at(-1)) ? end - 1 : end;
+  const last = isCooldown(w, w.blocks.at(-1), table) ? end - 1 : end;
   const at = w.blocks.findIndex(
     (b) =>
       b.id === selectedId || (b.kind === 'repeat' && b.blocks.some((c) => c.id === selectedId)),

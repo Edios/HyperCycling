@@ -39,7 +39,7 @@ import { BlockTable } from './BlockTable';
 import { blockTitle } from './block-text';
 import { readEditorView, writeEditorView, type EditorView } from './editor-view';
 import { FallbackPlaylist } from './FallbackPlaylist';
-import { Inspector } from './Inspector';
+import { Inspector, type TrackDrafts } from './Inspector';
 import { MetaBar } from './MetaBar';
 import { MoreMenu, type MoreMenuItem } from './MoreMenu';
 import { findBlock, hardMinutes, insertPlace, saveIssue, shortcutToAction } from './model';
@@ -103,6 +103,10 @@ export function Editor({
   const [showRecipes, setShowRecipes] = useState(false);
   const [songOf, setSongOf] = useState<string | undefined>();
   const [more, setMore] = useState(false);
+  const [drafts, setDrafts] = useState<TrackDrafts>({});
+  /** The last selected block: on a phone its panel must be closed before a block can be added. */
+  const [lastId, setLastId] = useState<string | undefined>();
+  if (state.selectedId !== undefined && state.selectedId !== lastId) setLastId(state.selectedId);
   const [storedView, setStoredView] = useState<EditorView>(readEditorView);
   const phone = useMediaQuery(PHONE);
   const compact = useMediaQuery(COMPACT);
@@ -124,6 +128,7 @@ export function Editor({
     stateRef.current = state;
     dirtyRef.current = state.dirty && !readOnly;
   });
+  const getWorkout = useCallback(() => stateRef.current.workout, []);
   const issue = saveIssue(workout);
   const changed = state.dirty || isNew;
   const canSave = !readOnly && changed && !issue && !saving;
@@ -295,7 +300,7 @@ export function Editor({
   };
 
   const selectedBlock = findBlock(workout, state.selectedId);
-  const place = insertPlace(workout, state.selectedId);
+  const place = insertPlace(workout, state.selectedId ?? (phone ? lastId : undefined), table);
   const placeText = place.after
     ? t('editor.placeAfter', { block: blockTitle(t, workout, place.after, table) })
     : t(place.beforeCooldown ? 'editor.placeBeforeCooldown' : 'editor.placeEnd');
@@ -601,6 +606,9 @@ export function Editor({
               onMore={setMore}
               focusTrack={focusTrack}
               onTrackFocused={onTrackFocused}
+              drafts={drafts}
+              onDrafts={setDrafts}
+              getWorkout={getWorkout}
             />
           )}
         </div>
@@ -662,6 +670,7 @@ export function Editor({
         )}
         {songOf !== undefined && (
           <SongModal
+            getWorkout={getWorkout}
             workout={workout}
             blockId={songOf}
             readOnly={readOnly}

@@ -420,3 +420,17 @@
     padding-block: 8px 16px;
   }
 }
+
+/* A small phone held sideways: the chart and the bars would leave nothing for the list, so the page
+   scrolls as one. */
+@media (max-width: 760px) and (max-height: 420px) {
+  .screen {
+    height: auto;
+    min-height: var(--shell-avail, 100dvh);
+  }
+
+  .scroll {
+    flex: none;
+    overflow: visible;
+  }
+}

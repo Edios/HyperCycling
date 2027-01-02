@@ -7,7 +7,7 @@ import { formatClock } from '../training/format';
 import { Icon } from '../ui/Icon';
 import { blockTitle } from './block-text';
 import type { EditorAction } from './editor-state';
-import { blockTotalSec, intensityEffort, type Leaf } from './model';
+import { blockTotalSec, intensityEffort, type Leaf, selectionOrder } from './model';
 import styles from './BlockList.module.css';
 
 export interface BlockListProps {
@@ -22,7 +22,8 @@ export interface BlockListProps {
 export function BlockList({ workout, selectedId, readOnly, table, dispatch }: BlockListProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
-  // The selected row stays in view, also when the panel takes more of a phone's screen.
+  const order = selectionOrder(workout).join();
+  // The selected row stays in view, also when it is moved or the panel takes more of a phone's screen.
   useEffect(() => {
     const list = root.current;
     if (!selectedId || !list) return undefined;
@@ -35,7 +36,7 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
     const observer = new ResizeObserver(show);
     observer.observe(list.parentElement);
     return () => observer.disconnect();
-  }, [selectedId]);
+  }, [selectedId, order]);
 
   const pick = (id: string): void =>
     dispatch({ type: 'select', id: id === selectedId ? undefined : id });

@@ -2637,7 +2637,7 @@ export const pl: Messages = {
       anyPosition: 'Dowolna',
       exactFtpError: '% FTP musi być od 20 do 200',
       time: 'Czas',
-      timeError: 'Wpisz czas, np. 8:00 albo 30 s',
+      timeError: 'Wpisz czas od 5 s do 4 h, np. 8:00 albo 30 s',
       steps: 'Stopnie (puste = automatycznie)',
       stepsError: 'Podaj liczbę całkowitą od 0 do 8',
       rpm: 'Kadencja',

@@ -113,7 +113,7 @@ export function suggestedHands(
     effort: Math.max(...ends.map((i) => ftpPctToEffort(resolveFtpPct(i, table), table))),
     rpm: b.rpm,
     durationSec: b.durationSec,
-    role: blockRole(w, b) ?? ROLE_LABELS[b.label ?? ''],
+    role: blockRole(w, b, table) ?? ROLE_LABELS[b.label ?? ''],
   });
 }
 

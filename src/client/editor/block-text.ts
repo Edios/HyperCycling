@@ -14,7 +14,7 @@ export function blockTitle(
 ): string {
   if (b.kind === 'repeat') return t('editor.series', { n: b.times });
   if (b.label) return translateContentText(b.label, 'label');
-  const role = blockRole(w, b);
+  const role = blockRole(w, b, table);
   if (role) return t(`editor.palette.${role}`);
   if (b.kind === 'ramp') return t('editor.palette.ramp');
   return t(`effort.${effortRow(intensityEffort(b.intensity, table), table).labelKey}`);
