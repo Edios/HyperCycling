@@ -593,7 +593,10 @@ describe('"Ride" from Start', () => {
 
   it('does not wait for a saved music plan when the music is off', async () => {
     rideWithSlowPlan({ musicOn: false });
-    expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+    // Well under the 8 s after which a wait for songs gives up.
+    expect(await screen.findByTestId('where', undefined, { timeout: 4000 })).toHaveTextContent(
+      '/train',
+    );
     expect(useSessionStore.getState().runtime!.config.music).toBe(false);
   });
 

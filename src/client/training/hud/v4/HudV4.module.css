@@ -804,12 +804,16 @@
   height: var(--pos-icon);
 }
 
-/* A change is coming: the icon and its word blink. No plate behind them: it read as a glowing box. */
-.position[data-upcoming] {
-  color: #fff;
+/* A change is coming: the icon and its word (beside it, or the cell's name above it) turn yellow and
+   blink. The colour is the cue that stays with reduced motion. No plate behind them: it read as a
+   glowing box. */
+.position[data-upcoming],
+.cell:has(> .position[data-upcoming]) > .label {
+  color: var(--v4-warn);
 }
 
-.position[data-animated] {
+.position[data-animated],
+.cell:has(> .position[data-animated]) > .label {
   animation: call 1s ease-in-out infinite;
 }
 
@@ -3289,7 +3293,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pulse,
   .command[data-animated],
-  .position[data-animated] {
+  .position[data-animated],
+  .cell:has(> .position[data-animated]) > .label {
     animation: none;
   }
 }
