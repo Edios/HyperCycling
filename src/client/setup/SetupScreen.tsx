@@ -749,7 +749,9 @@ function SetupForm({
   const allNotices = found.filter((n): n is StartNotice => Boolean(n));
   const notices = startAnyway ? allNotices : allNotices.slice(0, 1);
   useEffect(() => clearRideNow, []);
-  const loadingSongs = matching || soundtrack.lookingUp || soundtrack.state === 'loading';
+  // With the music off there are no songs to wait for.
+  const loadingSongs =
+    music && (matching || soundtrack.lookingUp || soundtrack.state === 'loading');
   // A request that never settles (IndexedDB, the song catalog) must not hold the ride for good.
   const [startWaits, setStartWaits] = useState(false);
   const [songsGaveUp, setSongsGaveUp] = useState(false);
@@ -768,7 +770,7 @@ function SetupForm({
     return () => clearTimeout(id);
   }, [startWaits, loadingSongs, songsGaveUp]);
   const pressStart = (): void => {
-    if (!music || !loadingSongs || songsGaveUp) {
+    if (!loadingSongs || songsGaveUp) {
       start();
       return;
     }
@@ -1348,7 +1350,7 @@ function SetupForm({
   ];
 
   if (rideNow) {
-    return <RideHold waiting={music && loadingSongs ? t('setup.startWaits') : undefined} />;
+    return <RideHold waiting={loadingSongs ? t('setup.startWaits') : undefined} />;
   }
 
   return (

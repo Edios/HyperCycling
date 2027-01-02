@@ -27,6 +27,15 @@ async function noHorizontalScroll(page: Page): Promise<boolean> {
 }
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // Half way through a fade (the screen's or a sheet's) text is pale: contrast is read once nothing
+  // moves, also what one animation started as it ended.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
@@ -165,15 +174,6 @@ test.describe('phone 390x844', () => {
       expect(await seriousViolations(page), 'buttons').toEqual([]);
       for (const id of ['music', 'who', 'screen'] as const) {
         await openPart(page, id);
-        // Half way through its fade-in the sheet's text is pale: contrast is read once it is open.
-        await page.evaluate(() =>
-          Promise.all(
-            document
-              .getAnimations()
-              .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-              .map((a) => a.finished.catch(() => undefined)),
-          ),
-        );
         expect(await seriousViolations(page), id).toEqual([]);
       }
     });

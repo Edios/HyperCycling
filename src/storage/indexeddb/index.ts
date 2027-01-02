@@ -82,7 +82,13 @@ function singleton<T extends Settings | ActiveSession>(
       return (await db.get('singletons', key)) as T | undefined;
     },
     async put(v) {
-      await db.put('singletons', parse(v), key);
+      const valid = parse(v);
+      const tx = db.transaction('singletons', 'readwrite');
+      const put = tx.store.put(valid, key);
+      // Committed at once: left to itself it waits for this page, and a reload right after a change
+      // would throw the change away.
+      tx.commit();
+      await Promise.all([put, tx.done]);
     },
     async clear() {
       await db.delete('singletons', key);

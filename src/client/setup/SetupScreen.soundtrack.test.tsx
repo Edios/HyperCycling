@@ -541,7 +541,7 @@ describe('leaving the songs without a change', () => {
 
 describe('"Ride" from Start', () => {
   /** A saved plan whose read is held back, and "Ride" pressed for its workout. */
-  function rideWithSlowPlan(state?: { cancelTo: string }): () => void {
+  function rideWithSlowPlan(state?: { cancelTo?: string; musicOn?: boolean }): () => void {
     const plan = planSoundtrack(workout, catalog, { ...DEFAULT_SOUNDTRACK_PREFS, seed: 5 });
     db.saved.set(workout.id, planRecord(plan, new Date('2026-11-23T09:00:00.000Z')));
     db.settings = { ...DEFAULT_SETTINGS, bikeSetupDone: true };
@@ -589,6 +589,15 @@ describe('"Ride" from Start', () => {
     expect(screen.queryByTestId('setup-screen')).not.toBeInTheDocument();
     release();
     expect(await screen.findByTestId('where')).toHaveTextContent('/train');
+  });
+
+  it('does not wait for a saved music plan when the music is off', async () => {
+    rideWithSlowPlan({ musicOn: false });
+    // Well under the 8 s after which a wait for songs gives up.
+    expect(await screen.findByTestId('where', undefined, { timeout: 4000 })).toHaveTextContent(
+      '/train',
+    );
+    expect(useSessionStore.getState().runtime!.config.music).toBe(false);
   });
 
   it('"Cancel" while the songs load leaves without riding', async () => {

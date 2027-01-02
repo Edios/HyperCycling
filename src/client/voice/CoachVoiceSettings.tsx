@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 import { Segmented } from '../ui/Segmented';
 import { Toggle } from '../ui/Toggle';
 import { dropOldVoiceCaches, loadLine, loadPack, packFor } from './files';
-import { decodeVoice, playVoice, stopVoice, voiceReady } from './player';
+import { decodeVoice, playVoice, primeVoice, stopVoice, voiceReady } from './player';
 import styles from './CoachVoiceSettings.module.css';
 
 /** "Coach voice": on by default; its choices show while it is on. */
@@ -70,7 +70,11 @@ export function CoachVoiceSettings() {
       <Toggle
         label={t('settings.training.voice.title')}
         checked={voice.on}
-        onChange={(on) => set({ on })}
+        onChange={(on) => {
+          set({ on });
+          // Inside the press: in a ride an iPhone would otherwise keep the coach silent.
+          if (on) primeVoice();
+        }}
       />
       <p className={settingsStyles.note}>{t('settings.training.voice.hint')}</p>
       {voice.on && (

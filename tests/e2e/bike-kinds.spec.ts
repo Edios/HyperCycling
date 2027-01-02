@@ -21,10 +21,13 @@ test.beforeEach(({ browserName }, info) => {
 });
 
 async function openWithFake(page: Page, hash: string): Promise<void> {
+  // In place before the app renders: installed later, a fast first render has already settled on
+  // "no Bluetooth in this browser" and never offers a device.
+  await page.addInitScript(() => localStorage.setItem('hypercycling.e2e.fakeBluetooth', '{}'));
   await page.goto('./');
-  await page.waitForFunction(() => window.__hcBle !== undefined);
+  await page.waitForFunction(() => window.__hcBle?.fake !== undefined);
   await page.evaluate((h) => {
-    const fake = window.__hcBle!.installFake();
+    const fake = window.__hcBle!.fake!;
     window.__fakeBt = fake;
     setInterval(() => fake.pump(Date.now()), 500);
     location.hash = h;
