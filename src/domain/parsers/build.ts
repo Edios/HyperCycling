@@ -97,6 +97,7 @@ export function finishWorkout(args: {
   const { blocks, opts } = args;
   if (blocks.length === 0) return { ok: false, error: 'No workout blocks found' };
   let count = 0;
+  let segments = 0; // after repeats: this is what the app builds and draws
   const trim = (b: SteadyBlock | RampBlock): void => {
     count++;
     if (b.cue !== undefined) b.cue = b.cue.slice(0, MAX_CUE);
@@ -105,8 +106,10 @@ export function finishWorkout(args: {
   for (const b of blocks) {
     if (b.kind === 'repeat') b.blocks.forEach(trim);
     else trim(b);
+    segments += b.kind === 'repeat' ? b.times * b.blocks.length : 1;
   }
   if (count > MAX_BLOCKS) return { ok: false, error: 'Too many blocks' };
+  if (segments > MAX_BLOCKS) return { ok: false, error: 'Too many segments' };
   const warnings = capWarnings(args.warnings);
   const name = (args.name.trim() || baseName(opts?.fileName) || DEFAULT_NAME).slice(0, MAX_NAME);
   const workout: Workout = {

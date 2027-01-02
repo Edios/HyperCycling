@@ -2591,6 +2591,7 @@ export const en = {
       noBlocks: 'The file has no workout blocks.',
       empty: 'The file is empty.',
       tooMany: 'The file has too many blocks.',
+      tooLong: 'With repeats expanded the workout has over 2000 segments. Shorten it in the file.',
       unsupported: 'This file uses features that are not supported.',
       notZwo: 'This is not a .zwo workout file.',
       generic: 'The file could not be imported.',

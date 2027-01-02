@@ -332,6 +332,14 @@ describe('hardening', () => {
     expect(parseZwo(ok).ok).toBe(true);
   });
 
+  it('refuses a workout with over 2000 segments after repeats', () => {
+    const set =
+      '<IntervalsT Repeat="50" OnDuration="10" OffDuration="10" OnPower="1" OffPower="0.5"/>';
+    const zwo = (n: number) => `<workout_file><workout>${set.repeat(n)}</workout></workout_file>`;
+    expect(parseZwo(zwo(20)).ok).toBe(true);
+    expect(parseZwo(zwo(21))).toEqual({ ok: false, error: 'Too many segments' });
+  });
+
   it('truncates long text values and dedupes warnings', () => {
     const xml = `<workout_file><name>x</name><description>${'d'.repeat(5000)}</description><workout>
       <SteadyState Duration="60" Power="0.5"><textevent message="${'c'.repeat(1000)}"/></SteadyState>

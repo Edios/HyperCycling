@@ -2589,6 +2589,7 @@ export const pl: Messages = {
       noBlocks: 'W pliku nie ma bloków treningu.',
       empty: 'Plik jest pusty.',
       tooMany: 'Plik ma zbyt wiele bloków.',
+      tooLong: 'Trening po rozwinięciu powtórzeń ma ponad 2000 odcinków. Skróć go w pliku.',
       unsupported: 'Ten plik używa nieobsługiwanych funkcji.',
       notZwo: 'To nie jest plik treningu .zwo.',
       generic: 'Nie udało się zaimportować pliku.',
