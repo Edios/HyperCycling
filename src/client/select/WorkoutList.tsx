@@ -7,6 +7,7 @@ import { useSettings } from '../data/useSettings';
 import { useLang, useT } from '../i18n';
 import { EffortRing } from '../brand/EffortRing';
 import { ProfileChart } from '../ui/ProfileChart';
+import { LoadText } from './LoadText';
 import { difficultyOf, minutesOf, primaryTag, tagEffectKey, tagKey } from './model';
 import styles from './WorkoutList.module.css';
 
@@ -70,8 +71,11 @@ export const WorkoutRow = memo(function WorkoutRow({
           {t(tagKey(primaryTag(workout)))}
           <span className={styles.effect}> · {t(tagEffectKey(primaryTag(workout)))}</span>
         </span>
-        <div className={styles.strip} data-testid="workout-strip">
-          <ProfileChart segments={segments} height="1rem" solid />
+        <div className={styles.stripRow}>
+          <div className={styles.strip} data-testid="workout-strip">
+            <ProfileChart segments={segments} height="1rem" solid />
+          </div>
+          <LoadText segments={segments} />
         </div>
       </div>
       <span className={styles.dur}>

@@ -610,6 +610,11 @@ export const en = {
     hintShow: 'Show',
     mineBadge: 'Mine',
     difficulty: 'Difficulty {n}/10',
+    load: 'Load {n}',
+    loadWithTest: 'Load {n} + test',
+    loadHint: 'Planned training load: one hour at your FTP is 100',
+    loadHintTest:
+      'Planned training load: one hour at your FTP is 100. The test itself is not counted, because you choose its effort',
     musicHint: 'Music',
     listLabel: 'Workouts',
     previewLabel: 'Workout preview',
