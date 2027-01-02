@@ -33,6 +33,7 @@ export interface PlaylistTrack {
   id: string;
   title: string;
   artist?: string;
+  durationSec?: number;
 }
 
 export interface SpotifyProvider extends MusicProvider {
@@ -131,6 +132,7 @@ const playlistTrackSchema = z.object({
   type: z.string().optional(),
   is_local: z.boolean().optional(),
   artists: z.array(z.object({ name: z.string() })).optional(),
+  duration_ms: z.number().positive().optional().catch(undefined),
 });
 
 const PAGE = 50;
@@ -499,6 +501,9 @@ export function createSpotifyProvider(options: SpotifyProviderOptions): SpotifyP
             id: t.data.id,
             title: t.data.name,
             ...(artist ? { artist } : {}),
+            ...(t.data.duration_ms !== undefined
+              ? { durationSec: Math.round(t.data.duration_ms / 1000) }
+              : {}),
           });
           if (out.length >= max) break;
         }

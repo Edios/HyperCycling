@@ -1,44 +1,36 @@
 .palette {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  padding: 1.375rem 1.125rem;
-  border-right: 1px solid var(--line);
-  height: 100%;
-  box-sizing: border-box;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem var(--edge, 1.25rem);
+  border-top: 1px solid var(--line);
+  background: var(--s1);
 }
 
-.title {
-  margin: 0 0 0.25rem;
-  font: 700 0.8125rem var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
+.items {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem;
-  /* v3 palette tile: square corners, small caps label. */
-  border-radius: 2px;
+  justify-content: center;
+  gap: 0.4375rem;
+  min-height: 44px;
+  padding: 0 0.875rem;
   border: 1px solid var(--line2);
-  background: var(--s1);
+  border-radius: 10px;
+  background: var(--bg);
   color: var(--fg);
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.9375rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: left;
+  font: 600 max(15px, 0.9375rem) var(--font-body);
+  white-space: nowrap;
   cursor: pointer;
-  touch-action: none;
 }
 
 .item:hover:not(:disabled) {
-  background: var(--s2);
-  border-color: var(--free);
+  border-color: var(--mut);
 }
 
 .item:focus-visible {
@@ -51,63 +43,50 @@
   cursor: not-allowed;
 }
 
-.hint {
-  margin: 0.625rem 0 0;
+.place,
+.keys {
+  margin: 0;
   color: var(--mut);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: max(13px, 0.875rem);
 }
 
-@media (max-width: 760px), (max-height: 500px) {
-  .palette {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    height: auto;
-    padding: 0.75rem 1rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .title,
-  .hint {
-    flex-basis: 100%;
-    margin: 0;
-  }
+.keys {
+  margin-left: auto;
+  text-align: right;
 }
 
-/* Phones in portrait: the five block buttons stay under the thumb, one row fixed to the bottom. */
-@media (max-width: 760px) {
-  .palette {
-    position: fixed;
-    /* Above the app's bottom tab bar (0 outside the shell). */
-    inset: auto 0 var(--tabs-h, 0px) 0;
-    z-index: 30;
-    flex-wrap: nowrap;
-    gap: 0.375rem;
-    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    border-bottom: 0;
-    border-top: 1px solid var(--line);
-    background: var(--bg);
-  }
-
-  .title,
-  .hint {
+@media (pointer: coarse), (max-width: 1100px) {
+  .keys {
     display: none;
   }
+}
 
-  .item {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 3.5rem;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.125rem;
-    padding: 0.25rem;
-    font-size: 0.75rem;
-    /* Five tiles in a phone's width: no capitals or tracking, so the labels fit. */
-    letter-spacing: 0;
-    text-transform: none;
-    text-align: center;
+/* A low window scrolls as one page: the bar stays at hand on its lower edge. */
+@media (max-height: 599px) {
+  .palette {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding-block: 0.25rem;
+  }
+}
+
+/* Phone: the line that says where, then the buttons across the width, under the thumb. */
+@media (max-width: 760px) {
+  .palette {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .items {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .item:last-child {
+    grid-column: 1 / -1;
   }
 }

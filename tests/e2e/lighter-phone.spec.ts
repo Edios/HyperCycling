@@ -122,20 +122,25 @@ test.describe('fixed bars on a phone in landscape (844x390)', () => {
 test.describe('editor header on a phone (390x844)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('name and Save share the first row; the rest fits one more row', async ({ page }, info) => {
+  test('back, name over the sums, undo and Save share one row', async ({ page }, info) => {
     test.skip(info.project.name !== 'pages', 'runs on the pages build only');
     await page.goto('./#/editor/new');
     await expect(page.getByTestId('editor-screen')).toBeVisible();
     const name = await page.getByRole('textbox', { name: /name/i }).first().boundingBox();
     const save = await page.getByRole('button', { name: 'Save', exact: true }).boundingBox();
-    const header = await page.locator('header').first().boundingBox();
+    const header = await page.locator('[data-testid="editor-screen"] header').boundingBox();
     expect(name).not.toBeNull();
     expect(save).not.toBeNull();
     expect(header).not.toBeNull();
     expect(Math.abs(name!.y - save!.y)).toBeLessThanOrEqual(12);
-    expect(name!.width).toBeGreaterThanOrEqual(160);
-    // Two rows of at most ~56 px each, plus padding.
-    expect(header!.height).toBeLessThanOrEqual(135);
+    expect(name!.width).toBeGreaterThanOrEqual(130);
+    expect(header!.height).toBeLessThanOrEqual(70);
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    // The editor has the whole screen: no tabs, its own way back.
+    await expect(page.getByTestId('app-tabs')).toBeHidden();
+    await page.getByRole('link', { name: '‹ Workouts' }).click();
+    await expect(page.getByTestId('app-tabs')).toBeVisible();
+    await page.goBack();
     // No orphan "Music" label over an empty lane.
     await expect(page.getByTestId('editor-center').getByText('Music', { exact: true })).toHaveCount(
       0,

@@ -445,11 +445,25 @@ describe('cues', () => {
     let cue = s.workout.musicCues.find((c) => c.rep === 3);
     expect(cue?.track).toMatchObject({ startAtSec: 30, endAtSec: 120 });
     expect(cue?.queue?.[0]).toMatchObject({ startAtSec: 0, endAtSec: 90 });
-    s = run(s, { type: 'trimCueTrack', blockId: 'a', rep: 3, index: 0, startAtSec: 30, endAtSec: null });
+    s = run(s, {
+      type: 'trimCueTrack',
+      blockId: 'a',
+      rep: 3,
+      index: 0,
+      startAtSec: 30,
+      endAtSec: null,
+    });
     cue = s.workout.musicCues.find((c) => c.rep === 3);
     expect(cue?.track).not.toHaveProperty('endAtSec');
     // an end at the recording's end is the same as no trim
-    s = run(s, { type: 'trimCueTrack', blockId: 'a', rep: 3, index: 0, startAtSec: 0, endAtSec: 300 });
+    s = run(s, {
+      type: 'trimCueTrack',
+      blockId: 'a',
+      rep: 3,
+      index: 0,
+      startAtSec: 0,
+      endAtSec: 300,
+    });
     expect(s.workout.musicCues.find((c) => c.rep === 3)?.track).not.toHaveProperty('endAtSec');
   });
   it('refuses a trim that leaves almost nothing, and a missing track', () => {
@@ -644,5 +658,53 @@ describe('song slot actions and cooldown track (M16/M19c)', () => {
     expect(s.workout.cooldownTrack).toEqual(track);
     s = run(s, { type: 'setCooldownTrack', track: null });
     expect(s.workout.cooldownTrack).toBeUndefined();
+  });
+});
+
+describe('moveBy', () => {
+  it('reorders inside a series and keeps the cues with their blocks', () => {
+    const s = run(fresh(), { type: 'moveBy', id: 'a', dir: 1 });
+    const rep = s.workout.blocks[1] as RepeatBlock;
+    expect(rep.blocks.map((c) => c.id)).toEqual(['b', 'a']);
+    expect(s.workout.musicCues[0]).toMatchObject({ blockId: 'a', rep: 2 });
+    expect(ids(run(s, { type: 'undo' }).workout)).toEqual(ids(base()));
+  });
+  it('moves a top-level block and refuses to leave the list', () => {
+    expect(ids(run(fresh(), { type: 'moveBy', id: 'mid', dir: -1 }).workout)).toEqual([
+      'wu',
+      'mid',
+      'rep',
+      'cd',
+    ]);
+    const s0 = fresh();
+    const s = run(s0, { type: 'moveBy', id: 'b', dir: 1 });
+    expect(s.workout).toBe(s0.workout);
+    expect(s.errors).toHaveLength(1);
+  });
+});
+
+describe('recipes in the workout', () => {
+  const recipe = (base().blocks as Workout['blocks']).slice(1, 3);
+
+  it('insertBlocks gives fresh ids, selects the first and leaves the rest alone', () => {
+    const s = run(fresh(), { type: 'insertBlocks', blocks: recipe, atIndex: 3 });
+    expect(ids(s.workout)).toEqual(['wu', 'rep', 'mid', 'n1', 'n4', 'cd']);
+    expect(s.selectedId).toBe('n1');
+    expect(s.workout.musicCues).toEqual(base().musicCues);
+  });
+  it('replaceBlocks swaps the blocks and drops what hung on them, in one undo step', () => {
+    const s = run(fresh(), { type: 'replaceBlocks', blocks: recipe, name: 'Tabata' });
+    expect(s.workout).toMatchObject({ name: 'Tabata', musicCues: [] });
+    expect(s.workout.blocks).toHaveLength(2);
+    expect(s.workout.scaling).toBeUndefined();
+    expect(s.workout.musicHints).toBeUndefined();
+    expect(run(s, { type: 'undo' }).workout).toEqual(base());
+  });
+});
+
+describe('an exact block length', () => {
+  it('updateBlock keeps every second (a song is rarely a round number)', () => {
+    const s = run(fresh(), { type: 'updateBlock', id: 'mid', patch: { durationSec: 222 } });
+    expect(s.workout.blocks[2]).toMatchObject({ durationSec: 222 });
   });
 });

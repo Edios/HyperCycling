@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { Link, useBlocker, useNavigate } from 'react-router-dom';
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { flattenWorkout } from '../../domain/segments';
+import { trainingLoad } from '../../domain/training-load';
 import { totalDurationSec, type Workout } from '../../domain/workout';
 import { getRepositories } from '../data/repositories';
 import { holdUnsavedWork } from '../pwa/unsaved-work';
@@ -16,6 +18,7 @@ import { useSettings } from '../data/useSettings';
 import { localizedText } from '../data/localized';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { formatClock } from '../training/format';
+import { useMediaQuery } from '../training/useMediaQuery';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Disclosure } from '../ui/Disclosure';
@@ -30,20 +33,33 @@ import {
   type EditorState,
   type NewBlockKind,
 } from './editor-state';
-import { EDITOR_TOUR_KEY, EDITOR_TOUR_STEPS } from './editor-tour';
-import { Inspector, type TrackFocus } from './Inspector';
+import { EDITOR_TOUR_KEY, EDITOR_TOUR_STEPS, EDITOR_TOUR_STEPS_PHONE } from './editor-tour';
+import { BlockList } from './BlockList';
+import { BlockTable } from './BlockTable';
+import { blockTitle } from './block-text';
+import { readEditorView, writeEditorView, type EditorView } from './editor-view';
+import { FallbackPlaylist } from './FallbackPlaylist';
+import { Inspector, type TrackDrafts } from './Inspector';
 import { MetaBar } from './MetaBar';
 import { MoreMenu, type MoreMenuItem } from './MoreMenu';
-import { findBlock, hardMinutes, saveIssue, shortcutToAction } from './model';
+import { findBlock, hardMinutes, insertPlace, saveIssue, shortcutToAction } from './model';
 import { MusicLane } from './MusicLane';
 import { Palette, PALETTE_PREFIX } from './Palette';
+import { RecipeModal } from './RecipeModal';
+import { SongModal } from './SongModal';
 import { SongSection } from './SongSection';
 import { Timeline, TIMELINE_DROP_ID } from './Timeline';
+import type { TrackDraft, TrackFocus } from './TrackField';
 import { CoachMarks } from '../tour/CoachMarks';
 import { shouldAutoStart } from '../tour/tour-state';
 import { useTour } from '../tour/useTour';
 import styles from './Editor.module.css';
 import { Icon } from '../ui/Icon';
+
+/** A phone: one column, the block panel is a sheet, no table. */
+const PHONE = '(max-width: 760px)';
+/** A phone or a low window: the music lane shows only when there is music. */
+const COMPACT = '(max-width: 760px), (max-height: 599px)';
 
 export interface EditorProps {
   initial: Workout;
@@ -84,6 +100,24 @@ export function Editor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [focusTrack, setFocusTrack] = useState<TrackFocus>(false);
   const [showCard, setShowCard] = useState(false);
+  const [showRecipes, setShowRecipes] = useState(false);
+  const [songOf, setSongOf] = useState<string | undefined>();
+  const [more, setMore] = useState(false);
+  const [drafts, setDrafts] = useState<TrackDrafts>({});
+  const setDraft = (blockId: string, d: TrackDraft | undefined): void =>
+    setDrafts((prev) => {
+      const { [blockId]: _old, ...rest } = prev;
+      void _old;
+      return d ? { ...rest, [blockId]: d } : rest;
+    });
+  /** The last selected block: on a phone its panel must be closed before a block can be added. */
+  const [lastId, setLastId] = useState<string | undefined>();
+  if (state.selectedId !== undefined && state.selectedId !== lastId) setLastId(state.selectedId);
+  const [storedView, setStoredView] = useState<EditorView>(readEditorView);
+  const phone = useMediaQuery(PHONE);
+  const compact = useMediaQuery(COMPACT);
+  const touch = useMediaQuery('(pointer: coarse)');
+  const view: EditorView = phone ? 'blocks' : storedView;
   // Built-ins are shown in the UI language, like the tiles; own workouts show their stored text.
   const shown = readOnly ? localizedText(workout, lang) : workout;
   const [nameDraft, setNameDraft] = useState(shown.name);
@@ -100,22 +134,28 @@ export function Editor({
     stateRef.current = state;
     dirtyRef.current = state.dirty && !readOnly;
   });
+  const getWorkout = useCallback(() => stateRef.current.workout, []);
   const issue = saveIssue(workout);
   const changed = state.dirty || isNew;
   const canSave = !readOnly && changed && !issue && !saving;
   const [hasActive, setHasActive] = useState(false);
 
   const tour = useTour(EDITOR_TOUR_KEY, EDITOR_TOUR_STEPS.length);
-  const startTour = tour.start;
+  const beginTour = tour.start;
+  // On a phone the open panel would cover what the tour talks about; a wide screen has room for both.
+  const startTour = useCallback(() => {
+    if (phone) dispatch({ type: 'select', id: undefined });
+    beginTour();
+  }, [beginTour, phone]);
   const tourSteps = useMemo(
     () =>
-      EDITOR_TOUR_STEPS.map((step) => ({
+      (phone ? EDITOR_TOUR_STEPS_PHONE : EDITOR_TOUR_STEPS).map((step) => ({
         id: step.id,
         targets: step.targets,
         title: t(step.title),
         body: t(step.body),
       })),
-    [t],
+    [t, phone],
   );
   // First visit: open the tutorial once the layout has settled. Built-in (read-only) workouts skip it.
   useEffect(() => {
@@ -181,6 +221,16 @@ export function Editor({
       const target = e.target as HTMLElement | null;
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (document.querySelector('[role="dialog"]')) return;
+      if (e.key === 'Escape') {
+        // Esc puts the panel away; an open menu or the tour uses the key first.
+        if (
+          e.defaultPrevented ||
+          document.querySelector('[role="menu"], [data-testid="tour-bubble"]')
+        )
+          return;
+        dispatch({ type: 'select', id: undefined });
+        return;
+      }
       const action = shortcutToAction(stateRef.current, e, table);
       if (!action) return;
       if (readOnly && action.type !== 'select') return;
@@ -256,28 +306,40 @@ export function Editor({
   };
 
   const selectedBlock = findBlock(workout, state.selectedId);
-  const deleteSelected = (): void => {
-    if (!selectedBlock) return;
-    const action = shortcutToAction(state, new KeyboardEvent('keydown', { key: 'Delete' }), table);
-    if (action) dispatch(action);
-  };
+  const place = insertPlace(workout, state.selectedId ?? (phone ? lastId : undefined), table);
+  const placeText = place.after
+    ? t('editor.placeAfter', { block: blockTitle(t, workout, place.after, table) })
+    : t(place.beforeCooldown ? 'editor.placeBeforeCooldown' : 'editor.placeEnd');
+  const load = useMemo(() => trainingLoad(flattenWorkout(workout, table)), [workout, table]);
+  const loadText = load
+    ? t(load.complete ? 'free.load' : 'free.loadWithTest', { n: load.value })
+    : '';
   const errorKey = state.errors[0];
+  /** The music lane asked for a block's song: in its panel, or in a dialog over the table. */
+  const openSong = (blockId: string, field: Exclude<TrackFocus, false>): void => {
+    dispatch({ type: 'select', id: blockId });
+    if (view === 'table') {
+      setSongOf(blockId);
+      return;
+    }
+    setMore(true);
+    setFocusTrack(field);
+  };
   const onTrackFocused = useCallback(() => setFocusTrack(false), []);
 
   const menuItems: MoreMenuItem[] = [
-    {
-      key: 'undo',
-      label: t('editor.undo'),
-      narrowOnly: true,
-      disabled: readOnly || state.past.length === 0,
-      onSelect: () => dispatch({ type: 'undo' }),
-    },
     {
       key: 'redo',
       label: t('editor.redo'),
       narrowOnly: true,
       disabled: readOnly || state.future.length === 0,
       onSelect: () => dispatch({ type: 'redo' }),
+    },
+    {
+      key: 'help',
+      label: t('editor.help'),
+      narrowOnly: true,
+      onSelect: startTour,
     },
     { key: 'settings', label: t('nav.settings'), to: '/settings', icon: <Icon name="settings" /> },
     ...(!isNew && !readOnly
@@ -294,6 +356,7 @@ export function Editor({
     n: workout.tags.length,
   });
   const hasMusic = (workout.songs?.length ?? 0) > 0 || workout.cooldownTrack !== undefined;
+  const showLane = !compact || workout.musicCues.length > 0;
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
@@ -303,12 +366,11 @@ export function Editor({
           {t('nav.editor')}: {shown.name}
         </h1>
         <header className={styles.bar}>
-          <Link to="/" className={styles.back} title={t('nav.mainMenu')}>
-            <span aria-hidden="true">⌂</span>{' '}
-            <span className={styles.lbl}>{t('nav.mainMenu')}</span>
-          </Link>
           <Link to="/freestyle" className={styles.back}>
-            {t('editor.back')}
+            <span className={styles.backIcon}>
+              <Icon name="back" size={24} />
+            </span>
+            <span className={styles.lbl}>{t('editor.back')}</span>
           </Link>
           <input
             className={`${styles.name} ${nameDraft.trim() === '' ? styles.bad : ''}`}
@@ -324,16 +386,32 @@ export function Editor({
             }}
             onBlur={() => setNameDraft(shown.name)}
           />
-          <div className={styles.total} aria-label={t('editor.total')} data-testid="editor-total">
-            {formatClock(totalDurationSec(workout))}
-          </div>
-          <div className={styles.load} data-testid="editor-load">
-            {t('editor.hardMinutes', { n: hardMinutes(workout, table) })}
+          <div className={styles.sums}>
+            <div
+              className={styles.total}
+              role="group"
+              aria-label={t('editor.total')}
+              data-testid="editor-total"
+            >
+              {formatClock(totalDurationSec(workout))}
+            </div>
+            {load && (
+              <div
+                className={styles.load}
+                data-testid="editor-training-load"
+                title={t(load.complete ? 'free.loadHint' : 'free.loadHintTest')}
+              >
+                {loadText}
+              </div>
+            )}
+            <div className={`${styles.load} ${styles.hard}`} data-testid="editor-load">
+              {t('editor.hardMinutes', { n: hardMinutes(workout, table) })}
+            </div>
           </div>
           <div className={styles.sp} />
           <button
             type="button"
-            className={`${styles.icoBtn} ${styles.wideOnly}`}
+            className={styles.icoBtn}
             aria-label={t('editor.undo')}
             title={`${t('editor.undo')} (Ctrl+Z)`}
             disabled={readOnly || state.past.length === 0}
@@ -353,18 +431,22 @@ export function Editor({
           </button>
           <button
             type="button"
-            className={styles.icoBtn}
+            className={`${styles.icoBtn} ${styles.wideOnly}`}
             aria-label={t('editor.help')}
             title={t('editor.help')}
             data-testid="editor-help"
-            onClick={tour.start}
+            onClick={startTour}
           >
             <span aria-hidden="true">?</span>
           </button>
           <MoreMenu items={menuItems} />
           {readOnly ? (
-            <Button variant="primary" onClick={() => void duplicate()}>
-              {t('editor.duplicateToEdit')}
+            <Button
+              variant="primary"
+              aria-label={t('editor.duplicateToEdit')}
+              onClick={() => void duplicate()}
+            >
+              {t(phone ? 'editor.duplicate' : 'editor.duplicateToEdit')}
             </Button>
           ) : (
             <span className={styles.saveWrap} data-tour="save">
@@ -375,33 +457,6 @@ export function Editor({
           )}
         </header>
 
-        <div className={styles.details}>
-          <Disclosure title={t('editor.details')} summary={detailsSummary} tourId="details">
-            <div className={styles.detailsBody}>
-              <div className={styles.category}>
-                <Segmented
-                  label={t('editor.category')}
-                  value={workout.category}
-                  options={[
-                    { value: 'progres', label: t('editor.categoryProgres'), disabled: readOnly },
-                    {
-                      value: 'freestyle',
-                      label: t('editor.categoryFreestyle'),
-                      disabled: readOnly,
-                    },
-                  ]}
-                  onChange={(category) => dispatch({ type: 'updateMeta', patch: { category } })}
-                />
-              </div>
-              <MetaBar
-                workout={workout}
-                description={shown.description}
-                readOnly={readOnly}
-                dispatch={dispatch}
-              />
-            </div>
-          </Disclosure>
-        </div>
         {readOnly && (
           <p className={styles.banner} role="status">
             {t('editor.readOnly')}
@@ -414,79 +469,164 @@ export function Editor({
               : t('editor.saveBlockedInvalid', { issue: issue.issue })}
           </p>
         )}
-        <DoseWarnings
-          workout={workout}
-          table={table}
-          onPick={(blockId) => dispatch({ type: 'select', id: blockId })}
-        />
         {errorKey && (
           <p className={styles.alert} role="alert" data-testid="editor-error">
             {t(errorKey as MessageKey)}
           </p>
         )}
 
-        <div className={styles.grid}>
-          <Palette readOnly={readOnly} onAdd={(kind) => dispatch({ type: 'addBlock', kind })} />
-          <div className={styles.center} data-testid="editor-center">
-            {hasMusic && <div className={styles.laneLabel}>{t('editor.music')}</div>}
+        <div className={styles.profile} data-testid="editor-center">
+          {showLane && (
             <MusicLane
               workout={workout}
               selectedId={state.selectedId}
               table={table}
               readOnly={readOnly}
-              onPick={(blockId) => {
-                dispatch({ type: 'select', id: blockId });
-                setFocusTrack('track');
-              }}
-              onAddNext={(blockId) => {
-                dispatch({ type: 'select', id: blockId });
-                setFocusTrack('next');
-              }}
+              onPick={(blockId) => openSong(blockId, 'track')}
+              onAddNext={(blockId) => openSong(blockId, 'next')}
               dispatch={dispatch}
             />
-            <div className={styles.timeline} data-tour="timeline">
-              <Timeline
+          )}
+          <div className={styles.timeline} data-tour="timeline">
+            <Timeline
+              workout={workout}
+              selectedId={state.selectedId}
+              readOnly={readOnly}
+              table={table}
+              dispatch={dispatch}
+              draggable={!phone && !touch}
+            />
+          </div>
+        </div>
+
+        {!phone && (
+          <div className={styles.tools}>
+            <div className={styles.views} data-tour="views">
+              <Segmented<EditorView>
+                label={t('editor.view')}
+                value={view}
+                options={[
+                  { value: 'blocks', label: t('editor.blocks') },
+                  { value: 'table', label: t('editor.viewTable') },
+                ]}
+                onChange={(v) => {
+                  setStoredView(v);
+                  writeEditorView(v);
+                }}
+              />
+            </div>
+            {!readOnly && !touch && <p className={styles.hint}>{t('editor.timelineHint')}</p>}
+          </div>
+        )}
+
+        <div
+          className={styles.body}
+          data-view={view}
+          data-testid="editor-body"
+          data-selected={selectedBlock !== undefined}
+        >
+          <div className={styles.scroll}>
+            <DoseWarnings
+              workout={workout}
+              table={table}
+              onPick={(blockId) => dispatch({ type: 'select', id: blockId })}
+            />
+            {view === 'table' ? (
+              <div className={styles.tableWrap}>
+                <BlockTable
+                  workout={workout}
+                  selectedId={state.selectedId}
+                  readOnly={readOnly}
+                  table={table}
+                  dispatch={dispatch}
+                  onSong={setSongOf}
+                />
+              </div>
+            ) : (
+              <BlockList
                 workout={workout}
                 selectedId={state.selectedId}
                 readOnly={readOnly}
                 table={table}
                 dispatch={dispatch}
               />
+            )}
+            <div className={styles.extras}>
+              <Disclosure
+                title={t('editor.musicSection')}
+                defaultOpen={hasMusic}
+                tourId="music"
+                testId="music-disclosure"
+              >
+                <SongSection
+                  workout={workout}
+                  selectedId={state.selectedId}
+                  readOnly={readOnly}
+                  lang={lang}
+                  dispatch={dispatch}
+                />
+                {(workout.songs?.length ?? 0) > 0 && (
+                  <Button onClick={() => setShowCard(true)}>{t('editor.cardButton')}</Button>
+                )}
+                <FallbackPlaylist workout={workout} dispatch={dispatch} readOnly={readOnly} />
+              </Disclosure>
+              <Disclosure title={t('editor.details')} summary={detailsSummary} tourId="details">
+                <div className={styles.detailsBody}>
+                  <div className={styles.category}>
+                    <Segmented
+                      label={t('editor.category')}
+                      value={workout.category}
+                      options={[
+                        {
+                          value: 'progres',
+                          label: t('editor.categoryProgres'),
+                          disabled: readOnly,
+                        },
+                        {
+                          value: 'freestyle',
+                          label: t('editor.categoryFreestyle'),
+                          disabled: readOnly,
+                        },
+                      ]}
+                      onChange={(category) => dispatch({ type: 'updateMeta', patch: { category } })}
+                    />
+                  </div>
+                  <MetaBar
+                    workout={workout}
+                    description={shown.description}
+                    readOnly={readOnly}
+                    dispatch={dispatch}
+                  />
+                </div>
+              </Disclosure>
             </div>
-            <div className={styles.timelineFoot}>
-              <p className={styles.hint}>{t('editor.timelineHint')}</p>
-              {(workout.songs?.length ?? 0) > 0 && (
-                <Button onClick={() => setShowCard(true)}>{t('editor.cardButton')}</Button>
-              )}
-              {!readOnly && selectedBlock && (
-                <Button onClick={deleteSelected}>{t('editor.deleteBlock')}</Button>
-              )}
-            </div>
-            <Disclosure
-              title={t('editor.musicSection')}
-              defaultOpen={hasMusic}
-              tourId="music"
-              testId="music-disclosure"
-            >
-              <SongSection
-                workout={workout}
-                selectedId={state.selectedId}
-                readOnly={readOnly}
-                lang={lang}
-                dispatch={dispatch}
-              />
-            </Disclosure>
           </div>
-          <Inspector
-            workout={workout}
-            selectedId={state.selectedId}
-            readOnly={readOnly}
-            table={table}
-            dispatch={dispatch}
-            focusTrack={focusTrack}
-            onTrackFocused={onTrackFocused}
-          />
+          {view === 'blocks' && (!phone || selectedBlock) && (
+            <Inspector
+              workout={workout}
+              selectedId={state.selectedId}
+              readOnly={readOnly}
+              table={table}
+              dispatch={dispatch}
+              more={more}
+              onMore={setMore}
+              focusTrack={focusTrack}
+              onTrackFocused={onTrackFocused}
+              drafts={drafts}
+              onDraft={setDraft}
+              getWorkout={getWorkout}
+            />
+          )}
         </div>
+        {(!phone || !selectedBlock) && (
+          <Palette
+            readOnly={readOnly}
+            place={placeText}
+            keys={t(view === 'table' ? 'editor.keysTable' : 'editor.keysBlocks')}
+            onAdd={(kind) => dispatch({ type: 'addBlock', kind, atIndex: place.index })}
+            onRecipes={() => setShowRecipes(true)}
+          />
+        )}
 
         {blocker.state === 'blocked' && (
           <Modal title={t('editor.leaveTitle')} onClose={() => blocker.reset()}>
@@ -514,6 +654,38 @@ export function Editor({
               </Button>
             </div>
           </Modal>
+        )}
+        {showRecipes && (
+          <RecipeModal
+            workout={workout}
+            table={table}
+            onClose={() => setShowRecipes(false)}
+            onAdd={(blocks, where) => {
+              const atIndex =
+                where === 'start' ? 0 : where === 'end' ? workout.blocks.length : place.index;
+              dispatch({ type: 'insertBlocks', blocks, atIndex });
+              setShowRecipes(false);
+            }}
+            onWhole={(blocks, name) => {
+              // A workout that still has its first name takes the name of the recipe.
+              const unnamed = workout.name === t('editor.newName');
+              dispatch({ type: 'replaceBlocks', blocks, ...(unnamed ? { name } : {}) });
+              setShowRecipes(false);
+            }}
+          />
+        )}
+        {songOf !== undefined && (
+          <SongModal
+            draft={drafts[songOf]}
+            onDraft={(d) => setDraft(songOf, d)}
+            getWorkout={getWorkout}
+            workout={workout}
+            blockId={songOf}
+            readOnly={readOnly}
+            table={table}
+            dispatch={dispatch}
+            onClose={() => setSongOf(undefined)}
+          />
         )}
         {showCard && (
           <Modal title={t('card.title')} onClose={() => setShowCard(false)}>

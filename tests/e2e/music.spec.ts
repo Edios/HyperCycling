@@ -104,6 +104,7 @@ async function buildWorkoutWithSpotifyTrack(page: Page, name: string): Promise<v
   await page.getByLabel('Workout name').fill(name);
   // The warm-up, so the music starts with the ride.
   await page.getByTestId('editor-block').nth(0).click();
+  await page.getByTestId('block-more').click();
   await page.getByTestId('spotify-query').fill('night ride');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByTestId('spotify-result')).toHaveCount(10);
@@ -261,6 +262,7 @@ test('editor: a YouTube video that cannot be embedded is marked with a warning',
   );
   await page.goto('./#/editor/new');
   await page.getByTestId('editor-block').nth(1).click();
+  await page.getByTestId('block-more').click();
   await page.getByTestId('track-url').fill('https://youtu.be/dQw4w9WgXcQ');
   await page.getByRole('button', { name: 'Pin track' }).click();
   await expect(page.getByTestId('track-not-embeddable')).toContainText('cannot be embedded');
@@ -279,6 +281,7 @@ test('Polish: settings and the editor search hint are translated', async ({ page
   await shot(page, 'settings-music-pl');
   await page.goto('./#/editor/new');
   await page.getByTestId('editor-block').nth(1).click();
+  await page.getByTestId('block-more').click();
   await expect(page.getByTestId('spotify-search-hint')).toContainText('Połącz Spotify');
 });
 

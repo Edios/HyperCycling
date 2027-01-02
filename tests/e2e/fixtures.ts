@@ -34,7 +34,7 @@ async function waitForHealth(url: string, isAlive: () => boolean): Promise<void>
 }
 
 /** Same key as EDITOR_TOUR_KEY in the app. */
-const EDITOR_TOUR_KEY = 'tour.editor.v1';
+const EDITOR_TOUR_KEY = 'tour.editor.v2';
 
 /**
  * The local project gives every worker its own server on its own port with its own throwaway

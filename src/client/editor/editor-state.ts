@@ -54,6 +54,12 @@ export interface SongPatch {
 export type EditorAction =
   | { type: 'addBlock'; kind: NewBlockKind; atIndex?: number }
   | { type: 'moveBlock'; from: number; to: number }
+  /** One place up or down in the block's own list: the workout, or the series it sits in. */
+  | { type: 'moveBy'; id: string; dir: 1 | -1 }
+  /** Puts ready blocks (a recipe) in the workout; they get fresh ids. */
+  | { type: 'insertBlocks'; blocks: Block[]; atIndex: number }
+  /** Swaps every block for a whole new set; what hung on the old ones goes with them. */
+  | { type: 'replaceBlocks'; blocks: Block[]; name?: string }
   | { type: 'resizeBlock'; id: string; durationSec: number; fine?: boolean }
   | { type: 'setIntensity'; id: string; effort: EffortLevel; which?: 'from' | 'to' }
   | { type: 'updateBlock'; id: string; patch: BlockPatch }
@@ -259,6 +265,8 @@ function noop(state: EditorState): EditorState {
   return state.errors.length === 0 ? state : { ...state, errors: [] };
 }
 
+const contentOf = (w: Workout): string => JSON.stringify({ ...w, updatedAt: '' });
+
 /** Clones the workout, runs `fn` on the clone, validates, and records history on success. */
 function apply(state: EditorState, fn: (w: Workout, nextId: () => string) => Outcome): EditorState {
   const draft = structuredClone(state.workout);
@@ -269,6 +277,10 @@ function apply(state: EditorState, fn: (w: Workout, nextId: () => string) => Out
   draft.updatedAt = (state.now ?? systemNow)();
   const parsed = workoutSchema.safeParse(draft);
   if (!parsed.success) return fail(state, ERROR_INVALID);
+  // The same value typed again is no change: nothing to save and nothing to undo.
+  if (contentOf(parsed.data as Workout) === contentOf(state.workout)) {
+    return { ...noop(state), selectedId: outcome.selectedId };
+  }
   return {
     ...state,
     workout: parsed.data,
@@ -354,6 +366,33 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         if (!moved) return invalid;
         w.blocks.splice(action.to, 0, moved);
         return { selectedId: state.selectedId };
+      });
+
+    case 'moveBy':
+      return apply(state, (w) => {
+        const loc = locate(w, action.id);
+        if (!loc) return notFound;
+        const to = loc.index + action.dir;
+        if (to < 0 || to >= loc.list.length) return invalid;
+        const [moved] = loc.list.splice(loc.index, 1);
+        if (!moved) return invalid;
+        loc.list.splice(to, 0, moved);
+        return { selectedId: state.selectedId };
+      });
+
+    case 'insertBlocks':
+      return apply(state, (w, nextId) => {
+        const added = action.blocks.map((b) => cloneWithNewIds(b, nextId));
+        w.blocks.splice(Math.min(Math.max(action.atIndex, 0), w.blocks.length), 0, ...added);
+        return { selectedId: added[0]?.id ?? state.selectedId };
+      });
+
+    case 'replaceBlocks':
+      return apply(state, (w, nextId) => {
+        pruneRemoved(w, new Set(w.blocks.flatMap(collectIds)), true);
+        w.blocks = action.blocks.map((b) => cloneWithNewIds(b, nextId));
+        if (action.name) w.name = action.name;
+        return { selectedId: undefined };
       });
 
     case 'resizeBlock':

@@ -63,6 +63,9 @@ function renderAt(path: string, state?: unknown) {
 
 const blocks = () => screen.getAllByTestId('editor-block');
 const block = (i: number) => blocks()[i] as HTMLElement;
+/** Position, exact %FTP, steps, cue and song are behind one button of the block's panel. */
+const showMore = () => fireEvent.click(screen.getByTestId('block-more'));
+const openMusic = () => fireEvent.click(screen.getByRole('button', { name: /Music \(optional\)/ }));
 const press = (key: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(document.body, { key, ...init });
 
@@ -129,11 +132,11 @@ describe('new workout', () => {
 });
 
 describe('palette', () => {
-  it('click adds a block at the end and selects it; undo removes it', async () => {
+  it('click adds a block before the cool-down and selects it; undo removes it', async () => {
     await openNew();
     fireEvent.click(screen.getByTestId('palette-ramp'));
     expect(blocks()).toHaveLength(4);
-    expect(block(3)).toHaveAttribute('data-selected', 'true');
+    expect(block(2)).toHaveAttribute('data-selected', 'true');
     fireEvent.click(screen.getByTestId('palette-interval'));
     // 4 reps × 2 children join the bars
     expect(screen.getAllByTestId('editor-repeat')).toHaveLength(1);
@@ -146,7 +149,7 @@ describe('palette', () => {
 
   it('keeps the total in sync', async () => {
     await openNew();
-    fireEvent.click(screen.getByTestId('palette-cooldown')); // +5:00
+    fireEvent.click(screen.getByTestId('palette-steady')); // +5:00
     expect(screen.getByTestId('editor-total')).toHaveTextContent('25:00');
   });
 });
@@ -156,14 +159,15 @@ describe('inspector: position and steps', () => {
     await openNew();
     fireEvent.click(screen.getByTestId('palette-ramp'));
     // the new ramp is selected
+    showMore();
   }
 
-  it('shows the position control before the effort pickers', async () => {
+  it('shows time and effort first, the position after them', async () => {
     await openRamp();
     const position = screen.getByRole('radiogroup', { name: 'Position' });
     const effort = screen.getByRole('group', { name: 'Effort at start' });
     expect(
-      position.compareDocumentPosition(effort) & Node.DOCUMENT_POSITION_FOLLOWING,
+      effort.compareDocumentPosition(position) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -182,6 +186,7 @@ describe('inspector: position and steps', () => {
   it('a steady block has no Steps field', async () => {
     await openNew();
     fireEvent.click(block(1));
+    showMore();
     expect(screen.queryByTestId('block-steps')).not.toBeInTheDocument();
   });
 });
@@ -210,7 +215,9 @@ describe('inspector', () => {
     expect(block(0)).toHaveAttribute('data-duration', '210');
     expect(screen.getByTestId('editor-total')).toHaveTextContent('5:30');
     fireEvent.change(time, { target: { value: '0:02' } });
-    expect(screen.getByRole('alert')).toHaveTextContent('Use m:ss, at least 0:05');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Use a time from 5 s to 4 h, such as 8:00 or 30 s',
+    );
     fireEvent.blur(time);
     expect(block(0)).toHaveAttribute('data-duration', '210');
   });
@@ -244,6 +251,7 @@ describe('inspector', () => {
 
   it('sets position, command text and an exact %FTP', async () => {
     await openUser();
+    showMore();
     fireEvent.click(screen.getByLabelText('Standing'));
     const cue = screen.getByLabelText('On-screen cue');
     fireEvent.change(cue, { target: { value: 'Stand up!' } });
@@ -251,7 +259,7 @@ describe('inspector', () => {
     const ftp = screen.getByLabelText('Exact % FTP');
     fireEvent.change(ftp, { target: { value: '88' } });
     fireEvent.blur(ftp);
-    expect(screen.getByTestId('effort-caption')).toHaveTextContent('~88% FTP');
+    expect(screen.getByTestId('effort-caption')).toHaveTextContent('· 88% FTP');
     expect(screen.getByLabelText('Standing')).toBeChecked();
     expect(screen.getByLabelText('On-screen cue')).toHaveValue('Stand up!');
     fireEvent.change(ftp, { target: { value: '500' } });
@@ -272,6 +280,7 @@ describe('inspector', () => {
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
     fireEvent.click(block(0));
+    showMore();
     expect(screen.getByTestId('music-hint')).toHaveTextContent('Something upbeat, 120 bpm');
   });
 });
@@ -282,6 +291,7 @@ describe('music track', () => {
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
     fireEvent.click(block(1));
+    showMore();
     const url = screen.getByTestId('track-url');
     fireEvent.change(url, { target: { value: 'https://example.com/nope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pin track' }));
@@ -305,6 +315,7 @@ describe('music track', () => {
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
     fireEvent.click(block(1));
+    showMore();
     fireEvent.change(screen.getByTestId('track-url'), {
       target: { value: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' },
     });
@@ -615,6 +626,7 @@ describe('review round 1', () => {
     repo.store.set('user-1', userWorkout());
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
+    openMusic();
     const url = screen.getByTestId('fallback-url');
     const add = () =>
       fireEvent.click(
@@ -655,6 +667,7 @@ describe('review round 1', () => {
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
     fireEvent.click(block(0));
+    showMore();
     fireEvent.change(screen.getByTestId('track-url'), {
       target: { value: 'https://youtu.be/dQw4w9WgXcQ?t=1m30s' },
     });
@@ -681,6 +694,7 @@ describe('review round 1', () => {
     renderAt('/editor/user-1');
     await screen.findByTestId('editor-screen');
     fireEvent.click(block(0));
+    showMore();
     expect(screen.getByTestId('music-pill')).toHaveTextContent('Old song');
     fireEvent.change(screen.getByTestId('track-start'), { target: { value: '0:10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pin track' }));

@@ -1,0 +1,181 @@
+.list {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Effort in its zone colour, time, name and cue, then song, position and cadence. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 50px minmax(80px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--s1);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-margin: 8px;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    border-color: var(--line2);
+  }
+}
+
+.row:focus-visible,
+.seriesName:focus-visible,
+.times button:focus-visible {
+  outline: 2px solid var(--act);
+  outline-offset: -2px;
+}
+
+.effort {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  font: 800 23px var(--font-display);
+  background: color-mix(in srgb, var(--c) 24%, var(--s1));
+  border-right: 3px solid var(--c);
+}
+
+.effort small {
+  font-size: 18px;
+}
+
+.time {
+  padding: 0 10px 0 12px;
+  font: 800 23px var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+
+.name {
+  font-weight: 600;
+  font-size: max(15px, 1rem);
+}
+
+.main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: max(13px, 0.8125rem);
+  color: var(--mut);
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  color: var(--mut);
+  font-size: max(13px, 0.875rem);
+  white-space: nowrap;
+}
+
+.on {
+  border-color: var(--fg);
+}
+
+.row.on {
+  border-color: var(--fg);
+  background: var(--s3);
+}
+
+.series {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--s2);
+  scroll-margin: 8px;
+}
+
+.series.on {
+  border-color: var(--fg);
+}
+
+.seriesHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: 44px 50px 44px;
+  align-items: center;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--s1);
+  text-align: center;
+}
+
+.times b {
+  font: 800 23px var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.times button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.times button:hover:not(:disabled) {
+  background: var(--s3);
+  color: var(--fg);
+}
+
+.times button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.seriesName {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.seriesName small {
+  display: block;
+  color: var(--mut);
+  font-weight: 400;
+  font-size: max(13px, 0.8125rem);
+}

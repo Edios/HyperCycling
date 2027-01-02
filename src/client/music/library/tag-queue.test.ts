@@ -180,6 +180,20 @@ describe('library', () => {
     expect(full).toMatchObject({ added: 0, truncated: true });
   });
 
+  it('keeps the length of a song: in the library, for songs imported before, and in the pin', () => {
+    const old = song('a', { bpm: 120, bpmSource: 'manual' });
+    const { tracks, added } = mergeTracks(
+      [old],
+      [song('a', { durationSec: 222 }), song('b', { durationSec: 180 })],
+    );
+    expect(added).toBe(1);
+    expect(tracks).toMatchObject([{ bpm: 120, durationSec: 222 }, { durationSec: 180 }]);
+    expect(toTrackRef(tracks[0] as LibraryTrack, 5)).toMatchObject({
+      startAtSec: 5,
+      durationSec: 222,
+    });
+  });
+
   it('ranks by the block cadence: 2 BPM = 1 RPM, half and double time, with the source', () => {
     const tracks = [
       song('slow', { bpm: 95, bpmSource: 'deezer' }),

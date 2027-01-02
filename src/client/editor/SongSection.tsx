@@ -5,6 +5,7 @@ import { preferredKindAt } from '../../domain/soundtrack-plan';
 import {
   cooldownBlockOf,
   slotTracks,
+  trackPlaySec,
   type SongSlot,
   type TrackRef,
   type Workout,
@@ -12,6 +13,7 @@ import {
 import { songHint } from '../data/localized';
 import type { SongCandidate } from '../music/bpmLookup';
 import { SlotQueue } from '../music/SlotQueue';
+import { FitSong } from './FitSong';
 import { SongFinder } from './SongFinder';
 import { SuggestedChips } from './SuggestedChips';
 import { toTrackRef, type LibraryTrack } from '../music/library/library';
@@ -87,14 +89,10 @@ function TrackPin({
     setTouched(true);
     if (!parsed || startSec === undefined) return;
     const same = track?.provider === parsed.provider && track.id === parsed.id;
-    const next: TrackRef = {
-      provider: parsed.provider,
-      id: parsed.id,
-      title: same ? track.title : '',
-      ...(same && track.artist ? { artist: track.artist } : {}),
-      ...(same && track.bpm !== undefined ? { bpm: track.bpm } : {}),
-      startAtSec: startSec,
-    };
+    // The same link keeps all that is known about the recording (length, tempo, song parts).
+    const next: TrackRef = same
+      ? { ...track, startAtSec: startSec }
+      : { provider: parsed.provider, id: parsed.id, title: '', startAtSec: startSec };
     onPlace(next);
     if (next.title) return;
     if (next.provider === 'spotify') {
@@ -248,6 +246,15 @@ function SongPanel({
   };
   const span = spanOf(workout, song.firstBlockId, song.lastBlockId);
   const queue = slotTracks(song);
+  // One plain block under the song can take the song's length; a series or several blocks cannot.
+  const only =
+    song.firstBlockId === song.lastBlockId
+      ? workout.blocks.find((b) => b.id === song.firstBlockId)
+      : undefined;
+  const songSec = queue.reduce<number | undefined>((sum, tr) => {
+    const sec = trackPlaySec(tr);
+    return sum === undefined || sec === undefined ? undefined : sum + sec;
+  }, 0);
   const isRest = song.lastBlockId === cooldownBlockOf(workout)?.id;
   const latestSlot = (): SongSlot | undefined => ref.current.songs?.find((x) => x.id === song.id);
   const hintId = useId();
@@ -374,6 +381,15 @@ function SongPanel({
         readOnly={readOnly}
         testId="song-track"
       />
+      {!readOnly && queue.length > 0 && only && only.kind !== 'repeat' && (
+        <FitSong
+          songSec={songSec}
+          blockSec={only.durationSec}
+          onFit={(durationSec) =>
+            dispatch({ type: 'updateBlock', id: only.id, patch: { durationSec } })
+          }
+        />
+      )}
       {queue.length > 0 && (
         <div className={styles.group} data-testid="song-queue-group">
           <span>{t('slotQueue.title')}</span>

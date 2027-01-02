@@ -7,7 +7,7 @@
   /* Never squeezed by the chart below it when the screen is short (landscape phones). */
   flex: 0 0 auto;
   height: max(2.75rem, 44px);
-  margin: 0 calc(0.75rem + 1px) 0.875rem;
+  margin: 0 calc(0.75rem + 1px) 0.5rem;
 }
 
 .slot {
@@ -77,11 +77,7 @@
   bottom: 0.375rem;
   box-sizing: border-box;
   border-radius: 0 0.5rem 0.5rem 0;
-  background: repeating-linear-gradient(
-    -45deg,
-    rgb(47 90 58 / 0.35) 0 6px,
-    transparent 6px 12px
-  );
+  background: repeating-linear-gradient(-45deg, rgb(47 90 58 / 0.35) 0 6px, transparent 6px 12px);
 }
 
 .ghost {
@@ -135,5 +131,12 @@
 
   .hEnd {
     right: -0.875rem;
+  }
+}
+
+/* The phone's chart has less padding (Timeline.module.css); the lane keeps its scale. */
+@media (max-width: 760px) {
+  .lane {
+    margin: 0 calc(0.5rem + 1px) 6px;
   }
 }
