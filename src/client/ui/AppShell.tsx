@@ -29,6 +29,8 @@ export function AppShell() {
   const { pathname, search } = useLocation();
   const extras = useMediaQuery(EXTRAS_QUERY);
   const current = activeTab(pathname, extras, search);
+  // A phone gives the workout editor the whole screen; its own back button leads out.
+  const fullPhone = pathname.startsWith('/editor/');
   // The setup is a step of a flow, not a place the app opens on again.
   useRememberTab(isFlowScreen(pathname) ? undefined : current);
   // The tab a ride starts from: "Done" on its summary comes back here (training/ride-origin.ts).
@@ -52,7 +54,7 @@ export function AppShell() {
     );
   };
   return (
-    <div className={styles.frame} data-testid="app-frame">
+    <div className={`${styles.frame} ${fullPhone ? styles.fullPhone : ''}`} data-testid="app-frame">
       <AppBar back={isFlowScreen(pathname)} />
       <nav className={styles.tabs} aria-label={t('nav.tabs')} data-testid="app-tabs">
         {TABS.map((tab) => entry(tab))}

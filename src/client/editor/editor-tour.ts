@@ -1,60 +1,45 @@
 import type { MessageKey } from '../i18n';
 
 /** localStorage key of the editor tour; bump the suffix to show a rewritten tour to everyone again. */
-export const EDITOR_TOUR_KEY = 'tour.editor.v1';
+export const EDITOR_TOUR_KEY = 'tour.editor.v2';
+
+type StepId = 'timeline' | 'list' | 'add' | 'recipes' | 'views' | 'order' | 'music' | 'save';
 
 export interface EditorTourStep {
-  id: 'timeline' | 'add' | 'effort' | 'time' | 'details' | 'music' | 'save';
+  id: StepId;
   /** Selectors tried in order; the first visible one is outlined. */
   targets: string[];
   title: MessageKey;
   body: MessageKey;
 }
 
-const BLOCK = '[data-testid="editor-block"]';
+const step = (id: StepId, ...targets: string[]): EditorTourStep => ({
+  id,
+  targets,
+  title: `tour.editor.steps.${id}.title`,
+  body: `tour.editor.steps.${id}.body`,
+});
+
+const LIST = '[data-tour="list"]';
+
+const start = [
+  step('timeline', '[data-tour="timeline"]'),
+  step('list', LIST, '[data-testid="block-table"]'),
+  step('add', '[data-tour="palette"]'),
+  step('recipes', '[data-tour="recipes"]'),
+];
+const end = [step('music', '[data-tour="music"]'), step('save', '[data-tour="save"]')];
 
 /** Seven short steps, in the order a first workout is built. */
 export const EDITOR_TOUR_STEPS: readonly EditorTourStep[] = [
-  {
-    id: 'timeline',
-    targets: ['[data-tour="timeline"]'],
-    title: 'tour.editor.steps.timeline.title',
-    body: 'tour.editor.steps.timeline.body',
-  },
-  {
-    id: 'add',
-    targets: ['[data-tour="palette"]'],
-    title: 'tour.editor.steps.add.title',
-    body: 'tour.editor.steps.add.body',
-  },
-  {
-    id: 'effort',
-    targets: [BLOCK, '[data-tour="timeline"]'],
-    title: 'tour.editor.steps.effort.title',
-    body: 'tour.editor.steps.effort.body',
-  },
-  {
-    id: 'time',
-    targets: [BLOCK, '[data-tour="timeline"]'],
-    title: 'tour.editor.steps.time.title',
-    body: 'tour.editor.steps.time.body',
-  },
-  {
-    id: 'details',
-    targets: ['[data-tour="details"]'],
-    title: 'tour.editor.steps.details.title',
-    body: 'tour.editor.steps.details.body',
-  },
-  {
-    id: 'music',
-    targets: ['[data-tour="music"]'],
-    title: 'tour.editor.steps.music.title',
-    body: 'tour.editor.steps.music.body',
-  },
-  {
-    id: 'save',
-    targets: ['[data-tour="save"]'],
-    title: 'tour.editor.steps.save.title',
-    body: 'tour.editor.steps.save.body',
-  },
+  ...start,
+  step('views', '[data-tour="views"]'),
+  ...end,
+];
+
+/** A phone has one view: its fifth step tells how to move and copy blocks instead. */
+export const EDITOR_TOUR_STEPS_PHONE: readonly EditorTourStep[] = [
+  ...start,
+  step('order', LIST),
+  ...end,
 ];

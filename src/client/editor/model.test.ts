@@ -3,6 +3,10 @@ import { DEFAULT_EFFORT_TABLE } from '../../domain/effort';
 import { workoutSchema } from '../../domain/workout';
 import { createEditorState, editorReducer, type EditorAction } from './editor-state';
 import {
+  blockRole,
+  insertPlace,
+  parseDuration,
+  removeAction,
   hardMinutes,
   isSaveable,
   newWorkoutDraft,
@@ -146,5 +150,84 @@ describe('rpmOutsideUsual', () => {
     expect(rpmOutsideUsual(55)).toBe(false);
     expect(rpmOutsideUsual(120)).toBe(false);
     expect(rpmOutsideUsual(121)).toBe(true);
+  });
+});
+
+describe('insertPlace', () => {
+  const draft = newWorkoutDraft('x');
+  const [warm, steady, cool] = draft.blocks.map((b) => b.id);
+
+  it('goes before the cool-down when nothing, or the cool-down itself, is selected', () => {
+    expect(insertPlace(draft, undefined)).toEqual({ index: 2, beforeCooldown: true });
+    expect(insertPlace(draft, cool)).toEqual({ index: 2, beforeCooldown: true });
+  });
+  it('goes right after the selected block', () => {
+    expect(insertPlace(draft, warm)).toMatchObject({ index: 1, after: { id: warm } });
+    expect(insertPlace(draft, steady)).toMatchObject({ index: 2, after: { id: steady } });
+  });
+  it('goes after the whole series when a block inside it is selected', () => {
+    const s = editorReducer(createEditorState(draft), {
+      type: 'addBlock',
+      kind: 'interval',
+      atIndex: 1,
+    });
+    const rep = s.workout.blocks[1];
+    if (rep?.kind !== 'repeat') throw new Error('expected repeat');
+    expect(insertPlace(s.workout, rep.blocks[0]?.id)).toMatchObject({
+      index: 2,
+      after: { id: rep.id },
+    });
+  });
+  it('goes to the end without a cool-down', () => {
+    const w = { ...draft, blocks: draft.blocks.slice(0, 2) };
+    expect(insertPlace(w, undefined)).toEqual({ index: 2, beforeCooldown: false });
+    expect(insertPlace({ ...draft, blocks: [] }, undefined).index).toBe(0);
+  });
+});
+
+describe('blockRole', () => {
+  it('reads warm-up and cool-down from the shape and the place', () => {
+    const w = newWorkoutDraft('x');
+    expect(w.blocks.map((b) => blockRole(w, b))).toEqual(['warmup', undefined, 'cooldown']);
+  });
+});
+
+describe('parseDuration', () => {
+  it.each([
+    ['8:00', 480],
+    ['8', 480],
+    ['8 min', 480],
+    ['1,5', 90],
+    ['30 s', 30],
+    ['30sek', 30],
+    ['0:30', 30],
+    ['1:10:00', 4200],
+  ])('%s', (text, sec) => expect(parseDuration(text)).toBe(sec));
+  it.each(['', 'abc', '0:02', '4 s', '8:75', '300'])('rejects "%s"', (text) =>
+    expect(parseDuration(text)).toBeUndefined(),
+  );
+});
+
+describe('blocks inside a series', () => {
+  function series() {
+    const s = stateWith([{ type: 'addBlock', kind: 'interval' }]);
+    const rep = s.workout.blocks[3];
+    if (rep?.kind !== 'repeat') throw new Error('expected repeat');
+    return { s, rep, first: rep.blocks[0]?.id ?? '', second: rep.blocks[1]?.id ?? '' };
+  }
+  it('Alt+arrows move a block inside its series, not out of it', () => {
+    const { s, first } = series();
+    const at = editorReducer(s, { type: 'select', id: first });
+    expect(shortcutToAction(at, { key: 'ArrowRight', altKey: true }, T)).toEqual({
+      type: 'moveBy',
+      id: first,
+      dir: 1,
+    });
+    expect(shortcutToAction(at, { key: 'ArrowLeft', altKey: true }, T)).toBeUndefined();
+  });
+  it('removing the last block of a series removes the series', () => {
+    const { s, rep, first, second } = series();
+    const one = editorReducer(s, removeAction(s.workout, first));
+    expect(removeAction(one.workout, second)).toEqual({ type: 'removeBlock', id: rep.id });
   });
 });

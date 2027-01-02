@@ -221,3 +221,16 @@
     height: 22px;
   }
 }
+
+/* The workout editor on a phone: no top bar and no tabs, the screen has its own back button. */
+@media (max-width: 760px) {
+  .fullPhone {
+    --bar-h: 0px;
+    --tabs-h: 0px;
+  }
+
+  .fullPhone > :first-child,
+  .fullPhone > .tabs {
+    display: none;
+  }
+}

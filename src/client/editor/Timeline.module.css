@@ -1,12 +1,12 @@
 .canvas {
   position: relative;
   flex: 1;
-  min-height: 18rem;
+  min-height: 0;
   box-sizing: border-box;
-  padding: 2.5rem 0.75rem 0.75rem;
+  padding: 1.875rem 0.75rem 0.625rem;
   border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: linear-gradient(to bottom, #0b101c, #080c15);
+  border-radius: 0.5rem;
+  background: var(--card-well);
   display: flex;
 }
 
@@ -43,19 +43,24 @@
   cursor: grab;
 }
 
+.still {
+  touch-action: auto;
+  cursor: pointer;
+}
+
 .bar {
   width: 100%;
   cursor: pointer;
 }
 
 .selected {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--fg);
   outline-offset: 1px;
   z-index: 1;
 }
 
 .echo {
-  outline: 1px solid rgb(255 255 255 / 0.45);
+  outline: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
   outline-offset: 1px;
 }
 
@@ -77,12 +82,12 @@
 }
 
 .groupSelected .bracket::before {
-  background: #fff;
+  background: var(--fg);
 }
 
 .bracket {
   position: absolute;
-  top: -1.875rem;
+  top: -1.5rem;
   left: 0;
   right: 0;
   text-align: center;
@@ -118,7 +123,7 @@
   left: 0.3125rem;
   width: 4px;
   border-radius: 2px;
-  background: #fff;
+  background: var(--fg);
 }
 
 .hTop {
@@ -140,5 +145,21 @@
   top: 0.3125rem;
   height: 4px;
   border-radius: 2px;
-  background: #fff;
+  background: var(--fg);
+}
+
+/* A phone's chart is an overview: the series are named in the list under it. */
+@media (max-width: 760px) {
+  .canvas {
+    padding: 0.75rem 0.5rem 0.5rem;
+  }
+
+  .bracket {
+    top: -0.375rem;
+    font-size: 0;
+  }
+
+  .item {
+    min-width: 3px;
+  }
 }

@@ -1,4 +1,9 @@
-import { ftpPctToEffort, type EffortLevel, type EffortTable } from '../../domain/effort';
+import {
+  effortToFtpPct,
+  ftpPctToEffort,
+  type EffortLevel,
+  type EffortTable,
+} from '../../domain/effort';
 import { flattenWorkout } from '../../domain/segments';
 import { newId } from '../../domain/ids';
 import {
@@ -60,6 +65,96 @@ export function blockSpanSec(b: Block): number {
 export function blockTotalSec(b: Block): number {
   return b.kind === 'repeat' ? b.times * blockSpanSec(b) : b.durationSec;
 }
+
+const pctOf = (i: Intensity): number => i.ftpPct ?? effortToFtpPct(i.effort ?? 5);
+
+/** A last block that winds down: the marked one, a falling ramp or an easy steady ride. */
+function isCooldown(w: Workout, b: Block | undefined): boolean {
+  if (!b || b.kind === 'repeat' || w.blocks.length < 2 || b !== w.blocks.at(-1)) return false;
+  if (w.scaling?.cooldownBlockId === b.id) return true;
+  return b.kind === 'ramp' ? pctOf(b.from) > pctOf(b.to) : pctOf(b.intensity) <= 62;
+}
+
+/** A first block that builds up: the marked one or a rising ramp. */
+function isWarmup(w: Workout, b: Block): boolean {
+  if (b.kind === 'repeat' || b !== w.blocks[0]) return false;
+  return w.scaling?.warmupBlockId === b.id || (b.kind === 'ramp' && pctOf(b.from) < pctOf(b.to));
+}
+
+export type BlockRole = 'warmup' | 'cooldown' | undefined;
+
+/** What a top-level block is for, read from its place and shape (nothing is stored). */
+export function blockRole(w: Workout, b: Block): BlockRole {
+  if (isWarmup(w, b)) return 'warmup';
+  return isCooldown(w, b) ? 'cooldown' : undefined;
+}
+
+/**
+ * Where a new block goes: after the selected one (after its whole series when it is inside one),
+ * else before the cool-down. Never after the cool-down, also when that is selected.
+ */
+export function insertPlace(
+  w: Workout,
+  selectedId: string | undefined,
+): { index: number; after?: Block; beforeCooldown: boolean } {
+  const end = w.blocks.length;
+  const last = isCooldown(w, w.blocks.at(-1)) ? end - 1 : end;
+  const at = w.blocks.findIndex(
+    (b) =>
+      b.id === selectedId || (b.kind === 'repeat' && b.blocks.some((c) => c.id === selectedId)),
+  );
+  const after = w.blocks[at];
+  if (after && at < last) return { index: at + 1, after, beforeCooldown: false };
+  return { index: last, beforeCooldown: last < end };
+}
+
+/** The list a block sits in (the workout or its series) and its place there. */
+export function siblings(
+  w: Workout,
+  id: string,
+): { list: readonly Block[]; index: number } | undefined {
+  const list: readonly Block[] = parentRepeat(w, id)?.blocks ?? w.blocks;
+  const index = list.findIndex((b) => b.id === id);
+  return index < 0 ? undefined : { list, index };
+}
+
+/** Whether a block can go one place up (-1) or down (1) in its own list. */
+export function canMove(w: Workout, id: string, dir: 1 | -1): boolean {
+  const s = siblings(w, id);
+  return s !== undefined && s.index + dir >= 0 && s.index + dir < s.list.length;
+}
+
+/** Removes a block; the last block of a series takes the series with it. */
+export function removeAction(w: Workout, id: string): EditorAction {
+  const parent = parentRepeat(w, id);
+  if (!parent) return { type: 'removeBlock', id };
+  return parent.blocks.length > 1
+    ? { type: 'removeChild', repeatId: parent.id, childId: id }
+    : { type: 'removeBlock', id: parent.id };
+}
+
+export const MIN_BLOCK_SEC = 5;
+export const MAX_BLOCK_SEC = 14400;
+
+/**
+ * A length as a trainer types it: "8:00", "8" or "8 min" are eight minutes, "30 s" or 30" are
+ * seconds, "1:10:00" has hours. Undefined when it is not a length a block may have.
+ */
+export function parseDuration(text: string): number | undefined {
+  const s = text.trim().toLowerCase().replace(',', '.');
+  let sec: number | undefined;
+  const clock = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)$/.exec(s);
+  const seconds = /^(\d+)\s*(?:s|sec|sek|")\.?$/.exec(s);
+  const minutes = /^(\d+(?:\.\d+)?)\s*(?:m|min|')?\.?$/.exec(s);
+  if (clock) sec = Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
+  else if (seconds) sec = Number(seconds[1]);
+  else if (minutes) sec = Math.round(Number(minutes[1]) * 60);
+  return sec !== undefined && sec >= MIN_BLOCK_SEC && sec <= MAX_BLOCK_SEC ? sec : undefined;
+}
+
+/** A cadence typed in the editor goes to the nearest 5 rpm; stored values stay as they are. */
+export const toRpmStep = (text: string): string =>
+  text.trim() === '' ? '' : String(Math.round(Number(text) / 5) * 5);
 
 /** Rounds a duration to 15 s (5 s when `fine`), never below 5 s; matches the reducer's resizeBlock. */
 export function snapSec(sec: number, fine: boolean): number {
@@ -161,6 +256,8 @@ export function shortcutToAction(
       const from = w.blocks.findIndex((b) => b.id === state.selectedId);
       const to = from + (k === 'ArrowRight' ? 1 : -1);
       if (from >= 0 && to >= 0 && to < w.blocks.length) return { type: 'moveBlock', from, to };
+      if (from < 0 && canMove(w, state.selectedId, k === 'ArrowRight' ? 1 : -1))
+        return { type: 'moveBy', id: state.selectedId, dir: k === 'ArrowRight' ? 1 : -1 };
     }
     return undefined;
   }
@@ -178,10 +275,7 @@ export function shortcutToAction(
   const b = findBlock(w, state.selectedId);
   if (!b) return undefined;
   if (k === 'Delete' || k === 'Backspace') {
-    const parent = parentRepeat(w, b.id);
-    return parent
-      ? { type: 'removeChild', repeatId: parent.id, childId: b.id }
-      : { type: 'removeBlock', id: b.id };
+    return removeAction(w, b.id);
   }
   const dir = stepDirection(e);
   if (dir !== 0) {

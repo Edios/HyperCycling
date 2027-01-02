@@ -16,6 +16,8 @@ export interface LibraryTrack {
   id: string;
   title: string;
   artist?: string;
+  /** Length in whole seconds, when the playlist import told it (older libraries have none). */
+  durationSec?: number;
   bpm?: number;
   /** Where `bpm` came from; 'manual' = typed by the rider. */
   bpmSource?: LibrarySource;
@@ -46,13 +48,20 @@ export function pendingCount(tracks: LibraryTrack[], now: number = Date.now()): 
   return tracks.filter((t) => needsTag(t, now)).length;
 }
 
-/** Adds tracks not yet in the library (by id), keeping existing tempos; capped at MAX_LIBRARY. */
+/**
+ * Adds tracks not yet in the library (by id), keeping existing tempos; capped at MAX_LIBRARY. A
+ * track that is already there only gains a length it did not have.
+ */
 export function mergeTracks(
   current: LibraryTrack[],
-  incoming: Pick<LibraryTrack, 'id' | 'title' | 'artist'>[],
+  incoming: Pick<LibraryTrack, 'id' | 'title' | 'artist' | 'durationSec'>[],
 ): { tracks: LibraryTrack[]; added: number; truncated: boolean } {
   const have = new Set(current.map((t) => t.id));
-  const out = [...current];
+  const lengths = new Map(incoming.map((t) => [t.id, t.durationSec]));
+  const out = current.map((t) => {
+    const durationSec = t.durationSec ?? lengths.get(t.id);
+    return durationSec === t.durationSec ? t : { ...t, ...(durationSec ? { durationSec } : {}) };
+  });
   let added = 0;
   let truncated = false;
   for (const t of incoming) {
@@ -66,6 +75,7 @@ export function mergeTracks(
       id: t.id,
       title: t.title.slice(0, MAX_TEXT),
       ...(t.artist ? { artist: t.artist.slice(0, MAX_TEXT) } : {}),
+      ...(t.durationSec ? { durationSec: t.durationSec } : {}),
     });
     added++;
   }
@@ -99,6 +109,7 @@ export function toTrackRef(t: LibraryTrack, startAtSec: number): TrackRef {
     id: t.id,
     title: t.title,
     ...(t.artist ? { artist: t.artist } : {}),
+    ...(t.durationSec ? { durationSec: t.durationSec } : {}),
     ...(t.bpm !== undefined ? { bpm: t.bpm } : {}),
     // A typed tempo carries no source (as in the editor's BPM field).
     ...(t.bpm !== undefined && t.bpmSource && t.bpmSource !== 'manual'
@@ -124,6 +135,7 @@ function valid(v: unknown): v is LibraryTrack {
       o.bpmSource === 'manual' ||
       o.bpmSource === 'deezer' ||
       o.bpmSource === 'getsongbpm') &&
+    num(o.durationSec) &&
     num(o.taggedAt) &&
     num(o.missAt)
   );

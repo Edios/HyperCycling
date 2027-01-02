@@ -46,10 +46,22 @@ export interface TimelineProps {
   readOnly: boolean;
   table: EffortTable;
   dispatch: Dispatch<EditorAction>;
+  /**
+   * Bars that can be dragged (order, time, effort). Off for touch: the handles are too small for a
+   * finger and a swipe over the chart has to scroll; the list and the panel do the same there.
+   */
+  draggable?: boolean;
 }
 
 /** The editable profile: contour bars sized by duration, drag handles on the selected block. */
-export function Timeline({ workout, selectedId, readOnly, table, dispatch }: TimelineProps) {
+export function Timeline({
+  workout,
+  selectedId,
+  readOnly,
+  table,
+  dispatch,
+  draggable = true,
+}: TimelineProps) {
   const t = useT();
   const lane = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | undefined>();
@@ -61,7 +73,7 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
   const totalSec = workout.blocks.reduce((s, b) => s + blockTotalSec(b), 0);
 
   function startDrag(e: ReactPointerEvent, kind: 'resize' | 'effort', leaf: Leaf): void {
-    if (readOnly || e.button !== 0) return;
+    if (readOnly || !draggable || e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     const rect = lane.current?.getBoundingClientRect();
@@ -173,7 +185,7 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
       >
         <b className={chart.fill} style={{ clipPath: poly.fill }} />
         <b className={chart.edge} style={{ clipPath: poly.edge }} />
-        {selected && showHandles && !readOnly && (
+        {selected && showHandles && !readOnly && draggable && (
           <>
             <span
               aria-hidden="true"
@@ -250,7 +262,7 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
         <SortableContext
           items={workout.blocks.map((b) => b.id)}
           strategy={horizontalListSortingStrategy}
-          disabled={readOnly}
+          disabled={readOnly || !draggable}
         >
           {workout.blocks.map((b) => {
             const grow =
@@ -258,7 +270,7 @@ export function Timeline({ workout, selectedId, readOnly, table, dispatch }: Tim
                 ? b.times * b.blocks.reduce((s, c) => s + applyPreview(c, preview).durationSec, 0)
                 : applyPreview(b, preview).durationSec;
             return (
-              <SortableItem key={b.id} id={b.id} grow={grow} disabled={readOnly}>
+              <SortableItem key={b.id} id={b.id} grow={grow} disabled={readOnly || !draggable}>
                 {b.kind === 'repeat' ? renderRepeat(b) : renderBar(b, b.id, true)}
               </SortableItem>
             );
@@ -292,7 +304,12 @@ function SortableItem({
     zIndex: isDragging ? 2 : undefined,
   };
   return (
-    <div ref={setNodeRef} className={styles.item} style={style} {...listeners}>
+    <div
+      ref={setNodeRef}
+      className={`${styles.item} ${disabled ? styles.still : ''}`}
+      style={style}
+      {...listeners}
+    >
       {children}
     </div>
   );
