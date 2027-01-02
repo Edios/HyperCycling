@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-const KEY = 'tour.editor.v1';
+const KEY = 'tour.editor.v2';
 const STEPS = 7;
 
 test.use({ editorTourSeen: false });

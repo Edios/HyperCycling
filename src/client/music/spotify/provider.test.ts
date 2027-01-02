@@ -652,6 +652,7 @@ describe('playlists (library import)', () => {
               name: 'One',
               type: 'track',
               artists: [{ name: 'X' }, { name: 'Y' }],
+              duration_ms: 222400,
             },
           },
           { item: { id: 'bbb', name: 'Pod', type: 'episode' } },
@@ -666,7 +667,7 @@ describe('playlists (library import)', () => {
     const out = await setup().provider.playlistTracks('PL/1');
     expect(seen[0]).toMatchObject({ path: '/v1/playlists/PL%2F1/items' });
     expect(out).toEqual([
-      { id: 'aaa', title: 'One', artist: 'X, Y' },
+      { id: 'aaa', title: 'One', artist: 'X, Y', durationSec: 222 },
       { id: 'ccc', title: 'Old shape' },
     ]);
   });

@@ -273,7 +273,7 @@
   }
 
   .timeline {
-    height: 6.5rem;
+    height: 5.5rem;
   }
 
   .hard,
@@ -288,9 +288,23 @@
   .scroll {
     overflow: visible;
   }
+
+  /* The bar that adds blocks stays on the lower edge, except over the panel of a selected block. */
+  .body[data-selected='true'][data-view='blocks'] + section {
+    position: static;
+  }
 }
 
 @media (min-width: 761px) and (max-width: 1100px) {
+  .bar {
+    gap: 0.5rem;
+  }
+
+  .name {
+    flex-basis: 8rem;
+    min-width: 8rem;
+  }
+
   .hard,
   .tools .hint {
     display: none;
@@ -308,7 +322,7 @@
   /* Back, the name over its sums, undo, more, Save: one row. */
   .bar {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 44px 44px auto;
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px auto;
     grid-template-rows: auto auto;
     column-gap: 2px;
     row-gap: 0;

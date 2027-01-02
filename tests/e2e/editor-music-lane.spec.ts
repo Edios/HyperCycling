@@ -6,9 +6,6 @@ import { expect, test } from './fixtures';
  * they play, nothing overlaps or leaves the screen, the lane sits on the timeline's time scale and
  * is never covered by the chart. Screenshots go to test-results for the PR.
  */
-// Never a sound from a test browser (the shared config gets the same flag in the e2e fix).
-test.use({ launchOptions: { args: ['--mute-audio'] } });
-
 const SIZES = [
   { name: 'phone-portrait', width: 390, height: 844 },
   { name: 'phone-landscape', width: 844, height: 390 },
@@ -62,6 +59,7 @@ async function buildLane(page: Page): Promise<void> {
   await page.goto('./#/editor/new');
   await expect(page.getByTestId('editor-screen')).toBeVisible();
   await page.getByTestId('editor-block').nth(0).click();
+  await page.getByTestId('block-more').click();
   await page.getByTestId('track-url').fill(YT);
   await page.getByTestId('track-end').fill('3:00');
   await page.getByRole('button', { name: 'Pin track' }).click();
@@ -124,12 +122,9 @@ for (const size of SIZES) {
     }
     expectNoOverlapX(await boxes(adds), 'add buttons');
 
-    // The exact %FTP field is grouped with the effort buttons (right under them).
-    const levels = await box(page.getByRole('group', { name: 'Effort' }).first());
-    const ftp = await box(page.getByTestId('exact-ftp'));
-    // Beside the caption, or on the next line in a narrow panel; never a block further down.
-    expect(ftp.y - (levels.y + levels.height)).toBeLessThanOrEqual(48);
-    expect(ftp.y).toBeGreaterThan(levels.y);
+    // The chart and the effort buttons of the selected block are on screen together.
+    await page.getByRole('group', { name: 'Effort' }).first().scrollIntoViewIfNeeded();
+    if (size.height > 500) await expect(timeline).toBeInViewport();
 
     // Nothing scrolls sideways.
     const wide = await page.evaluate(
@@ -140,7 +135,7 @@ for (const size of SIZES) {
     // The header stays compact on a landscape phone.
     if (size.height < 500) {
       await page.evaluate(() => window.scrollTo(0, 0));
-      const header = await box(page.locator('header').first());
+      const header = await box(page.locator('[data-testid="editor-screen"] header'));
       expect(header.height).toBeLessThanOrEqual(size.height * 0.3);
     }
 

@@ -133,9 +133,13 @@ HyperCycling is for personal use. Playing music for a group may need a licence f
 
 Press **Create workout** in **Workouts**. To change a built-in workout, open it in the editor and press **Duplicate to edit**.
 
-1. Add blocks: click to add at the end, or drag onto the timeline.
-2. Drag the right edge of a block to change its time and the top edge to change its effort. The panel sets exact values, cadence, position, a cue and a song.
-3. Press **Save**. The workout is under **Mine**.
+1. Start from **Ready sets** (warm-up, threshold, Tabata and more): change a few numbers, then add the set or build a whole workout around it. Or add a **Block**, **Series** or **Ramp**. A new block goes after the selected one, or before the cool-down when nothing is selected.
+2. Pick a block to change its time, cadence and effort, to copy, move or delete it. **Position, cue, song** opens the rest. On a phone this panel comes up from the bottom; on a computer it is beside the list, and the edges of a bar in the chart can be dragged too.
+3. On a computer **Table** shows every number at once, % FTP included. Move with the arrows and Enter. Both views edit the same workout, so switching changes nothing. A number with ≈ is calculated from the one you typed.
+4. When the length of a pinned song is known, **Fit block to song** makes the block exactly as long. Nothing changes its length without that click.
+5. Press **Save**. The workout is under **Mine**.
+
+Next to the total time is the planned **Load**: one hour at your FTP is 100.
 
 To use a `.zwo`, `.erg` or `.mrc` file, press **Import file** in **Workouts**; see [Importing workouts](importing-workouts.md).
 

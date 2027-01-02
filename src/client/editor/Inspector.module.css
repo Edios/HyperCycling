@@ -248,6 +248,10 @@
 
 /* A narrow panel (a tablet held upright): two rows keep the effort buttons wide enough. */
 @container (max-width: 330px) {
+  .stepper {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+  }
+
   .levels {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }

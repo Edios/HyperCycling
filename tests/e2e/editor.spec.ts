@@ -29,10 +29,12 @@ test('editor: new workout, palette blocks, keyboard resize, save, then ride it',
 
   await page.getByTestId('palette-steady').click();
   await expect(blocks).toHaveCount(4);
-  await page.getByTestId('palette-cooldown').click();
+  // It went before the cool-down; the next one goes after the block that is selected now.
+  await expect(blocks.nth(2)).toHaveAttribute('data-selected', 'true');
+  await page.getByTestId('palette-steady').click();
   await expect(blocks).toHaveCount(5);
-  // The cool-down is selected; resize it with the keyboard.
-  const last = blocks.nth(4);
+  // The new block is selected; resize it with the keyboard.
+  const last = blocks.nth(3);
   await expect(last).toHaveAttribute('data-duration', '300');
   await page.keyboard.press('+');
   await page.keyboard.press('+');

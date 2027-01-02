@@ -219,6 +219,7 @@ export async function buildMusicState(page: Page): Promise<void> {
   await page.goto('./#/editor/new');
   await page.getByLabel('Workout name').fill(LONG_WORKOUT_NAME);
   await page.getByTestId('editor-block').nth(0).click();
+  await page.getByTestId('block-more').click();
   await page.getByTestId('spotify-query').fill('running up that hill');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByTestId('spotify-result')).toHaveCount(1);

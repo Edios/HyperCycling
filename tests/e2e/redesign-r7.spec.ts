@@ -95,9 +95,10 @@ test('editor (v3): the restyled palette still adds a block, on PC and on a phone
   await expect(page.getByTestId('inspector')).toBeVisible();
 
   await page.setViewportSize({ width: 360, height: 740 });
-  // Five tiles in the phone's bottom row: none is cut off.
-  for (const kind of ['warmup', 'steady', 'interval', 'ramp', 'cooldown']) {
-    const tile = page.getByTestId(`palette-${kind}`);
+  // On a phone the panel of the new block has the place of the add bar; closing it brings the bar.
+  await page.getByTestId('close-panel').click();
+  for (const kind of ['palette-steady', 'palette-interval', 'palette-ramp', 'open-recipes']) {
+    const tile = page.getByTestId(kind);
     await expect(tile).toBeVisible();
     const fits = await tile.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits, kind).toBe(true);

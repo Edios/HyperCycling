@@ -3,6 +3,7 @@ import { preferredKindAt } from '../../domain/soundtrack-plan';
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
 import type { Block, Intensity, Position, Workout } from '../../domain/workout';
 import { useT } from '../i18n';
+import { translateContentText } from '../training/content-text';
 import { formatClock } from '../training/format';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -602,7 +603,8 @@ function LeafMore({
 
       <CommitField
         label={t('editor.inspector.cue')}
-        value={leaf.cue ?? ''}
+        // Ready-made cues ("@standUp") show as words; only a changed text is stored.
+        value={leaf.cue === undefined ? '' : translateContentText(leaf.cue, 'cue')}
         testId="block-cue"
         onCommit={(s) => patch({ cue: s.trim() === '' ? undefined : s })}
       />

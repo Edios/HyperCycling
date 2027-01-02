@@ -82,7 +82,7 @@ test.describe('tap areas', () => {
       });
 
       for (const [hash, selector] of [
-        ['#/editor/demo-mixed', '[data-testid="editor-screen"] header a[href="#/"]'],
+        ['#/editor/demo-mixed', '[data-testid="editor-screen"] header a[href="#/freestyle"]'],
         ['#/profile', '[data-testid="profile-no-me"] a[href="#/players"]'],
         ['#/profile', 'a[href="#/players"] >> nth=-1'],
         ['#/settings?section=profile', '[data-testid="profile-no-me"] a[href="#/players"]'],

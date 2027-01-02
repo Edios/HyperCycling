@@ -2,6 +2,7 @@ import { useId, useRef, useState, type Dispatch, type KeyboardEvent } from 'reac
 import { effortRow, effortToFtpPct, type EffortLevel, type EffortTable } from '../../domain/effort';
 import type { Block, Intensity, Position, RepeatBlock, Workout } from '../../domain/workout';
 import { useT } from '../i18n';
+import { translateContentText } from '../training/content-text';
 import { formatClock } from '../training/format';
 import { Icon } from '../ui/Icon';
 import { blockTitle } from './block-text';
@@ -380,7 +381,8 @@ export function BlockTable({
           <Cell
             col="cue"
             label={`${t('editor.inspector.cue')}: ${name}`}
-            value={b.cue ?? ''}
+            // Ready-made cues ("@standUp") show as words; only a changed text is stored.
+            value={b.cue === undefined ? '' : translateContentText(b.cue, 'cue')}
             readOnly={readOnly}
             onCommit={(s) => patch({ cue: s.trim() === '' ? undefined : s })}
             onKey={keys}

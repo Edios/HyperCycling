@@ -39,7 +39,7 @@ function PaletteItem({
       style={{
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         zIndex: isDragging ? 5 : undefined,
-        opacity: isDragging ? 0.8 : 1,
+        opacity: isDragging ? 0.8 : undefined,
       }}
       onClick={() => onAdd(kind)}
       {...listeners}

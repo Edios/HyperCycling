@@ -430,8 +430,12 @@ export function Editor({
           </button>
           <MoreMenu items={menuItems} />
           {readOnly ? (
-            <Button variant="primary" onClick={() => void duplicate()}>
-              {t('editor.duplicateToEdit')}
+            <Button
+              variant="primary"
+              aria-label={t('editor.duplicateToEdit')}
+              onClick={() => void duplicate()}
+            >
+              {t(phone ? 'editor.duplicate' : 'editor.duplicateToEdit')}
             </Button>
           ) : (
             <span className={styles.saveWrap} data-tour="save">

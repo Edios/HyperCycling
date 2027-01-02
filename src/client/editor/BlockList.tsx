@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch } from 'react';
 import { effortRow, type EffortTable } from '../../domain/effort';
 import type { RepeatBlock, Workout } from '../../domain/workout';
 import { useT } from '../i18n';
+import { translateContentText } from '../training/content-text';
 import { formatClock } from '../training/format';
 import { Icon } from '../ui/Icon';
 import { blockTitle } from './block-text';
@@ -39,6 +40,9 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
   const pick = (id: string): void =>
     dispatch({ type: 'select', id: id === selectedId ? undefined : id });
 
+  // The columns of a row read as one sentence: "Effort 5, 10:00, Tempo, 90 rpm".
+  const pause = <span className={styles.srOnly}>, </span>;
+
   const row = (b: Leaf) => {
     const from = intensityEffort(b.kind === 'steady' ? b.intensity : b.from, table);
     const to = b.kind === 'steady' ? from : intensityEffort(b.to, table);
@@ -46,16 +50,6 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
     const on = b.id === selectedId;
     const title = blockTitle(t, workout, b, table);
     const effort = b.kind === 'ramp' ? `${from}–${to}` : String(from);
-    // One sentence for a screen reader: the columns alone would run together.
-    const spoken = [
-      title,
-      formatClock(b.durationSec),
-      `${t('editor.inspector.effort')} ${effort}`,
-      b.rpm === undefined ? '' : `${b.rpm} ${t('editor.inspector.rpmUnit')}`,
-      b.position ? t(`editor.inspector.${b.position}`) : '',
-      b.cue ?? '',
-      song ? t('editor.inspector.track') : '',
-    ];
     return (
       <button
         key={b.id}
@@ -63,22 +57,39 @@ export function BlockList({ workout, selectedId, readOnly, table, dispatch }: Bl
         data-testid="block-row"
         data-row={b.id}
         aria-pressed={on}
-        aria-label={spoken.filter(Boolean).join(', ')}
         className={`${styles.row} ${on ? styles.on : ''}`}
         style={{ ['--c' as string]: effortRow(from > to ? from : to, table).color }}
         onClick={() => pick(b.id)}
       >
         <span className={styles.effort}>
+          <span className={styles.srOnly}>{t('editor.inspector.effort')} </span>
           {b.kind === 'ramp' ? <small>{effort}</small> : effort}
+          {pause}
         </span>
-        <span className={styles.time}>{formatClock(b.durationSec)}</span>
+        <span className={styles.time}>
+          {formatClock(b.durationSec)}
+          {pause}
+        </span>
         <span className={styles.main}>
-          <span className={styles.name}>{title}</span>
-          {b.cue && <small>{b.cue}</small>}
+          <span className={styles.name}>
+            {title}
+            {pause}
+          </span>
+          {b.cue && (
+            <small>
+              {translateContentText(b.cue, 'cue')}
+              {pause}
+            </small>
+          )}
         </span>
         <span className={styles.side}>
           {song && <Icon name="music" size={16} />}
-          {b.position && <span>{t(`editor.inspector.${b.position}`)}</span>}
+          {b.position && (
+            <span>
+              {t(`editor.inspector.${b.position}`)}
+              {pause}
+            </span>
+          )}
           {b.rpm !== undefined && <span>{t('editor.rpmShort', { n: b.rpm })}</span>}
         </span>
       </button>
