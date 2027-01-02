@@ -19,13 +19,12 @@ type LoadSegment = Pick<Segment, 'durationSec' | 'ftpPctStart' | 'ftpPctEnd' | '
 export function trainingLoad(segments: readonly LoadSegment[]): TrainingLoad | undefined {
   const counted = segments.filter((s) => !s.freeTest);
   if (counted.length === 0) return undefined;
-  const sum = counted.reduce((acc, s) => {
-    const a = s.ftpPctStart / 100;
-    const b = s.ftpPctEnd / 100;
-    return acc + (s.durationSec * (a * a + a * b + b * b)) / 3;
+  // Whole percents until the one division at the end: a load of exactly 24.5 must not fall below it.
+  const sum = counted.reduce((acc, { durationSec, ftpPctStart: a, ftpPctEnd: b }) => {
+    return acc + durationSec * (a * a + a * b + b * b);
   }, 0);
   return {
-    value: Math.round((100 * sum) / 3600),
+    value: Math.round(sum / (3 * 100 * 3600)),
     complete: counted.length === segments.length,
   };
 }

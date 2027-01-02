@@ -35,6 +35,10 @@ describe('trainingLoad', () => {
     expect(loadOf(workout([steady('a', 3600, 50)]))?.value).toBe(25);
   });
 
+  it('rounds an exact half up', () => {
+    expect(loadOf(workout([steady('a', 1800, 70)]))?.value).toBe(25); // 24.5
+  });
+
   it('integrates a ramp, the same up and down', () => {
     const ramp = (from: number, to: number): Workout =>
       workout([
