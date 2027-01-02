@@ -433,4 +433,8 @@
     flex: none;
     overflow: visible;
   }
+
+  .body + section {
+    position: static;
+  }
 }
