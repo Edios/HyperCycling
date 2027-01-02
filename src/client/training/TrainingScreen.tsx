@@ -1612,7 +1612,7 @@ function ActiveTraining({ runtime }: { runtime: SessionRuntime }) {
                     <li key={p.id}>
                       {p.name}
                       {showsWatts && first && Number.isFinite(p.ftp) && p.ftp > 0 && (
-                        <b>{`${ergTargetWatts({ ftp: p.ftp, ftpPct: first.ftpPctStart })} W`}</b>
+                        <b>{`${ergTargetWatts({ ftp: p.ftp, ftpPct: first.ftpPctStart }) ?? '—'} W`}</b>
                       )}
                     </li>
                   ))}

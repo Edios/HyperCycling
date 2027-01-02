@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTrainer } from '../../domain/ble/fake-trainer';
-import type { Segment } from '../../domain/segments';
+import { flattenWorkout, type Segment } from '../../domain/segments';
 import { TRAINER_DEFAULTS, type TrainerSettings } from '../../domain/settings';
+import { importFile } from '../editor/import-file';
 import { createDeviceStore } from './device-store';
 import { createErgDriver, type ErgMoment } from './erg-driver';
 import { FakeBluetooth } from './fake-bluetooth';
@@ -98,6 +99,64 @@ describe('ERG driver', () => {
     expect(writes().slice(0, 3)).toEqual(['00', '07', '05 32 00']);
     expect(writes().at(-1)).toBe('05 64 00');
     expect(driver.getSnapshot()).toMatchObject({ status: 'erg', targetW: 100, enabled: true });
+    driver.dispose();
+  });
+
+  it('writes only supported power targets within the cap for an imported workout', async () => {
+    const xml =
+      '<workout_file><name>Steady</name><workout><SteadyState Duration="120" Power="2"/></workout></workout_file>';
+    const imported = await importFile({
+      name: 'steady.zwo',
+      size: xml.length,
+      text: async () => xml,
+    });
+    if (!imported.ok) throw new Error('Expected a valid imported workout');
+    const trainer = new FakeTrainer({ minPowerW: 25, maxPowerW: 1500 });
+    vi.spyOn(trainer, 'powerRangeBytes').mockReturnValue(Uint8Array.of(25, 0, 220, 5, 10, 0));
+    const { driver, writes, warm, settle, setMoment } = await setup({
+      fake: { trainer },
+      ftp: 250,
+    });
+    setMoment({ segment: flattenWorkout(imported.workout)[0]! });
+    await warm();
+    expect(driver.getSnapshot().targetW).toBe(495);
+
+    const before = writes().length;
+    setMoment({ ftp: 201 });
+    await settle(1000);
+    expect(driver.getSnapshot().targetW).toBe(395);
+    await warm();
+    const targets = writes()
+      .slice(before)
+      .filter((write) => write.startsWith('05 '));
+    expect(targets.length).toBeGreaterThan(0);
+    for (const write of targets) {
+      const [, low, high] = write.split(' ');
+      const watts = parseInt(high! + low!, 16);
+      expect(watts).toBeGreaterThanOrEqual(25);
+      expect(watts).toBeLessThanOrEqual(402);
+      expect((watts - 25) % 10).toBe(0);
+    }
+    driver.dispose();
+  });
+
+  it('refuses ERG and releases any existing load when the minimum is above the rider cap', async () => {
+    const { driver, writes, warm, settle, setMoment } = await setup({
+      fake: { trainer: new FakeTrainer({ minPowerW: 125 }) },
+      ftp: 50,
+    });
+    await settle();
+    expect(writes()).toEqual([]);
+    expect(driver.getSnapshot().status).toBe('unsupported');
+
+    setMoment({ ftp: 200 });
+    await warm();
+    expect(driver.getSnapshot().targetW).toBe(125);
+    const before = writes().length;
+    setMoment({ ftp: 50 });
+    await settle(1000);
+    expect(writes().slice(before)).toEqual(['08 01', '01']);
+    expect(driver.getSnapshot()).toMatchObject({ status: 'unsupported', targetW: null });
     driver.dispose();
   });
 

@@ -47,7 +47,14 @@ export function clampBias(pct: number): number {
   return Math.min(BIAS_MAX_PCT, Math.max(BIAS_MIN_PCT, Math.round(pct)));
 }
 
-/** Target watts: FTP × %FTP × (1 + bias), capped, clamped to the trainer's range and step. */
+/** Nearest supported target in a range whose minimum is at or below its maximum. */
+export function snapPowerWatts(watts: number, { min, max, step }: PowerRange): number {
+  const lastStep = Math.floor((max - min) / step);
+  const nearestStep = Math.round((watts - min) / step);
+  return min + Math.min(lastStep, Math.max(0, nearestStep)) * step;
+}
+
+/** Target watts: FTP × %FTP × (1 + bias), or null when no supported target fits the cap. */
 export function ergTargetWatts({
   ftp,
   ftpPct,
@@ -60,12 +67,10 @@ export function ergTargetWatts({
   biasPct?: number;
   range?: PowerRange;
   capPct?: number;
-}): number {
+}): number | null {
   const raw = ((ftp * ftpPct) / 100) * (1 + clampBias(biasPct) / 100);
-  const capped = Math.min(raw, (ftp * capPct) / 100);
-  const clamped = Math.min(range.max, Math.max(range.min, capped));
-  const stepped = range.min + Math.round((clamped - range.min) / range.step) * range.step;
-  return Math.min(range.max, Math.max(range.min, stepped));
+  const max = Math.min(range.max, (ftp * capPct) / 100);
+  return max < range.min ? null : snapPowerWatts(raw, { ...range, max });
 }
 
 /**
